@@ -47,9 +47,12 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS qa (key TEXT NOT NULL, answer TEXT NOT NULL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_qa_key ON qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT, mode TEXT, character_id INTEGER, adult INTEGER DEFAULT 0, created REAL)')
-    con.execute('CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, character_id INTEGER NOT NULL DEFAULT 0, role TEXT, content TEXT, created REAL)')
+    con.execute('CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, character_id INTEGER NOT NULL DEFAULT 0, role TEXT, content TEXT, created REAL, image_character INTEGER, image_index INTEGER)')
     cols=[r[1] for r in con.execute('PRAGMA table_info(messages)').fetchall()]
     if 'character_id' not in cols: con.execute('ALTER TABLE messages ADD COLUMN character_id INTEGER NOT NULL DEFAULT 0')
+    if 'image_character' not in cols: con.execute('ALTER TABLE messages ADD COLUMN image_character INTEGER')
+    if 'image_index' not in cols: con.execute('ALTER TABLE messages ADD COLUMN image_index INTEGER')
+    con.execute('CREATE TABLE IF NOT EXISTS photo_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, next_index INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id,character_id))')
     con.execute('CREATE TABLE IF NOT EXISTS unknown (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, content TEXT, created REAL)')
     con.execute('CREATE TABLE IF NOT EXISTS answer_cache (character_id INTEGER NOT NULL, language TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL, PRIMARY KEY(character_id,language,question))')
     con.execute('CREATE TABLE IF NOT EXISTS learned_match (question TEXT PRIMARY KEY, qa_key TEXT NOT NULL)')
@@ -322,7 +325,7 @@ async def chat(x:Chat):
     if not u:
         user_db.close()
         raise HTTPException(400,'প্রথমে অ্যাপটি খুলে আবার চেষ্টা করো।')
-    cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text)
+    cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text); photo_requested=('photo' in profile_intents(text))
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'user',text,time.time()))
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 10',(x.user_id,cid)).fetchall()
     cached=user_db.execute('SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=?',(cid,x.language,key)).fetchone()
@@ -379,15 +382,20 @@ async def chat(x:Chat):
             answer={'bn':'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?','hi':'हम्म, मैं तुम्हारी बात समझना चाहती हूँ 😊 थोड़ा और बताओ?','en':'I’d like to understand you better 😊 Could you tell me a little more?'}[x.language]
             provider='Offline fallback'
     out=db()
-    out.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'assistant',answer,time.time()))
+    image_index=None
+    if photo_requested and provider!='Safety':
+        state=out.execute('SELECT next_index FROM photo_state WHERE user_id=? AND character_id=?',(x.user_id,cid)).fetchone()
+        image_index=int(state['next_index'])%10 if state else 0
+        out.execute('INSERT INTO photo_state(user_id,character_id,next_index) VALUES(?,?,?) ON CONFLICT(user_id,character_id) DO UPDATE SET next_index=excluded.next_index',(x.user_id,cid,(image_index+1)%10))
+    out.execute('INSERT INTO messages(user_id,character_id,role,content,created,image_character,image_index) VALUES(?,?,?,?,?,?,?)',(x.user_id,cid,'assistant',answer,time.time(),cid if image_index is not None else None,image_index))
     if provider!='Safety':
         out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
     if provider=='Offline fallback': out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
     out.commit(); out.close()
-    return {'reply':answer,'provider':provider,'image_character':cid if (not re.search(r'\b(suicide|kill myself|want to die|মরে যেতে চাই|আত্মহত্যা)\b',text,re.I) and 'photo' in profile_intents(text)) else None}
+    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index}
 @app.get('/api/history/{user_id}/{character_id}')
 def history(user_id:str,character_id:int):
-    c=db(); rows=c.execute('SELECT role,content,created FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 100',(user_id,character_id)).fetchall(); c.close(); return list(reversed([dict(r) for r in rows]))
+    c=db(); rows=c.execute('SELECT role,content,created,image_character,image_index FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 100',(user_id,character_id)).fetchall(); c.close(); return list(reversed([dict(r) for r in rows]))
 @app.delete('/api/history/{user_id}/{character_id}')
 def clear_history(user_id:str,character_id:int):
     c=db(); c.execute('DELETE FROM messages WHERE user_id=? AND character_id=?',(user_id,character_id)); c.commit(); c.close(); return {'ok':True}
