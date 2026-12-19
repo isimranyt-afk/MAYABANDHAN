@@ -115,29 +115,85 @@ def qa_answer(text):
 def profile_context(cid):
     return next((x for x in ALL_CHARS if x.get('id')==cid),None)
 
+PROFILE_LEX=PROFILES.get('lex',{})
+PROFILE_GLOBAL=PROFILES.get('replies_global',{})
+PROFILE_TOPICS_GLOBAL=PROFILES.get('topics_global',{})
+PROFILE_REPLIES=PROFILES.get('replies',{})
+
+def _lex_hit(text, category):
+    words=PROFILE_LEX.get(category,[])
+    padded=' '+norm(text)+' '
+    for word in words:
+        w=norm(word)
+        if not w: continue
+        if re.search(r'[\u0980-\u09ff]',w):
+            if w in padded: return True
+        elif re.search(r'(?<![a-z0-9])'+re.escape(w)+r'(?![a-z0-9])',padded):
+            return True
+    return False
+
+def profile_intents(text):
+    flags={k:_lex_hit(text,k) for k in PROFILE_LEX}
+    result=[]
+    own=flags.get('me') and not flags.get('you')
+    if not own:
+        if flags.get('name') and (flags.get('you') or flags.get('who') or flags.get('q')): result.append('name')
+        if flags.get('age') and (flags.get('you') or flags.get('qage')): result.append('age')
+        if flags.get('where') and (flags.get('cityv') or flags.get('cityn')): result.append('city')
+        elif flags.get('origin') and flags.get('you'): result.append('city')
+        if flags.get('sibling') and (flags.get('you') or flags.get('poss') or flags.get('q') or flags.get('countq')): result.append('siblings')
+        elif flags.get('brother') and flags.get('sister') and (flags.get('poss') or flags.get('countq') or flags.get('has')): result.append('siblings')
+        elif flags.get('brother') and (flags.get('poss') or flags.get('you') or flags.get('has') or flags.get('countq')): result.append('brother')
+        elif flags.get('sister') and (flags.get('poss') or flags.get('you') or flags.get('has') or flags.get('countq')): result.append('sister')
+        if flags.get('father') and flags.get('mother') and (flags.get('poss') or flags.get('you') or flags.get('has')): result.append('parents')
+        elif flags.get('father') and (flags.get('poss') or flags.get('you') or flags.get('has')): result.append('father')
+        elif flags.get('mother') and (flags.get('poss') or flags.get('you') or flags.get('has')): result.append('mother')
+        if flags.get('family') and (flags.get('you') or flags.get('poss') or flags.get('q') or flags.get('countq')): result.append('family')
+        fav_ok=flags.get('you') or flags.get('poss')
+        if (flags.get('job') or flags.get('study')) and (fav_ok or (flags.get('q') and flags.get('doq'))): result.append('job')
+        for key,flag in [('food','foodw'),('color','colorw'),('song','songw'),('movie','moview')]:
+            if flags.get(flag) and (flags.get('like') or flags.get('fav')) and fav_ok: result.append(key)
+        if flags.get('cook') and fav_ok: result.append('cook')
+        if flags.get('hobbyw') and (flags.get('you') or flags.get('poss') or flags.get('q')): result.append('hobby')
+        if flags.get('about') and flags.get('you'): result.append('about')
+        if flags.get('rel') and (flags.get('you') or flags.get('poss') or flags.get('has') or flags.get('q')): result.append('relationship')
+        if flags.get('habit') and (flags.get('you') or flags.get('poss') or flags.get('q')): result.append('habits')
+    if flags.get('photo') and (flags.get('give') or flags.get('show') or flags.get('you')):
+        result.append('photo')
+    return list(dict.fromkeys(result))
+
 def profile_reply(text, cid):
     p=profile_context(cid)
-    if not p: return None
-    t=norm(text)
-    # Find the best matching profile facts and return one of its original answers.
-    topics=p.get('topics',{}); persona=p.get('persona',{}); family=p.get('family',{})
-    groups={**topics,**persona,**family}
-    rules={
-      'name':['তোমার নাম','তোর নাম','your name','who are you','তুমি কে'],
-      'age':['বয়স','boyos','age'], 'city':['কোথায় থাকো','কোথায় বাড়ি','where do you live','বাসা কোথায়'],
-      'family':['পরিবার','বাড়িতে কারা','family'], 'father':['বাবা','father'], 'mother':['মা','mother'],
-      'brother':['ভাই','brother'], 'sister':['দিদি','বোন','sister'], 'job':['কি করো','পড়াশোনা','study','কাজ করো'],
-      'hobby':['শখ','hobby'], 'food':['প্রিয় খাবার','খাবার','food'], 'color':['প্রিয় রং','color'],
-      'song':['গান','song'], 'birthday':['জন্মদিন','birthday'], 'pet':['পোষা','বিড়াল','pet'],
-      'marriage':['বিয়ে','marriage'], 'partner':['পছন্দের ছেলে','পছন্দের মানুষ','partner']}
-    for k,words in rules.items():
-        if any(norm(w) in t for w in words):
-            if k=='name': return f'আমি {p.get("name","")} 😊'
-            if k=='age': return f'আমার বয়স {p.get("age","?")} বছর 😊'
-            if k=='city': return f'আমি {p.get("city","")} থাকি 😊'
-            arr=groups.get(k)
-            if isinstance(arr,list) and arr: return random.choice(arr)
-    return None
+    if not p or cid<0 or cid>=5: return None
+    intents=profile_intents(text)
+    fill={'name':p.get('name',''),'age':p.get('age',''),'city':p.get('city',''),'loc':p.get('loc',p.get('city',''))}
+    parts=[]
+    for key in ('name','age','city'):
+        if key in intents:
+            choices=PROFILE_REPLIES.get(key,[])
+            if choices: parts.append(random.choice(choices).format(**fill))
+    for key in ('siblings','brother','sister','parents','father','mother','family'):
+        if key in intents:
+            choices=p.get('family',{}).get(key,[])
+            if choices: parts.append(random.choice(choices))
+    for key in ('job','hobby','food','color','song','movie','cook','about'):
+        if key in intents:
+            choices=p.get('persona',{}).get(key,[])
+            if choices: parts.append(random.choice(choices))
+    for key in intents:
+        if key in p.get('topics',{}):
+            choices=p['topics'][key]
+            if choices: parts.append(random.choice(choices))
+        elif key in PROFILE_TOPICS_GLOBAL:
+            choices=PROFILE_TOPICS_GLOBAL[key]
+            if choices: parts.append(random.choice(choices))
+    for key in ('relationship','habits'):
+        if key in intents:
+            group=PROFILE_GLOBAL.get(key,{})
+            choices=group.get('friendly',[]) if key=='relationship' else group
+            if choices and isinstance(choices,list): parts.append(random.choice(choices))
+    return ' '.join(parts) if parts else None
+
 
 SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। ব্যবহারকারীর ভাষা (বাংলা, Romanized Bengali, হিন্দি বা ইংরেজি) অনুসরণ করবে। ছোট, স্বাভাবিক ও সম্মানজনক উত্তর দেবে। নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি ভার্চুয়াল চরিত্র। ব্যবহারকারী না চাইলে অতিরিক্ত রোমান্টিক হবে না। যৌন স্পষ্ট কনটেন্ট তৈরি করবে না। ব্যবহারকারী অপ্রাপ্তবয়স্ক বা বয়স অজানা হলে কথোপকথন বন্ধুত্বপূর্ণ ও অযৌন রাখবে। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং জরুরি সহায়তা/বিশ্বস্ত মানুষের সঙ্গে যোগাযোগ করতে বলো।"
 
