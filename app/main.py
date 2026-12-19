@@ -41,6 +41,7 @@ def init_db():
     cols=[r[1] for r in con.execute('PRAGMA table_info(messages)').fetchall()]
     if 'character_id' not in cols: con.execute('ALTER TABLE messages ADD COLUMN character_id INTEGER NOT NULL DEFAULT 0')
     con.execute('CREATE TABLE IF NOT EXISTS unknown (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, content TEXT, created REAL)')
+    con.execute('CREATE TABLE IF NOT EXISTS answer_cache (character_id INTEGER NOT NULL, language TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL, PRIMARY KEY(character_id,language,question))')
     count=con.execute('SELECT count(*) FROM qa').fetchone()[0]
     if count==0:
         for fn in ('list.txt','list_extra.txt'):
@@ -173,44 +174,51 @@ def setup(x:Setup):
     return {'ok':True,'mode':mode}
 @app.post('/api/chat')
 async def chat(x:Chat):
-    c=db(); u=c.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
+    user_db=db(); u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
     if not u:
-        c.close()
+        user_db.close()
         raise HTTPException(400,'প্রথমে অ্যাপটি খুলে আবার চেষ্টা করো।')
-    cid=x.character_id
-    p=profile_context(cid)
-    text=x.text.strip()
-    c.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'user',text,time.time()))
-    hist=c.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 10',(x.user_id,cid)).fetchall()
-    c.commit(); c.close()
-    if re.search(r'\b(suicide|kill myself|want to die|মরে যেতে চাই|আত্মহত্যা)\b',text,re.I):
+    cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text)
+    user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'user',text,time.time()))
+    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 10',(x.user_id,cid)).fetchall()
+    cached=user_db.execute('SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=?',(cid,x.language,key)).fetchone()
+    user_db.commit(); user_db.close()
+    if re.search(r'\\b(suicide|kill myself|want to die|মরে যেতে চাই|আত্মহত্যা)\\b',text,re.I):
         answer='তোমার কথা শুনে খারাপ লাগছে। তুমি একা নও—এখনই কাছের বিশ্বস্ত কাউকে জানাও। যদি নিজেকে আঘাত করার আশঙ্কা থাকে, স্থানীয় জরুরি পরিষেবা বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি তোমার কথা শুনছি।'
         provider='Safety'
+    elif cached:
+        answer=cached['answer']; provider='Saved answer'
     else:
-        uname=(u['name'] or 'বন্ধু').strip()
-        answer=None
-        provider=None
+        uname=(u['name'] or 'বন্ধু').strip(); answer=None; provider=None
+        local=None
         if x.language=='bn':
             if re.search(r'(আমার নাম|amar nam|my name is|what is my name|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
-                answer=f'তোমার নাম {uname} 😊 মনে রাখলাম।'
-                provider='Local memory'
+                local=f'তোমার নাম {uname} 😊 মনে রাখলাম।'
             else:
-                answer=profile_reply(text,cid) or qa_answer(text)
-                provider='Local knowledge' if answer else None
+                local=profile_reply(text,cid) or qa_answer(text)
+        else:
+            # Keep the original Bengali profile and Q&A knowledge; translate the matched answer.
+            local=profile_reply(text,cid) or qa_answer(text) if re.search(r'[\\u0980-\\u09ff]',text) else None
+        if local:
+            if x.language=='bn':
+                answer=local; provider='Original bot knowledge'
+            else:
+                translated,_=await ask_provider([{'role':'user','content':f'Translate the following Bengali answer into natural {{"hi":"Hindi","en":"English"}[x.language]}. Preserve its exact meaning, names and emojis. Return only the translation:\\n{local}'}],p)
+                if translated: answer=translated; provider='Translated bot knowledge'
         if not answer:
             msgs=[{'role':r['role'],'content':r['content']} for r in reversed(hist)]
-            if msgs:
-                msgs[-1]['content']=f"[User name: {uname}; mode: {u['mode']}]\n"+msgs[-1]['content']
+            if msgs: msgs[-1]['content']=f"[User name: {uname}; mode: {u['mode']} ]\\n"+msgs[-1]['content']
             msgs.insert(0,{'role':'user','content':'[Reply entirely in '+{'bn':'Bengali','hi':'Hindi','en':'English'}[x.language]+'.]'})
             answer,provider=await ask_provider(msgs,p)
         if not answer:
             answer={'bn':'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?','hi':'हम्म, मैं तुम्हारी बात समझना चाहती हूँ 😊 थोड़ा और बताओ?','en':'I’d like to understand you better 😊 Could you tell me a little more?'}[x.language]
             provider='Offline fallback'
-    c=db()
-    c.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'assistant',answer,time.time()))
-    if provider=='Offline fallback':
-        c.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
-    c.commit(); c.close()
+    out=db()
+    out.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'assistant',answer,time.time()))
+    if provider!='Safety':
+        out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
+    if provider=='Offline fallback': out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
+    out.commit(); out.close()
     return {'reply':answer,'provider':provider}
 @app.get('/api/history/{user_id}/{character_id}')
 def history(user_id:str,character_id:int):
