@@ -1,0 +1,1 @@
+Android wrapper build is automated by .github/workflows/android-apk.yml. The app opens the HTTPS Render service URL stored in app preferences.
