@@ -113,6 +113,11 @@ def qa_answer(text):
     if not key: return None
     import difflib
     c=db()
+    learned=c.execute('SELECT qa_key FROM learned_match WHERE question=?',(key,)).fetchone()
+    if learned:
+        row=c.execute('SELECT answer FROM qa WHERE key=? ORDER BY random() LIMIT 1',(learned['qa_key'],)).fetchone()
+        if row:
+            c.close(); return row['answer']
     row=c.execute('SELECT answer FROM qa WHERE key=? ORDER BY random() LIMIT 1',(key,)).fetchone()
     if row:
         c.close()
