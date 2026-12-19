@@ -155,7 +155,7 @@ def health():
 def home(): return FileResponse(BASE/'static'/'index.html')
 @app.get('/api/characters')
 def characters():
-    return [{'id':x['id'],'name':x['name'],'age':x.get('age'),'city':x.get('city',''),'gender':x.get('gender','girl'),'image':f"/static/photos/{'b' if x['id']>=5 else 'g'}{x['id'] if x['id']<5 else x['id']-5}.webp"} for x in ALL_CHARS]
+    return [{'id':x['id'],'name':x['name'],'age':x.get('age'),'city':x.get('city',''),'gender':'girl','image':f"/static/photos/g{x['id']}.webp"} for x in CHARS]
 @app.post('/api/setup')
 def setup(x:Setup):
     mode='romantic' if x.mode=='romantic' and x.adult else 'friend'
@@ -180,7 +180,7 @@ async def chat(x:Chat):
         if not answer:
             msgs=[{'role':r['role'],'content':r['content']} for r in reversed(hist)]
             if msgs: msgs[-1]['content']=f"[ব্যবহারকারীর নাম: {uname}; কথোপকথন মোড: {u['mode']}]\n"+msgs[-1]['content']
-            answer,provider=await ask_provider(msgs,p)
+            msgs.insert(0,{'role':'user','content':'[Reply entirely in '+{'bn':'Bengali','hi':'Hindi','en':'English'}[x.language]+'.]'}); answer,provider=await ask_provider(msgs,p)
         if not answer:
             answer='হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
             provider='Offline fallback'
