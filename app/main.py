@@ -328,7 +328,7 @@ async def chat(x:Chat):
     if not u:
         user_db.close()
         raise HTTPException(400,'প্রথমে অ্যাপটি খুলে আবার চেষ্টা করো।')
-    cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text); photo_requested=('photo' in profile_intents(text))
+    cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text); photo_requested=(cid<5 and 'photo' in profile_intents(text))
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'user',text,time.time()))
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 10',(x.user_id,cid)).fetchall()
     cached=user_db.execute('SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=?',(cid,x.language,key)).fetchone()
@@ -362,7 +362,7 @@ async def chat(x:Chat):
             local=f'তোমার নাম {uname} 😊 মনে রেখেছি।'
         else:
             # Photo requests use the original bot's character-photo intent.
-            photo_requested='photo' in profile_intents(text)
+            photo_requested=(cid<5 and 'photo' in profile_intents(text))
             if photo_requested:
                 local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
             else:
