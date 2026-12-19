@@ -29,9 +29,7 @@ function renderCards(){
  const host=$('#characters');host.innerHTML='';
  chars.forEach(c=>{
   const b=document.createElement('button');b.className='character';b.type='button';
-  const img=document.createElement('img');img.className='avatar-photo';img.alt=charName(c.id);img.src='/static/photos/g'+c.id+'.webp';
-  img.onerror=()=>{img.remove();const fallback=document.createElement('span');fallback.className='avatar-fallback';fallback.textContent=['🌸','💗','🌼','🦋','🌷'][c.id];b.querySelector('.avatar-window').append(fallback)};
-  const frame=document.createElement('span');frame.className='avatar-window';frame.append(img);
+  const frame=document.createElement('span');frame.className='avatar-window';frame.style.backgroundImage='url('+c.image+')';frame.style.backgroundSize='500% 100%';frame.style.backgroundPosition=(c.id*25)+'% center';frame.setAttribute('role','img');frame.setAttribute('aria-label',charName(c.id));
   const details=document.createElement('span');details.className='character-details';
   const nm=document.createElement('strong');nm.className='char-name';nm.textContent=charName(c.id);
   const bio=document.createElement('small');bio.className='char-bio';bio.textContent=(bios[language]||bios.bn)[c.id];
@@ -41,7 +39,7 @@ function renderCards(){
 }
 function bubble(role,text){const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d}
 async function openChat(c){
- active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').style.backgroundImage='url(/static/photos/g'+c.id+'.webp)';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
+ active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').style.backgroundImage='url('+c.image+')';$('#activeAvatar').style.backgroundSize='500% 100%';$('#activeAvatar').style.backgroundPosition=(c.id*25)+'% center';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>bubble(m.role,m.content));else bubble('assistant',tr('empty'))}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
