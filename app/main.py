@@ -304,7 +304,7 @@ class Setup(BaseModel):
     adult:bool=False
 class Chat(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
-    character_id:int=Field(ge=0,le=4)
+    character_id:int=Field(ge=0,le=9)
     language:str=Field(default='bn',pattern=r'^(bn|hi|en)$')
     text:str=Field(min_length=1,max_length=4000)
 
@@ -316,12 +316,12 @@ def health():
 def home(): return FileResponse(BASE/'static'/'index.html')
 @app.get('/api/characters')
 def characters():
-    return [{'id':x['id'],'name':x['name'],'age':x.get('age'),'city':x.get('city',''),'bio':(x.get('persona',{}).get('about') or [''])[0],'gender':'girl','image':'/static/photos/avatars.webp'} for x in CHARS]
+    return [{'id':x['id'],'name':x['name'],'age':x.get('age'),'city':x.get('city',''),'bio':(x.get('persona',{}).get('about') or [''])[0] if x.get('gender')!='boy' else 'বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী','gender':x.get('gender','girl'),'image':'/static/photos/avatars.webp' if x.get('gender')!='boy' else ''} for x in ALL_CHARS]
 @app.post('/api/setup')
 def setup(x:Setup):
     mode='romantic' if x.mode=='romantic' and x.adult else 'friend'
     c=db(); c.execute('INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=CASE WHEN users.name IS NULL OR length(users.name)=0 THEN excluded.name ELSE users.name END,mode=excluded.mode,character_id=excluded.character_id,adult=excluded.adult',(x.user_id,x.name.strip() or 'বন্ধু',mode,x.character_id,int(x.adult),time.time())); c.commit(); c.close()
-    return {'ok':True,'mode':mode}
+    return {'ok':True,'mode':mode,'gender':('boy' if x.character_id>=5 else 'girl')}
 @app.post('/api/chat')
 async def chat(x:Chat):
     user_db=db(); u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
@@ -406,3 +406,30 @@ def clear_history(user_id:str,character_id:int):
 def stats(x_admin_key:Optional[str]=Header(default=None)):
     if not os.getenv('ADMIN_PASSWORD') or x_admin_key!=os.getenv('ADMIN_PASSWORD'): raise HTTPException(403,'Admin authentication failed')
     c=db(); result={'users':c.execute('SELECT count(*) FROM users').fetchone()[0],'messages':c.execute('SELECT count(*) FROM messages').fetchone()[0],'unknown':c.execute('SELECT count(*) FROM unknown').fetchone()[0],'qa_records':c.execute('SELECT count(*) FROM qa').fetchone()[0]}; c.close(); return result
+
+
+@app.get('/api/admin/unknown')
+def admin_unknown(limit:int=100,x_admin_key:Optional[str]=Header(default=None)):
+    if not os.getenv('ADMIN_PASSWORD') or x_admin_key!=os.getenv('ADMIN_PASSWORD'):
+        raise HTTPException(403,'Admin authentication failed')
+    c=db()
+    rows=c.execute('SELECT id,user_id,content,created FROM unknown ORDER BY id DESC LIMIT ?', (max(1,min(limit,500)),)).fetchall()
+    c.close()
+    return [dict(r) for r in rows]
+
+class AdminAnswer(BaseModel):
+    question:str=Field(min_length=1,max_length=1000)
+    answer:str=Field(min_length=1,max_length=4000)
+
+@app.post('/api/admin/answers')
+def admin_add_answer(x:AdminAnswer,x_admin_key:Optional[str]=Header(default=None)):
+    if not os.getenv('ADMIN_PASSWORD') or x_admin_key!=os.getenv('ADMIN_PASSWORD'):
+        raise HTTPException(403,'Admin authentication failed')
+    key=norm(x.question)
+    c=db()
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,x.answer.strip()))
+    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    c.commit()
+    count=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]
+    c.close()
+    return {'ok':True,'question':key,'answers_for_question':count}
