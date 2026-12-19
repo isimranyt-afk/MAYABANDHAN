@@ -1,7 +1,8 @@
 const $=s=>document.querySelector(s);
 const uid=localStorage.maya_uid||('maya_'+(crypto.randomUUID?crypto.randomUUID():Date.now()));
 localStorage.maya_uid=uid;
-let chars=[],active=null,language=localStorage.maya_language||'bn',busy=false;
+let chars=[],active=null,language=localStorage.maya_language||'bn',busy=false,fullPhotoSprite=false;
+const photoProbe=new Image();photoProbe.onload=()=>{fullPhotoSprite=true};photoProbe.src='/static/photos/profile-photos-50.webp';
 const words={
 bn:{title:'কার সঙ্গে গল্প করবে?',subtitle:'তোমার পছন্দের সঙ্গীকে বেছে নাও',action:'চ্যাট শুরু করো',empty:'হ্যালো! আজ তোমার সঙ্গে গল্প করতে ভালো লাগবে। 💗',placeholder:'মনের কথা লিখো…',typing:'লিখছি…',failed:'দুঃখিত, এখন উত্তর দিতে পারছি না। একটু পরে আবার চেষ্টা করো।',clear:'এই চরিত্রের সঙ্গে তোমার পুরো চ্যাট মুছে ফেলবে?',cleared:'চ্যাট মুছে ফেলা হয়েছে। আবার গল্প শুরু করি। 💗',sub:'অনলাইন • তোমার সঙ্গে গল্প করছে',home:'হোম',privacy:'এরা AI-চালিত ভার্চুয়াল চরিত্র, বাস্তব মানুষ নয়।',language:'ভাষা',about:'পরিচয়',confirm:'মুছে ফেলো',brand:'মনের কথা, নিজের ভাষায় 💗',foot:'মায়াবন্ধন একটি ভার্চুয়াল সঙ্গী • ব্যক্তিগত তথ্য শেয়ারে সতর্ক থাকো'},
 hi:{title:'किससे बातें करोगे?',subtitle:'अपनी पसंद की साथी चुनें',action:'चैट शुरू करें',empty:'नमस्ते! आज तुमसे बातें करके अच्छा लगेगा। 💗',placeholder:'अपने दिल की बात लिखो…',typing:'लिख रही हूँ…',failed:'माफ़ करना, अभी जवाब नहीं दे पा रही। थोड़ी देर बाद कोशिश करो।',clear:'क्या इस किरदार के साथ पूरी चैट मिटानी है?',cleared:'चैट मिटा दी गई। फिर से बात शुरू करें। 💗',sub:'ऑनलाइन • आपसे बातें कर रही है',home:'होम',privacy:'ये AI वर्चुअल किरदार हैं, असली लोग नहीं।',language:'भाषा',confirm:'मिटाएँ'},
@@ -38,7 +39,7 @@ function renderCards(){
  })
 }
 function bubble(role,text){const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d}
-function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));d.style.backgroundImage='url(/static/photos/profile-photos-50.jpg)';d.style.backgroundSize='1000% 500%';d.style.backgroundPosition=(index*100/9)+'% '+(id*100/4)+'%';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
+function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));d.style.backgroundImage=fullPhotoSprite?'url(/static/photos/profile-photos-50.webp)':'url(/static/photos/avatars.webp)';d.style.backgroundSize=fullPhotoSprite?'1000% 500%':'500% 100%';d.style.backgroundPosition=fullPhotoSprite?(index*100/9)+'% '+(id*100/4)+'%':(id*25)+'% center';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
 async function openChat(c){
  active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').style.backgroundImage='url('+c.image+')';$('#activeAvatar').style.backgroundSize='500% 100%';$('#activeAvatar').style.backgroundPosition=(c.id*25)+'% center';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';
