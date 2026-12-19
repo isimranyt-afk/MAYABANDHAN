@@ -299,7 +299,7 @@ async def ask_provider(messages, character):
 class Setup(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
     name:str=Field(default='বন্ধু',max_length=60)
-    mode:str=Field(default='friend',pattern='^(friend|romantic)
+    mode:str=Field(default='friend')
     character_id:int=Field(default=0,ge=0,le=9)
     adult:bool=False
 class Chat(BaseModel):
@@ -320,6 +320,7 @@ def characters():
 @app.post('/api/setup')
 def setup(x:Setup):
     if x.character_id not in range(10): raise HTTPException(400,'Invalid character')
+    if x.mode not in ('friend','romantic'): raise HTTPException(400,'Invalid mode')
     mode='romantic' if x.mode=='romantic' and x.adult else 'friend'
     c=db(); c.execute('INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=CASE WHEN users.name IS NULL OR length(users.name)=0 THEN excluded.name ELSE users.name END,mode=excluded.mode,character_id=excluded.character_id,adult=excluded.adult',(x.user_id,x.name.strip() or 'বন্ধু',mode,x.character_id,int(x.adult),time.time())); c.commit(); c.close()
     return {'ok':True,'mode':mode,'gender':('boy' if x.character_id>=5 else 'girl')}
