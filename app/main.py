@@ -32,6 +32,16 @@ def norm(s):
     s=re.sub(r"[?!.,;:।'\"()…*~\-_/\\]+",' ',s)
     return ' '.join(s.split())
 
+def _smart_tokens(text):
+    return [w for w in re.split(r"[\\s.,!?;:'\"()\\[\\]{}\\-_/\\\\|<>*+=~@#$%^&\\u0964\\u0965]+", (text or "").lower()) if w]
+
+def _smart_features(text):
+    out=set()
+    for w in _smart_tokens(text):
+        out.add(w)
+        if len(w)>=4: out.add('p:'+w[:4])
+    return out
+
 def init_db():
     con=sqlite3.connect(DB)
     con.execute('CREATE TABLE IF NOT EXISTS qa (key TEXT NOT NULL, answer TEXT NOT NULL)')
@@ -42,6 +52,7 @@ def init_db():
     if 'character_id' not in cols: con.execute('ALTER TABLE messages ADD COLUMN character_id INTEGER NOT NULL DEFAULT 0')
     con.execute('CREATE TABLE IF NOT EXISTS unknown (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, content TEXT, created REAL)')
     con.execute('CREATE TABLE IF NOT EXISTS answer_cache (character_id INTEGER NOT NULL, language TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL, PRIMARY KEY(character_id,language,question))')
+    con.execute('CREATE TABLE IF NOT EXISTS learned_match (question TEXT PRIMARY KEY, qa_key TEXT NOT NULL)')
     count=con.execute('SELECT count(*) FROM qa').fetchone()[0]
     if count==0:
         for fn in ('list.txt','list_extra.txt'):
@@ -63,6 +74,21 @@ def init_db():
                 if '||' in raw:
                     q,a=raw.split('||',1)
                     if q.strip() and a.strip(): con.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(norm(q),a.strip()))
+        con.commit()
+    # Lexical candidate index ported from the original smart_hook.py.
+    con.execute('CREATE TABLE IF NOT EXISTS qa_features (feature TEXT NOT NULL, qa_key TEXT NOT NULL)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_qa_features_feature ON qa_features(feature)')
+    con.execute('CREATE TABLE IF NOT EXISTS qa_feature_df (feature TEXT PRIMARY KEY, n INTEGER NOT NULL)')
+    indexed=con.execute('SELECT count(*) FROM qa_features').fetchone()[0]
+    if indexed==0:
+        keys=[r[0] for r in con.execute('SELECT DISTINCT key FROM qa').fetchall()]
+        batch=[]
+        for key in keys:
+            for feature in _smart_features(key): batch.append((feature,key))
+            if len(batch)>=12000:
+                con.executemany('INSERT INTO qa_features(feature,qa_key) VALUES(?,?)',batch); batch=[]
+        if batch: con.executemany('INSERT INTO qa_features(feature,qa_key) VALUES(?,?)',batch)
+        con.execute('INSERT OR REPLACE INTO qa_feature_df(feature,n) SELECT feature,count(*) FROM qa_features GROUP BY feature')
         con.commit()
     con.close()
 init_db()
@@ -109,6 +135,31 @@ def qa_answer(text):
         row=c.execute('SELECT answer FROM qa WHERE key=? ORDER BY random() LIMIT 1',(match[0],)).fetchone()
         c.close()
         return row['answer'] if row else None
+    # Semantic candidate rescue ported from smart_hook.py.
+    features=list(_smart_features(key))[:40]
+    if len(_smart_tokens(key))>=2 and features:
+        ph=','.join('?' for _ in features)
+        df=c.execute(f'SELECT feature,n FROM qa_feature_df WHERE feature IN ({ph})',features).fetchall()
+        use=[r['feature'] for r in df if r['n']<=1500]
+        if not use: use=[r['feature'] for r in sorted(df,key=lambda z:z['n'])[:3]]
+        if use:
+            ph=','.join('?' for _ in use)
+            got=c.execute(f'SELECT qa_key,count(*) AS hits FROM qa_features WHERE feature IN ({ph}) GROUP BY qa_key ORDER BY hits DESC LIMIT 60',use).fetchall()
+            words=set(_smart_tokens(key)); scored=[]
+            for item in got:
+                candidate=item['qa_key']; cw=set(_smart_tokens(candidate))
+                overlap=len(words & cw)/max(1,len(words | cw))
+                ratio=difflib.SequenceMatcher(None,key,candidate).ratio()
+                score=.5*overlap+.3*ratio+.2*min(1.0,item['hits']/float(len(use)))
+                scored.append((score,candidate,overlap,ratio))
+            scored.sort(reverse=True)
+            if scored:
+                best=scored[0]
+                if (best[2]>=.8 and best[3]>=.75) or (best[0]>=.5 and (len(scored)==1 or best[0]-scored[1][0]>=.15)):
+                    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,best[1]))
+                    row=c.execute('SELECT answer FROM qa WHERE key=? ORDER BY random() LIMIT 1',(best[1],)).fetchone()
+                    if row:
+                        c.commit(); c.close(); return row['answer']
     c.close()
     return None
 
