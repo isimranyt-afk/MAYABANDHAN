@@ -145,7 +145,8 @@ class Setup(BaseModel):
 class Chat(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
     character_id:int=Field(ge=0,le=4)
-    language:str=Field(default='bn',pattern='^(bn|hi|en)
+    language:str=Field(default='bn',pattern=r'^(bn|hi|en)$')
+    text:str=Field(min_length=1,max_length=4000)
 
 @app.get('/health')
 def health():
@@ -164,28 +165,42 @@ def setup(x:Setup):
 @app.post('/api/chat')
 async def chat(x:Chat):
     c=db(); u=c.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
-    if not u: c.close(); raise HTTPException(400,'প্রথমে প্রোফাইল সেটআপ করো।')
-    text=x.text.strip(); c.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'user',text,time.time()))
-    hist=c.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 12',(x.user_id,cid)).fetchall(); c.commit(); c.close()
-    cid=x.character_id; p=profile_context(cid)
-    if re.search(r'\b(suicide|kill myself|want to die|মরে যেতে চাই|আত্মহত্যা)\b',text,re.I):
-        answer='তোমার কথা শুনে খারাপ লাগছে। তুমি একা নও—এখনই কাছের বিশ্বস্ত কাউকে জানাও। যদি নিজেকে আঘাত করার আশঙ্কা থাকে, স্থানীয় জরুরি পরিষেবা বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি তোমার কথা শুনছি।'; provider='Safety'
+    if not u:
+        c.close()
+        raise HTTPException(400,'প্রথমে অ্যাপটি খুলে আবার চেষ্টা করো।')
+    cid=x.character_id
+    p=profile_context(cid)
+    text=x.text.strip()
+    c.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'user',text,time.time()))
+    hist=c.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 12',(x.user_id,cid)).fetchall()
+    c.commit(); c.close()
+    if re.search(r'\\b(suicide|kill myself|want to die|মরে যেতে চাই|আত্মহত্যা)\\b',text,re.I):
+        answer='তোমার কথা শুনে খারাপ লাগছে। তুমি একা নও—এখনই কাছের বিশ্বস্ত কাউকে জানাও। যদি নিজেকে আঘাত করার আশঙ্কা থাকে, স্থানীয় জরুরি পরিষেবা বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি তোমার কথা শুনছি।'
+        provider='Safety'
     else:
-        # User-name memory and selected character mode are applied before general matching.
         uname=(u['name'] or 'বন্ধু').strip()
-        if re.search(r'(আমার নাম|amar nam|my name is|what is my name|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
-            answer=f'তোমার নাম {uname} 😊 মনে রাখলাম।'; provider='Local memory'
-        else:
-            answer=profile_reply(text,cid) or qa_answer(text); provider='Local knowledge' if answer else None
+        answer=None
+        provider=None
+        if x.language=='bn':
+            if re.search(r'(আমার নাম|amar nam|my name is|what is my name|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
+                answer=f'তোমার নাম {uname} 😊 মনে রাখলাম।'
+                provider='Local memory'
+            else:
+                answer=profile_reply(text,cid) or qa_answer(text)
+                provider='Local knowledge' if answer else None
         if not answer:
             msgs=[{'role':r['role'],'content':r['content']} for r in reversed(hist)]
-            if msgs: msgs[-1]['content']=f"[ব্যবহারকারীর নাম: {uname}; কথোপকথন মোড: {u['mode']}]\n"+msgs[-1]['content']
-            msgs.insert(0,{'role':'user','content':'[Reply entirely in '+{'bn':'Bengali','hi':'Hindi','en':'English'}[x.language]+'.]'}); answer,provider=await ask_provider(msgs,p)
+            if msgs:
+                msgs[-1]['content']=f"[User name: {uname}; mode: {u['mode']}]\\n"+msgs[-1]['content']
+            msgs.insert(0,{'role':'user','content':'[Reply entirely in '+{'bn':'Bengali','hi':'Hindi','en':'English'}[x.language]+'.]'})
+            answer,provider=await ask_provider(msgs,p)
         if not answer:
-            answer='হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
+            answer={'bn':'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?','hi':'हम्म, मैं तुम्हारी बात समझना चाहती हूँ 😊 थोड़ा और बताओ?','en':'I’d like to understand you better 😊 Could you tell me a little more?'}[x.language]
             provider='Offline fallback'
-    c=db(); c.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'assistant',answer,time.time()))
-    if provider=='Offline fallback': c.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
+    c=db()
+    c.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'assistant',answer,time.time()))
+    if provider=='Offline fallback':
+        c.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
     c.commit(); c.close()
     return {'reply':answer,'provider':provider}
 @app.get('/api/history/{user_id}/{character_id}')
