@@ -144,6 +144,61 @@ class Setup(BaseModel):
     adult:bool=False
 class Chat(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
+    character_id:int=Field(ge=0,le=4)
+    language:str=Field(default='bn',pattern='^(bn|hi|en)
+
+@app.get('/health')
+def health():
+    return {'ok': True, 'app': 'Mayabandhan'}
+
+@app.get('/')
+def home(): return FileResponse(BASE/'static'/'index.html')
+@app.get('/api/characters')
+def characters():
+    return [{'id':x['id'],'name':x['name'],'age':x.get('age'),'city':x.get('city',''),'gender':x.get('gender','girl'),'image':f"/static/photos/{'b' if x['id']>=5 else 'g'}{x['id'] if x['id']<5 else x['id']-5}.webp"} for x in ALL_CHARS]
+@app.post('/api/setup')
+def setup(x:Setup):
+    mode='romantic' if x.mode=='romantic' and x.adult else 'friend'
+    c=db(); c.execute('INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,mode=excluded.mode,character_id=excluded.character_id,adult=excluded.adult',(x.user_id,x.name.strip() or 'বন্ধু',mode,x.character_id,int(x.adult),time.time())); c.commit(); c.close()
+    return {'ok':True,'mode':mode}
+@app.post('/api/chat')
+async def chat(x:Chat):
+    c=db(); u=c.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
+    if not u: c.close(); raise HTTPException(400,'প্রথমে প্রোফাইল সেটআপ করো।')
+    text=x.text.strip(); c.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'user',text,time.time()))
+    hist=c.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 12',(x.user_id,cid)).fetchall(); c.commit(); c.close()
+    cid=x.character_id; p=profile_context(cid)
+    if re.search(r'\b(suicide|kill myself|want to die|মরে যেতে চাই|আত্মহত্যা)\b',text,re.I):
+        answer='তোমার কথা শুনে খারাপ লাগছে। তুমি একা নও—এখনই কাছের বিশ্বস্ত কাউকে জানাও। যদি নিজেকে আঘাত করার আশঙ্কা থাকে, স্থানীয় জরুরি পরিষেবা বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি তোমার কথা শুনছি।'; provider='Safety'
+    else:
+        # User-name memory and selected character mode are applied before general matching.
+        uname=(u['name'] or 'বন্ধু').strip()
+        if re.search(r'(আমার নাম|amar nam|my name is|what is my name|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
+            answer=f'তোমার নাম {uname} 😊 মনে রাখলাম।'; provider='Local memory'
+        else:
+            answer=profile_reply(text,cid) or qa_answer(text); provider='Local knowledge' if answer else None
+        if not answer:
+            msgs=[{'role':r['role'],'content':r['content']} for r in reversed(hist)]
+            if msgs: msgs[-1]['content']=f"[ব্যবহারকারীর নাম: {uname}; কথোপকথন মোড: {u['mode']}]\n"+msgs[-1]['content']
+            answer,provider=await ask_provider(msgs,p)
+        if not answer:
+            answer='হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
+            provider='Offline fallback'
+    c=db(); c.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'assistant',answer,time.time()))
+    if provider=='Offline fallback': c.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
+    c.commit(); c.close()
+    return {'reply':answer,'provider':provider}
+@app.get('/api/history/{user_id}/{character_id}')
+def history(user_id:str,character_id:int):
+    c=db(); rows=c.execute('SELECT role,content,created FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 100',(user_id,character_id)).fetchall(); c.close(); return list(reversed([dict(r) for r in rows]))
+@app.delete('/api/history/{user_id}/{character_id}')
+def clear_history(user_id:str,character_id:int):
+    c=db(); c.execute('DELETE FROM messages WHERE user_id=? AND character_id=?',(user_id,character_id)); c.commit(); c.close(); return {'ok':True}
+@app.get('/api/admin/stats')
+def stats(x_admin_key:Optional[str]=Header(default=None)):
+    if not os.getenv('ADMIN_PASSWORD') or x_admin_key!=os.getenv('ADMIN_PASSWORD'): raise HTTPException(403,'Admin authentication failed')
+    c=db(); result={'users':c.execute('SELECT count(*) FROM users').fetchone()[0],'messages':c.execute('SELECT count(*) FROM messages').fetchone()[0],'unknown':c.execute('SELECT count(*) FROM unknown').fetchone()[0],'qa_records':c.execute('SELECT count(*) FROM qa').fetchone()[0]}; c.close(); return result
+)
     text:str=Field(min_length=1,max_length=4000)
 
 @app.get('/health')
