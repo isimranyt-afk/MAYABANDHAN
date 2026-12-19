@@ -81,3 +81,26 @@ def test_boy_character_chat_and_history():
     assert r.json().get("reply")
     h = client.get(f"/api/history/{uid}/5")
     assert h.status_code == 200 and len(h.json()) == 2
+
+
+def test_underage_cannot_enable_romantic_mode_and_can_delete_data():
+    uid = "ci_privacy_delete_user"
+    setup = client.post("/api/setup", json={
+        "user_id": uid, "name": "Test", "mode": "romantic",
+        "character_id": 0, "adult": False
+    })
+    assert setup.status_code == 200
+    from app.main import db
+    c = db()
+    row = c.execute("SELECT mode,adult FROM users WHERE id=?", (uid,)).fetchone()
+    c.close()
+    assert row["mode"] == "friend" and row["adult"] == 0
+    client.post("/api/chat", json={
+        "user_id": uid, "character_id": 0, "language": "bn", "text": "হ্যালো"
+    })
+    deleted = client.delete(f"/api/account/{uid}")
+    assert deleted.status_code == 200 and deleted.json()["deleted"] is True
+    c = db()
+    assert c.execute("SELECT count(*) FROM users WHERE id=?", (uid,)).fetchone()[0] == 0
+    assert c.execute("SELECT count(*) FROM messages WHERE user_id=?", (uid,)).fetchone()[0] == 0
+    c.close()
