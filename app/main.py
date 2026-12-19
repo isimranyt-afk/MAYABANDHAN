@@ -155,7 +155,7 @@ def health():
 def home(): return FileResponse(BASE/'static'/'index.html')
 @app.get('/api/characters')
 def characters():
-    return [{'id':x['id'],'name':x['name'],'age':x.get('age'),'city':x.get('city',''),'gender':'girl','image':f"/static/photos/g{x['id']}.webp"} for x in CHARS]
+    return [{'id':x['id'],'name':x['name'],'age':x.get('age'),'city':x.get('city',''),'gender':'girl','image':'/static/photos/avatars.webp'} for x in CHARS]
 @app.post('/api/setup')
 def setup(x:Setup):
     mode='romantic' if x.mode=='romantic' and x.adult else 'friend'
