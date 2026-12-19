@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s);
 const uid=localStorage.maya_uid||('maya_'+(crypto.randomUUID?crypto.randomUUID():Date.now()));
 localStorage.maya_uid=uid;
-let chars=[],active=null,language=localStorage.maya_language||'bn',busy=false,fullPhotoSprite=false;
+let chars=[],active=null,language=localStorage.maya_language||'bn',busy=false,fullPhotoSprite=false,adult=localStorage.maya_adult==='true',mode=localStorage.maya_mode||'friend',gender=localStorage.maya_gender||'',displayName=localStorage.maya_name||'বন্ধু';
 const photoProbe=new Image();photoProbe.onload=()=>{fullPhotoSprite=true};photoProbe.src='/static/photos/profile-photos-50.webp';
 const words={
 bn:{title:'কার সঙ্গে গল্প করবে?',subtitle:'তোমার পছন্দের সঙ্গীকে বেছে নাও',action:'চ্যাট শুরু করো',empty:'হ্যালো! আজ তোমার সঙ্গে গল্প করতে ভালো লাগবে। 💗',placeholder:'মনের কথা লিখো…',typing:'লিখছি…',failed:'দুঃখিত, এখন উত্তর দিতে পারছি না। একটু পরে আবার চেষ্টা করো।',clear:'এই চরিত্রের সঙ্গে তোমার পুরো চ্যাট মুছে ফেলবে?',cleared:'চ্যাট মুছে ফেলা হয়েছে। আবার গল্প শুরু করি। 💗',sub:'অনলাইন • তোমার সঙ্গে গল্প করছে',home:'হোম',privacy:'এরা AI-চালিত ভার্চুয়াল চরিত্র, বাস্তব মানুষ নয়।',language:'ভাষা',about:'পরিচয়',confirm:'মুছে ফেলো',brand:'মনের কথা, নিজের ভাষায় 💗',foot:'মায়াবন্ধন একটি ভার্চুয়াল সঙ্গী • ব্যক্তিগত তথ্য শেয়ারে সতর্ক থাকো'},
@@ -14,11 +14,28 @@ function tr(k){return (words[language]||words.bn)[k]}
 function charName(id){return (names[language]||names.bn)[id]||' '}
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
 async function api(url,opts){const r=await fetch(url,opts);let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
+function showGender(){ $('#ageAdult').parentElement.classList.add('hidden');$('#modePick').classList.add('hidden');$('#genderPick').classList.remove('hidden');$('#gateContinue').classList.remove('hidden');$('#gateText').textContent='কার সঙ্গে গল্প করতে চাও?'; }
+function finishGate(){
+ gender=gender||'girl';displayName=$('#displayName').value.trim()||'বন্ধু';
+ localStorage.maya_adult=String(adult);localStorage.maya_mode=mode;localStorage.maya_gender=gender;localStorage.maya_name=displayName;
+ $('#onboarding').classList.add('hidden');$('#homeView').classList.remove('hidden');
+ chars=chars.filter(c=>c.gender===gender).sort((a,b)=>a.id-b.id);renderCards();
+ api('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,name:displayName,mode,character_id:chars[0]?.id??0,adult})}).catch(e=>toast(e.message));
+}
 async function init(){
  $('#language').value=language; applyLanguage();
  $('#language').onchange=()=>{language=$('#language').value;localStorage.maya_language=language;applyLanguage();renderCards();if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder')}};
- try{chars=await api('/api/characters');chars=chars.sort((a,b)=>a.id-b.id);renderCards();await api('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,name:'বন্ধু',mode:'friend',character_id:0,adult:false})});}
- catch(e){toast('Server connection error: '+e.message)}
+ $('#ageAdult').onclick=()=>{adult=true;$('#ageAdult').parentElement.classList.add('hidden');$('#modePick').classList.remove('hidden');$('#gateText').textContent='কেমনভাবে গল্প করতে চাও?';};
+ $('#ageMinor').onclick=()=>{adult=false;mode='friend';showGender();};
+ $('#modeFriend').onclick=()=>{mode='friend';showGender();};
+ $('#modeRomantic').onclick=()=>{mode='romantic';showGender();};
+ $('#genderGirl').onclick=()=>{gender='girl';$('#genderGirl').classList.add('selected');$('#genderBoy').classList.remove('selected');};
+ $('#genderBoy').onclick=()=>{gender='boy';$('#genderBoy').classList.add('selected');$('#genderGirl').classList.remove('selected');};
+ $('#gateContinue').onclick=()=>{if(!gender){toast('একটি চরিত্রের ধরন বেছে নাও');return}finishGate()};
+ try{
+  chars=await api('/api/characters');chars=chars.sort((a,b)=>a.id-b.id);
+  if(localStorage.maya_adult!==undefined&&gender){$('#onboarding').classList.add('hidden');$('#homeView').classList.remove('hidden');chars=chars.filter(c=>c.gender===gender);renderCards();await api('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,name:displayName,mode,character_id:chars[0]?.id??0,adult})});}
+ }catch(e){toast('Server connection error: '+e.message)}
 }
 function applyLanguage(){
  document.documentElement.lang=language;
