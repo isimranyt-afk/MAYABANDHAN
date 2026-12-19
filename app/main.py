@@ -203,7 +203,7 @@ async def chat(x:Chat):
             if x.language=='bn':
                 answer=local; provider='Original bot knowledge'
             else:
-                translated,_=await ask_provider([{'role':'user','content':f'Translate the following Bengali answer into natural {{"hi":"Hindi","en":"English"}[x.language]}. Preserve its exact meaning, names and emojis. Return only the translation:\\n{local}'}],p)
+                target_language={'hi':'Hindi','en':'English'}[x.language]\n                translated,_=await ask_provider([{'role':'user','content':f'Translate the following Bengali answer into natural {target_language}. Preserve its exact meaning, names and emojis. Return only the translation:\\n{local}'}],p)
                 if translated: answer=translated; provider='Translated bot knowledge'
         if not answer:
             msgs=[{'role':r['role'],'content':r['content']} for r in reversed(hist)]
