@@ -183,7 +183,7 @@ async def chat(x:Chat):
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 10',(x.user_id,cid)).fetchall()
     cached=user_db.execute('SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=?',(cid,x.language,key)).fetchone()
     user_db.commit(); user_db.close()
-    if re.search(r'\\b(suicide|kill myself|want to die|মরে যেতে চাই|আত্মহত্যা)\\b',text,re.I):
+    if re.search(r'\b(suicide|kill myself|want to die|মরে যেতে চাই|আত্মহত্যা)\b',text,re.I):
         answer='তোমার কথা শুনে খারাপ লাগছে। তুমি একা নও—এখনই কাছের বিশ্বস্ত কাউকে জানাও। যদি নিজেকে আঘাত করার আশঙ্কা থাকে, স্থানীয় জরুরি পরিষেবা বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি তোমার কথা শুনছি।'
         provider='Safety'
     elif cached:
@@ -198,16 +198,16 @@ async def chat(x:Chat):
                 local=profile_reply(text,cid) or qa_answer(text)
         else:
             # Keep the original Bengali profile and Q&A knowledge; translate the matched answer.
-            local=profile_reply(text,cid) or qa_answer(text) if re.search(r'[\\u0980-\\u09ff]',text) else None
+            local=profile_reply(text,cid) or qa_answer(text) if re.search(r'[\u0980-\u09ff]',text) else None
         if local:
             if x.language=='bn':
                 answer=local; provider='Original bot knowledge'
             else:
-                target_language={'hi':'Hindi','en':'English'}[x.language]\n                translated,_=await ask_provider([{'role':'user','content':f'Translate the following Bengali answer into natural {target_language}. Preserve its exact meaning, names and emojis. Return only the translation:\\n{local}'}],p)
+                target_language={'hi':'Hindi','en':'English'}[x.language]\n                translated,_=await ask_provider([{'role':'user','content':f'Translate the following Bengali answer into natural {target_language}. Preserve its exact meaning, names and emojis. Return only the translation:\n{local}'}],p)
                 if translated: answer=translated; provider='Translated bot knowledge'
         if not answer:
             msgs=[{'role':r['role'],'content':r['content']} for r in reversed(hist)]
-            if msgs: msgs[-1]['content']=f"[User name: {uname}; mode: {u['mode']} ]\\n"+msgs[-1]['content']
+            if msgs: msgs[-1]['content']=f"[User name: {uname}; mode: {u['mode']} ]\n"+msgs[-1]['content']
             msgs.insert(0,{'role':'user','content':'[Reply entirely in '+{'bn':'Bengali','hi':'Hindi','en':'English'}[x.language]+'.]'})
             answer,provider=await ask_provider(msgs,p)
         if not answer:
