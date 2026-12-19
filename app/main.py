@@ -298,9 +298,14 @@ async def chat(x:Chat):
         elif re.search(r'(আমার নাম|amar nam|my name|what is my name|who am i|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
             local=f'তোমার নাম {uname} 😊 মনে রেখেছি।'
         else:
-            # Always use the original Bengali and Romanized-Bengali knowledge base,
-            # then translate the matched answer into the currently selected UI language.
-            local=profile_reply(text,cid) or qa_answer(text)
+            # Photo requests use the original bot's character-photo intent.
+            photo_requested='photo' in profile_intents(text)
+            if photo_requested:
+                local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
+            else:
+                # Always use the original Bengali and Romanized-Bengali knowledge base,
+                # then translate the matched answer into the currently selected UI language.
+                local=profile_reply(text,cid) or qa_answer(text)
         if local:
             if x.language=='bn':
                 answer=local; provider='Original bot knowledge'
@@ -322,7 +327,7 @@ async def chat(x:Chat):
         out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
     if provider=='Offline fallback': out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
     out.commit(); out.close()
-    return {'reply':answer,'provider':provider}
+    return {'reply':answer,'provider':provider,'image_character':cid if (not re.search(r'\\b(suicide|kill myself|want to die|মরে যেতে চাই|আত্মহত্যা)\\b',text,re.I) and 'photo' in profile_intents(text)) else None}
 @app.get('/api/history/{user_id}/{character_id}')
 def history(user_id:str,character_id:int):
     c=db(); rows=c.execute('SELECT role,content,created FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 100',(user_id,character_id)).fetchall(); c.close(); return list(reversed([dict(r) for r in rows]))
