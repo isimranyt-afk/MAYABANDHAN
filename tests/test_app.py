@@ -131,3 +131,28 @@ def test_admin_can_approve_or_reject_unknown_questions(monkeypatch):
     assert c.execute("SELECT count(*) FROM unknown WHERE id=?", (item_id,)).fetchone()[0] == 0
     assert c.execute("SELECT count(*) FROM qa WHERE key=?", ("তোমার প্রিয় ঋতু কী",)).fetchone()[0] == 1
     c.close()
+
+
+def test_minor_disclosure_switches_to_friend_mode_and_blocks_sexual_content():
+    uid = "ci_minor_safety_user"
+    client.post("/api/setup", json={
+        "user_id": uid, "name": "Test", "mode": "romantic",
+        "character_id": 0, "adult": True
+    })
+    minor = client.post("/api/chat", json={
+        "user_id": uid, "character_id": 0, "language": "bn",
+        "text": "আমার বয়স ১৬ বছর"
+    })
+    assert minor.status_code == 200
+    assert "বন্ধু" in minor.json()["reply"]
+    from app.main import db
+    c = db()
+    row = c.execute("SELECT adult,mode FROM users WHERE id=?", (uid,)).fetchone()
+    c.close()
+    assert row["adult"] == 0 and row["mode"] == "friend"
+    blocked = client.post("/api/chat", json={
+        "user_id": uid, "character_id": 0, "language": "bn",
+        "text": "sex"
+    })
+    assert blocked.status_code == 200
+    assert blocked.json()["provider"] == "Safety"
