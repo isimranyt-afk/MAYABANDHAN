@@ -52,7 +52,7 @@ async function openChat(c){
  $('#messageInput').focus()
 }
 function goHome(){$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');active=null}
-$('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;
+$('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
 $('#composer').addEventListener('submit',async e=>{e.preventDefault();if(busy||!active)return;const input=$('#messageInput'),text=input.value.trim();if(!text)return;input.value='';bubble('user',text);const typing=bubble('assistant',tr('typing'));typing.classList.add('typing');busy=true;$('#send').disabled=true;
  try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
  catch(err){typing.remove();bubble('assistant',tr('failed'));toast(err.message)}
