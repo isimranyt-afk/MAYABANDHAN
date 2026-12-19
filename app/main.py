@@ -31,6 +31,8 @@ def init_db():
     con.execute('CREATE INDEX IF NOT EXISTS idx_qa_key ON qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT, mode TEXT, character_id INTEGER, adult INTEGER DEFAULT 0, created REAL)')
     con.execute('CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, role TEXT, content TEXT, created REAL)')
+    cols=[r[1] for r in con.execute('PRAGMA table_info(messages)').fetchall()]
+    if 'character_id' not in cols: con.execute('ALTER TABLE messages ADD COLUMN character_id INTEGER NOT NULL DEFAULT 0')
     con.execute('CREATE TABLE IF NOT EXISTS unknown (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, content TEXT, created REAL)')
     count=con.execute('SELECT count(*) FROM qa').fetchone()[0]
     if count==0:
