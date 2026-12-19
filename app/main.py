@@ -327,7 +327,7 @@ async def chat(x:Chat):
         out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
     if provider=='Offline fallback': out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
     out.commit(); out.close()
-    return {'reply':answer,'provider':provider,'image_character':cid if (not re.search(r'\\b(suicide|kill myself|want to die|মরে যেতে চাই|আত্মহত্যা)\\b',text,re.I) and 'photo' in profile_intents(text)) else None}
+    return {'reply':answer,'provider':provider,'image_character':cid if (not re.search(r'\b(suicide|kill myself|want to die|মরে যেতে চাই|আত্মহত্যা)\b',text,re.I) and 'photo' in profile_intents(text)) else None}
 @app.get('/api/history/{user_id}/{character_id}')
 def history(user_id:str,character_id:int):
     c=db(); rows=c.execute('SELECT role,content,created FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 100',(user_id,character_id)).fetchall(); c.close(); return list(reversed([dict(r) for r in rows]))
