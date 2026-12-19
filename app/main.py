@@ -33,7 +33,7 @@ def norm(s):
     return ' '.join(s.split())
 
 def _smart_tokens(text):
-    return [w for w in re.split(r"[\\s.,!?;:'\"()\\[\\]{}\\-_/\\\\|<>*+=~@#$%^&\\u0964\\u0965]+", (text or "").lower()) if w]
+    return [w for w in re.split(r"[\s.,!?;:'\"()\[\]{}\-_/\\|<>*+=~@#$%^&\u0964\u0965]+", (text or "").lower()) if w]
 
 def _smart_features(text):
     out=set()
