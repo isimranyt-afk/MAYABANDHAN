@@ -30,3 +30,32 @@ def test_character_histories_are_separate():
     client.delete(f"/api/history/{uid}/0")
     assert client.get(f"/api/history/{uid}/0").json() == []
     assert len(client.get(f"/api/history/{uid}/1").json()) == 2
+
+def test_original_character_knowledge_and_photo_intents():
+    from app.main import profile_reply, profile_intents
+    # The complete character profile data should answer family and topic questions.
+    assert profile_reply("tomar maa ki kore", 0)
+    assert profile_reply("what is your favourite food", 0)
+    assert "photo" in profile_intents("tomar photo dao")
+    assert "photo" not in profile_intents("amar photo dao")
+
+def test_saved_user_name_survives_setup():
+    uid = "ci_name_memory_test_user"
+    client.post("/api/setup", json={
+        "user_id": uid, "name": "বন্ধু", "mode": "friend",
+        "character_id": 0, "adult": False
+    })
+    # Setup on a later app load must not overwrite a previously saved name.
+    from app.main import db
+    c = db()
+    c.execute("UPDATE users SET name=? WHERE id=?", ("Imran", uid))
+    c.commit()
+    c.close()
+    client.post("/api/setup", json={
+        "user_id": uid, "name": "বন্ধু", "mode": "friend",
+        "character_id": 0, "adult": False
+    })
+    c = db()
+    name = c.execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone()["name"]
+    c.close()
+    assert name == "Imran"
