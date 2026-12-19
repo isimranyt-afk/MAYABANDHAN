@@ -104,3 +104,30 @@ def test_underage_cannot_enable_romantic_mode_and_can_delete_data():
     assert c.execute("SELECT count(*) FROM users WHERE id=?", (uid,)).fetchone()[0] == 0
     assert c.execute("SELECT count(*) FROM messages WHERE user_id=?", (uid,)).fetchone()[0] == 0
     c.close()
+
+
+def test_admin_can_approve_or_reject_unknown_questions(monkeypatch):
+    monkeypatch.setenv("ADMIN_PASSWORD", "ci-test-secret")
+    from app.main import db
+    c = db()
+    cur = c.execute(
+        "INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)",
+        ("ci_admin_user", "তোমার প্রিয় ঋতু কী?", 1.0)
+    )
+    item_id = cur.lastrowid
+    c.commit()
+    c.close()
+    assert client.get("/api/admin/unknown").status_code == 403
+    pending = client.get("/api/admin/unknown", headers={"x-admin-key": "ci-test-secret"})
+    assert pending.status_code == 200
+    approved = client.post(
+        f"/api/admin/unknown/{item_id}/approve",
+        headers={"x-admin-key": "ci-test-secret"},
+        json={"answer": "আমার বর্ষাকাল ভালো লাগে।"}
+    )
+    assert approved.status_code == 200
+    assert approved.json()["question"] == "তোমার প্রিয় ঋতু কী"
+    c = db()
+    assert c.execute("SELECT count(*) FROM unknown WHERE id=?", (item_id,)).fetchone()[0] == 0
+    assert c.execute("SELECT count(*) FROM qa WHERE key=?", ("তোমার প্রিয় ঋতু কী",)).fetchone()[0] == 1
+    c.close()
