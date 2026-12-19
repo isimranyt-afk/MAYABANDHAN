@@ -94,7 +94,6 @@ def init_db():
         con.execute('INSERT OR REPLACE INTO qa_feature_df(feature,n) SELECT feature,count(*) FROM qa_features GROUP BY feature')
         con.commit()
     con.close()
-init_db()
 
 def db():
     c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; return c
@@ -275,6 +274,9 @@ async def ask_provider(messages, character):
         providers=[('GROQ_API_KEY','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile'),'Groq'),('OPENROUTER_API_KEY','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini'),'OpenRouter'),('SAMBANOVA_API_KEY','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct'),'SambaNova')]
         for env,url,model,label in providers:
             k=os.getenv(env,'').strip()
+            # Keep compatibility with the legacy Render variable names already configured.
+            if not k and env=='OPENROUTER_API_KEY': k=os.getenv('OPENROUTER_KEY','').strip()
+            if not k and env=='SAMBANOVA_API_KEY': k=os.getenv('SAMBANOVA_KEY','').strip()
             if not k: continue
             try:
                 msgs=[{'role':'system','content':prompt}]+messages[-12:]
