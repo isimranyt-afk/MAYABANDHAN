@@ -73,3 +73,5 @@ $('#composer').addEventListener('submit',async e=>{e.preventDefault();if(busy||!
 });
 $('#clear').onclick=async()=>{if(!active||!confirm(tr('clear')))return;try{await api('/api/history/'+encodeURIComponent(uid)+'/'+active.id,{method:'DELETE'});$('#messages').innerHTML='';bubble('assistant',tr('cleared'))}catch(e){toast(e.message)}};
 init();if('serviceWorker'in navigator)navigator.serviceWorker.register('/static/sw.js').catch(()=>{});
+
+$('#deleteAccount').onclick=async()=>{if(!confirm('সব চ্যাট, নাম ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে ফেলবে?'))return;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});localStorage.removeItem('maya_adult');localStorage.removeItem('maya_mode');localStorage.removeItem('maya_gender');localStorage.removeItem('maya_name');localStorage.removeItem('maya_uid');toast('তথ্য মুছে ফেলা হয়েছে');setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}};
