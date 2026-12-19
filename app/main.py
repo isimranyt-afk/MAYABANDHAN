@@ -20,6 +20,13 @@ ALL_CHARS=CHARS+[{'id':5+i,'name':n,'age':None,'city':'','gender':'boy'} for i,n
 app=FastAPI(title='মায়াবন্ধন', version='1.0.0')
 app.mount('/static',StaticFiles(directory=str(BASE/'static')),name='static')
 
+@app.on_event('startup')
+def configure_data_dir():
+    global DB
+    DB=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'maya.db'
+    DB.parent.mkdir(parents=True,exist_ok=True)
+    init_db()
+
 def norm(s):
     s=unicodedata.normalize('NFC',s.lower())
     s=re.sub(r"[?!.,;:।'\"()…*~\-_/\\]+",' ',s)
