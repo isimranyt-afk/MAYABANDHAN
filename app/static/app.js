@@ -38,18 +38,18 @@ function renderCards(){
  })
 }
 function bubble(role,text){const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d}
-function bubblePhoto(id){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));d.style.backgroundImage='url(/static/photos/avatars.webp)';d.style.backgroundSize='500% 100%';d.style.backgroundPosition=(id*25)+'% center';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
+function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));d.style.backgroundImage='url(/static/photos/profile-photos-50.jpg)';d.style.backgroundSize='1000% 500%';d.style.backgroundPosition=(index*100/9)+'% '+(id*100/4)+'%';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
 async function openChat(c){
  active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').style.backgroundImage='url('+c.image+')';$('#activeAvatar').style.backgroundSize='500% 100%';$('#activeAvatar').style.backgroundPosition=(c.id*25)+'% center';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';
- try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>bubble(m.role,m.content));else bubble('assistant',tr('empty'))}
+ try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',tr('empty'))}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
  $('#messageInput').focus()
 }
 function goHome(){$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');active=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;
 $('#composer').addEventListener('submit',async e=>{e.preventDefault();if(busy||!active)return;const input=$('#messageInput'),text=input.value.trim();if(!text)return;input.value='';bubble('user',text);const typing=bubble('assistant',tr('typing'));typing.classList.add('typing');busy=true;$('#send').disabled=true;
- try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character)}
+ try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
  catch(err){typing.remove();bubble('assistant',tr('failed'));toast(err.message)}
  finally{busy=false;$('#send').disabled=false;input.focus()}
 });
