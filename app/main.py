@@ -279,11 +279,11 @@ async def chat(x:Chat):
         uname=(u['name'] or 'বন্ধু').strip(); answer=None; provider=None
         local=None
         name_patterns=[
-            r'\\bmy name is\\s+([A-Za-z][A-Za-z ]{0,45})',
-            r'\\bcall me\\s+([A-Za-z][A-Za-z ]{0,45})',
-            r'\\bamar nam(?:ta|ti)?(?: holo| hocche| is)?\\s+([A-Za-z][A-Za-z ]{0,45})',
-            r'আমার নাম(?:টা|টি)?(?: হলো| হচ্ছে| হল)?\\s*([\\u0980-\\u09ff][\\u0980-\\u09ff ]{0,35})',
-            r'আমাকে\\s+([\\u0980-\\u09ff]{2,20})\\s+বলে ডাক'
+            r'\bmy name is\s+([A-Za-z][A-Za-z ]{0,45})',
+            r'\bcall me\s+([A-Za-z][A-Za-z ]{0,45})',
+            r'\bamar nam(?:ta|ti)?(?: holo| hocche| is)?\s+([A-Za-z][A-Za-z ]{0,45})',
+            r'আমার নাম(?:টা|টি)?(?: হলো| হচ্ছে| হল)?\s*([\u0980-\u09ff][\u0980-\u09ff ]{0,35})',
+            r'আমাকে\s+([\u0980-\u09ff]{2,20})\s+বলে ডাক'
         ]
         saved_name=None
         for pattern in name_patterns:
