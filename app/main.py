@@ -70,15 +70,46 @@ init_db()
 def db():
     c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; return c
 
+def plain(text):
+    for a,b in (("chh","c"),("ch","c"),("sh","s"),("bh","b"),("v","b"),("kh","k"),("gh","g"),("th","t"),("dh","d"),("ph","f"),("jh","j"),("z","j"),("w","o"),("y","i")):
+        text=text.replace(a,b)
+    return text
+
+def skeleton(text):
+    out=""
+    for word in text.split():
+        if word and word[0] in "aeiou": out+="a"
+        out+=re.sub(r"[aeiouyw]","",word)
+    return re.sub(r"(.)\\1+",r"\\1",out)
+
 def qa_answer(text):
     key=norm(text)
     if not key: return None
-    c=db(); rows=c.execute('SELECT answer FROM qa WHERE key=? ORDER BY random() LIMIT 1',(key,)).fetchall(); c.close()
-    if rows: return rows[0]['answer']
-    # conservative fuzzy fallback for common short keys; avoid costly scans
-    if len(key)>3:
-        c=db(); rows=c.execute('SELECT key,answer FROM qa WHERE key LIKE ? LIMIT 25',('%'+key[:max(3,min(8,len(key))) ]+'%',)).fetchall(); c.close()
-        if rows: return random.choice(rows)['answer']
+    import difflib
+    c=db()
+    row=c.execute('SELECT answer FROM qa WHERE key=? ORDER BY random() LIMIT 1',(key,)).fetchone()
+    if row:
+        c.close()
+        return row['answer']
+    keys=[r[0] for r in c.execute('SELECT DISTINCT key FROM qa').fetchall()]
+    # Port of the original Telegram bot's Romanized-Bengali phonetic matcher.
+    if not re.search(r'[\\u0980-\\u09ff]',key) and len(key)>=3:
+        p=plain(key); sk=skeleton(p); compact=p.replace(" ",""); best=(0,None)
+        for candidate in keys:
+            if re.search(r'[a-z]',candidate) and not re.search(r'[\\u0980-\\u09ff]',candidate) and skeleton(plain(candidate))==sk:
+                ratio=difflib.SequenceMatcher(None,compact,plain(candidate).replace(" ","")).ratio()
+                if ratio>best[0]: best=(ratio,candidate)
+        if best[0]>=0.75:
+            row=c.execute('SELECT answer FROM qa WHERE key=? ORDER BY random() LIMIT 1',(best[1],)).fetchone()
+            if row:
+                c.close()
+                return row['answer']
+    match=difflib.get_close_matches(key,keys,n=1,cutoff=0.85 if re.search(r'[\\u0980-\\u09ff]',key) else 0.88)
+    if match:
+        row=c.execute('SELECT answer FROM qa WHERE key=? ORDER BY random() LIMIT 1',(match[0],)).fetchone()
+        c.close()
+        return row['answer'] if row else None
+    c.close()
     return None
 
 def profile_context(cid):
@@ -191,14 +222,12 @@ async def chat(x:Chat):
     else:
         uname=(u['name'] or 'বন্ধু').strip(); answer=None; provider=None
         local=None
-        if x.language=='bn':
-            if re.search(r'(আমার নাম|amar nam|my name is|what is my name|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
-                local=f'তোমার নাম {uname} 😊 মনে রাখলাম।'
-            else:
-                local=profile_reply(text,cid) or qa_answer(text)
+        if re.search(r'(আমার নাম|amar nam|my name is|what is my name|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
+            local=f'তোমার নাম {uname} 😊 মনে রাখলাম।'
         else:
-            # Keep the original Bengali profile and Q&A knowledge; translate the matched answer.
-            local=profile_reply(text,cid) or qa_answer(text) if re.search(r'[\u0980-\u09ff]',text) else None
+            # Always use the original Bengali and Romanized-Bengali knowledge base,
+            # then translate the matched answer into the currently selected UI language.
+            local=profile_reply(text,cid) or qa_answer(text)
         if local:
             if x.language=='bn':
                 answer=local; provider='Original bot knowledge'
