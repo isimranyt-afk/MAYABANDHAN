@@ -283,7 +283,7 @@ async def ask_provider(messages, character):
                     out=r.json()['choices'][0]['message']['content'].strip()
                     if out:return out,label
             except Exception: pass
-        key=os.getenv('COHERE_API_KEY','').strip()
+        key=os.getenv('COHERE_API_KEY',os.getenv('COHERE_KEY','')).strip()
         if key:
             try:
                 r=await client.post('https://api.cohere.com/v2/chat',headers={'Authorization':'Bearer '+key},json={'model':os.getenv('COHERE_MODEL','command-r-plus'),'preamble':prompt,'messages':[{'role':m['role'],'content':m['content']} for m in messages[-12:]]})
