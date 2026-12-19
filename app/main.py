@@ -445,9 +445,6 @@ def admin_add_answer(x:AdminAnswer,x_admin_key:Optional[str]=Header(default=None
     count=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]
     c.close()
     return {'ok':True,'question':key,'answers_for_question':count}
-)
-    character_id:int=Field(default=0,ge=0,le=9)
-    adult:bool=False
 class Chat(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
     character_id:int=Field(ge=0,le=9)
