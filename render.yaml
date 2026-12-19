@@ -9,6 +9,8 @@ services:
       mountPath: /srv/data
       sizeGB: 1
     envVars:
+      - key: DATA_DIR
+        value: /srv/data
       - key: ADMIN_PASSWORD
         generateValue: true
       - key: GEMINI_API_KEY
