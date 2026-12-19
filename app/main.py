@@ -214,7 +214,8 @@ def profile_intents(text):
         if flags.get('about') and flags.get('you'): result.append('about')
         if flags.get('rel') and (flags.get('you') or flags.get('poss') or flags.get('has') or flags.get('q')): result.append('relationship')
         if flags.get('habit') and (flags.get('you') or flags.get('poss') or flags.get('q')): result.append('habits')
-    if flags.get('photo') and (flags.get('give') or flags.get('show') or flags.get('you')):
+    own_photo=flags.get('me') and not flags.get('you') and flags.get('photo')
+    if not own_photo and flags.get('photo') and (flags.get('give') or flags.get('show') or flags.get('you')):
         result.append('photo')
     return list(dict.fromkeys(result))
 
