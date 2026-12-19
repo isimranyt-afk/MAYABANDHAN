@@ -75,3 +75,28 @@ $('#clear').onclick=async()=>{if(!active||!confirm(tr('clear')))return;try{await
 init();if('serviceWorker'in navigator)navigator.serviceWorker.register('/static/sw.js').catch(()=>{});
 
 $('#deleteAccount').onclick=async()=>{if(!confirm('সব চ্যাট, নাম ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে ফেলবে?'))return;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});localStorage.removeItem('maya_adult');localStorage.removeItem('maya_mode');localStorage.removeItem('maya_gender');localStorage.removeItem('maya_name');localStorage.removeItem('maya_uid');toast('তথ্য মুছে ফেলা হয়েছে');setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}};
+
+let reminderTimer=null;
+function scheduleLocalReminder(){
+ if(reminderTimer)clearTimeout(reminderTimer);
+ if(localStorage.maya_reminders!=='true')return;
+ const last=Number(localStorage.maya_last_activity||Date.now());
+ const wait=Math.max(1000,3600000-(Date.now()-last));
+ reminderTimer=setTimeout(async()=>{
+  if(localStorage.maya_reminders!=='true'||localStorage.maya_nudge_sent==='true')return;
+  localStorage.maya_nudge_sent='true';
+  const title='মায়াবন্ধন 💗',body='অনেকক্ষণ গল্প হয়নি। সময় হলে আবার ফিরে এসো—আমি শুনছি।';
+  try{const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body,icon:'/static/love-logo.webp',tag:'maya-idle-reminder'});}catch(e){}
+ },wait);
+}
+function recordActivity(){
+ localStorage.maya_last_activity=String(Date.now());localStorage.maya_nudge_sent='false';scheduleLocalReminder();
+}
+$('#reminderBtn').onclick=async()=>{
+ if(!('Notification'in window)){toast('এই ব্রাউজারে নোটিফিকেশন সমর্থিত নয়');return}
+ const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+ if(permission!=='granted'){toast('রিমাইন্ডারের জন্য নোটিফিকেশন অনুমতি দরকার');return}
+ localStorage.maya_reminders='true';recordActivity();toast('রিমাইন্ডার চালু হয়েছে—অ্যাপ খোলা থাকলে বা পরে আবার খুললে মনে করাবে');
+};
+['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,recordActivity,{passive:true}));
+scheduleLocalReminder();
