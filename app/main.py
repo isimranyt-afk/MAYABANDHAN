@@ -253,7 +253,7 @@ def health():
 def home(): return FileResponse(BASE/'static'/'index.html')
 @app.get('/api/characters')
 def characters():
-    return [{'id':x['id'],'name':x['name'],'age':x.get('age'),'city':x.get('city',''),'gender':'girl','image':'/static/photos/avatars.webp'} for x in CHARS]
+    return [{'id':x['id'],'name':x['name'],'age':x.get('age'),'city':x.get('city',''),'bio':(x.get('persona',{}).get('about') or [''])[0],'gender':'girl','image':'/static/photos/avatars.webp'} for x in CHARS]
 @app.post('/api/setup')
 def setup(x:Setup):
     mode='romantic' if x.mode=='romantic' and x.adult else 'friend'
@@ -278,8 +278,25 @@ async def chat(x:Chat):
     else:
         uname=(u['name'] or 'বন্ধু').strip(); answer=None; provider=None
         local=None
-        if re.search(r'(আমার নাম|amar nam|my name is|what is my name|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
-            local=f'তোমার নাম {uname} 😊 মনে রাখলাম।'
+        name_patterns=[
+            r'\\bmy name is\\s+([A-Za-z][A-Za-z ]{0,45})',
+            r'\\bcall me\\s+([A-Za-z][A-Za-z ]{0,45})',
+            r'\\bamar nam(?:ta|ti)?(?: holo| hocche| is)?\\s+([A-Za-z][A-Za-z ]{0,45})',
+            r'আমার নাম(?:টা|টি)?(?: হলো| হচ্ছে| হল)?\\s*([\\u0980-\\u09ff][\\u0980-\\u09ff ]{0,35})',
+            r'আমাকে\\s+([\\u0980-\\u09ff]{2,20})\\s+বলে ডাক'
+        ]
+        saved_name=None
+        for pattern in name_patterns:
+            m=re.search(pattern,text,re.I)
+            if m:
+                saved_name=m.group(1).strip(' .!?')
+                break
+        if saved_name:
+            uname=' '.join(saved_name.split())[:50]
+            c=db(); c.execute('UPDATE users SET name=? WHERE id=?',(uname,x.user_id)); c.commit(); c.close()
+            local=f'ঠিক আছে {uname}, নামটা মনে রাখলাম 😊'
+        elif re.search(r'(আমার নাম|amar nam|my name|what is my name|who am i|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
+            local=f'তোমার নাম {uname} 😊 মনে রেখেছি।'
         else:
             # Always use the original Bengali and Romanized-Bengali knowledge base,
             # then translate the matched answer into the currently selected UI language.
