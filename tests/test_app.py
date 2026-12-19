@@ -59,3 +59,14 @@ def test_saved_user_name_survives_setup():
     name = c.execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone()["name"]
     c.close()
     assert name == "Imran"
+
+def test_profile_photo_rotation_persists_per_character():
+    uid = "ci_photo_rotation_user"
+    client.post("/api/setup", json={"user_id": uid, "name": "Test", "mode": "friend", "character_id": 0, "adult": False})
+    first = client.post("/api/chat", json={"user_id": uid, "character_id": 0, "language": "bn", "text": "tomar photo dao"}).json()
+    second = client.post("/api/chat", json={"user_id": uid, "character_id": 0, "language": "bn", "text": "tomar photo dao"}).json()
+    assert first.get("image_index") == 0
+    assert second.get("image_index") == 1
+    history = client.get(f"/api/history/{uid}/0").json()
+    photos = [m for m in history if m.get("image_index") is not None]
+    assert [m["image_index"] for m in photos] == [0, 1]
