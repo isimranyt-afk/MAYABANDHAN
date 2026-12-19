@@ -1,0 +1,17 @@
+from fastapi.testclient import TestClient
+from app.main import app
+
+def test_app():
+    c=TestClient(app)
+    assert c.get('/').status_code==200
+    chars=c.get('/api/characters').json()
+    assert len(chars)==10
+    for ch in chars:
+        assert c.get(ch['image']).status_code==200
+    assert c.post('/api/setup',json={'user_id':'smoke-user','name':'পরীক্ষা','mode':'friend','character_id':0,'adult':False}).status_code==200
+    assert c.post('/api/chat',json={'user_id':'smoke-user','text':'হ্যালো'}).status_code==200
+    assert len(c.get('/api/history/smoke-user').json())>=2
+    assert c.get('/api/admin/stats').status_code==403
+    print('SMOKE TEST PASSED')
+
+if __name__=='__main__': test_app()

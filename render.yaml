@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: mayabandhan
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    disk:
+      name: mayabandhan-data
+      mountPath: /srv/data
+      sizeGB: 1
+    envVars:
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: SAMBANOVA_API_KEY
+        sync: false
+      - key: COHERE_API_KEY
+        sync: false

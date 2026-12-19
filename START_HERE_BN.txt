@@ -1,0 +1,13 @@
+মায়াবন্ধন — শুরু থেকে শেষ পর্যন্ত
+
+১) ZIP Extract করুন। MAYABANDHAN_APP ফোল্ডারটি ব্যবহার করুন। Database প্রথমবার চালুর সময় স্বয়ংক্রিয়ভাবে তৈরি হবে।
+২) চ্যাটে পেস্ট করা পাঁচটি API key প্রকাশিত হয়েছে। Provider dashboard-এ গিয়ে পুরোনো key revoke/delete করে নতুন key তৈরি করুন। পুরোনো key ব্যবহার করবেন না।
+৩) GitHub-এ নতুন private repository তৈরি করে MAYABANDHAN_APP ফোল্ডারের ফাইল আপলোড করুন। .env ফাইল কখনো আপলোড করবেন না।
+৪) https://dashboard.render.com/ খুলে New → Blueprint নির্বাচন করে ওই repository connect করুন। render.yaml স্বয়ংক্রিয়ভাবে service, disk এবং secret variable তৈরি করবে।
+৫) Render → mayabandhan → Environment-এ নতুন key বসান: GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, SAMBANOVA_API_KEY, COHERE_API_KEY। অন্তত একটি provider key দিলেই AI চালু হবে।
+৬) Deploy শেষ হলে https://YOUR-APP.onrender.com/health খুলুন। ok:true এলে backend চলছে।
+৭) https://YOUR-APP.onrender.com খুলে Android Chrome-এর ⋮ → Install app চাপুন।
+
+লোকাল পরীক্ষা: Python 3.11+ ইনস্টল করে এই ফোল্ডারে `pip install -r requirements.txt` এবং `python smoke_test.py` চালান।
+
+নোট: এই ZIP-এ API key নেই—ইচ্ছাকৃতভাবে নিরাপত্তার জন্য বাদ। API key লাইভ-ভ্যালিডিটি এই পরিবেশ থেকে যাচাই করা সম্ভব নয়। Render-এর Starter plan ও persistent disk-এ খরচ হতে পারে। এটি PWA, signed APK নয়।
