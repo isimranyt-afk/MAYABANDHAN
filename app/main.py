@@ -314,7 +314,7 @@ def characters():
 @app.post('/api/setup')
 def setup(x:Setup):
     mode='romantic' if x.mode=='romantic' and x.adult else 'friend'
-    c=db(); c.execute('INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=CASE WHEN users.name IS NULL OR users.name='' THEN excluded.name ELSE users.name END,mode=excluded.mode,character_id=excluded.character_id,adult=excluded.adult',(x.user_id,x.name.strip() or 'বন্ধু',mode,x.character_id,int(x.adult),time.time())); c.commit(); c.close()
+    c=db(); c.execute('INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=CASE WHEN users.name IS NULL OR length(users.name)=0 THEN excluded.name ELSE users.name END,mode=excluded.mode,character_id=excluded.character_id,adult=excluded.adult',(x.user_id,x.name.strip() or 'বন্ধু',mode,x.character_id,int(x.adult),time.time())); c.commit(); c.close()
     return {'ok':True,'mode':mode}
 @app.post('/api/chat')
 async def chat(x:Chat):
