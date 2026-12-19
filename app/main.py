@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 
 BASE=Path(__file__).resolve().parent
 load_dotenv(BASE.parent/'.env')
-DB=BASE.parent/'data'/'maya.db'; DB.parent.mkdir(exist_ok=True)
+DB=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'maya.db'; DB.parent.mkdir(parents=True,exist_ok=True)
 PROFILES=json.loads((BASE/'profiles.json').read_text(encoding='utf-8'))
 V18=json.loads((BASE/'v18_data.json').read_text(encoding='utf-8'))
 CHARS=PROFILES.get('characters',[])
@@ -94,6 +94,7 @@ def init_db():
         con.execute('INSERT OR REPLACE INTO qa_feature_df(feature,n) SELECT feature,count(*) FROM qa_features GROUP BY feature')
         con.commit()
     con.close()
+init_db()
 
 def db():
     c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; return c
