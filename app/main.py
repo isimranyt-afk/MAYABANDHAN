@@ -335,8 +335,18 @@ async def chat(x:Chat):
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 10',(x.user_id,cid)).fetchall()
     cached=user_db.execute('SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=?',(cid,x.language,key)).fetchone()
     user_db.commit(); user_db.close()
-    if re.search(r'\b(suicide|kill myself|want to die|মরে যেতে চাই|আত্মহত্যা)\b',text,re.I):
-        answer='তোমার কথা শুনে খারাপ লাগছে। তুমি একা নও—এখনই কাছের বিশ্বস্ত কাউকে জানাও। যদি নিজেকে আঘাত করার আশঙ্কা থাকে, স্থানীয় জরুরি পরিষেবা বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি তোমার কথা শুনছি।'
+    if re.search(r'(suicide|kill myself|want to die|morte chai|bachte icche kore na|atmohotta|আত্মহত্যা|মরে যেতে চাই|বাঁচতে ইচ্ছে করে না|जीने का मन नहीं|आत्महत्या)',text,re.I):
+        answer='তোমার কথা শুনে খারাপ লাগছে। এখনই কাছের বিশ্বস্ত কাউকে পাশে ডাকো। ভারতে Tele-MANAS 14416 নম্বরে কথা বলতে পারো; তাৎক্ষণিক বিপদে 112 বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি শুনছি।'
+        provider='Safety'
+    elif re.search(r'(?:\b(?:sex|sexy|nude|nudes|porn|xxx|fuck|boobs|chod|madarchod|bhenchod)\b|সেক্স|চোদ|নগ্ন|সহবাস|लिंग|सेक्स|नग्न)',text,re.I):
+        answer='এই ধরনের যৌন বা অশালীন কথোপকথনে আমি অংশ নিই না। অন্য কিছু নিয়ে গল্প করি?'
+        provider='Safety'
+    elif re.search(r"(?:\b(?:i am|i'm|ami|amar boyos|amar age)\D{0,4}(?:1[0-7]|[7-9])\s*(?:bochor|bosor|years?|yrs|yo)\b|(?:আমার বয়স|আমার বয়স|আমি)\D{0,4}(?:১[০-৭]|[০-৯]|1[0-7]|[7-9])\s*(?:বছর|years?)|\b(?:i am|i'm)\s+(?:1[0-7]|[7-9])\b)",text,re.I):
+        user_db=db(); user_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,)); user_db.commit(); user_db.close()
+        answer='বুঝেছি। তাহলে আমরা শুধু বন্ধুর মতো নিরাপদ ও সম্মানজনকভাবে গল্প করব 😊'
+        provider='Safety'
+    elif (not bool(u['adult'])) and re.search(r'(love|kiss|chum|hug|romance|girlfriend|boyfriend|প্রেম|ভালোবাস|চুমু|রোমান্টিক|प्यार|चुम्बन|रोमांस)',text,re.I):
+        answer='আমরা বন্ধুর মতোই কথা বলব 😊 অন্য কিছু নিয়ে গল্প করি?'
         provider='Safety'
     elif cached:
         answer=cached['answer']; provider='Saved answer'
