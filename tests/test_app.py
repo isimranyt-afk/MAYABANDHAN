@@ -3,12 +3,13 @@ from app.main import app
 
 client = TestClient(app)
 
-def test_health_and_five_girls():
+def test_health_and_ten_gendered_characters():
     assert client.get("/health").json()["ok"] is True
     chars = client.get("/api/characters").json()
-    assert len(chars) == 5
-    assert [c["id"] for c in chars] == [0, 1, 2, 3, 4]
-    assert all(c["gender"] == "girl" for c in chars)
+    assert len(chars) == 10
+    assert [c["id"] for c in chars] == list(range(10))
+    assert all(c["gender"] == "girl" for c in chars[:5])
+    assert all(c["gender"] == "boy" for c in chars[5:])
 
 def test_character_histories_are_separate():
     uid = "ci_isolation_test_user"
@@ -70,3 +71,13 @@ def test_profile_photo_rotation_persists_per_character():
     history = client.get(f"/api/history/{uid}/0").json()
     photos = [m for m in history if m.get("image_index") is not None]
     assert [m["image_index"] for m in photos] == [0, 1]
+
+
+def test_boy_character_chat_and_history():
+    uid = "ci_boy_character_user"
+    client.post("/api/setup", json={"user_id": uid, "name": "Test", "mode": "friend", "character_id": 5, "adult": False})
+    r = client.post("/api/chat", json={"user_id": uid, "character_id": 5, "language": "bn", "text": "হ্যালো"})
+    assert r.status_code == 200
+    assert r.json().get("reply")
+    h = client.get(f"/api/history/{uid}/5")
+    assert h.status_code == 200 and len(h.json()) == 2
