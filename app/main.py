@@ -110,6 +110,29 @@ def init_db():
             con.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?)',(lang,q,answer,lang,q))
         con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',('multilingual_qa_expansion_02',time.time()))
         con.commit()
+    con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_key ON romantic_qa(key)')
+    con.execute('CREATE TABLE IF NOT EXISTS reminder_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id,character_id))')
+    con.execute('CREATE TABLE IF NOT EXISTS input_translation_cache (question TEXT PRIMARY KEY, translation TEXT NOT NULL, created REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS learned_match (question TEXT PRIMARY KEY, qa_key TEXT NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS admin_auth (id INTEGER PRIMARY KEY CHECK(id=1), password_hash TEXT NOT NULL, updated REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS admin_drafts (id INTEGER PRIMARY KEY AUTOINCREMENT, unknown_id INTEGER, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created REAL NOT NULL)')
+    count=con.execute('SELECT count(*) FROM qa').fetchone()[0]
+    if count==0:
+        for fn in ('list.txt','list_extra.txt'):
+            p=BASE/fn
+            if not p.exists(): continue
+            keys=[]
+            for raw in p.read_text(encoding='utf-8',errors='ignore').splitlines():
+                s=unicodedata.normalize('NFC',raw.strip())
+                m=re.match(r'^\d+\s*[.।]\s*ইউজার\s*:\s*(.+)$',s)
+                if m:
+                    keys=[norm(re.sub(r'\(.*?\)','',x)) for x in m.group(1).split('/') if norm(x)]
+                elif s.startswith('-') and keys:
+                    ans=s.lstrip('-').strip()
+                    if ans:
+                        con.executemany('INSERT INTO qa(key,answer) VALUES(?,?)',[(k,ans) for k in keys])
+        con.commit()
     # Third expansion: Bengali, Romanized Bengali, Romanized Hindi, and English prompts.
     # Import once and skip exact duplicates already present in either QA table.
     expansion3_name='multilingual_qa_expansion_03'
@@ -135,29 +158,6 @@ def init_db():
         con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(expansion3_name,time.time()))
         con.commit()
         print('Imported multilingual expansion 03:',expansion3_added)
-    con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_key ON romantic_qa(key)')
-    con.execute('CREATE TABLE IF NOT EXISTS reminder_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id,character_id))')
-    con.execute('CREATE TABLE IF NOT EXISTS input_translation_cache (question TEXT PRIMARY KEY, translation TEXT NOT NULL, created REAL NOT NULL)')
-    con.execute('CREATE TABLE IF NOT EXISTS learned_match (question TEXT PRIMARY KEY, qa_key TEXT NOT NULL)')
-    con.execute('CREATE TABLE IF NOT EXISTS admin_auth (id INTEGER PRIMARY KEY CHECK(id=1), password_hash TEXT NOT NULL, updated REAL NOT NULL)')
-    con.execute('CREATE TABLE IF NOT EXISTS admin_drafts (id INTEGER PRIMARY KEY AUTOINCREMENT, unknown_id INTEGER, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL)')
-    con.execute('CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created REAL NOT NULL)')
-    count=con.execute('SELECT count(*) FROM qa').fetchone()[0]
-    if count==0:
-        for fn in ('list.txt','list_extra.txt'):
-            p=BASE/fn
-            if not p.exists(): continue
-            keys=[]
-            for raw in p.read_text(encoding='utf-8',errors='ignore').splitlines():
-                s=unicodedata.normalize('NFC',raw.strip())
-                m=re.match(r'^\d+\s*[.।]\s*ইউজার\s*:\s*(.+)$',s)
-                if m:
-                    keys=[norm(re.sub(r'\(.*?\)','',x)) for x in m.group(1).split('/') if norm(x)]
-                elif s.startswith('-') and keys:
-                    ans=s.lstrip('-').strip()
-                    if ans:
-                        con.executemany('INSERT INTO qa(key,answer) VALUES(?,?)',[(k,ans) for k in keys])
-        con.commit()
     if con.execute('SELECT count(*) FROM romantic_qa').fetchone()[0]==0:
         rp=BASE/'romantic100.txt.gz'
         if rp.exists():
