@@ -160,7 +160,7 @@ function renderCharacterStatus(){
  const art=$('#statusArtwork'),palette=statusPalettes[items[state.index].theme];
  art.style.setProperty('--status-a',palette[0]);art.style.setProperty('--status-b',palette[1]);art.style.setProperty('--status-c',palette[2]);
  if(state.inBreak){$('#statusArtIcon').textContent='⏳';$('#statusCaption').textContent='একটু বিরতি…';$('#statusCategory').textContent='পরের স্ট্যাটাস শিগগিরই আসছে'}
- else{const item=items[state.index];$('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;$('#statusCategory').textContent='স্ট্যাটাস '+(state.index-(id*7)%20+20)%20+1+' / ২০ · '+secs+' সেকেন্ড'}
+ else{const item=items[state.index];$('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;$('#statusCategory').textContent='স্ট্যাটাস '+(((state.index-(id*7)%20+20)%20)+1)+' / ২০ · '+secs+' সেকেন্ড'}
 }
 function openCharacterStatus(){
  if(!active)return;statusViewerChar=active;statusViewerPaused=false;statusViewerPausedAt=0;statusViewerClockOffset=0;
