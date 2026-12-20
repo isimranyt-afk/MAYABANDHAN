@@ -155,7 +155,7 @@ function ensureStatusViewer(){
  document.body.append(viewer);
  viewer.addEventListener('click',e=>{
   if(suppressNextStatusClick){suppressNextStatusClick=false;e.preventDefault();e.stopPropagation();return}
-  if(e.target.closest('#statusViewerClose')||e.target===viewer||e.target.closest('.status-artwork,.status-hint,.status-viewer-head'))closeCharacterStatus();
+  closeCharacterStatus();
  });
  viewer.addEventListener('pointerdown',e=>{
   if(!e.target.closest('.status-artwork,.status-hint'))return;
@@ -185,10 +185,10 @@ function renderCharacterStatus(){
  else{$('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;$('#statusCategory').textContent='এই স্ট্যাটাস ১০ মিনিট সক্রিয় · দেখার সময় ১০ সেকেন্ড'}
 }
 let statusReturnFocus=null;
-function openCharacterStatus(){
+function openCharacterStatus(event){
  if(!active)return;
  clearTimeout(statusViewerTimeout);clearInterval(statusViewerTimer);
- statusReturnFocus=document.activeElement;
+ statusReturnFocus=event?.currentTarget||document.activeElement;
  statusViewerChar=active;statusViewerOpenedAt=Date.now();statusViewerRemaining=10000;statusViewerRunStartedAt=Date.now();
  const viewer=ensureStatusViewer();viewer.classList.remove('hidden','paused');renderCharacterStatus();
  statusViewerTimer=setInterval(()=>{if(statusViewerChar)renderCharacterStatus()},100);
@@ -259,15 +259,15 @@ $('#copyPhone').addEventListener('click',()=>{
 });
 $('#copyEmail').addEventListener('click',()=>{if(active)copyProfileText(profileEmailNames[Math.max(0,Math.min(19,active.id))]+'@example.invalid')});
 $('#copyAbout').addEventListener('click',()=>{if(active)copyProfileText((romanticAbout[language]||romanticAbout.en)[Math.max(0,Math.min(19,active.id))]||active.bio||active.name)});
-$('#profilePhoto').addEventListener('click',openCharacterStatus);
-$('#profilePhoto').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCharacterStatus()}});
+$('#profilePhoto').addEventListener('click',e=>{e.stopPropagation();openCharacterStatus(e)});
+$('#profilePhoto').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openCharacterStatus(e)}});
 function closeCharacterProfile(){$('#characterProfile')?.classList.add('hidden')}
 $('#activeAvatar').style.cursor='pointer';
 $('#activeAvatar').setAttribute('role','button');
 $('#activeAvatar').setAttribute('tabindex','0');
 $('#activeAvatar').setAttribute('aria-label','স্ট্যাটাস দেখুন');
-$('#activeAvatar').addEventListener('click',openCharacterStatus);
-$('#activeAvatar').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCharacterStatus()}});
+$('#activeAvatar').addEventListener('click',e=>{e.stopPropagation();openCharacterStatus(e)});
+$('#activeAvatar').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openCharacterStatus(e)}});
 $('#head-copy');
 $('#activeName').parentElement.style.cursor='pointer';
 $('#activeName').parentElement.addEventListener('click',openCharacterProfile);
