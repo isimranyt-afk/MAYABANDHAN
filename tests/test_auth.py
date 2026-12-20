@@ -8,9 +8,10 @@ import app.main as main
     lambda token: f"maya-{token}@example.com",
     lambda token: f"+9198{token[:8]}",
 ])
-def test_register_login_session_and_logout(identifier):
+def test_register_login_session_and_logout(identifier,monkeypatch):
+    monkeypatch.setenv('AUTH_SECRET','ci-auth-secret-value-at-least-32-bytes-long')
     token=uuid.uuid4().hex[:8]
-    identity=identifier(token)
+    identity=identifier(token) if "@" in identifier(token) else f"+9198{int(token,16):08d}"
     client=TestClient(main.app,base_url="https://testserver")
     user_id=None
     try:
