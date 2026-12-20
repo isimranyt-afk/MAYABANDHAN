@@ -418,7 +418,7 @@ async def chat(x:Chat):
     cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text); photo_requested=('photo' in profile_intents(text))
     # Immediately revoke 18+ mode as soon as a user discloses being under 18,
     # even if the same message also triggers another safety branch.
-    minor_disclosed=bool(re.search(r'(?:\\b(?:i am|i\'m|ami|amar boyos|amar age)\\D{0,4}(?:1[0-7]|[7-9])\\s*(?:bochor|bosor|years?|yrs|yo)\\b|(?:আমার বয়স|আমার বয়স|আমি)\\D{0,4}(?:১[০-৭]|[০-৯]|1[0-7]|[7-9])\\s*(?:বছর|years?)|\\b(?:i am|i\'m)\\s+(?:1[0-7]|[7-9])\\b)',text,re.I))
+    minor_disclosed=bool(re.search(r"(?:\b(?:i am|i'm|ami|amar boyos|amar age)\D{0,4}(?:1[0-7]|[7-9])\s*(?:bochor|bosor|years?|yrs|yo)\b|(?:আমার বয়স|আমার বয়স|আমি)\D{0,4}(?:১[০-৭]|[০-৯]|1[0-7]|[7-9])\s*(?:বছর|years?)|\b(?:i am|i'm)\s+(?:1[0-7]|[7-9])\b)",text,re.I))
     if minor_disclosed:
         user_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,))
         u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
