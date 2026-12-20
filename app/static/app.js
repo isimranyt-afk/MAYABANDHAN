@@ -161,9 +161,15 @@ function startStatusSound(item){
   statusNarrationKey=key;
   if('speechSynthesis'in window){
    window.speechSynthesis.cancel();
+   const isBoy=Number(statusViewerChar.id)>=10;
    const utterance=new SpeechSynthesisUtterance(item.text.replace(/[💗🌷✨🌙💕🌧️🥀💔🌫️🍂😄☕😂🍕😜😉💞🌟🌈🦋]/gu,'').trim());
    utterance.lang=language==='bn'?'bn-BD':language==='hi'?'hi-IN':'en-IN';
-   utterance.rate=0.92;utterance.pitch=1.02;utterance.volume=1;
+   utterance.rate=0.92;utterance.pitch=isBoy?0.78:1.18;utterance.volume=1;
+   const voices=window.speechSynthesis.getVoices();
+   const langPrefix=utterance.lang.toLowerCase().split('-')[0];
+   const matching=voices.filter(v=>v.lang?.toLowerCase().startsWith(langPrefix));
+   const genderHints=isBoy?/male|man|boy|david|daniel|alex|ravi|hemant|amit|jorge|thomas/i:/female|woman|girl|zira|samantha|karen|susan|heera|lekha|veena|sara|victoria/i;
+   utterance.voice=matching.find(v=>genderHints.test(v.name))||matching.find(v=>genderHints.test(v.voiceURI||''))||null;
    window.speechSynthesis.speak(utterance);
   }
  }
