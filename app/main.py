@@ -65,6 +65,20 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS unknown (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, content TEXT, created REAL)')
     con.execute('CREATE TABLE IF NOT EXISTS answer_cache (character_id INTEGER NOT NULL, language TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL, PRIMARY KEY(character_id,language,question))')
     con.execute('CREATE TABLE IF NOT EXISTS romantic_qa (key TEXT NOT NULL, answer TEXT NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS multilingual_qa (language TEXT NOT NULL, key TEXT NOT NULL, answer TEXT NOT NULL)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_multilingual_qa_lang_key ON multilingual_qa(language,key)')
+    con.execute('CREATE TABLE IF NOT EXISTS dataset_migrations (name TEXT PRIMARY KEY, applied REAL NOT NULL)')
+    seed=BASE/'multilingual_qa_2500.jsonl'
+    if seed.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',('multilingual_qa_2500',)).fetchone():
+        batch=[]
+        for raw in seed.read_text(encoding='utf-8').splitlines():
+            try:
+                item=json.loads(raw); q=norm(item.get('q','')); lang=item.get('l'); answer=item.get('a','').strip()
+                if q and lang in ('bn','hi','en') and answer: batch.append((lang,q,answer))
+            except Exception: continue
+        con.executemany('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',batch)
+        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',('multilingual_qa_2500',time.time()))
+        con.commit()
     con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_key ON romantic_qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS reminder_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id,character_id))')
     con.execute('CREATE TABLE IF NOT EXISTS input_translation_cache (question TEXT PRIMARY KEY, translation TEXT NOT NULL, created REAL NOT NULL)')
@@ -303,6 +317,24 @@ def qa_answer(text):
                         c.commit(); c.close(); return row['answer']
     c.close()
     return None
+
+def multilingual_qa_answer(text, language):
+    key=norm(text)
+    if not key or language not in ('bn','hi','en'): return None
+    import difflib
+    c=db()
+    row=c.execute('SELECT answer FROM multilingual_qa WHERE language=? AND key=? ORDER BY random() LIMIT 1',(language,key)).fetchone()
+    if row:
+        c.close(); return row['answer']
+    candidates=c.execute('SELECT key,answer FROM multilingual_qa WHERE language=?',(language,)).fetchall()
+    c.close()
+    best=(0,None)
+    compact=' '.join(key.split())
+    for item in candidates:
+        candidate=item['key']
+        ratio=difflib.SequenceMatcher(None,compact,candidate).ratio()
+        if ratio>best[0]: best=(ratio,item['answer'])
+    return best[1] if best[0]>=0.72 else None
 
 def romantic_answer(text):
     key=norm(text)
@@ -755,7 +787,7 @@ async def chat(x:Chat,request:Request):
                 local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
             else:
                 profile_local=profile_reply(match_text,cid,True) if bool(u['adult']) else profile_reply(match_text,cid)
-                local=(romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
+                local=multilingual_qa_answer(text,x.language) or multilingual_qa_answer(match_text,'bn') or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
         if local:
             if x.language=='bn':
                 answer=local; provider='Original bot knowledge'
