@@ -1,4 +1,5 @@
 import os, re, json, random, sqlite3, time, unicodedata
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 import httpx
@@ -99,6 +100,13 @@ init_db()
 def db():
     c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; return c
 
+@lru_cache(maxsize=1)
+def qa_keys():
+    c=db()
+    keys=tuple(r[0] for r in c.execute('SELECT DISTINCT key FROM qa').fetchall())
+    c.close()
+    return keys
+
 def plain(text):
     for a,b in (("chh","c"),("ch","c"),("sh","s"),("bh","b"),("v","b"),("kh","k"),("gh","g"),("th","t"),("dh","d"),("ph","f"),("jh","j"),("z","j"),("w","o"),("y","i")):
         text=text.replace(a,b)
@@ -125,7 +133,7 @@ def qa_answer(text):
     if row:
         c.close()
         return row['answer']
-    keys=[r[0] for r in c.execute('SELECT DISTINCT key FROM qa').fetchall()]
+    keys=qa_keys()
     # Port of the original Telegram bot's Romanized-Bengali phonetic matcher.
     if not re.search(r'[\u0980-\u09ff]',key) and len(key)>=3:
         p=plain(key); sk=skeleton(p); compact=p.replace(" ",""); best=(0,None)
@@ -333,7 +341,7 @@ async def chat(x:Chat):
     cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text); photo_requested=(cid<5 and 'photo' in profile_intents(text))
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'user',text,time.time()))
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 10',(x.user_id,cid)).fetchall()
-    cached=user_db.execute('SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=?',(cid,x.language,key)).fetchone()
+    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
     user_db.commit(); user_db.close()
     if re.search(r'(suicide|kill myself|want to die|morte chai|bachte icche kore na|atmohotta|আত্মহত্যা|মরে যেতে চাই|বাঁচতে ইচ্ছে করে না|जीने का मन नहीं|आत्महत्या)',text,re.I):
         answer='তোমার কথা শুনে খারাপ লাগছে। এখনই কাছের বিশ্বস্ত কাউকে পাশে ডাকো। ভারতে Tele-MANAS 14416 নম্বরে কথা বলতে পারো; তাৎক্ষণিক বিপদে 112 বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি শুনছি।'
@@ -403,7 +411,7 @@ async def chat(x:Chat):
         image_index=int(state['next_index'])%10 if state else 0
         out.execute('INSERT INTO photo_state(user_id,character_id,next_index) VALUES(?,?,?) ON CONFLICT(user_id,character_id) DO UPDATE SET next_index=excluded.next_index',(x.user_id,cid,(image_index+1)%10))
     out.execute('INSERT INTO messages(user_id,character_id,role,content,created,image_character,image_index) VALUES(?,?,?,?,?,?,?)',(x.user_id,cid,'assistant',answer,time.time(),cid if image_index is not None else None,image_index))
-    if provider!='Safety':
+    if provider in ('Original bot knowledge','Translated bot knowledge','Saved answer'):
         out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
     if provider=='Offline fallback': out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
     out.commit(); out.close()
@@ -450,6 +458,7 @@ def admin_add_answer(x:AdminAnswer,x_admin_key:Optional[str]=Header(default=None
     c.commit()
     count=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]
     c.close()
+    qa_keys.cache_clear()
     return {'ok':True,'question':key,'answers_for_question':count}
 @app.get('/api/history/{user_id}/{character_id}')
 def history(user_id:str,character_id:int):
@@ -514,6 +523,7 @@ def approve_unknown(item_id:int,x:AdminReview,x_admin_key:Optional[str]=Header(d
     c.commit()
     total=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]
     c.close()
+    qa_keys.cache_clear()
     return {'ok':True,'question':key,'answers_for_question':total}
 
 @app.delete('/api/admin/unknown/{item_id}')
