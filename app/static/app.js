@@ -165,27 +165,23 @@ function startStatusSound(item){
  if(statusNarrationKey!==key&&'speechSynthesis'in window&&typeof SpeechSynthesisUtterance!=='undefined'){
   statusNarrationKey=key;
   window.speechSynthesis.cancel();
-  const isBoy=Number(statusViewerChar.id)>=10;
   const utterance=new SpeechSynthesisUtterance(cleanText);
   statusUtterance=utterance;
   utterance.lang=language==='bn'?'bn-BD':language==='hi'?'hi-IN':'en-IN';
-  utterance.rate=0.9;utterance.pitch=isBoy?0.82:1.16;utterance.volume=1;
+  utterance.rate=0.9;utterance.pitch=0.82;utterance.volume=1;
   const speakWithAvailableVoice=()=>{
    if(statusUtterance!==utterance||!statusViewerChar||statusNarrationKey!==key)return;
    const voices=window.speechSynthesis.getVoices()||[];
    const prefix=utterance.lang.toLowerCase().split('-')[0];
    const matching=voices.filter(v=>(v.lang||'').toLowerCase().startsWith(prefix));
-   const femaleHints=/female|woman|girl|feminine|female[_ -]?\\d|\\bfem\\b|zira|samantha|karen|susan|heera|lekha|veena|sara|victoria|priya|riya|google.*female|microsoft.*female/i;
-   const maleHints=/(^|[^a-z])male([^a-z]|$)|man|boy|masculine|male[_ -]?\\d|david|daniel|alex|ravi|hemant|amit|thomas|aarav|aditya|google.*male|microsoft.*male/i;
+   const maleHints=/(^|[^a-z])male([^a-z]|$)|man|boy|masculine|david|daniel|alex|ravi|hemant|amit|thomas|aarav|aditya|google.*male|microsoft.*male/i;
    const voiceGender=v=>String(v.gender||v.voiceGender||'').toLowerCase();
    const voiceText=v=>(String(v.name||'')+' '+String(v.voiceURI||'')).toLowerCase();
-   const desiredGender=isBoy?'male':'female';
-   const genderMatched=matching.filter(v=>voiceGender(v)===desiredGender||(isBoy?maleHints:femaleHints).test(voiceText(v)));
+   const maleMatched=matching.filter(v=>voiceGender(v)==='male'||maleHints.test(voiceText(v)));
    const fallback=matching.length?matching[0]:(voices.length?voices[0]:null);
-   utterance.voice=genderMatched[0]||fallback||null;
-   // Use a stronger pitch separation when Android exposes only an unlabelled
-   // default voice; prefer a named female voice whenever the device provides one.
-   utterance.pitch=isBoy?0.78:1.62;
+   utterance.voice=maleMatched[0]||fallback||null;
+   // Use the same lower-pitched male narration for every character.
+   utterance.pitch=0.82;
    try{window.speechSynthesis.speak(utterance)}catch(e){}
   };
   const voices=window.speechSynthesis.getVoices()||[];
