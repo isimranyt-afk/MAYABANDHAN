@@ -174,8 +174,14 @@ function startStatusSound(item){
    const voices=window.speechSynthesis.getVoices()||[];
    const prefix=utterance.lang.toLowerCase().split('-')[0];
    const matching=voices.filter(v=>(v.lang||'').toLowerCase().startsWith(prefix));
-   const genderHints=isBoy?/male|man|boy|david|daniel|alex|ravi|hemant|amit|thomas|aarav|aditya/i:/female|woman|girl|zira|samantha|karen|susan|heera|lekha|veena|sara|victoria|priya|riya/i;
-   utterance.voice=matching.find(v=>genderHints.test(v.name+' '+v.voiceURI))||matching[0]||voices.find(v=>genderHints.test(v.name+' '+v.voiceURI))||null;
+   const genderHints=isBoy?/male|man|boy|masculine|david|daniel|alex|ravi|hemant|amit|thomas|aarav|aditya|google.*male|microsoft.*male/i:/female|woman|girl|feminine|zira|samantha|karen|susan|heera|lekha|veena|sara|victoria|priya|riya|google.*female|microsoft.*female/i;
+   const voiceGender=v=>String(v.gender||v.voiceGender||'').toLowerCase();
+   const genderMatched=matching.filter(v=>genderHints.test((v.name||'')+' '+(v.voiceURI||''))||voiceGender(v)===(isBoy?'male':'female'));
+   const fallback=matching.length?matching[0]:(voices.length?voices[0]:null);
+   utterance.voice=genderMatched[0]||fallback||null;
+   // Pitch provides a clear boy/girl voice distinction on devices whose
+   // installed speech voices do not expose gender metadata in their names.
+   utterance.pitch=isBoy?0.78:1.28;
    try{window.speechSynthesis.speak(utterance)}catch(e){}
   };
   const voices=window.speechSynthesis.getVoices()||[];
