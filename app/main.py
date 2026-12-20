@@ -64,6 +64,7 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS romantic_qa (key TEXT NOT NULL, answer TEXT NOT NULL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_key ON romantic_qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS reminder_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id,character_id))')
+    con.execute('CREATE TABLE IF NOT EXISTS input_translation_cache (question TEXT PRIMARY KEY, translation TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS learned_match (question TEXT PRIMARY KEY, qa_key TEXT NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS admin_auth (id INTEGER PRIMARY KEY CHECK(id=1), password_hash TEXT NOT NULL, updated REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS admin_drafts (id INTEGER PRIMARY KEY AUTOINCREMENT, unknown_id INTEGER, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL)')
@@ -418,6 +419,7 @@ async def chat(x:Chat):
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'user',text,time.time()))
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 10',(x.user_id,cid)).fetchall()
     cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
+    input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close()
     if re.search(r'(suicide|kill myself|want to die|morte chai|bachte icche kore na|atmohotta|আত্মহত্যা|মরে যেতে চাই|বাঁচতে ইচ্ছে করে না|जीने का मन नहीं|आत्महत्या)',text,re.I):
         answer='তোমার কথা শুনে খারাপ লাগছে। এখনই কাছের বিশ্বস্ত কাউকে পাশে ডাকো। ভারতে Tele-MANAS 14416 নম্বরে কথা বলতে পারো; তাৎক্ষণিক বিপদে 112 বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি শুনছি।'
@@ -459,10 +461,14 @@ async def chat(x:Chat):
         else:
             # Normalize English, Hindi and Romanized text to Bengali for the original matchers.
             match_text=text
-            if not re.search(r'[\u0980-\u09ff]',text):
+            if input_cached and input_cached['translation']:
+                match_text=input_cached['translation']
+            if not re.search(r'[\u0980-\u09ff]',text) and not (input_cached and input_cached['translation']):
                 hint={'hi':'Hindi, including Romanized Hindi','en':'English or Romanized text'}[x.language] if x.language in ('hi','en') else 'Hindi, English or Romanized Bengali'
                 normalized,_=await ask_provider([{'role':'user','content':f'Translate this message into natural Bengali script for intent matching. Input may be {hint}. Preserve names. Do not answer; return only the Bengali translation:\n{text}'}],p)
-                if normalized and re.search(r'[\u0980-\u09ff]',normalized): match_text=normalized
+                if normalized and re.search(r'[\u0980-\u09ff]',normalized):
+                    match_text=normalized
+                    cache_db=db(); cache_db.execute('INSERT OR REPLACE INTO input_translation_cache(question,translation,created) VALUES(?,?,?)',(key,norm(normalized),time.time())); cache_db.commit(); cache_db.close()
             photo_requested=('photo' in profile_intents(match_text))
             if photo_requested:
                 local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
@@ -500,7 +506,7 @@ def history(user_id:str,character_id:int):
     c=db(); rows=c.execute('SELECT role,content,created,image_character,image_index FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 100',(user_id,character_id)).fetchall(); c.close(); return list(reversed([dict(r) for r in rows]))
 @app.delete('/api/history/{user_id}/{character_id}')
 def clear_history(user_id:str,character_id:int):
-    c=db(); c.execute('DELETE FROM messages WHERE user_id=? AND character_id=?',(user_id,character_id)); c.commit(); c.close(); return {'ok':True}
+    c=db(); c.execute('DELETE FROM messages WHERE user_id=? AND character_id=?',(user_id,character_id)); c.execute('DELETE FROM reminder_state WHERE user_id=? AND character_id=?',(user_id,character_id)); c.commit(); c.close(); return {'ok':True}
 class ModeUpdate(BaseModel):
     adult:bool
 
@@ -870,5 +876,6 @@ def delete_account(user_id:str):
     c.execute('DELETE FROM users WHERE id=?',(user_id,))
     c.execute('DELETE FROM photo_state WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM unknown WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM reminder_state WHERE user_id=?',(user_id,))
     c.commit(); c.close()
     return {'ok':True,'deleted':True}
