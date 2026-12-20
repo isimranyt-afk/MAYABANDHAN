@@ -267,6 +267,19 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #activeAvatar.has-character-status,#profilePhoto.has-character-status{outline-offset:3px!important}
 
 
+/* Ensure status rings remain visible on both chat and profile avatars. */
+#chatView #activeAvatar.has-character-status,
+#characterProfile #profilePhoto.has-character-status{
+ outline:3px solid #00a63c!important;
+ outline-offset:3px!important;
+ box-shadow:0 0 0 5px rgba(0,166,60,.22),0 0 12px rgba(0,166,60,.55)!important;
+ border-radius:50%!important;
+ overflow:visible!important;
+}
+#chatView #activeAvatar.has-character-status::after,
+#characterProfile #profilePhoto.has-character-status::after{
+ content:"";position:absolute;inset:-5px;border:2px solid #00a63c;border-radius:50%;pointer-events:none;
+}
 /* Keep the chat header avatar and its active-status ring perfectly circular. */
 #chatView .chat-head #activeAvatar{
  box-sizing:border-box!important;
