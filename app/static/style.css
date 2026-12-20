@@ -193,3 +193,12 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  #homeView .hero p{font-size:12px}
  #homeView .eyebrow{font-size:8px}
 }
+
+/* Mobile browser scroll fix: give the home list a definite flex viewport and native vertical touch scrolling. */
+@media (min-width:0px){
+ body:not(.chat-open) .shell{height:var(--app-height,100dvh)!important;min-height:0!important;overflow:hidden!important}
+ body:not(.chat-open) #homeView{display:block!important;flex:1 1 0%!important;height:0!important;min-height:0!important;max-height:none!important;overflow-y:scroll!important;overflow-x:hidden!important;touch-action:pan-y!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important}
+ body:not(.chat-open) #homeView #characters,
+ body:not(.chat-open) #homeView .character-side,
+ body:not(.chat-open) #homeView .character-side-grid{height:auto!important;max-height:none!important;overflow:visible!important}
+}
