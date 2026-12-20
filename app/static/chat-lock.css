@@ -1,0 +1,15 @@
+/* Save Everything: lock profile/header controls; only the conversation stream scrolls. */
+.chat-view{min-height:0;overflow:hidden}
+.chat-head{position:relative;z-index:2;flex:0 0 auto;min-height:66px;overflow:hidden;touch-action:pan-y}
+.chat-head .active-avatar,.chat-head .head-copy,.chat-head .back,.chat-head .icon{flex-shrink:0}
+.chat-head .head-copy{min-width:0;overflow:hidden}
+.chat-head .head-copy b,.chat-head .head-copy small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.messages{flex:1 1 0%;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.composer,.footnote{flex:0 0 auto}
+@media(max-width:620px){
+ body.chat-open{overflow:hidden}
+ body.chat-open .chat-view{display:flex;flex-direction:column;overflow:hidden}
+ body.chat-open .chat-head{position:relative;top:auto;flex:0 0 66px}
+ body.chat-open .messages{flex:1 1 0%;min-height:0;overflow-y:auto}
+ body.chat-open .composer,body.chat-open .footnote{flex-shrink:0}
+}
