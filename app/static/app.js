@@ -1,6 +1,5 @@
 const $=s=>document.querySelector(s);
-const uid=localStorage.maya_uid||('maya_'+(crypto.randomUUID?crypto.randomUUID():Date.now()));
-localStorage.maya_uid=uid;
+let uid=localStorage.maya_uid||'';
 let chars=[],active=null,language=localStorage.maya_language||'bn',busy=false,fullPhotoSprite=true,adultMode=false,displayName=localStorage.maya_name||'বন্ধু';
 
 const words={
@@ -65,7 +64,7 @@ $('#composer').addEventListener('submit',async e=>{e.preventDefault();if(busy||!
  finally{busy=false;$('#send').disabled=false;input.focus()}
 });
 $('#clear').onclick=async()=>{if(!active||!confirm(tr('clear')))return;try{await api('/api/history/'+encodeURIComponent(uid)+'/'+active.id,{method:'DELETE'});$('#messages').innerHTML='';bubble('assistant',tr('cleared'))}catch(e){toast(e.message)}};
-init();if('serviceWorker'in navigator)navigator.serviceWorker.register('/static/sw.js').catch(()=>{});
+bootAuth();if('serviceWorker'in navigator)navigator.serviceWorker.register('/static/sw.js').catch(()=>{});
 
 $('#deleteAccount').onclick=async()=>{if(!confirm('সব চ্যাট, নাম ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে ফেলবে?'))return;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});localStorage.removeItem('maya_name');localStorage.removeItem('maya_uid');toast('তথ্য মুছে ফেলা হয়েছে');setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}};
 
@@ -81,3 +80,44 @@ let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const b=$('#installApp');if(b)b.classList.remove('hidden')});
 window.addEventListener('appinstalled',()=>{installPrompt=null;const b=$('#installApp');if(b)b.classList.add('hidden');toast(language==='bn'?'অ্যাপ ইনস্টল হয়েছে':language==='hi'?'ऐप इंस्टॉल हो गया':'App installed')});
 const installButton=$('#installApp');if(installButton)installButton.onclick=async()=>{if(!installPrompt){toast(language==='bn'?'ব্রাউজারের মেনু থেকে Install app বেছে নাও':language==='hi'?'ब्राउज़र मेन्यू से Install app चुनें':'Choose Install app from your browser menu');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.classList.add('hidden')};
+
+
+let authMode='login';
+function setAuthMode(mode){
+ authMode=mode;
+ const reg=mode==='register';
+ $('#authNameLabel').classList.toggle('hidden',!reg);
+ $('#authName').required=reg;
+ $('#authPassword').minLength=reg?8:1;
+ $('#authPassword').autocomplete=reg?'new-password':'current-password';
+ $('#authSubmit').textContent=reg?'অ্যাকাউন্ট তৈরি করুন':'লগইন';
+ $('#authLoginTab').classList.toggle('selected',!reg);
+ $('#authRegisterTab').classList.toggle('selected',reg);
+}
+$('#authLoginTab').onclick=()=>setAuthMode('login');
+$('#authRegisterTab').onclick=()=>setAuthMode('register');
+$('#authForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const identifier=$('#authIdentifier').value.trim(),password=$('#authPassword').value;
+ const body=authMode==='register'?{identifier,password,name:$('#authName').value.trim()}:{identifier,password};
+ try{
+  const result=await api(authMode==='register'?'/api/auth/register':'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  uid=result.user_id;localStorage.maya_uid=uid;displayName=result.name||'বন্ধু';localStorage.maya_name=displayName;
+  $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');await init();
+ }catch(err){toast(err.message)}
+});
+async function bootAuth(){
+ setAuthMode('login');
+ try{
+  const session=await api('/api/auth/session');
+  if(session.authenticated&&session.user_id){
+   uid=session.user_id;localStorage.maya_uid=uid;displayName=session.name||displayName;
+   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');await init();return;
+  }
+ }catch(e){}
+ $('#authView').classList.remove('hidden');
+}
+$('#logoutBtn').onclick=async()=>{
+ try{await api('/api/auth/logout',{method:'POST'})}catch(e){}
+ localStorage.removeItem('maya_uid');location.reload();
+};
