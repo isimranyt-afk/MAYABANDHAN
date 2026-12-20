@@ -1,5 +1,13 @@
+import pytest
 from fastapi.testclient import TestClient
 from app.main import app
+
+@pytest.fixture(autouse=True)
+def legacy_route_auth_for_existing_tests(monkeypatch):
+    # Existing route behavior tests predate account sessions; auth is covered
+    # separately in tests/test_auth.py.
+    import app.main as main
+    monkeypatch.setattr(main, 'require_user', lambda request, user_id: user_id)
 
 client = TestClient(app)
 
