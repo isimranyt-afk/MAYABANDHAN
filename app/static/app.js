@@ -315,28 +315,31 @@ function voiceText(key){const map={
  en:{unsupported:'Voice input is not supported in this browser. Please try Chrome.',permission:'Please allow microphone access.',listening:'Listening… tap the microphone again when finished',empty:'I could not understand that. Tap and try again.',label:'Tap to speak',sending:'Sending voice…'}
 };return map[language]?.[key]||map.bn[key]}
 const voiceRomanMap={
- bn:{'অ':'o','আ':'aa','ই':'i','ঈ':'ee','উ':'u','ঊ':'oo','ঋ':'ri','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou','া':'aa','ি':'i','ী':'ee','ু':'u','ূ':'oo','ৃ':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou','ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'ny','ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'t','থ':'th','দ':'d','ধ':'dh','ন':'n','প':'p','ফ':'ph','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ল':'l','শ':'sh','ষ':'sh','স':'s','হ':'h','ড়':'r','ঢ়':'rh','য়':'y','ং':'ng','ঃ':'h','ঁ':'n','্':''},
- hi:{'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'ng','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'ny','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','ं':'n','ँ':'n','ः':'h','़':'','्':''}
+ bn:{ind:{'অ':'O','আ':'A','ই':'I','ঈ':'I','উ':'U','ঊ':'U','ঋ':'Ri','এ':'E','ঐ':'Oi','ও':'O','ঔ':'Ou'},mat:{'া':'a','ি':'i','ী':'i','ু':'u','ূ':'u','ৃ':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou'},con:{'ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'ny','ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'t','থ':'th','দ':'d','ধ':'dh','ন':'n','প':'p','ফ':'ph','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ল':'l','শ':'sh','ষ':'sh','স':'s','হ':'h','ড়':'r','ঢ়':'rh','য়':'y'},nasal:{'ং':'ng','ঃ':'h','ঁ':'n'}},
+ hi:{ind:{'अ':'a','आ':'Aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au'},mat:{'ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au'},con:{'क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'ng','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'ny','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h'},nasal:{'ं':'n','ँ':'n','ः':'h'}}
 };
 function romanizeVoiceTranscript(value){
- const script=language==='hi'?'hi':'bn',map=voiceRomanMap[script],chars=Array.from(value),out=[];
- for(let i=0;i<chars.length;i++){
-  const ch=chars[i],next=chars[i+1],consonant=script==='bn'?/[ক-হড়ঢ়য়]/.test(ch):/[क-ह]/.test(ch);
-  if(consonant){
-   let part=map[ch]||ch;
-   if(next&&(/[ািীুূৃেৈোৌ]/.test(next)||/[ािीूृेैोौ]/.test(next))){part+=map[next]||'';i++}
-   else if(next==='্'||next==='्'){i++}
-   else if(i<chars.length-1&&!/[\s।,!?;:]/.test(next)){part+=script==='bn'?'o':'a'}
+ const script=language==='hi'?'hi':'bn',m=voiceRomanMap[script],c=Array.from(value),out=[];
+ for(let i=0;i<c.length;i++){
+  const ch=c[i],next=c[i+1],con=m.con[ch];
+  if(con){
+   let part=con;
+   if(next&&m.mat[next]!==undefined){part+=m.mat[next];i++}
+   else if(next==='्'||next==='্'){i++}
+   else if(next&&m.con[next])part+=(script==='bn'?'o':'a');
    out.push(part);
-  }else out.push(map[ch]??ch);
+  }else if(m.ind[ch]!==undefined)out.push(m.ind[ch]);
+  else if(m.nasal[ch]!==undefined)out.push(m.nasal[ch]);
+  else if(ch==='़'){}
+  else out.push(ch);
  }
- return out.join('').replace(/([a-z])a(?=[\s,.!?।]|$)/gi,'$1').replace(/\s+/g,' ').trim().split(' ').map(w=>w?w[0].toUpperCase()+w.slice(1):'').join(' ');
+ return out.join('').replace(/\s+/g,' ').trim().split(' ').map(w=>w?w[0].toUpperCase()+w.slice(1):'').join(' ');
 }
 function sendVoiceTranscript(){
  voiceStopRequested=false;if(voiceRestartTimer){clearTimeout(voiceRestartTimer);voiceRestartTimer=null}
  const heard=voiceTranscript.trim();voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));
  if(!heard){if(!voiceError)toast(voiceText('empty'));return}
- sendChatText(heard);
+ sendChatText(language==='en'?heard:romanizeVoiceTranscript(heard));
 }
 function finishVoiceCapture(){
  if(!voiceRecording)return;
