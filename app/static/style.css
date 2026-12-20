@@ -265,3 +265,37 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 }
 .avatar-window.has-character-status{outline-offset:2px!important}
 #activeAvatar.has-character-status,#profilePhoto.has-character-status{outline-offset:3px!important}
+
+
+/* Keep the chat header avatar and its active-status ring perfectly circular. */
+#chatView .chat-head #activeAvatar{
+ box-sizing:border-box!important;
+ display:grid!important;
+ place-items:center!important;
+ flex:0 0 44px!important;
+ width:44px!important;
+ min-width:44px!important;
+ max-width:44px!important;
+ height:44px!important;
+ min-height:44px!important;
+ max-height:44px!important;
+ aspect-ratio:1/1!important;
+ border-radius:50%!important;
+ overflow:hidden!important;
+ clip-path:circle(50%)!important;
+}
+#chatView .chat-head #activeAvatar img,
+#chatView .chat-head #activeAvatar .girl-avatar-art,
+#chatView .chat-head #activeAvatar .boy-avatar-art{
+ display:block!important;
+ width:100%!important;
+ height:100%!important;
+ aspect-ratio:1/1!important;
+ object-fit:cover!important;
+ border-radius:50%!important;
+}
+#chatView .chat-head #activeAvatar.has-character-status{
+ border-radius:50%!important;
+ outline:3px solid #079b3b!important;
+ outline-offset:2px!important;
+}
