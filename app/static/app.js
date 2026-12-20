@@ -70,9 +70,9 @@ async function openChat(c){
  // Mobile keyboard stays closed until the user taps the composer.
 }
 const profileCopy={
- bn:{title:'প্রোফাইল',online:'অনলাইন',phone:'ফোন নম্বর',email:'ইমেইল',about:'অ্যাবাউট',copy:'কপি',copied:'কপি হয়েছে',phoneChat:'এই নম্বরটি কপি করে কোনো লাভ নেই। আমি এই নম্বরটি ব্যবহার করি না, এটি শুধু এই অ্যাপের ডেমো নম্বর। তুমি তো আমার সঙ্গে এই অ্যাপেই কথা বলছো—নম্বরটি দিয়ে আর কী হবে? 💗'},
- hi:{title:'प्रोफ़ाइल',online:'ऑनलाइन',phone:'फ़ोन नंबर',email:'ईमेल',about:'अबाउट',copy:'कॉपी',copied:'कॉपी हो गया',phoneChat:'इस नंबर को कॉपी करने का कोई फायदा नहीं है। मैं इस नंबर का इस्तेमाल नहीं करती; यह सिर्फ़ इस ऐप के लिए डेमो नंबर है। तुम तो मुझसे इसी ऐप पर बात कर रहे हो—इस नंबर का क्या करोगे? 💗'},
- en:{title:'Profile',online:'Online',phone:'Phone number',email:'Email address',about:'About',copy:'Copy',copied:'Copied',phoneChat:'There is no need to use this number. I do not use it; it is only a demo number for this app. You are already chatting with me here, so what would you need the number for? 💗'}
+ bn:{title:'প্রোফাইল',online:'অনলাইন',phone:'ফোন নম্বর',email:'ইমেইল',about:'অ্যাবাউট',copy:'কপি',copied:'কপি হয়েছে'},
+ hi:{title:'प्रोफ़ाइल',online:'ऑनलाइन',phone:'फ़ोन नंबर',email:'ईमेल',about:'अबाउट',copy:'कॉपी',copied:'कॉपी हो गया'},
+ en:{title:'Profile',online:'Online',phone:'Phone number',email:'Email address',about:'About',copy:'Copy',copied:'Copied'}
 };
 const romanticAbout={
  bn:['বইয়ের পাতায়, প্রিয় গানে আর ছোট ছোট যত্নে আমি ভালোবাসা খুঁজি। কারও মন খারাপ হলে পাশে থাকতে আর মন খুলে গল্প করতে ভালোবাসি। 💗','একটু দুষ্টুমি, অনেক হাসি আর মনভরা ভালোবাসা—এই নিয়েই আমার ছোট্ট পৃথিবী। সুন্দর মুহূর্ত আর মিষ্টি কথায় দিন সাজাতে ভালো লাগে। 🌷','নতুন স্বপ্ন, মজার গল্প আর আন্তরিক বন্ধুত্ব আমার প্রিয়। বিশ্বাস আর সম্মান থাকলে প্রতিটি কথাই হয়ে উঠতে পারে বিশেষ। ✨','আমি শান্ত বিকেল, বৃষ্টির শব্দ আর গভীর রাতের গল্প ভালোবাসি। যে মানুষ মন দিয়ে শোনে, তার সঙ্গে সময় কাটানোই আমার কাছে রোমান্টিক। 🌙','হাসি ছড়াতে আর প্রিয় মানুষকে একটু একটু করে খুশি করতে ভালোবাসি। গান, স্বপ্ন আর ভালোবাসায় রঙিন আমার প্রতিদিন। 💕'],
@@ -115,13 +115,8 @@ async function copyProfileText(value){
   return true;
  }catch(e){toast((profileCopy[language]||profileCopy.en).copied);return false}
 }
-$('#copyPhone').addEventListener('click',async()=>{
- if(!active)return;
- await copyProfileText(profilePhoneNumbers[Math.max(0,Math.min(4,active.id))]);
- const t=profileCopy[language]||profileCopy.en;
- closeCharacterProfile();
- $('#messageInput').value=t.phoneChat;
- $('#composer').requestSubmit();
+$('#copyPhone').addEventListener('click',()=>{
+ if(active)copyProfileText(profilePhoneNumbers[Math.max(0,Math.min(4,active.id))]);
 });
 $('#copyEmail').addEventListener('click',()=>{if(active)copyProfileText(profileEmailNames[Math.max(0,Math.min(4,active.id))]+'@example.invalid')});
 $('#copyAbout').addEventListener('click',()=>{if(active)copyProfileText((romanticAbout[language]||romanticAbout.en)[Math.max(0,Math.min(4,active.id))])});
