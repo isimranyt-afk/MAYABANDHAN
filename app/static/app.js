@@ -15,7 +15,7 @@ function charName(id){return (names[language]||names.bn)[id]||' '}
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
 function adultLabel(){const b=$('#adultMode');if(!b)return;b.textContent=adultMode?({bn:'১৮+ মোড চালু',hi:'18+ मोड चालू',en:'18+ mode on'}[language]):({bn:'১৮+ মোড',hi:'18+ मोड',en:'18+ mode'}[language]);b.setAttribute('aria-pressed',adultMode?'true':'false')}
 async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURIComponent(uid));adultMode=!!m.adult_mode;adultLabel()}catch(e){}}
-async function api(url,opts){const r=await fetch(url,opts);let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
+async function api(url,opts){const r=await fetch(url,{credentials:'same-origin',...(opts||{})});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
 async function init(){
  $('#language').value=language; applyLanguage();adultLabel();
  $('#language').onchange=()=>{language=$('#language').value;localStorage.maya_language=language;applyLanguage();renderCards();if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder')}};
@@ -85,6 +85,7 @@ const installButton=$('#installApp');if(installButton)installButton.onclick=asyn
 
 function setAuthMode(mode){
  authMode=mode;
+ $('#authHint').textContent=mode==='register'?'প্রথমবার ব্যবহার করলে নতুন অ্যাকাউন্ট তৈরি করুন। পরে একই মোবাইল নম্বর/ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করবেন।':'আগে অ্যাকাউন্ট তৈরি করে থাকলে মোবাইল নম্বর/ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।';
  const reg=mode==='register';
  $('#authNameLabel').classList.toggle('hidden',!reg);
  $('#authName').required=reg;
@@ -107,7 +108,7 @@ $('#authForm').addEventListener('submit',async e=>{
  }catch(err){toast(err.message)}
 });
 async function bootAuth(){
- setAuthMode('login');
+ setAuthMode('register');
  try{
   const session=await api('/api/auth/session');
   if(session.authenticated&&session.user_id){
@@ -117,6 +118,7 @@ async function bootAuth(){
  }catch(e){}
  $('#authView').classList.remove('hidden');
 }
+$('#inshallah').addEventListener('click',()=>{const input=$('#messageInput');input.value=(input.value.trim()?input.value.trim()+' ':'')+tr('inshallah');input.focus();input.setSelectionRange(input.value.length,input.value.length)});
 $('#logoutBtn').onclick=async()=>{
  try{await api('/api/auth/logout',{method:'POST'})}catch(e){}
  localStorage.removeItem('maya_uid');location.reload();
