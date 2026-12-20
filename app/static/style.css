@@ -217,3 +217,9 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .boy-avatar{display:grid!important;place-items:center!important;overflow:hidden!important;background:#557dba!important;background-image:none!important}
 .boy-avatar .boy-avatar-art{display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:inherit}
 .photo-bubble.boy-avatar .boy-avatar-art{width:100%;height:100%;object-fit:cover}
+
+/* Green availability line on every home-page character card. */
+.char-name-line{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.char-presence{display:inline-flex;align-items:center;gap:4px;color:#77e6a2;font:600 10px/1.2 'Hind Siliguri',sans-serif;white-space:nowrap}
+.char-presence::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#35df78;box-shadow:0 0 7px #35df78aa;flex:0 0 7px}
+@media(max-width:620px){.char-name-line{justify-content:flex-start;gap:7px}.char-presence{font-size:10px}}
