@@ -9,3 +9,12 @@
 .privacy-delete{display:block;margin:18px auto 0;border:1px solid #ffffff22;background:transparent;color:#a99bb7;border-radius:10px;padding:8px 12px;font:inherit;font-size:11px}
 
 .reminder-btn{display:block;margin:18px auto 8px;border:1px solid #ffffff25;background:#2b1b3e;color:#f8d4e5;border-radius:12px;padding:10px 16px;font:inherit;font-size:12px}
+
+.auth-view{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 10% 0%,#39204b 0,transparent 36%),var(--bg)}
+.auth-card{width:min(100%,440px);padding:26px 20px;border-radius:24px;background:linear-gradient(145deg,#2b1b3e,#1c142d);border:1px solid #ffffff24;box-shadow:0 20px 60px #0007}
+.auth-card h1{text-align:center;margin:0 0 8px}.auth-card p{text-align:center;color:var(--muted);font-size:13px}
+.auth-tabs{display:flex;gap:8px;margin:18px 0}.auth-tabs button{flex:1;border:1px solid #ffffff25;border-radius:12px;background:#39264a;color:white;padding:11px;font:inherit}.auth-tabs button.selected{background:linear-gradient(120deg,#a34f91,#7254a7);border-color:#ff9bb9}
+.auth-card label{display:block;margin:12px 0;color:#e9dced;font-size:13px}.auth-card input{display:block;width:100%;margin-top:6px;border:1px solid #ffffff25;border-radius:12px;background:#130d24;color:white;padding:13px;font:inherit}
+.auth-card form>button{width:100%;border:0;border-radius:13px;background:linear-gradient(120deg,#ff719f,#a979ef);color:white;padding:13px;margin-top:10px;font:600 15px 'Hind Siliguri',sans-serif}.auth-note{font-size:11px!important;line-height:1.6;margin-top:16px}
+.composer .phrase-btn{width:auto;min-width:76px;white-space:nowrap;padding:0 10px;font:600 12px 'Hind Siliguri',sans-serif;background:#39264a;border:1px solid #ffffff25}
+@media(max-width:420px){.composer{gap:5px;padding:8px}.composer input{padding:11px}.composer .phrase-btn{min-width:67px;padding:0 6px;font-size:11px}.composer button#send{width:42px;flex:0 0 42px}}
