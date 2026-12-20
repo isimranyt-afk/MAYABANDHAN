@@ -405,4 +405,4 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .profile-powered strong{color:#ffb8dc;font-weight:800}
 
 /* Large centred Tedar Imran watermark over every chat wallpaper. */
-.messages::after{content:"Powered by Trader Imran";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,620px);display:block;text-align:center;padding:10px 6px;color:rgba(255,220,239,.78);font:800 clamp(25px,7vw,44px)/1.25 Arial,Helvetica,sans-serif;letter-spacing:.4px;text-shadow:0 3px 18px #000b,-1px -1px 0 #321b35,1px 1px 0 #321b35;pointer-events:none;z-index:0}
+.messages::after{content:"Powered by Trader Imran";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,620px);display:block;text-align:center;padding:10px 6px;color:rgba(255,220,239,.78);font:800 clamp(12.5px,3.5vw,22px)/1.25 Arial,Helvetica,sans-serif;letter-spacing:.4px;text-shadow:0 3px 18px #000b,-1px -1px 0 #321b35,1px 1px 0 #321b35;pointer-events:none;z-index:0}
