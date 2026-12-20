@@ -63,7 +63,7 @@ public class MainActivity extends Activity {
         input.setHint("https://your-service.onrender.com");
         input.setText(prefs.getString("url", DEFAULT_URL));
         new AlertDialog.Builder(this)
-            .setTitle("মায়াবন্ধন সার্ভার")
+            .setTitle("Love Is Everything server")
             .setMessage("তোমার Render সার্ভারের HTTPS ঠিকানা লিখো।")
             .setView(input)
             .setCancelable(false)
