@@ -11,6 +11,8 @@ services:
     envVars:
       - key: DATA_DIR
         value: /srv/data
+      - key: AUTH_SECRET
+        generateValue: true
       - key: GEMINI_API_KEY
         sync: false
       - key: GROQ_API_KEY
