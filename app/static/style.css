@@ -364,3 +364,22 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .auth-error{min-height:18px;margin:8px 0 0;color:#ff9ab6!important;font-size:12px!important}
 .auth-card .auth-mark{text-align:center;font-size:32px;margin-bottom:5px}
 .auth-card h1{letter-spacing:1px}
+
+
+/* Branded login screen, visually aligned with the home-page identity. */
+.auth-view{padding:20px 16px;overflow-y:auto;background:radial-gradient(ellipse at 50% 8%,#56305f 0%,#281638 36%,#100a1c 100%)}
+.auth-card{position:relative;width:min(100%,460px);padding:25px 22px 22px;border-radius:26px;background:linear-gradient(150deg,#2b1b3eeb,#171024f5);border:1px solid #ffb8dc38;box-shadow:0 22px 70px #0009,0 0 34px #e77cbb12;overflow:hidden}
+.auth-card:before{content:"";position:absolute;top:-100px;right:-90px;width:210px;height:210px;border-radius:50%;background:#e77cbb13;filter:blur(8px);pointer-events:none}
+.auth-brand{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;color:#f8d8ed;font:700 10px Arial,sans-serif;letter-spacing:2.3px;margin-bottom:19px}
+.auth-brand img{width:40px;height:40px;object-fit:contain;border-radius:50%}
+.auth-eyebrow{text-align:center;color:#e2a9cb;letter-spacing:1.8px;font:700 8px Manrope,Arial,sans-serif}
+.auth-card h1{position:relative;font:800 clamp(29px,7vw,38px) Arial,sans-serif;letter-spacing:3px;margin:9px 0 0;text-shadow:0 5px 24px #0008}
+.auth-card .auth-tagline{margin:9px 0 16px;color:#eacbe3;font:12px Arial,sans-serif;letter-spacing:1px}
+.auth-powered{position:relative;text-align:center;color:#e9dced;font:13px Arial,sans-serif;letter-spacing:.3px}
+.auth-powered strong{color:#ffb8dc;font-weight:800}
+.auth-divider{width:62px;height:2px;margin:17px auto 15px;border-radius:4px;background:linear-gradient(90deg,#f5a6d1,#c39aff)}
+.auth-card #authHint{margin:0 0 8px;line-height:1.55}
+.auth-tabs{margin:15px 0}
+.auth-card form>button{box-shadow:0 7px 22px #e77cbb30}
+.auth-note{line-height:1.65}
+@media(max-height:700px){.auth-view{place-items:start center}.auth-card{margin:auto 0;padding:19px 18px}.auth-brand{margin-bottom:12px}.auth-divider{margin:12px auto}.auth-tabs{margin:11px 0}.auth-card label{margin:9px 0}}
