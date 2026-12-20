@@ -136,7 +136,11 @@ function statusCycleState(id,now=Date.now()){
 }
 function updateCharacterStatusRings(){
  const apply=(el,id)=>{if(!el)return;const live=!statusCycleState(id).inBreak;el.classList.toggle('has-character-status',live);};
- document.querySelectorAll('[data-status-character]').forEach(el=>apply(el,Number(el.dataset.statusCharacter)));
+ // Home-page cards stay clean; rings appear only after opening chat or profile.
+ document.querySelectorAll('[data-status-character]').forEach(el=>{
+  if(el.closest('#homeView')){el.classList.remove('has-character-status');return;}
+  apply(el,Number(el.dataset.statusCharacter));
+ });
  if(active){apply($('#activeAvatar'),active.id);apply($('#profilePhoto'),active.id)}
 }
 setInterval(updateCharacterStatusRings,10000);
