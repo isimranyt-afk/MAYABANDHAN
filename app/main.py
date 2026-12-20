@@ -414,6 +414,12 @@ def history(user_id:str,character_id:int):
 @app.delete('/api/history/{user_id}/{character_id}')
 def clear_history(user_id:str,character_id:int):
     c=db(); c.execute('DELETE FROM messages WHERE user_id=? AND character_id=?',(user_id,character_id)); c.commit(); c.close(); return {'ok':True}
+@app.get('/api/admin/config')
+def admin_config():
+    # Reveal only whether an admin password exists; never expose its value.
+    return {'password_configured': bool(os.getenv('ADMIN_PASSWORD'))}
+
+
 @app.get('/api/admin/stats')
 def stats(x_admin_key:Optional[str]=Header(default=None)):
     if not os.getenv('ADMIN_PASSWORD') or x_admin_key!=os.getenv('ADMIN_PASSWORD'): raise HTTPException(403,'Admin authentication failed')
@@ -445,100 +451,6 @@ def admin_add_answer(x:AdminAnswer,x_admin_key:Optional[str]=Header(default=None
     count=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]
     c.close()
     return {'ok':True,'question':key,'answers_for_question':count}
-class Chat(BaseModel):
-    user_id:str=Field(min_length=1,max_length=80)
-    character_id:int=Field(ge=0,le=9)
-    language:str=Field(default='bn',pattern=r'^(bn|hi|en)$')
-    text:str=Field(min_length=1,max_length=4000)
-
-@app.get('/health')
-def health():
-    return {'ok': True, 'app': 'Mayabandhan'}
-
-@app.get('/')
-def home(): return FileResponse(BASE/'static'/'index.html')
-@app.get('/api/characters')
-def characters():
-    return [{'id':x['id'],'name':x['name'],'age':x.get('age'),'city':x.get('city',''),'bio':(x.get('persona',{}).get('about') or [''])[0] if x.get('gender')!='boy' else 'বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী','gender':x.get('gender','girl'),'image':'/static/photos/avatars.webp' if x.get('gender')!='boy' else ''} for x in ALL_CHARS]
-@app.post('/api/setup')
-def setup(x:Setup):
-    mode='romantic' if x.mode=='romantic' and x.adult else 'friend'
-    c=db(); c.execute('INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=CASE WHEN users.name IS NULL OR length(users.name)=0 THEN excluded.name ELSE users.name END,mode=excluded.mode,character_id=excluded.character_id,adult=excluded.adult',(x.user_id,x.name.strip() or 'বন্ধু',mode,x.character_id,int(x.adult),time.time())); c.commit(); c.close()
-    return {'ok':True,'mode':mode,'gender':('boy' if x.character_id>=5 else 'girl')}
-@app.post('/api/chat')
-async def chat(x:Chat):
-    user_db=db(); u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
-    if not u:
-        user_db.close()
-        raise HTTPException(400,'প্রথমে অ্যাপটি খুলে আবার চেষ্টা করো।')
-    cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text); photo_requested=(cid<5 and 'photo' in profile_intents(text))
-    user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'user',text,time.time()))
-    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 10',(x.user_id,cid)).fetchall()
-    cached=user_db.execute('SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=?',(cid,x.language,key)).fetchone()
-    user_db.commit(); user_db.close()
-    if re.search(r'\b(suicide|kill myself|want to die|মরে যেতে চাই|আত্মহত্যা)\b',text,re.I):
-        answer='তোমার কথা শুনে খারাপ লাগছে। তুমি একা নও—এখনই কাছের বিশ্বস্ত কাউকে জানাও। যদি নিজেকে আঘাত করার আশঙ্কা থাকে, স্থানীয় জরুরি পরিষেবা বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি তোমার কথা শুনছি।'
-        provider='Safety'
-    elif cached:
-        answer=cached['answer']; provider='Saved answer'
-    else:
-        uname=(u['name'] or 'বন্ধু').strip(); answer=None; provider=None
-        local=None
-        name_patterns=[
-            r'\bmy name is\s+([A-Za-z][A-Za-z ]{0,45})',
-            r'\bcall me\s+([A-Za-z][A-Za-z ]{0,45})',
-            r'\bamar nam(?:ta|ti)?(?: holo| hocche| is)?\s+([A-Za-z][A-Za-z ]{0,45})',
-            r'আমার নাম(?:টা|টি)?(?: হলো| হচ্ছে| হল)?\s*([\u0980-\u09ff][\u0980-\u09ff ]{0,35})',
-            r'আমাকে\s+([\u0980-\u09ff]{2,20})\s+বলে ডাক'
-        ]
-        saved_name=None
-        for pattern in name_patterns:
-            m=re.search(pattern,text,re.I)
-            if m:
-                saved_name=m.group(1).strip(' .!?')
-                break
-        if saved_name:
-            uname=' '.join(saved_name.split())[:50]
-            c=db(); c.execute('UPDATE users SET name=? WHERE id=?',(uname,x.user_id)); c.commit(); c.close()
-            local=f'ঠিক আছে {uname}, নামটা মনে রাখলাম 😊'
-        elif re.search(r'(আমার নাম|amar nam|my name|what is my name|who am i|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
-            local=f'তোমার নাম {uname} 😊 মনে রেখেছি।'
-        else:
-            # Photo requests use the original bot's character-photo intent.
-            photo_requested=(cid<5 and 'photo' in profile_intents(text))
-            if photo_requested:
-                local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
-            else:
-                # Always use the original Bengali and Romanized-Bengali knowledge base,
-                # then translate the matched answer into the currently selected UI language.
-                local=profile_reply(text,cid) or qa_answer(text)
-        if local:
-            if x.language=='bn':
-                answer=local; provider='Original bot knowledge'
-            else:
-                target_language={'hi':'Hindi','en':'English'}[x.language]
-                translated,_=await ask_provider([{'role':'user','content':f'Translate the following Bengali answer into natural {target_language}. Preserve its exact meaning, names and emojis. Return only the translation:\n{local}'}],p)
-                if translated: answer=translated; provider='Translated bot knowledge'
-        if not answer:
-            msgs=[{'role':r['role'],'content':r['content']} for r in reversed(hist)]
-            if msgs: msgs[-1]['content']=f"[User name: {uname}; mode: {u['mode']} ]\n"+msgs[-1]['content']
-            msgs.insert(0,{'role':'user','content':'[Reply entirely in '+{'bn':'Bengali','hi':'Hindi','en':'English'}[x.language]+'.]'})
-            answer,provider=await ask_provider(msgs,p)
-        if not answer:
-            answer={'bn':'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?','hi':'हम्म, मैं तुम्हारी बात समझना चाहती हूँ 😊 थोड़ा और बताओ?','en':'I’d like to understand you better 😊 Could you tell me a little more?'}[x.language]
-            provider='Offline fallback'
-    out=db()
-    image_index=None
-    if photo_requested and provider!='Safety':
-        state=out.execute('SELECT next_index FROM photo_state WHERE user_id=? AND character_id=?',(x.user_id,cid)).fetchone()
-        image_index=int(state['next_index'])%10 if state else 0
-        out.execute('INSERT INTO photo_state(user_id,character_id,next_index) VALUES(?,?,?) ON CONFLICT(user_id,character_id) DO UPDATE SET next_index=excluded.next_index',(x.user_id,cid,(image_index+1)%10))
-    out.execute('INSERT INTO messages(user_id,character_id,role,content,created,image_character,image_index) VALUES(?,?,?,?,?,?,?)',(x.user_id,cid,'assistant',answer,time.time(),cid if image_index is not None else None,image_index))
-    if provider!='Safety':
-        out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
-    if provider=='Offline fallback': out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
-    out.commit(); out.close()
-    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index}
 @app.get('/api/history/{user_id}/{character_id}')
 def history(user_id:str,character_id:int):
     c=db(); rows=c.execute('SELECT role,content,created,image_character,image_index FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 100',(user_id,character_id)).fetchall(); c.close(); return list(reversed([dict(r) for r in rows]))
