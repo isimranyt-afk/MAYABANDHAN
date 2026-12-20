@@ -83,3 +83,28 @@ body.chat-open .top,body.chat-open #announcement,body.chat-open #homeView{displa
 #chatView .messages{flex:1 1 0%;width:100%;height:0;min-height:0;overflow-y:auto;overflow-x:hidden}
 #chatView .composer,#chatView .footnote{flex-shrink:0}
 @media(max-width:620px){#chatView .chat-head{flex-basis:62px;min-height:62px;max-height:62px}}
+
+
+/* Final chat layout: pinned profile/header, conversation in the middle, composer at bottom. */
+*,*::before,*::after{box-sizing:border-box}
+.shell{box-sizing:border-box}
+#chatView{box-sizing:border-box!important;display:none!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:100%!important;margin:0!important;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)!important;overflow:hidden!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:0!important;transform:none!important}
+#chatView:not(.hidden){display:flex!important}
+#chatView>.chat-head{box-sizing:border-box!important;position:relative!important;inset:auto!important;display:flex!important;align-items:center!important;gap:9px!important;flex:0 0 68px!important;width:100%!important;height:68px!important;min-height:68px!important;max-height:68px!important;margin:0!important;padding:7px 10px!important;overflow:hidden!important}
+#chatView .head-copy{display:flex!important;flex-direction:column!important;justify-content:center!important;gap:3px!important;min-width:0!important;flex:1 1 auto!important;overflow:hidden!important}
+#chatView .head-copy b{font-size:15px!important;line-height:1.25!important}
+#chatView .head-copy small{font-size:11px!important;line-height:1.25!important}
+#chatView>.messages{box-sizing:border-box!important;position:relative!important;inset:auto!important;display:flex!important;flex:1 1 0px!important;width:100%!important;height:0!important;min-width:0!important;min-height:0!important;max-height:none!important;margin:0!important;padding:12px 11px!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;align-self:stretch!important}
+#chatView>.composer{box-sizing:border-box!important;position:relative!important;inset:auto!important;display:flex!important;align-items:center!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;min-height:58px!important;height:auto!important;max-height:90px!important;margin:0!important;padding:7px 9px!important;overflow:hidden!important;align-self:stretch!important}
+#chatView>.composer input{box-sizing:border-box!important;display:block!important;flex:1 1 0%!important;width:0!important;min-width:0!important;max-width:none!important;height:42px!important;min-height:42px!important;max-height:42px!important;margin:0!important;transform:none!important}
+#chatView>.composer button{flex:0 0 auto!important;max-height:44px!important}
+#chatView>.footnote{box-sizing:border-box!important;position:relative!important;inset:auto!important;display:block!important;flex:0 0 22px!important;width:100%!important;height:22px!important;min-height:22px!important;margin:0!important;padding:2px 8px!important;overflow:hidden!important;text-align:center!important}
+body.chat-open{overflow:hidden!important}
+body.chat-open .shell{overflow:hidden!important}
+body.chat-open #chatView{overflow:hidden!important}
+@media(max-width:620px){
+ #chatView>.chat-head{flex-basis:64px!important;height:64px!important;min-height:64px!important;max-height:64px!important}
+ #chatView>.messages{padding:10px 9px!important}
+ #chatView>.composer{min-height:56px!important;padding:6px 7px max(6px,env(safe-area-inset-bottom))!important}
+ #chatView>.footnote{font-size:9px!important}
+}
