@@ -776,10 +776,13 @@ async def chat(x:Chat,request:Request):
                 match_text=legacy_question
             elif input_cached and input_cached['translation']:
                 match_text=input_cached['translation']
-            if x.language in ('hi','en') and not re.search(r'[\u0980-\u09ff]',text) and not (input_cached and input_cached['translation']):
-                hint={'hi':'Hindi, including Romanized Hindi','en':'English or Romanized text'}[x.language] if x.language in ('hi','en') else 'Hindi, English or Romanized Bengali'
-                normalized,_=await ask_provider([{'role':'user','content':f'Translate this message into natural Bengali script for intent matching. Input may be {hint}. Preserve names. Do not answer; return only the Bengali translation:\n{text}'}],p)
-                if normalized and re.search(r'[\u0980-\u09ff]',normalized):
+            # Latin-script input may be English, Romanized Bengali, or Romanized Hindi,
+            # regardless of the UI language. Translate only for intent matching; keep
+            # the reply in the user's selected language.
+            latin_input=bool(re.search(r'[A-Za-z]',text)) and not re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]',text)
+            if latin_input and not (input_cached and input_cached['translation']):
+                normalized,_=await ask_provider([{'role':'user','content':f'Identify whether this is English, Romanized Bengali, or Romanized Hindi. Translate its meaning into natural Bengali script for intent matching. Preserve names and intent. Do not answer; return only the Bengali translation:\\n{text}'}],p)
+                if normalized and re.search(r'[\\u0980-\\u09ff]',normalized):
                     match_text=normalized
                     cache_db=db(); cache_db.execute('INSERT OR REPLACE INTO input_translation_cache(question,translation,created) VALUES(?,?,?)',(key,norm(normalized),time.time())); cache_db.commit(); cache_db.close()
             photo_requested=photo_request_intent(match_text)
