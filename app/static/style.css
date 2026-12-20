@@ -383,3 +383,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .auth-card form>button{box-shadow:0 7px 22px #e77cbb30}
 .auth-note{line-height:1.65}
 @media(max-height:700px){.auth-view{place-items:start center}.auth-card{margin:auto 0;padding:19px 18px}.auth-brand{margin-bottom:12px}.auth-divider{margin:12px auto}.auth-tabs{margin:11px 0}.auth-card label{margin:9px 0}}
+
+
+/* Small localized status label directly below each character avatar. */
+.avatar-status-label{display:block;margin:5px 0 0;color:#9ee8b7;font-size:10px;font-weight:700;line-height:1.2;letter-spacing:.2px;text-align:center}
+@media(max-width:620px){.avatar-status-label{font-size:9px;margin-top:4px}}
