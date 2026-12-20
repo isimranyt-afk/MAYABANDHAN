@@ -495,7 +495,10 @@ async def chat(x:Chat):
             msgs=[{'role':r['role'],'content':r['content']} for r in reversed(hist)]
             if msgs: msgs[-1]['content']=f"[User name: {uname}; mode: {u['mode']} ]\n"+msgs[-1]['content']
             msgs.insert(0,{'role':'user','content':'[Reply entirely in '+{'bn':'Bengali','hi':'Hindi','en':'English'}[x.language]+'.]'})
-            answer,provider=await ask_provider(msgs,p,romantic=bool(u['adult']))
+            if bool(u['adult']):
+                answer,provider=await ask_provider(msgs,p,romantic=True)
+            else:
+                answer,provider=await ask_provider(msgs,p)
         if not answer:
             answer={'bn':'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?','hi':'हम्म, मैं तुम्हारी बात समझना चाहती हूँ 😊 थोड़ा और बताओ?','en':'I’d like to understand you better 😊 Could you tell me a little more?'}[x.language]
             provider='Offline fallback'
