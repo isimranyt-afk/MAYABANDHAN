@@ -430,6 +430,77 @@ def profile_reply(text, cid, adult=False):
     return ' '.join(parts) if parts else None
 
 
+_LEGACY_TRANSLATION_CACHE={"count":-1,"index":{}}
+
+def _legacy_translation_index():
+    c=db()
+    exists=c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_translations'").fetchone()
+    if not exists:
+        c.close(); return {}
+    count=c.execute("SELECT count(*) FROM legacy_translations").fetchone()[0]
+    if count!=_LEGACY_TRANSLATION_CACHE["count"]:
+        index={}
+        for row in c.execute("SELECT cache_key,payload FROM legacy_translations"):
+            try:
+                payload=json.loads(row["payload"])
+                original=row["cache_key"].split("|",1)[1]
+                index[norm(original)]=(original,payload)
+                for key in (payload.get("keys_en",[])+payload.get("keys_hl",[])):
+                    if isinstance(key,str) and norm(key):
+                        index[norm(key)]=(original,payload)
+            except Exception:
+                continue
+        _LEGACY_TRANSLATION_CACHE["count"]=count
+        _LEGACY_TRANSLATION_CACHE["index"]=index
+    c.close()
+    return _LEGACY_TRANSLATION_CACHE["index"]
+
+def _legacy_question(text):
+    hit=_legacy_translation_index().get(norm(text))
+    return hit[0] if hit else None
+
+def _legacy_answer(text,language):
+    if language not in ("hi","en"): return None
+    hit=_legacy_translation_index().get(norm(text))
+    if not hit: return None
+    payload=hit[1]
+    pool=payload.get("ans_hi" if language=="hi" else "ans_en",[])
+    return random.choice(pool) if pool else None
+
+def _legacy_profile_translation(text,language):
+    if language not in ("hi","en") or not text: return None
+    c=db()
+    exists=c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_profile_translations'").fetchone()
+    if not exists:
+        c.close(); return None
+    out=[]
+    for line in str(text).split("\\n"):
+        line=line.strip()
+        if not line:
+            out.append(""); continue
+        for part in re.split(r"(?<=[।?!])\\s+",line):
+            part=part.strip()
+            if not part: continue
+            row=c.execute("SELECT translation FROM legacy_profile_translations WHERE cache_key=?",(language+"|"+part,)).fetchone()
+            if not row:
+                c.close(); return None
+            out.append(row["translation"])
+    c.close()
+    return " ".join(out).strip() if out else None
+
+def _legacy_cached_answer(table,language,text):
+    if table not in ("legacy_ai_cache","legacy_i18n_cache"): return None
+    c=db()
+    exists=c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone()
+    if not exists:
+        c.close(); return None
+    col="answer" if table=="legacy_ai_cache" else "translation"
+    keys=[language+"|"+str(text).strip(),language+"|"+norm(str(text))]
+    row=c.execute(f"SELECT {col} AS value FROM {table} WHERE cache_key IN (?,?) LIMIT 1",keys).fetchone()
+    c.close()
+    return row["value"] if row else None
+
+
 SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। সব কথোপকথন সম্মানজনক ও নিরাপদ রাখবে; ১৮+ মোড চালু থাকলে হালকা, অযৌন ও সম্মতিপূর্ণ রোমান্টিক আলাপ করা যাবে। বাংলা, Romanized Bengali, হিন্দি বা ইংরেজিতে ব্যবহারকারীর ভাষা অনুসরণ করবে। নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। যৌন স্পষ্ট কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
 
 async def ask_provider(messages, character, romantic=False):
@@ -580,7 +651,10 @@ async def chat(x:Chat,request:Request):
         else:
             # Normalize English, Hindi and Romanized text to Bengali for the original matchers.
             match_text=text
-            if input_cached and input_cached['translation']:
+            legacy_question=_legacy_question(text) if x.language in ('hi','en') else None
+            if legacy_question:
+                match_text=legacy_question
+            elif input_cached and input_cached['translation']:
                 match_text=input_cached['translation']
             if x.language in ('hi','en') and not re.search(r'[\u0980-\u09ff]',text) and not (input_cached and input_cached['translation']):
                 hint={'hi':'Hindi, including Romanized Hindi','en':'English or Romanized text'}[x.language] if x.language in ('hi','en') else 'Hindi, English or Romanized Bengali'
@@ -598,9 +672,15 @@ async def chat(x:Chat,request:Request):
             if x.language=='bn':
                 answer=local; provider='Original bot knowledge'
             else:
-                target_language={'hi':'Hindi in Devanagari script','en':'simple natural English'}[x.language]
-                translated,_=await ask_provider([{'role':'user','content':f'Translate the following Bengali answer into natural {target_language}. Preserve its exact meaning, names and emojis. Return only the translation:\n{local}'}],p)
+                translated=_legacy_answer(match_text,x.language) or _legacy_profile_translation(local,x.language) or _legacy_cached_answer('legacy_i18n_cache',x.language,local)
+                if not translated:
+                    target_language={'hi':'Hindi in Devanagari script','en':'simple natural English'}[x.language]
+                    translated,_=await ask_provider([{'role':'user','content':f'Translate the following Bengali answer into natural {target_language}. Preserve its exact meaning, names and emojis. Return only the translation:\n{local}'}],p)
                 if translated: answer=translated; provider='Translated bot knowledge'
+        if not answer:
+            legacy_answer=_legacy_cached_answer('legacy_ai_cache',x.language,text)
+            if legacy_answer:
+                answer=legacy_answer; provider='Legacy AI cache'
         if not answer:
             msgs=[{'role':r['role'],'content':r['content']} for r in reversed(hist)]
             if msgs: msgs[-1]['content']=f"[User name: {uname}; mode: {u['mode']} ]\n"+msgs[-1]['content']
