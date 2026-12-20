@@ -18,3 +18,16 @@
 .auth-card form>button{width:100%;border:0;border-radius:13px;background:linear-gradient(120deg,#ff719f,#a979ef);color:white;padding:13px;margin-top:10px;font:600 15px 'Hind Siliguri',sans-serif}.auth-note{font-size:11px!important;line-height:1.6;margin-top:16px}
 .composer .phrase-btn{width:auto;min-width:76px;white-space:nowrap;padding:0 10px;font:600 12px 'Hind Siliguri',sans-serif;background:#39264a;border:1px solid #ffffff25}
 @media(max-width:420px){.composer{gap:5px;padding:8px}.composer input{padding:11px}.composer .phrase-btn{min-width:67px;padding:0 6px;font-size:11px}.composer button#send{width:42px;flex:0 0 42px}}
+
+
+/* Native-feeling mobile viewport and keyboard handling */
+html{height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:pan-y}
+body{min-height:var(--app-height,100dvh);overscroll-behavior-y:contain}
+.shell{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.chat-view{height:calc(var(--app-height,100dvh) - 88px - env(safe-area-inset-bottom));min-height:0;overscroll-behavior:contain}
+.messages{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.composer{flex:0 0 auto;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.composer input,.auth-card input{font-size:16px;line-height:1.35;touch-action:manipulation}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media(max-width:620px){.chat-view{height:calc(var(--app-height,100dvh) - 78px - env(safe-area-inset-bottom));margin-top:8px}.composer{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
+@media(display-mode:standalone){body{min-height:var(--app-height,100dvh)}.shell{padding-top:max(12px,env(safe-area-inset-top))}}
