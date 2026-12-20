@@ -115,8 +115,13 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 }
 
 
-/* Press-and-hold voice input; isolated to the chat composer. */
-.composer .voice-hold{flex:0 0 44px;width:44px;height:44px;padding:0;border:1px solid #ffffff28;border-radius:14px;background:#39264a;color:#fff;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+/* Tap once to record; tap again to send. Animated waveform appears while listening. */
+.composer .voice-hold{flex:0 0 44px;width:44px;height:44px;padding:0;border:1px solid #ffffff28;border-radius:14px;background:#39264a;color:#fff;font-size:20px;touch-action:manipulation;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;gap:2px}
 .composer .voice-hold.recording{background:#e94f82;box-shadow:0 0 0 5px #e94f8240;transform:scale(1.04)}
+.composer .voice-wave{display:none;align-items:center;justify-content:center;gap:2px;height:22px}
+.composer .voice-wave i{display:block;width:3px;height:7px;border-radius:3px;background:#fff;animation:voicePulse .72s ease-in-out infinite alternate}
+.composer .voice-wave i:nth-child(2){height:15px;animation-delay:.12s}.composer .voice-wave i:nth-child(3){height:20px;animation-delay:.24s}.composer .voice-wave i:nth-child(4){height:11px;animation-delay:.36s}
+.composer .voice-hold.recording .voice-mic{display:none}.composer .voice-hold.recording .voice-wave{display:flex}
+@keyframes voicePulse{from{transform:scaleY(.42);opacity:.72}to{transform:scaleY(1);opacity:1}}
 .composer .voice-hold:disabled{opacity:.45}
 @media(max-width:620px){.composer{gap:6px}.composer .voice-hold{flex-basis:40px;width:40px;height:42px}.composer .phrase-btn{padding:0 8px;font-size:11px}.composer #send{flex:0 0 42px;width:42px}}
