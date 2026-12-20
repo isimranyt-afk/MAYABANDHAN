@@ -213,6 +213,25 @@ def init_db():
         con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(expansion3_reconcile,time.time()))
         con.commit()
         print('Reconciled multilingual expansion 03:',reconcile_added,'added,',reconcile_removed,'duplicates removed')
+    # Fifth expansion: 5,000 everyday romantic partner conversations in Bengali,
+    # Romanized Bengali, Hindi, and English. Import once and skip existing keys.
+    daily_seed=BASE/'multilingual_qa_daily_romance_5000.jsonl'
+    daily_name='multilingual_qa_daily_romance_5000'
+    if daily_seed.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(daily_name,)).fetchone():
+        daily_seen=set(); daily_added=0
+        for raw in daily_seed.read_text(encoding='utf-8').splitlines():
+            try:
+                item=json.loads(raw); q=norm(item.get('q','')); lang=item.get('l'); answer=item.get('a','').strip()
+                marker=(lang,q)
+                if not q or lang not in ('bn','hi','en') or not answer or marker in daily_seen: continue
+                daily_seen.add(marker)
+                cur=con.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?) AND NOT EXISTS (SELECT 1 FROM qa WHERE key=?)',(lang,q,answer,lang,q,q))
+                daily_added+=cur.rowcount
+            except Exception: continue
+        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(daily_name,time.time()))
+        con.commit()
+        print('Imported daily romantic conversation pack:',daily_added)
+
     if con.execute('SELECT count(*) FROM romantic_qa').fetchone()[0]==0:
         rp=BASE/'romantic100.txt.gz'
         if rp.exists():
