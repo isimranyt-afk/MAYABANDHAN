@@ -182,7 +182,7 @@ function startStatusSound(item){
    }catch(e){statusAudioContext=null;statusMusicNodes=[]}
   }
  }
- if(statusAudioContext?.state==='suspended')statusAudioContext.resume().catch(()=>{});
+ if(statusAudioContext?.state==='suspended'&&!$('#characterStatusViewer')?.classList.contains('paused'))statusAudioContext.resume().catch(()=>{});
 }
 let statusViewerTimer=null,statusViewerTimeout=null,statusViewerChar=null,statusViewerOpenedAt=0,statusViewerRemaining=10000,statusViewerRunStartedAt=0,statusHoldStart=null,statusHoldTriggered=false,suppressNextStatusClick=false;
 function statusCycleState(id,now=Date.now()){
