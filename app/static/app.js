@@ -45,6 +45,11 @@ function applyLanguage(){
  $('#homeTitle').textContent=tr('title');$('#homeSubtitle').textContent=tr('subtitle');$('#privacyNote').textContent=tr('privacy');
  $('#messageInput').placeholder=tr('placeholder');$('#inshallah').textContent=tr('inshallah');$('#homeBtn').setAttribute('aria-label',tr('home'));
 }
+function boyAvatarEmoji(id){return ['👨🏻','👨🏼','👨🏽','👨🏾','👨🏿','👨🏻‍🦱','👨🏼‍🦱','👨🏽‍🦱','👨🏾‍🦱','👨🏿‍🦱'][Math.max(0,Math.min(9,id-10))]||'👨🏻'} 
+function setCharacterAvatar(el,id){
+ if(id>=10){el.classList.add('boy-avatar');el.style.backgroundImage='none';el.style.backgroundPosition='center';el.style.backgroundSize='cover';el.textContent=boyAvatarEmoji(id);}
+ else{el.classList.remove('boy-avatar');el.textContent='';el.style.backgroundImage='url(/static/photos/profile-photos-50.webp)';el.style.backgroundSize='1000% 500%';el.style.backgroundPosition=((id%10)*100/9)+'% 0%';}
+}
 function renderCards(){
  const host=$('#characters');host.innerHTML='';
  const girls=chars.filter(c=>c.id<10),boys=chars.filter(c=>c.id>=10);
@@ -55,7 +60,7 @@ function renderCards(){
   list.forEach(c=>{
    const b=document.createElement('button');b.className='character';b.type='button';
    const frame=document.createElement('span');frame.className='avatar-window';frame.setAttribute('role','img');frame.setAttribute('aria-label',charName(c.id));
-   frame.style.backgroundImage='url(/static/photos/profile-photos-50.webp)';frame.style.backgroundSize='1000% 500%';frame.style.backgroundPosition=((c.id%10)*100/9)+'% '+(Math.floor(c.id/10)*25)+'%';
+   setCharacterAvatar(frame,c.id);
    const details=document.createElement('span');details.className='character-details';
    const nm=document.createElement('strong');nm.className='char-name';nm.textContent=charName(c.id);
    const bio=document.createElement('small');bio.className='char-bio';bio.textContent=(bios[language]||bios.bn)[c.id]||c.bio||'';
@@ -69,10 +74,10 @@ function renderCards(){
  host.append(makeSide(language==='hi'?'लड़के':language==='en'?'Boys':'ছেলেরা',boys,'boys-side'));
 }
 function bubble(role,text){const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d}
-function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));d.style.backgroundImage=fullPhotoSprite?'url(/static/photos/profile-photos-50.webp)':'url(/static/photos/avatars.webp)';d.style.backgroundSize=fullPhotoSprite?'1000% 500%':'500% 100%';d.style.backgroundPosition=fullPhotoSprite?(index*100/9)+'% '+((id%5)*25)+'%':(id*25)+'% center';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
+function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));if(id>=10){d.classList.add('boy-avatar');d.textContent=boyAvatarEmoji(id)}else{d.style.backgroundImage=fullPhotoSprite?'url(/static/photos/profile-photos-50.webp)':'url(/static/photos/avatars.webp)';d.style.backgroundSize=fullPhotoSprite?'1000% 500%':'500% 100%';d.style.backgroundPosition=fullPhotoSprite?(index*100/9)+'% 0%':(id*25)+'% center'}$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
 async function openChat(c){
  document.body.classList.add('chat-open');
- active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').textContent='';$('#activeAvatar').style.backgroundImage='url(/static/photos/profile-photos-50.webp)';$('#activeAvatar').style.backgroundSize='1000% 500%';$('#activeAvatar').style.backgroundPosition=((c.id%10)*100/9)+'% '+(Math.floor(c.id/10)*25)+'%';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
+ active=c;$('#activeName').textContent=charName(c.id);setCharacterAvatar($('#activeAvatar'),c.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',tr('empty'))}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
@@ -106,9 +111,7 @@ function renderCharacterProfile(){
  ['copyPhone','copyEmail','copyAbout'].forEach(id=>{$('#'+id).textContent=t.copy});
  $('#profileBack').setAttribute('aria-label',t.title);
  const photo=$('#profilePhoto');
- photo.style.backgroundImage='url(/static/photos/profile-photos-50.webp)';
- photo.style.backgroundSize='1000% 500%';
- photo.style.backgroundPosition=((active.id%10)*100/9)+'% '+(Math.floor(active.id/10)*25)+'%';
+ photo.className='profile-photo';setCharacterAvatar(photo,active.id);
 }
 function openCharacterProfile(){
  if(!active)return;
@@ -126,10 +129,10 @@ async function copyProfileText(value){
  }catch(e){toast((profileCopy[language]||profileCopy.en).copied);return false}
 }
 $('#copyPhone').addEventListener('click',()=>{
- if(active)copyProfileText(profilePhoneNumbers[Math.max(0,Math.min(14,active.id))]);
+ if(active)copyProfileText(profilePhoneNumbers[Math.max(0,Math.min(19,active.id))]);
 });
-$('#copyEmail').addEventListener('click',()=>{if(active)copyProfileText(profileEmailNames[Math.max(0,Math.min(14,active.id))]+'@example.invalid')});
-$('#copyAbout').addEventListener('click',()=>{if(active)copyProfileText((romanticAbout[language]||romanticAbout.en)[Math.max(0,Math.min(14,active.id))]||active.bio||active.name)});
+$('#copyEmail').addEventListener('click',()=>{if(active)copyProfileText(profileEmailNames[Math.max(0,Math.min(19,active.id))]+'@example.invalid')});
+$('#copyAbout').addEventListener('click',()=>{if(active)copyProfileText((romanticAbout[language]||romanticAbout.en)[Math.max(0,Math.min(19,active.id))]||active.bio||active.name)});
 function closeCharacterProfile(){$('#characterProfile')?.classList.add('hidden')}
 $('#activeAvatar').style.cursor='pointer';
 $('#activeAvatar').setAttribute('role','button');
