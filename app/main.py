@@ -416,6 +416,12 @@ async def chat(x:Chat):
         user_db.close()
         raise HTTPException(400,'প্রথমে অ্যাপটি খুলে আবার চেষ্টা করো।')
     cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text); photo_requested=('photo' in profile_intents(text))
+    # Immediately revoke 18+ mode as soon as a user discloses being under 18,
+    # even if the same message also triggers another safety branch.
+    minor_disclosed=bool(re.search(r'(?:\\b(?:i am|i\'m|ami|amar boyos|amar age)\\D{0,4}(?:1[0-7]|[7-9])\\s*(?:bochor|bosor|years?|yrs|yo)\\b|(?:আমার বয়স|আমার বয়স|আমি)\\D{0,4}(?:১[০-৭]|[০-৯]|1[0-7]|[7-9])\\s*(?:বছর|years?)|\\b(?:i am|i\'m)\\s+(?:1[0-7]|[7-9])\\b)',text,re.I))
+    if minor_disclosed:
+        user_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,))
+        u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'user',text,time.time()))
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 10',(x.user_id,cid)).fetchall()
     cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
