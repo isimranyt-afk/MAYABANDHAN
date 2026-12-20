@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s);
 let uid=localStorage.maya_uid||'';
+let authMode='login';
 let chars=[],active=null,language=localStorage.maya_language||'bn',busy=false,fullPhotoSprite=true,adultMode=false,displayName=localStorage.maya_name||'বন্ধু';
 
 const words={
@@ -82,7 +83,6 @@ window.addEventListener('appinstalled',()=>{installPrompt=null;const b=$('#insta
 const installButton=$('#installApp');if(installButton)installButton.onclick=async()=>{if(!installPrompt){toast(language==='bn'?'ব্রাউজারের মেনু থেকে Install app বেছে নাও':language==='hi'?'ब्राउज़र मेन्यू से Install app चुनें':'Choose Install app from your browser menu');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.classList.add('hidden')};
 
 
-let authMode='login';
 function setAuthMode(mode){
  authMode=mode;
  const reg=mode==='register';
