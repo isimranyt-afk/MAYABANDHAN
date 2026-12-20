@@ -160,3 +160,37 @@ body.chat-open #chatView{overflow:hidden!important}
  #characterProfile .profile-photo{width:min(46vw,172px);height:min(46vw,172px)}
  #characterProfile .profile-section{margin:12px 12px 0;padding:14px 14px}
 }
+
+
+/* Compact WhatsApp-like profile card: half-height overlay, independent of locked chat. */
+#characterProfile{position:fixed!important;z-index:9999!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:16px!important;background:transparent!important;overflow:hidden!important}
+#characterProfile.hidden{display:none!important}
+#characterProfile .profile-backdrop{position:absolute;inset:0;background:#05030bd9;backdrop-filter:blur(3px)}
+#characterProfile .profile-card{position:relative;z-index:1;width:min(92vw,430px);max-height:min(76vh,560px);overflow-y:auto;border:1px solid #ffffff20;border-radius:22px;background:#171022;color:#fff;box-shadow:0 20px 70px #000a;overscroll-behavior:contain}
+#characterProfile .profile-toolbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;height:48px;min-height:48px;padding:0 12px;background:#21172e;border-bottom:1px solid #ffffff12}
+#characterProfile .profile-toolbar button{width:32px;height:32px;font-size:27px}
+#characterProfile .profile-toolbar b{font-size:14px}
+#characterProfile .profile-content{width:100%;padding:14px 14px 16px;text-align:left}
+#characterProfile .profile-mini-head{display:flex;align-items:center;gap:14px;padding:4px 4px 14px}
+#characterProfile .profile-photo{flex:0 0 86px;width:86px;height:86px;margin:0;border:3px solid #ffffff20;border-radius:50%;background-repeat:no-repeat;box-shadow:0 5px 18px #0006}
+#characterProfile .profile-identity{min-width:0}
+#characterProfile .profile-identity h2{margin:0 0 5px;font-size:21px;line-height:1.25}
+#characterProfile #profileStatus{margin:0;color:#9ee4bd;font-size:11px}
+#characterProfile .profile-field{display:flex;align-items:center;gap:10px;padding:11px 10px;margin-top:8px;border:1px solid #ffffff12;border-radius:13px;background:#ffffff08}
+#characterProfile .profile-field-copy{min-width:0;flex:1}
+#characterProfile .profile-field small{display:block;margin-bottom:4px;color:#c5a8d9;font-size:10px}
+#characterProfile .profile-field strong{display:block;color:#fff;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+#characterProfile .profile-field em{display:block;margin-top:3px;color:#94869e;font-size:9px;font-style:normal}
+#characterProfile .profile-copy{flex:0 0 auto;border:1px solid #d9a5d655;border-radius:9px;background:#d9a5d61a;color:#f4c6df;padding:6px 10px;font:inherit;font-size:11px;cursor:pointer}
+#characterProfile .profile-about-box{margin-top:9px;padding:12px;border:1px solid #ffffff12;border-radius:13px;background:#ffffff08}
+#characterProfile .profile-about-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+#characterProfile .profile-about-head b{color:#e9b6d4;font-size:12px}
+#characterProfile .profile-about-box p{margin:0;color:#f8edf7;font-size:12px;line-height:1.6}
+#characterProfile .profile-disclaimer{margin:9px 4px 0;color:#8e8199;font-size:9px;line-height:1.45;text-align:center}
+@media(max-width:620px){
+ #characterProfile{padding:12px!important}
+ #characterProfile .profile-card{width:min(94vw,400px);max-height:70vh;border-radius:19px}
+ #characterProfile .profile-content{padding:11px 11px 13px}
+ #characterProfile .profile-photo{flex-basis:76px;width:76px;height:76px}
+ #characterProfile .profile-identity h2{font-size:19px}
+}
