@@ -17,7 +17,7 @@ SEED_DB=Path('/srv/seed/maya.db')
 PROFILES=json.loads((BASE/'profiles.json').read_text(encoding='utf-8'))
 V18=json.loads((BASE/'v18_data.json').read_text(encoding='utf-8'))
 CHARS=PROFILES.get('characters',[])
-BOYS=['আরিয়ান','রোহান','অর্ণব','সায়ন','রাহুল']
+BOYS=['আরফাজ','ফিরদৌস','রফিজুল','আলিম','শামিম','রিপন','শাহিন','ইমরান','ব্যঙ্গোল','সোহেল']
 ALL_CHARS=CHARS
 
 app=FastAPI(title='মায়াবন্ধন', version='1.0.0')
@@ -737,7 +737,7 @@ def characters():
 @app.post('/api/setup')
 def setup(x:Setup,request:Request):
     require_user(request,x.user_id)
-    if x.character_id not in range(15): raise HTTPException(400,'Invalid character')
+    if x.character_id not in range(20): raise HTTPException(400,'Invalid character')
     c=db()
     c.execute("INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET name=CASE WHEN users.name IS NULL OR length(users.name)=0 THEN excluded.name ELSE users.name END,character_id=excluded.character_id",(x.user_id,x.name.strip() or 'বন্ধু','friend',x.character_id,time.time()))
     c.commit(); c.close()
@@ -884,7 +884,7 @@ def update_mode(user_id:str,x:ModeUpdate,request:Request):
 @app.get('/api/reminder/{user_id}/{character_id}')
 async def get_reminder(user_id:str,character_id:int,request:Request,language:str='bn'):
     require_user(request,user_id)
-    if character_id not in range(15): raise HTTPException(400,'Invalid character')
+    if character_id not in range(20): raise HTTPException(400,'Invalid character')
     c=db(); row=c.execute('SELECT created FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 1',(user_id,character_id)).fetchone()
     if not row: c.close(); return {'message':None}
     now=time.time(); age=now-float(row['created'])
