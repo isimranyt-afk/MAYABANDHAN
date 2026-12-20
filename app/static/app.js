@@ -128,7 +128,7 @@ const characterStatusLines=[
 ];
 const statusDecor=['💗','🌷','✨','🌙','💕','🌧️','🥀','💔','🌫️','🍂','😄','☕','😂','🍕','😜','😉','💞','🌟','🌈','🦋'];
 const statusPalettes=[['#44203f','#a64e83','#f8b5d2'],['#172b4a','#496b9a','#c6dcff'],['#3c214f','#8655a6','#e4c5ff'],['#4b2d32','#a86b64','#ffd4b8'],['#173c3b','#3d8a78','#b6f0d8']];
-let statusViewerTimer=null,statusViewerTimeout=null,statusViewerChar=null,statusViewerOpenedAt=0;
+let statusViewerTimer=null,statusViewerTimeout=null,statusViewerChar=null,statusViewerOpenedAt=0,statusViewerRemaining=10000,statusViewerRunStartedAt=0,statusHoldStart=null,statusHoldTriggered=false,suppressNextStatusClick=false;
 function statusCycleState(id,now=Date.now()){
  const slotMs=15*60*1000,activeMs=10*60*1000,slot=Math.floor(now/slotMs),elapsed=now%slotMs;
  const inBreak=elapsed>=activeMs;
@@ -153,7 +153,22 @@ function ensureStatusViewer(){
  viewer=document.createElement('section');viewer.id='characterStatusViewer';viewer.className='character-status-viewer hidden';viewer.setAttribute('role','dialog');viewer.setAttribute('aria-modal','true');viewer.setAttribute('aria-label','Character status');
  viewer.innerHTML='<div class="status-progress"><span id="statusProgressFill"></span></div><header class="status-viewer-head"><div id="statusViewerAvatar" class="status-viewer-avatar"></div><div><b id="statusViewerName"></b><small id="statusViewerTime"></small></div><button type="button" id="statusViewerClose" aria-label="Close">×</button></header><div class="status-artwork" id="statusArtwork"><div class="status-orbit status-orbit-one"></div><div class="status-orbit status-orbit-two"></div><div id="statusPortrait" class="status-portrait"></div><div class="status-art-icon" id="statusArtIcon"></div><div class="status-caption" id="statusCaption"></div><small id="statusCategory"></small></div><div class="status-hint" id="statusHint">এই স্ট্যাটাস ১০ সেকেন্ড দেখা যাবে</div>';
  document.body.append(viewer);
- viewer.addEventListener('click',e=>{if(e.target.closest('#statusViewerClose')||e.target===viewer||e.target.closest('.status-artwork,.status-hint,.status-viewer-head'))closeCharacterStatus()});
+ viewer.addEventListener('click',e=>{
+  if(suppressNextStatusClick){suppressNextStatusClick=false;e.preventDefault();e.stopPropagation();return}
+  if(e.target.closest('#statusViewerClose')||e.target===viewer||e.target.closest('.status-artwork,.status-hint,.status-viewer-head'))closeCharacterStatus();
+ });
+ viewer.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('.status-artwork,.status-hint'))return;
+  statusHoldTriggered=false;clearTimeout(statusHoldStart);
+  statusHoldStart=setTimeout(()=>{statusHoldTriggered=true;pauseCharacterStatus()},350);
+ });
+ const finishStatusPress=()=>{
+  clearTimeout(statusHoldStart);statusHoldStart=null;
+  if(statusHoldTriggered){suppressNextStatusClick=true;resumeCharacterStatus();statusHoldTriggered=false}
+ };
+ viewer.addEventListener('pointerup',finishStatusPress);
+ viewer.addEventListener('pointercancel',finishStatusPress);
+ viewer.addEventListener('contextmenu',e=>{if(e.target.closest('.status-artwork,.status-hint'))e.preventDefault()});
  $('#statusViewerClose').addEventListener('click',closeCharacterStatus);
  return viewer;
 }
@@ -163,7 +178,7 @@ function renderCharacterStatus(){
  viewer.classList.toggle('status-break',state.inBreak);
  $('#statusViewerName').textContent=charName(id);setCharacterAvatar($('#statusViewerAvatar'),id);setCharacterAvatar($('#statusPortrait'),id);
  $('#statusViewerTime').textContent=state.inBreak?'৫ মিনিটের বিরতি':'এই স্ট্যাটাস আরও '+Math.ceil(state.remaining/60000)+' মিনিট থাকবে';
- $('#statusProgressFill').style.width=(Math.max(0,1-(Date.now()-statusViewerOpenedAt)/10000)*100)+'%';
+ const elapsed=statusViewerRunStartedAt?Date.now()-statusViewerRunStartedAt:0;$('#statusProgressFill').style.width=(Math.max(0,(statusViewerRemaining-elapsed)/10000)*100)+'%';
  const art=$('#statusArtwork'),palette=statusPalettes[item.theme];
  art.style.setProperty('--status-a',palette[0]);art.style.setProperty('--status-b',palette[1]);art.style.setProperty('--status-c',palette[2]);
  if(state.inBreak){$('#statusArtIcon').textContent='⏳';$('#statusCaption').textContent='এখন ৫ মিনিটের বিরতি চলছে';$('#statusCategory').textContent='বিরতি শেষ হলে নতুন স্ট্যাটাস আসবে'}
@@ -174,15 +189,26 @@ function openCharacterStatus(){
  if(!active)return;
  clearTimeout(statusViewerTimeout);clearInterval(statusViewerTimer);
  statusReturnFocus=document.activeElement;
- statusViewerChar=active;statusViewerOpenedAt=Date.now();
+ statusViewerChar=active;statusViewerOpenedAt=Date.now();statusViewerRemaining=10000;statusViewerRunStartedAt=Date.now();
  const viewer=ensureStatusViewer();viewer.classList.remove('hidden','paused');renderCharacterStatus();
  statusViewerTimer=setInterval(()=>{if(statusViewerChar)renderCharacterStatus()},100);
- statusViewerTimeout=setTimeout(closeCharacterStatus,10000);
+ statusViewerTimeout=setTimeout(closeCharacterStatus,statusViewerRemaining);
+}
+function pauseCharacterStatus(){
+ if(!statusViewerChar||!statusViewerRunStartedAt)return;
+ statusViewerRemaining=Math.max(0,statusViewerRemaining-(Date.now()-statusViewerRunStartedAt));
+ statusViewerRunStartedAt=0;clearTimeout(statusViewerTimeout);statusViewerTimeout=null;
+ $('#characterStatusViewer')?.classList.add('paused');renderCharacterStatus();
+}
+function resumeCharacterStatus(){
+ if(!statusViewerChar||statusViewerRunStartedAt||statusViewerRemaining<=0)return;
+ statusViewerRunStartedAt=Date.now();$('#characterStatusViewer')?.classList.remove('paused');
+ statusViewerTimeout=setTimeout(closeCharacterStatus,statusViewerRemaining);renderCharacterStatus();
 }
 function closeCharacterStatus(){
  const returnTarget=statusReturnFocus;
  $('#characterStatusViewer')?.classList.add('hidden');clearInterval(statusViewerTimer);clearTimeout(statusViewerTimeout);
- statusViewerTimer=null;statusViewerTimeout=null;statusViewerChar=null;statusViewerOpenedAt=0;statusReturnFocus=null;
+ statusViewerTimer=null;statusViewerTimeout=null;statusViewerChar=null;statusViewerOpenedAt=0;statusViewerRemaining=10000;statusViewerRunStartedAt=0;clearTimeout(statusHoldStart);statusHoldStart=null;statusHoldTriggered=false;suppressNextStatusClick=false;statusReturnFocus=null;
  if(returnTarget?.isConnected){try{returnTarget.focus({preventScroll:true})}catch(e){}}
 }
 
