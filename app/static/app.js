@@ -45,10 +45,12 @@ function applyLanguage(){
  $('#homeTitle').textContent=tr('title');$('#homeSubtitle').textContent=tr('subtitle');$('#privacyNote').textContent=tr('privacy');
  $('#messageInput').placeholder=tr('placeholder');$('#inshallah').textContent=tr('inshallah');$('#homeBtn').setAttribute('aria-label',tr('home'));
 }
-function boyAvatarEmoji(id){return ['👨🏻','👨🏼','👨🏽','👨🏾','👨🏿','👨🏻‍🦱','👨🏼‍🦱','👨🏽‍🦱','👨🏾‍🦱','👨🏿‍🦱'][Math.max(0,Math.min(9,id-10))]||'👨🏻'} 
+function boyAvatarEmoji(id){return ['👨🏻','👨🏼','👨🏽','👨🏾','👨🏿','👨🏻‍🦱','👨🏼‍🦱','👨🏽‍🦱','👨🏾‍🦱','👨🏿‍🦱'][Math.max(0,Math.min(9,id-10))]||'👨🏻'}
+function girlAvatarEmoji(id){return ['👩🏻','👩🏼','👩🏽','👩🏾','👩🏿','👩🏻‍🦰','👩🏼‍🦱','👩🏽‍🦰','👩🏾‍🦱','👩🏿‍🦰'][Math.max(0,Math.min(9,id))]||'👩🏻'}
 function setCharacterAvatar(el,id){
- if(id>=10){el.classList.add('boy-avatar');el.style.backgroundImage='none';el.style.backgroundPosition='center';el.style.backgroundSize='cover';el.textContent=boyAvatarEmoji(id);}
- else{el.classList.remove('boy-avatar');el.textContent='';el.style.backgroundImage='url(/static/photos/profile-photos-50.webp)';el.style.backgroundSize='1000% 500%';el.style.backgroundPosition=((id%10)*100/9)+'% 0%';}
+ el.classList.remove('boy-avatar','girl-avatar');el.style.backgroundImage='none';el.style.backgroundPosition='center';el.style.backgroundSize='cover';
+ if(id>=10){el.classList.add('boy-avatar');el.textContent=boyAvatarEmoji(id);}
+ else{el.classList.add('girl-avatar');el.textContent=girlAvatarEmoji(id);}
 }
 function renderCards(){
  const host=$('#characters');host.innerHTML='';
@@ -74,7 +76,7 @@ function renderCards(){
  host.append(makeSide(language==='hi'?'लड़के':language==='en'?'Boys':'ছেলেরা',boys,'boys-side'));
 }
 function bubble(role,text){const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d}
-function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));if(id>=10){d.classList.add('boy-avatar');d.textContent=boyAvatarEmoji(id)}else{d.style.backgroundImage=fullPhotoSprite?'url(/static/photos/profile-photos-50.webp)':'url(/static/photos/avatars.webp)';d.style.backgroundSize=fullPhotoSprite?'1000% 500%':'500% 100%';d.style.backgroundPosition=fullPhotoSprite?(index*100/9)+'% 0%':(id*25)+'% center'}$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
+function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));if(id>=10){d.classList.add('boy-avatar');d.textContent=boyAvatarEmoji(id)}else{d.classList.add('girl-avatar');d.textContent=girlAvatarEmoji(id)}$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
 async function openChat(c){
  document.body.classList.add('chat-open');
  active=c;$('#activeName').textContent=charName(c.id);setCharacterAvatar($('#activeAvatar'),c.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
