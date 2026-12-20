@@ -554,7 +554,7 @@ def update_mode(user_id:str,x:ModeUpdate,request:Request):
     return {'ok':True,'adult_mode':x.adult}
 
 @app.get('/api/reminder/{user_id}/{character_id}')
-async def get_reminder(user_id:str,character_id:int,language:str='bn',request:Request=None):
+async def get_reminder(user_id:str,character_id:int,request:Request,language:str='bn'):
     require_user(request,user_id)
     if character_id not in range(5): raise HTTPException(400,'Invalid character')
     c=db(); row=c.execute('SELECT created FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 1',(user_id,character_id)).fetchone()
@@ -908,6 +908,7 @@ def delete_account(user_id:str,request:Request):
     require_user(request,user_id)
     c=db()
     c.execute('DELETE FROM messages WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM auth_accounts WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM users WHERE id=?',(user_id,))
     c.execute('DELETE FROM photo_state WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM unknown WHERE user_id=?',(user_id,))
