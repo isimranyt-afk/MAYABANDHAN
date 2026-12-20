@@ -136,12 +136,11 @@ function statusCycleState(id,now=Date.now()){
 }
 function updateCharacterStatusRings(){
  const apply=(el,id)=>{if(!el)return;const live=!statusCycleState(id).inBreak;el.classList.toggle('has-character-status',live);};
- // Home-page cards stay clean; rings appear only after opening chat or profile.
- document.querySelectorAll('[data-status-character]').forEach(el=>{
-  if(el.closest('#homeView')){el.classList.remove('has-character-status');return;}
-  apply(el,Number(el.dataset.statusCharacter));
- });
+ // Keep the green ring on the chat avatar and profile avatar, not unrelated elements.
  if(active){apply($('#activeAvatar'),active.id);apply($('#profilePhoto'),active.id)}
+ document.querySelectorAll('[data-status-character]').forEach(el=>{
+  if(el.closest('#homeView'))el.classList.remove('has-character-status');
+ });
 }
 setInterval(updateCharacterStatusRings,10000);
 function makeCharacterStatuses(id){
@@ -155,10 +154,12 @@ function ensureStatusViewer(){
  document.body.append(viewer);
  viewer.addEventListener('click',e=>{
   if(suppressNextStatusClick){suppressNextStatusClick=false;e.preventDefault();e.stopPropagation();return}
+  if(e.target.closest('#statusViewerClose')){closeCharacterStatus();return}
+  if(e.target.closest('.status-artwork,.status-hint'))return;
   closeCharacterStatus();
  });
  viewer.addEventListener('pointerdown',e=>{
-  if(!e.target.closest('.status-artwork,.status-hint'))return;
+  if(e.target.closest('#statusViewerClose'))return;
   statusHoldTriggered=false;clearTimeout(statusHoldStart);
   statusHoldStart=setTimeout(()=>{statusHoldTriggered=true;pauseCharacterStatus()},350);
  });
