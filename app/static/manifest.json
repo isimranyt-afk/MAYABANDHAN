@@ -1,10 +1,21 @@
 {
   "name": "MAYABANDHAN",
   "short_name": "MAYABANDHAN",
+  "description": "মায়াবন্ধন — পাঁচটি ভার্চুয়াল চরিত্রের সঙ্গে আলাদা আলাদা চ্যাট",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
   "background_color": "#130d24",
   "theme_color": "#190f2e",
+  "categories": [
+    "lifestyle",
+    "social"
+  ],
   "icons": [
     {
       "src": "/static/love-logo.webp",
