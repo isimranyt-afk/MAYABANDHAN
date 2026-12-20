@@ -108,3 +108,17 @@ body.chat-open #chatView{overflow:hidden!important}
  #chatView>.composer{min-height:56px!important;padding:6px 7px max(6px,env(safe-area-inset-bottom))!important}
  #chatView>.footnote{font-size:9px!important}
 }
+
+/* Add-on only: WhatsApp-style character profile; existing locked chat layout remains unchanged. */
+.character-profile{position:fixed;z-index:100;inset:0;display:flex;flex-direction:column;overflow-y:auto;background:var(--panel,#160d27);color:var(--text,#fff);overscroll-behavior:contain;touch-action:pan-y}
+.character-profile.hidden{display:none!important}
+.profile-toolbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:18px;flex:0 0 58px;min-height:58px;padding:0 16px;background:inherit;box-shadow:0 2px 12px #0002}
+.profile-toolbar button{width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:30px;line-height:1;cursor:pointer}
+.profile-toolbar b{font-size:17px}
+.profile-content{width:min(100%,560px);margin:0 auto;padding:26px 20px 40px;text-align:center}
+.profile-photo{width:min(64vw,280px);height:min(64vw,280px);margin:4px auto 22px;border-radius:50%;background-repeat:no-repeat;box-shadow:0 8px 32px #0004}
+.profile-content h2{margin:0 0 26px;font-size:25px;font-weight:700}
+.profile-info{padding:16px 18px;margin:12px 0;border-radius:15px;background:#ffffff0d;text-align:left}
+.profile-info small{display:block;margin-bottom:7px;color:#c6a9e8;font-size:12px}
+.profile-info p{margin:0;font-size:15px;line-height:1.55}
+@media(max-width:620px){.profile-content{padding-top:30px}.profile-photo{width:min(70vw,260px);height:min(70vw,260px)}}
