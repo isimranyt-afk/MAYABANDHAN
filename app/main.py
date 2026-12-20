@@ -776,7 +776,7 @@ async def chat(x:Chat,request:Request):
         user_db.close()
         raise HTTPException(400,'প্রথমে অ্যাপটি খুলে আবার চেষ্টা করো।')
     cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text); photo_requested=photo_request_intent(text)
-    latin_input=bool(re.search(r'[A-Za-z]',text)) and not re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]',text)
+    latin_input=bool(re.search(r'[A-Za-z]',text)) and not re.search(r'[\u0980-\u09ff\u0900-\u097f]',text)
     english_tokens=set(re.findall(r'[a-z]+',text.lower()))
     english_hints={'what','how','why','when','where','who','which','can','could','would','should','do','does','did','is','are','am','the','you','your','my','me','we','i','it','this','that','please','hello','good','bad','friend','love','shop','neighbor','neighbour','help','tell','give','want','need','like','feel','have','has','was','were','will','thanks','thank','about','with','from','for','and'}
     romanized_hints={'ami','amar','tumi','tomar','kemon','kothay','keno','korbo','korbe','bhalo','achho','ache','hobe','ham','hum','tum','tumhara','tumhari','kya','kaise','kyun','hai','ho','kar','karo','mera','meri','mujhe','aap','apka','apni','ke','liye','mein','kaun','kab','kahan','tumse','tumko','tumhe','karna','karta','karte'}
@@ -846,7 +846,7 @@ async def chat(x:Chat,request:Request):
             # the reply in the user's selected language.
             if latin_input and not english_question and not (input_cached and input_cached['translation']):
                 normalized,_=await ask_provider([{'role':'user','content':f'Identify whether this is Romanized Bengali or Romanized Hindi. Translate its meaning into natural Bengali script for intent matching. Preserve names and intent. Do not answer; return only the Bengali translation:\\n{text}'}],p)
-                if normalized and re.search(r'[\\u0980-\\u09ff]',normalized):
+                if normalized and re.search(r'[\u0980-\u09ff]',normalized):
                     match_text=normalized
                     cache_db=db(); cache_db.execute('INSERT OR REPLACE INTO input_translation_cache(question,translation,created) VALUES(?,?,?)',(key,norm(normalized),time.time())); cache_db.commit(); cache_db.close()
             photo_requested=photo_request_intent(match_text)
