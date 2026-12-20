@@ -9,8 +9,8 @@ def test_app():
     c=TestClient(app,base_url="https://testserver")
     assert c.get('/').status_code==200
     chars=c.get('/api/characters').json()
-    assert len(chars)==5
-    assert [ch['id'] for ch in chars]==list(range(5))
+    assert len(chars)==20
+    assert [ch['id'] for ch in chars]==list(range(20))
     assert all('gender' not in ch and 'age' not in ch for ch in chars)
     for ch in chars:
         assert c.get(ch['image']).status_code==200
