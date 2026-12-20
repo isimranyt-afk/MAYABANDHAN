@@ -75,7 +75,7 @@ def init_db():
                     ans=s.lstrip('-').strip()
                     if ans:
                         con.executemany('INSERT INTO qa(key,answer) VALUES(?,?)',[(k,ans) for k in keys])
-remove romantic dataset        con.commit()
+        con.commit()
     # Lexical candidate index ported from the original smart_hook.py.
     con.execute('CREATE TABLE IF NOT EXISTS qa_features (feature TEXT NOT NULL, qa_key TEXT NOT NULL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_qa_features_feature ON qa_features(feature)')
