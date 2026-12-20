@@ -34,4 +34,4 @@ Telegram bot tokens, Telegram user IDs, pin state, Telegram logs, and other Tele
 - `duo_fix.py`: Telegram pin management and Telegram reply-keyboard behavior are platform-specific; the web app has its own home/language navigation and admin controls, so those Telegram mechanics are intentionally not copied.
 - `duo_typing.py`: Telegram chat-action calls are platform-specific; the web app uses its own client-side typing indicator.
 
-The automated suite now covers registration/login sessions and the imported translation/profile/AI/i18n lookup functions. CI passed on the app/auth fix commit; the newest added legacy-cache test is being run in the next CI cycle.
+The automated suite now covers registration/login sessions and the imported translation/profile/AI/i18n lookup functions. Latest GitHub Actions verification passed: 22 tests passed, JavaScript syntax check passed, and Python compilation passed (3 deprecation warnings only). The latest Render deployment is live.
