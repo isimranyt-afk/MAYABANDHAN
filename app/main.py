@@ -409,7 +409,7 @@ def profile_intents(text):
 
 def profile_reply(text, cid, adult=False):
     p=profile_context(cid)
-    if not p or cid<0 or cid>=5: return None
+    if not p or cid<0 or cid>=15: return None
     intents=profile_intents(text)
     fill={'name':p.get('name',''),'age':p.get('age',''),'city':p.get('city',''),'loc':p.get('loc',p.get('city',''))}
     parts=[]
@@ -560,10 +560,10 @@ async def ask_provider(messages, character, romantic=False):
 class Setup(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
     name:str=Field(default='বন্ধু',max_length=60)
-    character_id:int=Field(default=0,ge=0,le=4)
+    character_id:int=Field(default=0,ge=0,le=14)
 class Chat(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
-    character_id:int=Field(ge=0,le=4)
+    character_id:int=Field(ge=0,le=14)
     language:str=Field(default='bn',pattern=r'^(bn|hi|en)$')
     text:str=Field(min_length=1,max_length=4000)
 
@@ -599,7 +599,7 @@ def characters():
 @app.post('/api/setup')
 def setup(x:Setup,request:Request):
     require_user(request,x.user_id)
-    if x.character_id not in range(5): raise HTTPException(400,'Invalid character')
+    if x.character_id not in range(15): raise HTTPException(400,'Invalid character')
     c=db()
     c.execute("INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET name=CASE WHEN users.name IS NULL OR length(users.name)=0 THEN excluded.name ELSE users.name END,character_id=excluded.character_id",(x.user_id,x.name.strip() or 'বন্ধু','friend',x.character_id,time.time()))
     c.commit(); c.close()
@@ -745,7 +745,7 @@ def update_mode(user_id:str,x:ModeUpdate,request:Request):
 @app.get('/api/reminder/{user_id}/{character_id}')
 async def get_reminder(user_id:str,character_id:int,request:Request,language:str='bn'):
     require_user(request,user_id)
-    if character_id not in range(5): raise HTTPException(400,'Invalid character')
+    if character_id not in range(15): raise HTTPException(400,'Invalid character')
     c=db(); row=c.execute('SELECT created FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 1',(user_id,character_id)).fetchone()
     if not row: c.close(); return {'message':None}
     now=time.time(); age=now-float(row['created'])
