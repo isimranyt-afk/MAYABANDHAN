@@ -292,7 +292,7 @@ def profile_reply(text, cid, adult=False):
     return ' '.join(parts) if parts else None
 
 
-SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। সব কথোপকথন বন্ধুত্বপূর্ণ, সম্মানজনক ও অযৌন রাখবে; অ্যাপে কোনো রোমান্টিক মোড নেই। বাংলা, Romanized Bengali, হিন্দি বা ইংরেজিতে ব্যবহারকারীর ভাষা অনুসরণ করবে। নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। যৌন স্পষ্ট কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
+SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। সব কথোপকথন সম্মানজনক ও নিরাপদ রাখবে; ১৮+ মোড চালু থাকলে হালকা, অযৌন ও সম্মতিপূর্ণ রোমান্টিক আলাপ করা যাবে। বাংলা, Romanized Bengali, হিন্দি বা ইংরেজিতে ব্যবহারকারীর ভাষা অনুসরণ করবে। নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। যৌন স্পষ্ট কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
 
 async def ask_provider(messages, character, romantic=False):
     context=f"চরিত্র: {character.get('name','সঙ্গী')}। প্রোফাইল তথ্য: {json.dumps(character,ensure_ascii=False)[:7000]}" if character else ''
@@ -500,6 +500,9 @@ async def get_reminder(user_id:str,character_id:int,language:str='bn'):
     line=random.choice(lines).format(name=(u['name'] or 'বন্ধু'))
     c.execute('INSERT INTO reminder_state(user_id,character_id,sent_at) VALUES(?,?,?) ON CONFLICT(user_id,character_id) DO UPDATE SET sent_at=excluded.sent_at',(user_id,character_id,now))
     c.commit(); c.close()
+    if language in ('hi','en'):
+        translated,_=await ask_provider([{'role':'user','content':f'Translate this Bengali reminder into natural {"Hindi in Devanagari" if language=="hi" else "English"}. Return only the translation and preserve the name and emoji:\\n{line}'}],profile_context(character_id))
+        if translated: line=translated
     return {'message':line}
 
 
