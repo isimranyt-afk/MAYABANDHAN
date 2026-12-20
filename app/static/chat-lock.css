@@ -129,3 +129,34 @@ body.chat-open #chatView{overflow:hidden!important}
 #characterProfile .profile-content{flex:0 0 auto}
 #chatView>.chat-head{cursor:pointer}
 #chatView>.chat-head button{cursor:pointer}
+
+
+/* Refined WhatsApp-inspired profile screen only. */
+#characterProfile{background:#100b1c!important;color:#fff!important}
+#characterProfile .profile-toolbar{background:#171022!important;box-shadow:0 1px 0 #ffffff12!important;flex-basis:56px;min-height:56px}
+#characterProfile .profile-toolbar b{font-size:17px;letter-spacing:.2px}
+#characterProfile .profile-content{width:min(100%,620px);padding:0 0 34px;text-align:left}
+#characterProfile .profile-cover{padding:24px 22px 22px;text-align:center;background:linear-gradient(180deg,#2d1a3b 0%,#1b1229 100%);border-bottom:1px solid #ffffff12}
+#characterProfile .profile-photo{width:min(48vw,190px);height:min(48vw,190px);margin:0 auto 16px;border:4px solid #ffffff20;border-radius:50%;background-repeat:no-repeat;box-shadow:0 10px 34px #0008}
+#characterProfile .profile-identity h2{margin:0;font-size:26px;font-weight:750;letter-spacing:.2px}
+#characterProfile #profileStatus{margin:5px 0 10px;color:#9ee4bd;font-size:13px}
+#characterProfile #profileBadge{display:inline-block;padding:5px 12px;border:1px solid #e9a8d344;border-radius:20px;background:#e9a8d318;color:#f4c4df;font-size:11px}
+#characterProfile .profile-section{margin:15px 14px 0;padding:16px 17px;border:1px solid #ffffff12;border-radius:17px;background:#1d152a;box-shadow:0 5px 18px #0002}
+#characterProfile .profile-section h3{margin:0 0 12px;color:#e7b4d2;font-size:13px;font-weight:700;letter-spacing:.3px}
+#characterProfile .profile-row{display:flex;align-items:flex-start;gap:13px;padding:11px 0}
+#characterProfile .profile-row+.profile-row{border-top:1px solid #ffffff10}
+#characterProfile .profile-row-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:12px;background:#ffffff0c;color:#f2b8d7;font-size:18px}
+#characterProfile .profile-row>div{min-width:0;flex:1}
+#characterProfile .profile-row small{display:block;color:#a99ab9;font-size:11px;margin:0 0 4px}
+#characterProfile .profile-row p{margin:0;color:#fff;font-size:15px;overflow-wrap:anywhere}
+#characterProfile .profile-row em{display:block;margin-top:4px;color:#887a98;font-size:10px;font-style:normal;line-height:1.45}
+#characterProfile .profile-about{padding:3px 0}
+#characterProfile .profile-about p{margin:0;color:#f8edf7;font-size:14px;line-height:1.75}
+#characterProfile .profile-about small{display:block;margin-top:12px;color:#a99ab9;font-size:10px}
+#characterProfile .profile-disclaimer{margin:15px 22px 0;color:#81748f;font-size:10px;line-height:1.6;text-align:center}
+@media(max-width:620px){
+ #characterProfile .profile-content{padding-bottom:max(26px,env(safe-area-inset-bottom))}
+ #characterProfile .profile-cover{padding:22px 16px 20px}
+ #characterProfile .profile-photo{width:min(46vw,172px);height:min(46vw,172px)}
+ #characterProfile .profile-section{margin:12px 12px 0;padding:14px 14px}
+}
