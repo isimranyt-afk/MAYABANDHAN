@@ -52,6 +52,7 @@ async function openChat(c){
  $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',tr('empty'))}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
+ try{const reminder=await api('/api/reminder/'+encodeURIComponent(uid)+'/'+c.id+'?language='+encodeURIComponent(language));if(reminder.message)bubble('assistant',reminder.message)}catch(e){}
  $('#messageInput').focus()
 }
 function goHome(){$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');active=null}
@@ -71,3 +72,9 @@ $('#editName').onclick=async()=>{const prompts={bn:'তোমার নাম �
 
 async function loadAnnouncement(){try{const data=await api('/api/announcement');const box=$('#announcement');if(data.message){box.textContent=data.message;box.classList.remove('hidden')}else box.classList.add('hidden')}catch(e){}}
 loadAnnouncement();setInterval(loadAnnouncement,60000);
+
+
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const b=$('#installApp');if(b)b.classList.remove('hidden')});
+window.addEventListener('appinstalled',()=>{installPrompt=null;const b=$('#installApp');if(b)b.classList.add('hidden');toast(language==='bn'?'অ্যাপ ইনস্টল হয়েছে':language==='hi'?'ऐप इंस्टॉल हो गया':'App installed')});
+const installButton=$('#installApp');if(installButton)installButton.onclick=async()=>{if(!installPrompt){toast(language==='bn'?'ব্রাউজারের মেনু থেকে Install app বেছে নাও':language==='hi'?'ब्राउज़र मेन्यू से Install app चुनें':'Choose Install app from your browser menu');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.classList.add('hidden')};
