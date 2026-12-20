@@ -616,7 +616,7 @@ def _parse_qa_import(raw):
         if not s: continue
         if '||' in s:
             q,a=s.split('||',1); add(q,a); continue
-        m=re.match(r'^\s*\d+\s*[.।]\s*(?:ইউজার\s*:\s*)?(.+),s)
+        m=re.match(r'^\s*\d+\s*[.।]\s*(?:ইউজার\s*:\s*)?(.+)$',s)
         if m:
             current=norm(re.sub(r'\(.*?\)','',m.group(1))); continue
         if s.lower().startswith(('question:','q:','প্রশ্ন:')):
