@@ -522,7 +522,7 @@ def profile_intents(text):
 
 def profile_reply(text, cid, adult=False):
     p=profile_context(cid)
-    if not p or cid<0 or cid>=15: return None
+    if not p or cid<0 or cid>=20: return None
     intents=profile_intents(text)
     fill={'name':p.get('name',''),'age':p.get('age',''),'city':p.get('city',''),'loc':p.get('loc',p.get('city',''))}
     parts=[]
