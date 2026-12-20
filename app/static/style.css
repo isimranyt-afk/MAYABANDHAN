@@ -113,3 +113,10 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #homeView .char-bio{font-size:clamp(6px,1.8vw,8px);line-height:1.15;min-height:0;overflow-wrap:anywhere}
   #homeView .char-action{font-size:clamp(6px,1.8vw,8px);line-height:1.15;margin-top:3px;overflow-wrap:anywhere}
 }
+
+
+/* Press-and-hold voice input; isolated to the chat composer. */
+.composer .voice-hold{flex:0 0 44px;width:44px;height:44px;padding:0;border:1px solid #ffffff28;border-radius:14px;background:#39264a;color:#fff;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+.composer .voice-hold.recording{background:#e94f82;box-shadow:0 0 0 5px #e94f8240;transform:scale(1.04)}
+.composer .voice-hold:disabled{opacity:.45}
+@media(max-width:620px){.composer{gap:6px}.composer .voice-hold{flex-basis:40px;width:40px;height:42px}.composer .phrase-btn{padding:0 8px;font-size:11px}.composer #send{flex:0 0 42px;width:42px}}
