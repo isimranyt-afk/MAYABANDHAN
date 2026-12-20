@@ -120,6 +120,7 @@ init_db()
 def db():
     c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; return c
 
+
 def _auth_secret():
     secret=os.getenv('AUTH_SECRET','').strip()
     if len(secret)<32: raise HTTPException(503,'লগইন ব্যবস্থা এখনো নিরাপদভাবে কনফিগার করা হয়নি')
@@ -128,101 +129,7 @@ def _auth_secret():
 def _auth_password_hash(password):
     salt=secrets.token_bytes(16)
     digest=hashlib.scrypt(password.encode('utf-8'),salt=salt,n=16384,r=8,p=1,dklen=32)
-    return salt.hex()+'$'+digest.hex()
-
-def _auth_password_verify(password,stored):
-    try:
-        salt_hex,digest_hex=stored.split('$',1)
-        digest=hashlib.scrypt(password.encode('utf-8'),salt=bytes.fromhex(salt_hex),n=16384,r=8,p=1,dklen=32)
-        return hmac.compare_digest(digest.hex(),digest_hex)
-    except Exception: return False
-
-def _auth_identifier(value):
-    value=(value or '').strip()
-    if '@' in value:
-        value=value.lower()
-        if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',value): raise HTTPException(400,'সঠিক ইমেইল ঠিকানা লিখুন')
-        return 'email',value
-    phone=re.sub(r'[\s().-]','',value)
-    if not re.fullmatch(r'\+?[0-9]{8,15}',phone): raise HTTPException(400,'সঠিক মোবাইল নম্বর বা ইমেইল লিখুন')
-    return 'phone',phone
-
-def _auth_issue(response,uid):
-    exp=int(time.time())+30*24*60*60
-    body=uid+'.'+str(exp)
-    sig=hmac.new(_auth_secret(),body.encode(),hashlib.sha256).hexdigest()
-    response.set_cookie('maya_session',body+'.'+sig,max_age=30*24*60*60,httponly=True,secure=True,samesite='lax',path='/')
-
-def _auth_session(request):
-    raw=request.cookies.get('maya_session','')
-    try:
-        uid,exp_s,sig=raw.rsplit('.',2); exp=int(exp_s)
-        if exp<time.time(): return None
-        body=uid+'.'+exp_s
-        expected=hmac.new(_auth_secret(),body.encode(),hashlib.sha256).hexdigest()
-        return uid if hmac.compare_digest(sig,expected) else None
-    except Exception: return None
-
-def require_user(request,user_id):
-    session_uid=_auth_session(request)
-    if not session_uid or not hmac.compare_digest(session_uid,user_id):
-        raise HTTPException(401,'লগইন করুন')
-    return session_uid
-
-class AuthRegister(BaseModel):
-    identifier:str=Field(min_length=5,max_length=254)
-    password:str=Field(min_length=8,max_length=128)
-    name:str=Field(min_length=1,max_length=60)
-class AuthLogin(BaseModel):
-    identifier:str=Field(min_length=5,max_length=254)
-    password:str=Field(min_length=1,max_length=128)
-
-@app.post('/api/auth/register')
-def auth_register(x:AuthRegister,response:Response):
-    kind,ident=_auth_identifier(x.identifier)
-    name=' '.join(x.name.split()).strip()
-    if not name: raise HTTPException(400,'নাম লিখুন')
-    uid='maya_'+secrets.token_urlsafe(18)
-    c=db()
-    recent=c.execute('SELECT count(*) FROM auth_attempts WHERE identity=? AND attempted>?',(ident,time.time()-900)).fetchone()[0]
-    if recent>=8: c.close(); raise HTTPException(429,'অনেকবার চেষ্টা হয়েছে। ১৫ মিনিট পরে চেষ্টা করুন')
-    c.execute('INSERT INTO auth_attempts(identity,attempted) VALUES(?,?)',(ident,time.time()))
-    try:
-        c.execute("INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,'friend',0,0,?)",(uid,name,time.time()))
-        c.execute('INSERT INTO auth_accounts(user_id,email,phone,password_hash,created) VALUES(?,?,?,?,?)',(uid,ident if kind=='email' else None,ident if kind=='phone' else None,_auth_password_hash(x.password),time.time()))
-        c.commit()
-    except sqlite3.IntegrityError:
-        c.rollback(); c.close(); raise HTTPException(409,'এই ইমেইল বা মোবাইল নম্বরে অ্যাকাউন্ট আছে। লগইন করুন')
-    c.close(); _auth_issue(response,uid)
-    return {'ok':True,'user_id':uid,'name':name}
-
-@app.post('/api/auth/login')
-def auth_login(x:AuthLogin,response:Response):
-    kind,ident=_auth_identifier(x.identifier)
-    c=db()
-    recent=c.execute('SELECT count(*) FROM auth_attempts WHERE identity=? AND attempted>?',(ident,time.time()-900)).fetchone()[0]
-    if recent>=8: c.close(); raise HTTPException(429,'অনেকবার চেষ্টা হয়েছে। ১৫ মিনিট পরে চেষ্টা করুন')
-    c.execute('INSERT INTO auth_attempts(identity,attempted) VALUES(?,?)',(ident,time.time()))
-    col='email' if kind=='email' else 'phone'
-    row=c.execute(f'SELECT a.user_id,a.password_hash,u.name FROM auth_accounts a JOIN users u ON u.id=a.user_id WHERE a.{col}=?',(ident,)).fetchone()
-    c.commit(); c.close()
-    if not row or not _auth_password_verify(x.password,row['password_hash']):
-        raise HTTPException(401,'মোবাইল/ইমেইল অথবা পাসওয়ার্ড সঠিক নয়')
-    _auth_issue(response,row['user_id'])
-    return {'ok':True,'user_id':row['user_id'],'name':row['name'] or 'বন্ধু'}
-
-@app.get('/api/auth/session')
-def auth_session(request:Request):
-    uid=_auth_session(request)
-    if not uid: return {'authenticated':False}
-    c=db(); row=c.execute('SELECT name FROM users WHERE id=?',(uid,)).fetchone(); c.close()
-    return {'authenticated':bool(row),'user_id':uid,'name':row['name'] if row else 'বন্ধু'}
-
-@app.post('/api/auth/logout')
-def auth_logout(response:Response):
-    response.delete_cookie('maya_session',path='/',secure=True,httponly=True,samesite='lax')
-    return {'ok':True}
-
+    return salt.hex()+'
 @lru_cache(maxsize=1)
 def qa_keys():
     c=db()
@@ -1879,6 +1786,7 @@ def auth_session(request:Request):
 def auth_logout(response:Response):
     response.delete_cookie('maya_session',path='/',secure=True,httponly=True,samesite='lax')
     return {'ok':True}
+
 
 @lru_cache(maxsize=1)
 def qa_keys():
