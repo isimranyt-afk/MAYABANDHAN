@@ -122,3 +122,10 @@ body.chat-open #chatView{overflow:hidden!important}
 .profile-info small{display:block;margin-bottom:7px;color:#c6a9e8;font-size:12px}
 .profile-info p{margin:0;font-size:15px;line-height:1.55}
 @media(max-width:620px){.profile-content{padding-top:30px}.profile-photo{width:min(70vw,260px);height:min(70vw,260px)}}
+
+/* Profile overlay interaction hardening; chat header and chat layout stay fixed. */
+#characterProfile{position:fixed!important;z-index:9999!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:100%!important;overflow-y:auto!important;background:#160d27!important;color:#fff!important}
+#characterProfile:not(.hidden){display:flex!important}
+#characterProfile .profile-content{flex:0 0 auto}
+#chatView>.chat-head{cursor:pointer}
+#chatView>.chat-head button{cursor:pointer}
