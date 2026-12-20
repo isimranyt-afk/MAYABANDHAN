@@ -392,9 +392,9 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
 /* Small brand credit centred in the home header. */
 .top{position:relative}
-.home-powered{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;white-space:nowrap;color:#d8c4e3;font:500 10px/1.2 Arial,Helvetica,sans-serif;letter-spacing:.15px;pointer-events:none}
+.home-powered{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:2;white-space:nowrap;color:#d8c4e3;font:500 30px/1.2 Arial,Helvetica,sans-serif;letter-spacing:.15px;pointer-events:none}
 .home-powered strong{color:#ffb8dc;font-weight:800}
-@media(max-width:620px){.home-powered{font-size:8px;top:auto;bottom:0;transform:translateX(-50%)}body:not(.chat-open) .top{padding-bottom:18px}}
+@media(max-width:620px){.home-powered{font-size:24px;top:auto;bottom:8px;transform:translateX(-50%)}body:not(.chat-open) .top{padding-bottom:30px}}
 
 /* Persistent wallpaper watermark: stays visible over every selected chat wallpaper. */
 .messages{position:relative}
@@ -405,4 +405,4 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .profile-powered strong{color:#ffb8dc;font-weight:800}
 
 /* Large centred Tedar Imran watermark over every chat wallpaper. */
-.messages::after{content:"Powered by Trader Imran";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,620px);display:block;text-align:center;padding:10px 6px;color:rgba(255,220,239,.78);font:800 clamp(6.25px,1.75vw,11px)/1.25 Arial,Helvetica,sans-serif;letter-spacing:.4px;text-shadow:0 3px 18px #000b,-1px -1px 0 #321b35,1px 1px 0 #321b35;pointer-events:none;z-index:0}
+.messages::after{content:"Powered by Trader Imran";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,620px);display:block;text-align:center;padding:0;border:0;border-radius:0;background:transparent;color:rgba(255,220,239,.78);font:800 clamp(6.25px,1.75vw,11px)/1.25 Arial,Helvetica,sans-serif;letter-spacing:.4px;text-shadow:0 3px 18px #000b,-1px -1px 0 #321b35,1px 1px 0 #321b35;pointer-events:none;z-index:0}
