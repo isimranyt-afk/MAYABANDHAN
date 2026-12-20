@@ -314,6 +314,15 @@ def auth_session(request:Request):
     c=db(); row=c.execute('SELECT name FROM users WHERE id=?',(uid,)).fetchone(); c.close()
     return {'authenticated':bool(row),'user_id':uid,'name':row['name'] if row else 'বন্ধু'}
 
+@app.post('/api/auth/guest')
+def auth_guest(response:Response):
+    uid='guest_'+secrets.token_urlsafe(18)
+    c=db()
+    c.execute("INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,'friend',0,0,?)",(uid,'বন্ধু',time.time()))
+    c.commit(); c.close()
+    _auth_issue(response,uid)
+    return {'ok':True,'user_id':uid,'name':'বন্ধু'}
+
 @app.post('/api/auth/logout')
 def auth_logout(response:Response):
     response.delete_cookie('maya_session',path='/',secure=True,httponly=True,samesite='lax')
