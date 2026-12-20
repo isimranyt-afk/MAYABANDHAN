@@ -91,8 +91,16 @@ $('#head-copy');
 $('#activeName').parentElement.style.cursor='pointer';
 $('#activeName').parentElement.addEventListener('click',openCharacterProfile);
 $('#profileBack').addEventListener('click',closeCharacterProfile);
-$('#characterProfile').addEventListener('click',e=>{if(e.target===$('#characterProfile'))closeCharacterProfile()});
+$('#characterProfile').addEventListener('click',e=>{if(!e.target.closest('.profile-content')&&!e.target.closest('.profile-toolbar button'))closeCharacterProfile()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCharacterProfile()});
+// Make the entire fixed chat identity/header open the profile; navigation/action buttons remain untouched.
+const chatHeader=$('#chatView .chat-head');
+if(chatHeader){
+ chatHeader.addEventListener('click',e=>{
+  if(e.target.closest('button'))return;
+  if(active)openCharacterProfile();
+ });
+}
 function goHome(){document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');active=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
 $('#composer').addEventListener('submit',async e=>{e.preventDefault();if(busy||!active)return;const input=$('#messageInput'),text=input.value.trim();if(!text)return;input.value='';bubble('user',text);const typing=bubble('assistant',tr('typing'));typing.classList.add('typing');busy=true;$('#send').disabled=true;
