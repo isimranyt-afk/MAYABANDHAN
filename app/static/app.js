@@ -143,7 +143,47 @@ const statusMessages={
  hi:{no:'कोई स्टेटस नहीं है',active:'यह स्टेटस अगले {n} मिनट तक रहेगा',hint:'यह स्टेटस 10 सेकंड तक दिखेगा'},
  en:{no:'No status',active:'This status will be available for {n} more minutes',hint:'This status will be shown for 10 seconds'}
 };
+
 function statusText(key,n){return (statusMessages[language]||statusMessages.bn)[key].replace('{n}',n)}
+/* Gentle status soundtrack and spoken status narration. Starts only after the user opens a status. */
+let statusAudioContext=null,statusMusicNodes=[],statusNarrationKey='';
+function stopStatusSound(){
+ if('speechSynthesis'in window)window.speechSynthesis.cancel();
+ statusNarrationKey='';
+ statusMusicNodes.forEach(node=>{try{node.stop?.()}catch(e){}try{node.disconnect?.()}catch(e){}});
+ statusMusicNodes=[];
+ if(statusAudioContext){try{statusAudioContext.close()}catch(e){}statusAudioContext=null}
+}
+function startStatusSound(item){
+ if(!statusViewerChar||!item)return;
+ const key=language+'|'+item.text;
+ if(statusNarrationKey!==key){
+  statusNarrationKey=key;
+  if('speechSynthesis'in window){
+   window.speechSynthesis.cancel();
+   const utterance=new SpeechSynthesisUtterance(item.text.replace(/[💗🌷✨🌙💕🌧️🥀💔🌫️🍂😄☕😂🍕😜😉💞🌟🌈🦋]/gu,'').trim());
+   utterance.lang=language==='bn'?'bn-BD':language==='hi'?'hi-IN':'en-IN';
+   utterance.rate=0.92;utterance.pitch=1.02;utterance.volume=1;
+   window.speechSynthesis.speak(utterance);
+  }
+ }
+ if(!statusAudioContext){
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(AudioCtx){
+   try{
+    statusAudioContext=new AudioCtx();
+    const master=statusAudioContext.createGain();master.gain.value=0.018;master.connect(statusAudioContext.destination);
+    [220,277.18,329.63].forEach((hz,i)=>{
+     const osc=statusAudioContext.createOscillator(),gain=statusAudioContext.createGain();
+     osc.type='sine';osc.frequency.value=hz;gain.gain.value=[0.55,0.28,0.18][i];
+     osc.connect(gain);gain.connect(master);osc.start();statusMusicNodes.push(osc,gain);
+    });
+    statusMusicNodes.push(master);
+   }catch(e){statusAudioContext=null;statusMusicNodes=[]}
+  }
+ }
+ if(statusAudioContext?.state==='suspended')statusAudioContext.resume().catch(()=>{});
+}
 let statusViewerTimer=null,statusViewerTimeout=null,statusViewerChar=null,statusViewerOpenedAt=0,statusViewerRemaining=10000,statusViewerRunStartedAt=0,statusHoldStart=null,statusHoldTriggered=false,suppressNextStatusClick=false;
 function statusCycleState(id,now=Date.now()){
  const slotMs=15*60*1000,activeMs=10*60*1000,slot=Math.floor(now/slotMs),elapsed=now%slotMs;
@@ -194,7 +234,7 @@ function renderCharacterStatus(){
  const art=$('#statusArtwork'),palette=statusPalettes[item.theme];
  art.style.setProperty('--status-a',palette[0]);art.style.setProperty('--status-b',palette[1]);art.style.setProperty('--status-c',palette[2]);
  $('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;
- $('#statusCategory').textContent=language==='bn'?'১০ মিনিট সক্রিয় · দেখার সময় ১০ সেকেন্ড':language==='hi'?'10 मिनट सक्रिय · देखने का समय 10 सेकंड':'Active for 10 minutes · 10-second viewing time';
+ $('#statusCategory').textContent=language==='bn'?'১০ মিনিট সক্রিয় · দেখার সময় ১০ সেকেন্ড':language==='hi'?'10 मिनट सक्रिय · देखने का समय 10 सेकंड':'Active for 10 minutes · 10-second viewing time';\n  startStatusSound(item);
 }
 let statusReturnFocus=null;
 function openCharacterStatus(event){
@@ -211,17 +251,17 @@ function pauseCharacterStatus(){
  if(!statusViewerChar||!statusViewerRunStartedAt)return;
  statusViewerRemaining=Math.max(0,statusViewerRemaining-(Date.now()-statusViewerRunStartedAt));
  statusViewerRunStartedAt=0;clearTimeout(statusViewerTimeout);statusViewerTimeout=null;
- $('#characterStatusViewer')?.classList.add('paused');renderCharacterStatus();
+ $('#characterStatusViewer')?.classList.add('paused');if('speechSynthesis'in window)window.speechSynthesis.pause();if(statusAudioContext?.state==='running')statusAudioContext.suspend().catch(()=>{});renderCharacterStatus();
 }
 function resumeCharacterStatus(){
  if(!statusViewerChar||statusViewerRunStartedAt||statusViewerRemaining<=0)return;
  statusViewerRunStartedAt=Date.now();$('#characterStatusViewer')?.classList.remove('paused');
- statusViewerTimeout=setTimeout(closeCharacterStatus,statusViewerRemaining);renderCharacterStatus();
+ statusViewerTimeout=setTimeout(closeCharacterStatus,statusViewerRemaining);if('speechSynthesis'in window)window.speechSynthesis.resume();if(statusAudioContext?.state==='suspended')statusAudioContext.resume().catch(()=>{});renderCharacterStatus();
 }
 function closeCharacterStatus(){
  const returnTarget=statusReturnFocus;
  $('#characterStatusViewer')?.classList.add('hidden');clearInterval(statusViewerTimer);clearTimeout(statusViewerTimeout);
- statusViewerTimer=null;statusViewerTimeout=null;statusViewerChar=null;statusViewerOpenedAt=0;statusViewerRemaining=10000;statusViewerRunStartedAt=0;clearTimeout(statusHoldStart);statusHoldStart=null;statusHoldTriggered=false;suppressNextStatusClick=false;statusReturnFocus=null;
+ statusViewerTimer=null;statusViewerTimeout=null;stopStatusSound();statusViewerChar=null;statusViewerOpenedAt=0;statusViewerRemaining=10000;statusViewerRunStartedAt=0;clearTimeout(statusHoldStart);statusHoldStart=null;statusHoldTriggered=false;suppressNextStatusClick=false;statusReturnFocus=null;
  if(returnTarget?.isConnected){try{returnTarget.focus({preventScroll:true})}catch(e){}}
 }
 
