@@ -250,3 +250,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media(min-width:620px){.character-status-viewer{width:min(100%,520px);left:50%;transform:translateX(-50%);box-shadow:0 0 0 100vmax #000a}.status-artwork{border-radius:30px}}
 
 .status-portrait{width:clamp(68px,18vw,92px);height:clamp(68px,18vw,92px);border-radius:50%;overflow:hidden;border:3px solid #ffffffc9;box-shadow:0 8px 24px #0005;flex:0 0 auto}.status-portrait img{width:100%;height:100%;object-fit:cover}
+
+/* Active status ring: visible only during the 10-minute status window. */
+.has-character-status{position:relative!important;outline:3px solid #39dc83!important;outline-offset:3px!important;box-shadow:0 0 0 5px #39dc8340,0 0 14px #39dc83aa!important;border-radius:50%!important}
+.avatar-window.has-character-status{outline-offset:2px!important;border-radius:50%!important}
