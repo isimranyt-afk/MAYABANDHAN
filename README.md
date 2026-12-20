@@ -47,4 +47,4 @@ The backend uses SQLite at `$DATA_DIR/maya.db` (defaults to the repository's `da
 - Bengali, Hindi and English UI selection.
 - Original profile and QA knowledge imported from the source archive.
 - Server-side AI provider fallback and answer caching.
-- Per-character photo rotation metadata is stored with chat history. The full 50-photo contact sheet still needs to be deployed to `app/static/photos/profile-photos-50.webp`; until then, the UI falls back to the five-avatar sprite.
+- Per-character photo rotation metadata is stored with chat history. All 50 original profile photos are deployed as an optimized sprite at `app/static/photos/profile-photos-50.webp` and are used by character cards and photo replies.
