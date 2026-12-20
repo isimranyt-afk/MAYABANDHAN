@@ -69,6 +69,30 @@ async function openChat(c){
  try{const reminder=await api('/api/reminder/'+encodeURIComponent(uid)+'/'+c.id+'?language='+encodeURIComponent(language));if(reminder.message)bubble('assistant',reminder.message)}catch(e){}
  // Mobile keyboard stays closed until the user taps the composer.
 }
+function openCharacterProfile(){
+ if(!active)return;
+ const profile=$('#characterProfile');
+ $('#profileName').textContent=charName(active.id);
+ $('#profileBio').textContent=(bios[language]||bios.bn)[active.id]||active.bio||'';
+ const photo=$('#profilePhoto');
+ photo.style.backgroundImage='url(/static/photos/profile-photos-50.webp)';
+ photo.style.backgroundSize='1000% 500%';
+ photo.style.backgroundPosition='0% '+(Math.max(0,Math.min(4,active.id))*25)+'%';
+ profile.classList.remove('hidden');
+}
+function closeCharacterProfile(){$('#characterProfile')?.classList.add('hidden')}
+$('#activeAvatar').style.cursor='pointer';
+$('#activeAvatar').setAttribute('role','button');
+$('#activeAvatar').setAttribute('tabindex','0');
+$('#activeAvatar').setAttribute('aria-label','প্রোফাইল দেখুন');
+$('#activeAvatar').addEventListener('click',openCharacterProfile);
+$('#activeAvatar').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCharacterProfile()}});
+$('#head-copy');
+$('#activeName').parentElement.style.cursor='pointer';
+$('#activeName').parentElement.addEventListener('click',openCharacterProfile);
+$('#profileBack').addEventListener('click',closeCharacterProfile);
+$('#characterProfile').addEventListener('click',e=>{if(e.target===$('#characterProfile'))closeCharacterProfile()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCharacterProfile()});
 function goHome(){document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');active=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
 $('#composer').addEventListener('submit',async e=>{e.preventDefault();if(busy||!active)return;const input=$('#messageInput'),text=input.value.trim();if(!text)return;input.value='';bubble('user',text);const typing=bubble('assistant',tr('typing'));typing.classList.add('typing');busy=true;$('#send').disabled=true;
