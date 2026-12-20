@@ -235,7 +235,7 @@ def test_admin_password_bootstrap_and_change(monkeypatch):
 
 def test_admin_bulk_import_and_backup(monkeypatch):
     monkeypatch.setenv('ADMIN_PASSWORD','ci-test-secret')
-    raw='প্রশ্ন||উত্তর এক\\n১. ইউজার: আরেক প্রশ্ন\\n- উত্তর দুই'
+    raw='প্রশ্ন||উত্তর এক\n১. ইউজার: আরেক প্রশ্ন\n- উত্তর দুই'
     imported=client.post('/api/admin/import',headers={'x-admin-key':'ci-test-secret'},json={'text':raw})
     assert imported.status_code==200 and imported.json()['added']==2
     backup=client.get('/api/admin/backup',headers={'x-admin-key':'ci-test-secret'})
