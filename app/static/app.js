@@ -547,7 +547,7 @@ $('#logoutBtn').onclick=async()=>{
 async function bootAuth(){
  const splash=$('#launchSplash');
  splash?.classList.remove('hidden');
- await new Promise(resolve=>setTimeout(resolve,1500));
+ await new Promise(resolve=>setTimeout(resolve,7000));
  try{
   const session=await api('/api/auth/session');
   if(session.authenticated&&session.user_id&&!String(session.user_id).startsWith('guest_')){
