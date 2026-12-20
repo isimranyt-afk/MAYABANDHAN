@@ -472,7 +472,7 @@ async def chat(x:Chat):
             match_text=text
             if input_cached and input_cached['translation']:
                 match_text=input_cached['translation']
-            if not re.search(r'[\u0980-\u09ff]',text) and not (input_cached and input_cached['translation']):
+            if x.language in ('hi','en') and not re.search(r'[\u0980-\u09ff]',text) and not (input_cached and input_cached['translation']):
                 hint={'hi':'Hindi, including Romanized Hindi','en':'English or Romanized text'}[x.language] if x.language in ('hi','en') else 'Hindi, English or Romanized Bengali'
                 normalized,_=await ask_provider([{'role':'user','content':f'Translate this message into natural Bengali script for intent matching. Input may be {hint}. Preserve names. Do not answer; return only the Bengali translation:\n{text}'}],p)
                 if normalized and re.search(r'[\u0980-\u09ff]',normalized):
