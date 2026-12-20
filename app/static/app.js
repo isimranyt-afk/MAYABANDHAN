@@ -104,6 +104,7 @@ function renderCards(){
    const b=document.createElement('button');b.className='character';b.type='button';
    const frame=document.createElement('span');frame.className='avatar-window';frame.setAttribute('role','img');frame.setAttribute('aria-label',charName(c.id));
    setCharacterAvatar(frame,c.id);frame.dataset.statusCharacter=String(c.id);updateCharacterStatusRings();
+   const statusLabel=document.createElement('small');statusLabel.className='avatar-status-label';statusLabel.textContent=language==='hi'?'स्टेटस':language==='en'?'Status':'স্ট্যাটাস';
    const details=document.createElement('span');details.className='character-details';
    const nameLine=document.createElement('span');nameLine.className='char-name-line';
    const nm=document.createElement('strong');nm.className='char-name';nm.textContent=charName(c.id);
@@ -111,7 +112,7 @@ function renderCards(){
    nameLine.append(nm,presence);
    const bio=document.createElement('small');bio.className='char-bio';bio.textContent=(bios[language]||bios.bn)[c.id]||c.bio||'';
    const action=document.createElement('span');action.className='char-action';action.textContent='💬 '+tr('action');
-   details.append(nameLine,bio,action);b.append(frame,details);b.onclick=()=>openChat(c);grid.append(b)
+   details.append(nameLine,bio,action);b.append(frame,statusLabel,details);b.onclick=()=>openChat(c);grid.append(b)
   });
   section.append(grid);return section;
  };
