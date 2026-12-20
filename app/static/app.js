@@ -130,8 +130,9 @@ const statusDecor=['💗','🌷','✨','🌙','💕','🌧️','🥀','💔','�
 const statusPalettes=[['#44203f','#a64e83','#f8b5d2'],['#172b4a','#496b9a','#c6dcff'],['#3c214f','#8655a6','#e4c5ff'],['#4b2d32','#a86b64','#ffd4b8'],['#173c3b','#3d8a78','#b6f0d8']];
 let statusViewerTimer=null,statusViewerPaused=false,statusViewerChar=null,statusViewerPausedAt=0,statusViewerClockOffset=0;
 function statusCycleState(id,now=Date.now()){
- const slotMs=15*60*1000,activeMs=10*60*1000,slot=Math.floor(now/slotMs),elapsed=now%slotMs;
- return {slot,index:(slot+id*7)%20,inBreak:elapsed>=activeMs,remaining:elapsed<activeMs?activeMs-elapsed:slotMs-elapsed,progress:elapsed<activeMs?elapsed/activeMs:0};
+ const slotMs=15*60*1000,activeMs=10*60*1000,slideMs=10*1000,slot=Math.floor(now/slotMs),elapsed=now%slotMs;
+ const inBreak=elapsed>=activeMs,activeElapsed=Math.min(elapsed,activeMs),slideNumber=Math.floor(activeElapsed/slideMs);
+ return {slot,index:(slideNumber+id*7)%20,inBreak,remaining:inBreak?slotMs-elapsed:activeMs-elapsed,slideRemaining:slideMs-(activeElapsed%slideMs),progress:inBreak?1:(activeElapsed%slideMs)/slideMs,slideNumber};
 }
 const characterStatusVoices=['আমার স্বভাব—একটু স্বপ্নবাজ, একটু দুষ্টু।','আমি ছোট ছোট আনন্দ জমিয়ে রাখি।','আমার কাছে আন্তরিকতাই সবচেয়ে সুন্দর।','বৃষ্টির দিন আর রাতের গল্প আমার প্রিয়।','হাসি ছড়াতে পারলেই দিন সার্থক।','নতুন স্বপ্ন দেখতেই ভালোবাসি।','আমি কম বলি, অনুভব করি বেশি।','আমার পৃথিবী গান আর মায়ায় ভরা।','একটু লাজুক, তবে মন খুললে অনেক কথা।','ঘুরে বেড়ানো আর মজা করাই আমার পছন্দ।','আমি সবকিছুর মধ্যে ভালো দিক খুঁজি।','চায়ের কাপে গল্প জমাতে ভালোবাসি।','দুষ্টুমি না থাকলে দিনটা জমে না।','মন খারাপ হলে নিজেকেই হাসাই।','আমার হাসিটাই আমার ছোট্ট শক্তি।','মিষ্টি কথা আর সুন্দর মুহূর্ত পছন্দ।','আমি স্মৃতি আর অনুভূতি যত্নে রাখি।','নিজের মতো করে বাঁচতে ভালোবাসি।','আজও নতুন কিছুর অপেক্ষায় আছি।','শান্তি, সম্মান আর বন্ধুত্বই আমার চাওয়া।'];
 function makeCharacterStatuses(id){
@@ -153,12 +154,13 @@ function renderCharacterStatus(){
  viewer.classList.toggle('status-break',state.inBreak);
  $('#statusViewerName').textContent=charName(id);setCharacterAvatar($('#statusViewerAvatar'),id);setCharacterAvatar($('#statusPortrait'),id);
  const mins=Math.max(0,Math.ceil(state.remaining/60000));
- $('#statusViewerTime').textContent=state.inBreak?'৫ মিনিটের বিরতি':'আর '+mins+' মিনিট';
+ const secs=Math.max(0,Math.ceil(state.slideRemaining/1000));
+ $('#statusViewerTime').textContent=state.inBreak?'৫ মিনিটের বিরতি':'আর '+mins+' মিনিট সক্রিয়';
  $('#statusProgressFill').style.width=(state.progress*100)+'%';
  const art=$('#statusArtwork'),palette=statusPalettes[items[state.index].theme];
  art.style.setProperty('--status-a',palette[0]);art.style.setProperty('--status-b',palette[1]);art.style.setProperty('--status-c',palette[2]);
  if(state.inBreak){$('#statusArtIcon').textContent='⏳';$('#statusCaption').textContent='একটু বিরতি…';$('#statusCategory').textContent='পরের স্ট্যাটাস শিগগিরই আসছে'}
- else{const item=items[state.index];$('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;$('#statusCategory').textContent='স্ট্যাটাস '+item.number+' / ২০'}
+ else{const item=items[state.index];$('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;$('#statusCategory').textContent='স্ট্যাটাস '+(state.index-(id*7)%20+20)%20+1+' / ২০ · '+secs+' সেকেন্ড'}
 }
 function openCharacterStatus(){
  if(!active)return;statusViewerChar=active;statusViewerPaused=false;statusViewerPausedAt=0;statusViewerClockOffset=0;
