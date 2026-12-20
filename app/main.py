@@ -272,7 +272,9 @@ def profile_intents(text):
     if not own and not (set(result)&{'siblings','brother','sister','parents','father','mother','family'}):
         for topic in PROFILES.get('topics',[]):
             if any(x in result for x in topic.get('unless',[])): continue
-            if topic.get('unless_topics') and any(x in result for x in topic.get('unless_topics',[])): continue
+            unless_topics=topic.get('unless_topics')
+            if unless_topics is True and result: continue
+            if isinstance(unless_topics,list) and any(x in result for x in unless_topics): continue
             groups=topic.get('need',[])
             if not groups or not all(_topic_group_hit(text,g) for g in groups): continue
             if not topic.get('free') and not (flags.get('you') or flags.get('poss')): continue
