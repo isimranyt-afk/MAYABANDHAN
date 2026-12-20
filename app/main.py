@@ -805,7 +805,7 @@ async def chat(x:Chat,request:Request):
     latin_input=bool(re.search(r'[A-Za-z]',text)) and not re.search(r'[\u0980-\u09ff\u0900-\u097f]',text)
     english_tokens=set(re.findall(r'[a-z]+',text.lower()))
     english_hints={'what','how','why','when','where','who','which','can','could','would','should','do','does','did','is','are','am','the','you','your','my','me','we','i','it','this','that','please','hello','good','bad','friend','love','shop','neighbor','neighbour','help','tell','give','want','need','like','feel','have','has','was','were','will','thanks','thank','about','with','from','for','and'}
-    romanized_hints={'ami','amar','tumi','tomar','kemon','kothay','keno','korbo','korbe','bhalo','achho','ache','hobe','ham','hum','tum','tumhara','tumhari','kya','kaise','kyun','hai','ho','kar','karo','mera','meri','mujhe','aap','apka','apni','ke','liye','mein','kaun','kab','kahan','tumse','tumko','tumhe','karna','karta','karte'}
+    romanized_hints={'ami','amar','tumi','tomar','mai','main','tu','tera','teri','tum','apko','mujhse','humko','humse','karein','kemon','kothay','keno','korbo','korbe','bhalo','achho','ache','hobe','ham','hum','tum','tumhara','tumhari','kya','kaise','kyun','hai','ho','kar','karo','mera','meri','mujhe','aap','apka','apni','ke','liye','mein','kaun','kab','kahan','tumse','tumko','tumhe','karna','karta','karte'}
     english_question=latin_input and (len(english_tokens & english_hints)>=2 or bool(english_tokens & {'hello','hi','hey','morning','afternoon','evening','goodbye','bye'})) and not (english_tokens & (romanized_hints | {'hi'}))
     english_qa_hit=None
     # Immediately revoke 18+ mode as soon as a user discloses being under 18,
