@@ -17,7 +17,7 @@ SEED_DB=Path('/srv/seed/maya.db')
 PROFILES=json.loads((BASE/'profiles.json').read_text(encoding='utf-8'))
 V18=json.loads((BASE/'v18_data.json').read_text(encoding='utf-8'))
 CHARS=PROFILES.get('characters',[])
-BOYS=['আরফাজ','ফিরদৌস','রফিজুল','আলিম','শামিম','রিপন','শাহিন','ইমরান','ব্যঙ্গোল','সোহেল']
+BOYS=['আরফাজ','ফিরদৌস','রফিজুল','আলিম','শামিম','রিপন','শাহিন','ইমরান','ব্যঙ্গোল','আকরাম']
 ALL_CHARS=CHARS
 
 app=FastAPI(title='মায়াবন্ধন', version='1.0.0')
@@ -110,6 +110,31 @@ def init_db():
             con.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?)',(lang,q,answer,lang,q))
         con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',('multilingual_qa_expansion_02',time.time()))
         con.commit()
+    # Third expansion: Bengali, Romanized Bengali, Romanized Hindi, and English prompts.
+    # Import once and skip exact duplicates already present in either QA table.
+    expansion3_name='multilingual_qa_expansion_03'
+    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(expansion3_name,)).fetchone():
+        expansion3_seen=set(); expansion3_added=0
+        for part in range(1,9):
+            expansion3_seed=BASE/f'multilingual_qa_expansion_03_{part}.jsonl'
+            if not expansion3_seed.exists(): continue
+            batch=[]
+            for raw in expansion3_seed.read_text(encoding='utf-8').splitlines():
+                try:
+                    item=json.loads(raw); q=norm(item.get('q','')); lang=item.get('l'); answer=item.get('a','').strip()
+                    marker=(lang,q)
+                    if not q or lang not in ('bn','hi','en') or not answer or marker in expansion3_seen: continue
+                    expansion3_seen.add(marker)
+                    if con.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? LIMIT 1',(lang,q)).fetchone(): continue
+                    if con.execute('SELECT 1 FROM qa WHERE key=? LIMIT 1',(q,)).fetchone(): continue
+                    batch.append((lang,q,answer))
+                except Exception: continue
+            for lang,q,answer in batch:
+                cur=con.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?) AND NOT EXISTS (SELECT 1 FROM qa WHERE key=?)',(lang,q,answer,lang,q,q))
+                expansion3_added+=cur.rowcount
+        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(expansion3_name,time.time()))
+        con.commit()
+        print('Imported multilingual expansion 03:',expansion3_added)
     con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_key ON romantic_qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS reminder_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id,character_id))')
     con.execute('CREATE TABLE IF NOT EXISTS input_translation_cache (question TEXT PRIMARY KEY, translation TEXT NOT NULL, created REAL NOT NULL)')
