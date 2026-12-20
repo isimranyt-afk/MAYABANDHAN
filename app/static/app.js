@@ -141,9 +141,9 @@ const localizedStatusLines={
 const statusDecor=['💗','🌷','✨','🌙','💕','🌧️','🥀','💔','🌫️','🍂','😄','☕','😂','🍕','😜','😉','💞','🌟','🌈','🦋'];
 const statusPalettes=[['#44203f','#a64e83','#f8b5d2'],['#172b4a','#496b9a','#c6dcff'],['#3c214f','#8655a6','#e4c5ff'],['#4b2d32','#a86b64','#ffd4b8'],['#173c3b','#3d8a78','#b6f0d8']];
 const statusMessages={
- bn:{no:'স্ট্যাটাস নেই',active:'এই স্ট্যাটাস আরও {n} মিনিট থাকবে',hint:'Powered by Tedar Imran'},
- hi:{no:'कोई स्टेटस नहीं है',active:'यह स्टेटस अगले {n} मिनट तक रहेगा',hint:'Powered by Tedar Imran'},
- en:{no:'No status',active:'This status will be available for {n} more minutes',hint:'Powered by Tedar Imran'}
+ bn:{no:'স্ট্যাটাস নেই',active:'এই স্ট্যাটাস আরও {n} মিনিট থাকবে',hint:'Powered by Trader Imran'},
+ hi:{no:'कोई स्टेटस नहीं है',active:'यह स्टेटस अगले {n} मिनट तक रहेगा',hint:'Powered by Trader Imran'},
+ en:{no:'No status',active:'This status will be available for {n} more minutes',hint:'Powered by Trader Imran'}
 };
 
 function statusText(key,n){return (statusMessages[language]||statusMessages.bn)[key].replace('{n}',n)}
