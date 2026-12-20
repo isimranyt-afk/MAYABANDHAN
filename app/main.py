@@ -125,6 +125,21 @@ def init_db():
             con.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?)',(lang,q,answer,lang,q))
         con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',('multilingual_qa_expansion_03',time.time()))
         con.commit()
+    # Fourth expansion: additional multilingual, adult-only consensual relationship conversation pack.
+    expansion_seed_04=BASE/'multilingual_qa_expansion_04.jsonl'
+    if expansion_seed_04.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',('multilingual_qa_expansion_04',)).fetchone():
+        expansion_batch_04=[]; expansion_seen_04=set()
+        for raw in expansion_seed_04.read_text(encoding='utf-8').splitlines():
+            try:
+                item=json.loads(raw); q=norm(item.get('q','')); lang=item.get('l'); answer=item.get('a','').strip()
+                marker=(lang,q)
+                if q and lang in ('bn','hi','en') and answer and marker not in expansion_seen_04:
+                    expansion_seen_04.add(marker); expansion_batch_04.append((lang,q,answer))
+            except Exception: continue
+        for lang,q,answer in expansion_batch_04:
+            con.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?) AND NOT EXISTS (SELECT 1 FROM qa WHERE key=?)',(lang,q,answer,lang,q,q))
+        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',('multilingual_qa_expansion_04',time.time()))
+        con.commit()
     con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_key ON romantic_qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS reminder_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id,character_id))')
     con.execute('CREATE TABLE IF NOT EXISTS input_translation_cache (question TEXT PRIMARY KEY, translation TEXT NOT NULL, created REAL NOT NULL)')
