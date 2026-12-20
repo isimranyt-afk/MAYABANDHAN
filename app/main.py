@@ -907,7 +907,7 @@ async def chat(x:Chat,request:Request):
         if ack and previous:
             context=(last_user+' '+last_bot).lower()
             if re.search(r'(রাস্ত|রাস্তা|road|street|বাড়ি|বাড়ি|বাসা|home|বাজার|market|অফিস|office|স্কুল|school|কলেজ|college|বাসে|ট্রেনে)',context):
-                local='হ্যাঁ গো, বুঝলাম 😊 আচ্ছা, তারপর কী করলে?' if x.language=='bn' else ('हाँ, समझ गई 😊 फिर क्या हुआ?' if x.language=='hi' else 'Yes, got it 😊 What happened next?')
+                local='হ্যাঁ গো, বুঝলাম—রাস্তাতেই আছো 😊 কোথায় যাচ্ছো?' if x.language=='bn' else ('हाँ, समझ गई—तुम रास्ते में ही हो 😊 कहाँ जा रहे हो?' if x.language=='hi' else 'Yes, got it—you are still on the road 😊 Where are you heading?')
             elif x.language=='bn': local='ও আচ্ছা 😊 বলো, তারপর কী হলো?'
             elif x.language=='hi': local='अच्छा 😊 फिर बताओ, उसके बाद क्या हुआ?'
             else: local='Oh, okay 😊 Tell me, what happened next?'
@@ -930,13 +930,13 @@ async def chat(x:Chat,request:Request):
             if m:
                 saved_name=m.group(1).strip(' .!?')
                 break
-        if saved_name:
+        if saved_name and not local and not answer:
             uname=' '.join(saved_name.split())[:50]
             c=db(); c.execute('UPDATE users SET name=? WHERE id=?',(uname,x.user_id)); c.commit(); c.close()
             local=f'ঠিক আছে {uname}, নামটা মনে রাখলাম 😊'
-        elif re.search(r'(আমার নাম|amar nam|my name|what is my name|who am i|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
+        elif not local and not answer and re.search(r'(আমার নাম|amar nam|my name|what is my name|who am i|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
             local=f'তোমার নাম {uname} 😊 মনে রেখেছি।'
-        else:
+        elif not local and not answer:
             # Normalize English, Hindi and Romanized text to Bengali for the original matchers.
             match_text=text
             legacy_question=_legacy_question(text) if x.language in ('hi','en') else None
