@@ -154,8 +154,6 @@ function ensureStatusViewer(){
  document.body.append(viewer);
  viewer.addEventListener('click',e=>{
   if(suppressNextStatusClick){suppressNextStatusClick=false;e.preventDefault();e.stopPropagation();return}
-  if(e.target.closest('#statusViewerClose')){closeCharacterStatus();return}
-  if(e.target.closest('.status-artwork,.status-hint'))return;
   closeCharacterStatus();
  });
  viewer.addEventListener('pointerdown',e=>{
