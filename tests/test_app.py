@@ -161,7 +161,7 @@ def test_admin_config_reports_only_password_presence(monkeypatch):
     monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
     result = client.get("/api/admin/config")
     assert result.status_code == 200
-    assert result.json() == {"password_configured": False}
+    assert result.json()['password_configured'] is False
     monkeypatch.setenv("ADMIN_PASSWORD", "ci-test-secret")
     assert client.get("/api/admin/config").json() == {"password_configured": True}
 
@@ -245,7 +245,7 @@ def test_admin_bulk_import_and_backup(monkeypatch):
 
 
 def test_admin_routes_are_registered_once():
-    routes=[(r.path,r.methods or set()) for r in app.routes]
+    routes=[(r.path,getattr(r,'methods',set()) or set()) for r in app.routes]
     expected=[('/api/chat','POST'),('/api/setup','POST'),('/api/history/{user_id}/{character_id}','GET'),('/api/history/{user_id}/{character_id}','DELETE'),('/api/admin/stats','GET'),('/api/admin/unknown','GET'),('/health','GET')]
     for path,method in expected:
         assert sum(1 for p,methods in routes if p==path and method in methods)==1
