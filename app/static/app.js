@@ -39,7 +39,7 @@ function renderCards(){
  chars.forEach(c=>{
   const b=document.createElement('button');b.className='character';b.type='button';
   const frame=document.createElement('span');frame.className='avatar-window';frame.setAttribute('role','img');frame.setAttribute('aria-label',charName(c.id));
-  frame.style.backgroundImage='url(/static/photos/g'+c.id+'.webp)';frame.style.backgroundSize='cover';frame.style.backgroundPosition='center';
+  frame.style.backgroundImage='url(/static/photos/profile-photos-50.webp)';frame.style.backgroundSize='1000% 500%';frame.style.backgroundPosition='0% '+(c.id*25)+'%';
   const details=document.createElement('span');details.className='character-details';
   const nm=document.createElement('strong');nm.className='char-name';nm.textContent=charName(c.id);
   const bio=document.createElement('small');bio.className='char-bio';bio.textContent=(bios[language]||bios.bn)[c.id]||c.bio||'';
@@ -48,9 +48,9 @@ function renderCards(){
  })
 }
 function bubble(role,text){const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d}
-function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));const safeId=Math.max(0,Math.min(4,Number(id)||0));const safeIndex=Math.max(0,Math.min(9,Number(index)||0));d.style.backgroundImage='url(/static/photos/profiles/g'+safeId+'/'+(safeIndex+1)+'.webp)';d.style.backgroundSize='cover';d.style.backgroundPosition='center';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
+function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));d.style.backgroundImage=fullPhotoSprite?'url(/static/photos/profile-photos-50.webp)':'url(/static/photos/avatars.webp)';d.style.backgroundSize=fullPhotoSprite?'1000% 500%':'500% 100%';d.style.backgroundPosition=fullPhotoSprite?(index*100/9)+'% '+(id*100/4)+'%':(id*25)+'% center';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
 async function openChat(c){
- active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').textContent='';$('#activeAvatar').style.backgroundImage='url(/static/photos/g'+c.id+'.webp)';$('#activeAvatar').style.backgroundSize='cover';$('#activeAvatar').style.backgroundPosition='center';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
+ active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').textContent='';$('#activeAvatar').style.backgroundImage='url(/static/photos/profile-photos-50.webp)';$('#activeAvatar').style.backgroundSize='1000% 500%';$('#activeAvatar').style.backgroundPosition='0% '+(Math.max(0,Math.min(4,c.id))*25)+'%';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',tr('empty'))}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
