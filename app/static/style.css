@@ -144,3 +144,52 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  .character-side .char-bio{font-size:10px;min-height:0}
  .character-side .char-action{font-size:10px}
 }
+
+/* Homepage: fixed top bar, independently scrollable character list. */
+@media (min-width:0px){
+ body:not(.chat-open){height:100dvh;min-height:100dvh;overflow:hidden}
+ body:not(.chat-open) .shell{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+ body:not(.chat-open) .top{position:relative;top:auto;z-index:20;flex:0 0 auto;background:#160d27;padding:5px 0 10px}
+ body:not(.chat-open) #announcement{flex:0 0 auto}
+ body:not(.chat-open) #homeView{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#b987c9 #241832;padding-bottom:20px}
+ body:not(.chat-open) #homeView::-webkit-scrollbar{width:6px}
+ body:not(.chat-open) #homeView::-webkit-scrollbar-thumb{background:#b987c9;border-radius:10px}
+}
+/* Two tall independent columns with a persistent centre divider. */
+#homeView #characters{display:grid!important;grid-template-columns:minmax(0,1fr) 3px minmax(0,1fr)!important;gap:9px;align-items:stretch;width:100%}
+#homeView #characters .character-side{min-width:0}
+#homeView #characters .character-side-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+#homeView #characters .character-side-title{position:sticky;top:0;z-index:2;margin:0 0 10px;padding:8px 2px;text-align:center;font-size:17px;color:#ffd1e3;background:#1b102b}
+#homeView #characters .character-divider{width:3px;min-height:100%;border-radius:4px;background:linear-gradient(180deg,#ff9fca,#c39aff 50%,#ff9fca);box-shadow:0 0 12px #e69acb66}
+#homeView #characters .character{display:flex;align-items:center;gap:8px;min-width:0;padding:7px 5px;text-align:left;border-radius:13px}
+#homeView #characters .avatar-window{flex:0 0 54px;width:54px;height:54px;aspect-ratio:1;border-radius:11px}
+#homeView #characters .character-details{min-width:0;flex:1}
+#homeView #characters .char-name{font-size:13px;line-height:1.2;margin:0;overflow-wrap:anywhere}
+#homeView #characters .char-bio{font-size:9px;line-height:1.2;min-height:0;margin-top:3px}
+#homeView #characters .char-action{font-size:9px;line-height:1.2;margin-top:4px}
+#homeView .hero{padding:18px 8px 14px}
+.boy-avatar{display:grid!important;place-items:center!important;background:radial-gradient(circle at 50% 28%,#9ec5e6,#52779d 48%,#253e5d 100%)!important;background-image:none!important;color:#fff;font-size:32px;line-height:1;text-shadow:0 2px 5px #15263b88}
+.active-avatar.boy-avatar,.profile-photo.boy-avatar{border-radius:50%;width:100%;height:100%;aspect-ratio:1}
+.photo-bubble.boy-avatar{width:min(68vw,220px);height:min(68vw,220px);border-radius:18px;font-size:100px}
+@media(max-width:620px){
+ body:not(.chat-open) .shell{padding:8px 10px max(10px,env(safe-area-inset-bottom))}
+ body:not(.chat-open) .top{gap:6px;padding-top:3px}
+ body:not(.chat-open) .brand b{font-size:15px}
+ body:not(.chat-open) .brand small{font-size:10px}
+ body:not(.chat-open) .header-tools{max-width:65%;gap:4px}
+ body:not(.chat-open) .edit-name{padding:5px 6px;font-size:10px}
+ body:not(.chat-open) .lang-label{font-size:10px;gap:3px}
+ body:not(.chat-open) .lang-label select{max-width:66px;padding:5px}
+ #homeView #characters{grid-template-columns:minmax(0,1fr) 2px minmax(0,1fr)!important;gap:5px}
+ #homeView #characters .character-side-grid{gap:7px}
+ #homeView #characters .character-side-title{font-size:14px;padding:7px 1px}
+ #homeView #characters .character{gap:5px;padding:6px 3px;border-radius:10px}
+ #homeView #characters .avatar-window{flex-basis:42px;width:42px;height:42px;border-radius:9px}
+ #homeView #characters .char-name{font-size:11px}
+ #homeView #characters .char-bio{font-size:8px}
+ #homeView #characters .char-action{font-size:8px}
+ #homeView .hero{padding:12px 4px 10px}
+ #homeView .hero h1{font-size:25px;margin:7px 0}
+ #homeView .hero p{font-size:12px}
+ #homeView .eyebrow{font-size:8px}
+}
