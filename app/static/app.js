@@ -512,17 +512,53 @@ window.addEventListener('appinstalled',()=>{installPrompt=null;const b=$('#insta
 const installButton=$('#installApp');if(installButton)installButton.onclick=async()=>{if(!installPrompt){toast(language==='bn'?'ব্রাউজারের মেনু থেকে Install app বেছে নাও':language==='hi'?'ब्राउज़र मेन्यू से Install app चुनें':'Choose Install app from your browser menu');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.classList.add('hidden')};
 
 
+function setAuthMode(mode){
+ authMode=mode;
+ const reg=mode==='register';
+ $('#authNameLabel').classList.toggle('hidden',!reg);
+ $('#authName').required=reg;
+ $('#authPassword').minLength=reg?8:1;
+ $('#authPassword').autocomplete=reg?'new-password':'current-password';
+ $('#authSubmit').textContent=reg?'অ্যাকাউন্ট তৈরি করুন':'লগইন';
+ $('#authLoginTab').classList.toggle('selected',!reg);
+ $('#authRegisterTab').classList.toggle('selected',reg);
+ $('#authError').textContent='';
+}
+$('#authLoginTab').onclick=()=>setAuthMode('login');
+$('#authRegisterTab').onclick=()=>setAuthMode('register');
+$('#authForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const submit=$('#authSubmit');
+ submit.disabled=true;submit.textContent='একটু অপেক্ষা করো…';
+ const identifier=$('#authIdentifier').value.trim(),password=$('#authPassword').value;
+ const body=authMode==='register'?{identifier,password,name:$('#authName').value.trim()}:{identifier,password};
+ try{
+  const result=await api(authMode==='register'?'/api/auth/register':'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  uid=result.user_id;localStorage.maya_uid=uid;displayName=result.name||'বন্ধু';localStorage.maya_name=displayName;
+  $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
+  await init();
+ }catch(err){$('#authError').textContent=err.message||'লগইন করা যাচ্ছে না। আবার চেষ্টা করো।'}
+ finally{submit.disabled=false;setAuthMode(authMode)}
+});
+$('#logoutBtn').onclick=async()=>{
+ try{await api('/api/auth/logout',{method:'POST'})}catch(e){}
+ localStorage.removeItem('maya_uid');location.reload();
+};
 async function bootAuth(){
+ const splash=$('#launchSplash');
+ splash?.classList.remove('hidden');
+ await new Promise(resolve=>setTimeout(resolve,1500));
  try{
   const session=await api('/api/auth/session');
-  if(session.authenticated&&session.user_id){
+  if(session.authenticated&&session.user_id&&!String(session.user_id).startsWith('guest_')){
    uid=session.user_id;localStorage.maya_uid=uid;displayName=session.name||displayName;
-  }else{
-   const guest=await api('/api/auth/guest',{method:'POST'});
-   uid=guest.user_id;localStorage.maya_uid=uid;displayName=guest.name||'বন্ধু';
+   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
+   splash?.classList.add('hidden');await init();return;
   }
-  $('#authView')?.classList.add('hidden');
-  $('#logoutBtn')?.classList.add('hidden');
-  await init();
- }catch(e){toast('অ্যাপ চালু করা যাচ্ছে না: '+e.message)}
+ }catch(e){}
+ splash?.classList.add('hidden');
+ setAuthMode('login');
+ $('#authView').classList.remove('hidden');
+ $('#homeView').classList.add('hidden');
+ $('#logoutBtn').classList.add('hidden');
 }
