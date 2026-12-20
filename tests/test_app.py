@@ -173,3 +173,37 @@ def test_core_routes_are_registered_once():
     assert paths.count("/api/chat") == 1
     assert paths.count("/api/setup") == 1
     assert paths.count("/health") == 1
+
+
+
+def test_ai_personalized_replies_are_not_shared_between_users(monkeypatch):
+    import app.main as main
+    calls = []
+    async def fake_provider(messages, character):
+        calls.append(1)
+        return f"personalized AI reply {len(calls)}", "Gemini"
+    monkeypatch.setattr(main, "qa_answer", lambda text: None)
+    monkeypatch.setattr(main, "profile_reply", lambda text, cid: None)
+    monkeypatch.setattr(main, "ask_provider", fake_provider)
+    question = "unique cross-user cache isolation phrase zqv 20261220"
+    for uid, name in [("ci_cache_user_one", "Asha"), ("ci_cache_user_two", "Ravi")]:
+        client.post("/api/setup", json={"user_id": uid, "name": name, "character_id": 0})
+        response = client.post("/api/chat", json={"user_id": uid, "character_id": 0, "language": "bn", "text": question})
+        assert response.status_code == 200
+    assert len(calls) == 2
+
+
+def test_qa_key_cache_refreshes_after_admin_approval(monkeypatch):
+    import app.main as main
+    monkeypatch.setenv("ADMIN_PASSWORD", "ci-test-secret")
+    main.qa_keys.cache_clear()
+    before = main.qa_keys()
+    uid = "ci_qa_cache_refresh_user"
+    c = main.db()
+    item_id = c.execute("INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)", (uid, "একেবারে নতুন পরীক্ষার প্রশ্ন xyz 2026", 1.0)).lastrowid
+    c.commit(); c.close()
+    response = client.post(f"/api/admin/unknown/{item_id}/approve", headers={"x-admin-key": "ci-test-secret"}, json={"answer": "পরীক্ষার উত্তর"})
+    assert response.status_code == 200
+    after = main.qa_keys()
+    assert "একেবারে নতুন পরীক্ষার প্রশ্ন xyz 2026" in after
+    assert len(after) >= len(before)
