@@ -228,6 +228,20 @@ def _lex_hit(text, category):
             return True
     return False
 
+def _topic_group_hit(text, words):
+    tokens=_smart_tokens(text); padded=' '+norm(text)+' '
+    for word in words:
+        w=norm(word)
+        if not w: continue
+        if re.search(r'[\u0980-\u09ff]',w):
+            if w in padded: return True
+        else:
+            pw=plain(w)
+            for token in tokens:
+                pt=plain(token)
+                if pt==pw or (len(pw)>=4 and pt.startswith(pw)): return True
+    return False
+
 def profile_intents(text):
     flags={k:_lex_hit(text,k) for k in PROFILE_LEX}
     result=[]
@@ -254,6 +268,16 @@ def profile_intents(text):
         if flags.get('about') and flags.get('you'): result.append('about')
         if flags.get('rel') and (flags.get('you') or flags.get('poss') or flags.get('has') or flags.get('q')): result.append('relationship')
         if flags.get('habit') and (flags.get('you') or flags.get('poss') or flags.get('q')): result.append('habits')
+    if not own and not (set(result)&{'siblings','brother','sister','parents','father','mother','family'}):
+        for topic in PROFILES.get('topics',[]):
+            if any(x in result for x in topic.get('unless',[])): continue
+            if topic.get('unless_topics') and any(x in result for x in topic.get('unless_topics',[])): continue
+            groups=topic.get('need',[])
+            if not groups or not all(_topic_group_hit(text,g) for g in groups): continue
+            if not topic.get('free') and not (flags.get('you') or flags.get('poss')): continue
+            result.append(topic['id'])
+            for suppressed in topic.get('suppress',[]):
+                if suppressed in result: result.remove(suppressed)
     own_photo=flags.get('me') and not flags.get('you') and flags.get('photo')
     if not own_photo and flags.get('photo') and (flags.get('give') or flags.get('show') or flags.get('you')):
         result.append('photo')
@@ -289,6 +313,9 @@ def profile_reply(text, cid, adult=False):
             group=PROFILE_GLOBAL.get(key,{})
             choices=group.get('romantic' if adult else 'friendly',[]) if key=='relationship' else group
             if choices and isinstance(choices,list): parts.append(random.choice(choices))
+    if set(intents)&{'siblings','brother','sister','parents','father','mother','family'}:
+        redirect=PROFILES.get('redirect',{}).get('romantic' if adult else 'friendly',[])
+        if redirect: parts.append(random.choice(redirect))
     return ' '.join(parts) if parts else None
 
 
