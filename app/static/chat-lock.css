@@ -71,3 +71,6 @@ body.chat-open .top,body.chat-open #announcement,body.chat-open #homeView{displa
  .privacy-note{margin-top:2px}
  .privacy-delete{margin-top:0}
 }
+
+/* Keep the character header pinned while Android's keyboard resizes the visible viewport. */
+@media(max-width:620px){#chatView:not(.hidden){top:var(--viewport-offset,0px);bottom:auto;height:var(--app-height,100dvh);max-height:var(--app-height,100dvh)}body.chat-open #chatView{overflow:hidden}body.chat-open .chat-head{position:relative;top:0;transform:none;flex:0 0 62px}body.chat-open .messages{flex:1 1 0%;height:0;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y}body.chat-open .composer,body.chat-open .footnote{flex-shrink:0}}
