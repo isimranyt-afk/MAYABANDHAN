@@ -314,3 +314,34 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 }
 
 #characterStatusViewer .status-artwork,#characterStatusViewer .status-hint{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+
+/* Final fix: keep the chat-header status ring outside the clipped avatar image. */
+#chatView .chat-head #activeAvatar{
+ position:relative!important;
+ overflow:visible!important;
+ clip-path:none!important;
+ isolation:isolate!important;
+}
+#chatView .chat-head #activeAvatar.has-character-status{
+ outline:none!important;
+ box-shadow:none!important;
+}
+#chatView .chat-head #activeAvatar.has-character-status::before{
+ content:""!important;
+ position:absolute!important;
+ inset:-5px!important;
+ display:block!important;
+ border:3px solid #00b84a!important;
+ border-radius:50%!important;
+ box-shadow:0 0 0 2px rgba(0,184,74,.22),0 0 12px rgba(0,184,74,.6)!important;
+ pointer-events:none!important;
+ z-index:5!important;
+}
+#chatView .chat-head #activeAvatar>img,
+#chatView .chat-head #activeAvatar>.girl-avatar-art,
+#chatView .chat-head #activeAvatar>.boy-avatar-art{
+ position:relative!important;
+ z-index:1!important;
+ overflow:hidden!important;
+ clip-path:circle(50%)!important;
+}
