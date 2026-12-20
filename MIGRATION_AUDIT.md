@@ -25,5 +25,13 @@ Added CI checks for Python compilation, JavaScript syntax, and pytest. The lates
 ## Deliberately excluded
 Telegram bot tokens, Telegram user IDs, pin state, Telegram logs, and other Telegram-only runtime state are not copied into the web app. Those are credentials or platform-specific user records, not portable app knowledge.
 
-## Source modules
-The legacy modules `duo_ai.py`, `duo_trans.py`, `profile_tr.py`, `smart_hook.py`, `duo_fix.py`, `duo_typing.py`, and `character_engine.py` require function-level behavioral comparison. Some behavior already has app-native equivalents, but this audit does not claim a one-to-one port.
+## Source-module behavior comparison
+- `duo_ai.py`: provider fallback, answer cache, and text translation have app-native equivalents in `ask_provider`, per-user `answer_cache`, and the legacy cache lookup path. Telegram-specific thread-local language state is replaced by the web request's explicit `language` field.
+- `duo_trans.py`: multilingual question/answer matching is now read from `legacy_translations` when imported; Bengali matching continues through the app QA matcher. Its background translation-generation worker and Telegram admin status messages are not ported.
+- `profile_tr.py`: pretranslated profile text is now looked up through `legacy_profile_translations`; the existing profile-intent and profile-response engine remains app-native. The old background AI translation worker is not ported.
+- `smart_hook.py`: token/feature extraction and indexed candidate ranking are implemented by `_smart_tokens`, `_smart_features`, and `qa_answer`; the importer can merge matching legacy feature associations.
+- `character_engine.py`: profile data, intent detection, character response selection, and per-character photo rotation are represented by `profiles.json`, `profile_intents`, `profile_reply`, and `photo_state`.
+- `duo_fix.py`: Telegram pin management and Telegram reply-keyboard behavior are platform-specific; the web app has its own home/language navigation and admin controls, so those Telegram mechanics are intentionally not copied.
+- `duo_typing.py`: Telegram chat-action calls are platform-specific; the web app uses its own client-side typing indicator.
+
+The automated suite now covers registration/login sessions and the imported translation/profile/AI/i18n lookup functions. CI passed on the app/auth fix commit; the newest added legacy-cache test is being run in the next CI cycle.
