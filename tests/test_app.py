@@ -11,11 +11,11 @@ def legacy_route_auth_for_existing_tests(monkeypatch):
 
 client = TestClient(app)
 
-def test_health_and_five_original_bot_characters():
+def test_health_and_all_twenty_character_profiles():
     assert client.get("/health").json()["ok"] is True
     chars = client.get("/api/characters").json()
-    assert len(chars) == 5
-    assert [c["id"] for c in chars] == list(range(5))
+    assert len(chars) == 20
+    assert [c["id"] for c in chars] == list(range(20))
     assert all(c["image"].endswith('profile-photos-50.webp') for c in chars)
     assert all('gender' not in c and 'age' not in c for c in chars)
 
