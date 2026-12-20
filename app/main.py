@@ -776,6 +776,12 @@ async def chat(x:Chat,request:Request):
         user_db.close()
         raise HTTPException(400,'প্রথমে অ্যাপটি খুলে আবার চেষ্টা করো।')
     cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text); photo_requested=photo_request_intent(text)
+    latin_input=bool(re.search(r'[A-Za-z]',text)) and not re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]',text)
+    english_tokens=set(re.findall(r'[a-z]+',text.lower()))
+    english_hints={'what','how','why','when','where','who','which','can','could','would','should','do','does','did','is','are','am','the','you','your','my','me','we','i','it','this','that','please','hello','good','bad','friend','love','shop','neighbor','neighbour','help','tell','give','want','need','like','feel','have','has','was','were','will','thanks','thank','about','with','from','for','and'}
+    romanized_hints={'ami','amar','tumi','tomar','kemon','kothay','keno','korbo','korbe','bhalo','achho','ache','hobe','ham','hum','tum','tumhara','tumhari','kya','kaise','kyun','hai','ho','kar','karo','mera','meri','mujhe','aap','apka','apni','ke','liye','mein','kaun','kab','kahan','tumse','tumko','tumhe','karna','karta','karte'}
+    english_question=latin_input and len(english_tokens & english_hints)>=2 and not (english_tokens & romanized_hints)
+    english_qa_hit=None
     # Immediately revoke 18+ mode as soon as a user discloses being under 18,
     # even if the same message also triggers another safety branch.
     minor_disclosed=bool(re.search(r"(?:\b(?:i am|i'm|ami|amar boyos|amar age)\D{0,4}(?:1[0-7]|[7-9])\s*(?:bochor|bosor|years?|yrs|yo)\b|(?:আমার বয়স|আমার বয়স|আমি)\D{0,4}(?:১[০-৭]|[০-৯]|1[0-7]|[7-9])\s*(?:বছর|years?)|\b(?:i am|i'm)\s+(?:1[0-7]|[7-9])\b|(?:मेरी उम्र|मैं)\D{0,4}(?:1[0-7]|[7-9])\s*(?:साल|वर्ष))",text,re.I))
@@ -838,9 +844,8 @@ async def chat(x:Chat,request:Request):
             # Latin-script input may be English, Romanized Bengali, or Romanized Hindi,
             # regardless of the UI language. Translate only for intent matching; keep
             # the reply in the user's selected language.
-            latin_input=bool(re.search(r'[A-Za-z]',text)) and not re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]',text)
-            if latin_input and not (input_cached and input_cached['translation']):
-                normalized,_=await ask_provider([{'role':'user','content':f'Identify whether this is English, Romanized Bengali, or Romanized Hindi. Translate its meaning into natural Bengali script for intent matching. Preserve names and intent. Do not answer; return only the Bengali translation:\\n{text}'}],p)
+            if latin_input and not english_question and not (input_cached and input_cached['translation']):
+                normalized,_=await ask_provider([{'role':'user','content':f'Identify whether this is Romanized Bengali or Romanized Hindi. Translate its meaning into natural Bengali script for intent matching. Preserve names and intent. Do not answer; return only the Bengali translation:\\n{text}'}],p)
                 if normalized and re.search(r'[\\u0980-\\u09ff]',normalized):
                     match_text=normalized
                     cache_db=db(); cache_db.execute('INSERT OR REPLACE INTO input_translation_cache(question,translation,created) VALUES(?,?,?)',(key,norm(normalized),time.time())); cache_db.commit(); cache_db.close()
@@ -849,25 +854,28 @@ async def chat(x:Chat,request:Request):
                 local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
             else:
                 profile_local=profile_reply(match_text,cid,True) if bool(u['adult']) else profile_reply(match_text,cid)
-                local=multilingual_qa_answer(text,x.language) or multilingual_qa_answer(match_text,'bn') or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
+                if english_question:
+                    english_qa_hit=multilingual_qa_answer(text,'en')
+                    local=english_qa_hit or profile_local or qa_answer(match_text)
+                else:
+                    local=multilingual_qa_answer(text,'bn') or multilingual_qa_answer(match_text,'bn') or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
         if local:
-            if x.language=='bn':
+            if english_question and english_qa_hit:
                 answer=local; provider='Original bot knowledge'
+            elif english_question:
+                translated,_=await ask_provider([{'role':'user','content':f'Translate the following Bengali reply into natural English. Preserve its meaning and character names. Return only the English translation:\\n{local}'}],p)
+                answer=translated or local; provider='Translated bot knowledge' if translated else 'Original bot knowledge'
             else:
-                translated=_legacy_answer(match_text,x.language) or _legacy_profile_translation(local,x.language) or _legacy_cached_answer('legacy_i18n_cache',x.language,local)
-                if not translated:
-                    target_language={'hi':'Hindi in Devanagari script','en':'simple natural English'}[x.language]
-                    translated,_=await ask_provider([{'role':'user','content':f'Translate the following Bengali answer into natural {target_language}. Preserve its exact meaning, names and emojis. Return only the translation:\n{local}'}],p)
-                if translated: answer=translated; provider='Translated bot knowledge'
+                answer=local; provider='Original bot knowledge'
         if not answer:
             legacy_answer=_legacy_cached_answer('legacy_ai_cache',x.language,text)
             if legacy_answer:
                 answer=legacy_answer; provider='Legacy AI cache'
         if not answer:
-            answer=romantic_unknown_reply(x.language,hist)
+            answer=romantic_unknown_reply('en' if english_question else 'bn',hist)
             provider='Romantic fallback'
         if not answer:
-            answer={'bn':'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?','hi':'हम्म, मैं तुम्हारी बात समझना चाहती हूँ 😊 थोड़ा और बताओ?','en':'I’d like to understand you better 😊 Could you tell me a little more?'}[x.language]
+            answer='I’d like to understand you better 😊 Could you tell me a little more?' if english_question else 'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
             provider='Offline fallback'
     out=db()
     image_index=None
