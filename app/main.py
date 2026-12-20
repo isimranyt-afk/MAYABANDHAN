@@ -141,10 +141,10 @@ def _auth_identifier(value):
     value=(value or '').strip()
     if '@' in value:
         value=value.lower()
-        if not re.fullmatch(r'[^\\s@]+@[^\\s@]+\\.[^\\s@]+',value): raise HTTPException(400,'সঠিক ইমেইল ঠিকানা লিখুন')
+        if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',value): raise HTTPException(400,'সঠিক ইমেইল ঠিকানা লিখুন')
         return 'email',value
-    phone=re.sub(r'[\\s().-]','',value)
-    if not re.fullmatch(r'\\+?[0-9]{8,15}',phone): raise HTTPException(400,'সঠিক মোবাইল নম্বর বা ইমেইল লিখুন')
+    phone=re.sub(r'[\s().-]','',value)
+    if not re.fullmatch(r'\+?[0-9]{8,15}',phone): raise HTTPException(400,'সঠিক মোবাইল নম্বর বা ইমেইল লিখুন')
     return 'phone',phone
 
 def _auth_issue(response,uid):
