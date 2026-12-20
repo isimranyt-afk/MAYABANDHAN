@@ -87,3 +87,13 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .messages[data-wallpaper="7"]{background-image:url('/static/wallpapers/love-08.svg');background-size:cover;background-position:center;background-attachment:local}.wallpaper-choice[data-wallpaper="7"]{background-image:url('/static/wallpapers/love-08.svg');background-size:cover;background-position:center}
 .messages[data-wallpaper="8"]{background-image:url('/static/wallpapers/love-09.svg');background-size:cover;background-position:center;background-attachment:local}.wallpaper-choice[data-wallpaper="8"]{background-image:url('/static/wallpapers/love-09.svg');background-size:cover;background-position:center}
 .messages[data-wallpaper="9"]{background-image:url('/static/wallpapers/love-10.svg');background-size:cover;background-position:center;background-attachment:local}.wallpaper-choice[data-wallpaper="9"]{background-image:url('/static/wallpapers/love-10.svg');background-size:cover;background-position:center}
+
+/* Keep the chat composer above Android's on-screen keyboard without stretching the page. */
+@media(max-width:620px){
+ body.chat-open{height:var(--app-height,100dvh);min-height:var(--app-height,100dvh);overflow:hidden}
+ body.chat-open .shell{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
+ body.chat-open #chatView{flex:1 1 auto;height:auto;min-height:0;margin:8px 0 0}
+ body.chat-open .messages{min-height:0;overscroll-behavior:contain}
+ body.chat-open .composer{flex:0 0 auto;padding-bottom:max(8px,env(safe-area-inset-bottom));}
+ body.chat-keyboard-open .chat-view{margin-bottom:0}
+}
