@@ -29,20 +29,30 @@ async function init(){
 function applyLanguage(){
  document.documentElement.lang=language;
  const w=words[language]||words.bn;
+ const ui={
+  bn:{eyebrow:'তোমার গল্পের ছোট্ট পৃথিবী',home:'হোম',back:'ফিরে যাও',clear:'চ্যাট মুছুন',voice:'কথা বলতে ট্যাপ করুন',profile:'স্ট্যাটাস দেখুন',wall:'চ্যাট ওয়ালপেপার',delete:'আমার সব চ্যাট ও তথ্য মুছে দাও'},
+  hi:{eyebrow:'आपकी बातचीत की छोटी-सी दुनिया',home:'होम',back:'वापस',clear:'चैट मिटाएँ',voice:'बोलने के लिए टैप करें',profile:'स्टेटस देखें',wall:'चैट वॉलपेपर',delete:'मेरी सभी चैट और जानकारी मिटाएँ'},
+  en:{eyebrow:'YOUR LITTLE WORLD OF CONVERSATIONS',home:'Home',back:'Back',clear:'Clear chat',voice:'Tap to speak',profile:'View status',wall:'Chat wallpaper',delete:'Delete all my chats and data'}
+ }[language]||{};
  const set=(id,key)=>{const el=$(id);if(el&&w[key])el.textContent=w[key]};
- set('#authTitle','authTitle');set('#authLoginTab','login');set('#authRegisterTab','register');
- if($('#authNameLabel')?.firstChild)$('#authNameLabel').firstChild.nodeValue=w.authName||'';
- if($('#authIdentifierLabel')?.firstChild)$('#authIdentifierLabel').firstChild.nodeValue=w.identifier||'';
- if($('#authPasswordLabel')?.firstChild)$('#authPasswordLabel').firstChild.nodeValue=w.password||'';set('#authSubmit','create');set('.auth-note','authNote');
- set('#logoutBtn','logout');set('#installApp','install');set('#deleteAccount','deleteAccount');
+ set('#installApp','install');set('#deleteAccount','deleteAccount');
  set('#wallpaperTitle','wallTitle');set('#wallpaperDesc','wallDesc');set('#wallpaperClose','wallClose');
  const wall=$('#wallpaperPicker');if(wall&&w.wallNames)wall.querySelectorAll('.wallpaper-choice').forEach((b,i)=>{b.textContent=w.wallNames[i]||b.textContent});
- $('#clear').setAttribute('aria-label',w.clearLabel||'Clear chat');$('#backBtn').setAttribute('aria-label',w.backLabel||'Back');$('#send').setAttribute('aria-label',w.sendLabel||'Send');
-
+ const clear=$('#clear'),back=$('#backBtn'),send=$('#send'),voice=$('#voiceHold'),photo=$('#profilePhoto');
+ if(clear)clear.setAttribute('aria-label',ui.clear);
+ if(back)back.setAttribute('aria-label',ui.back);
+ if(send)send.setAttribute('aria-label',language==='bn'?'পাঠাও':language==='hi'?'भेजें':'Send');
+ if(voice){voice.setAttribute('aria-label',voiceText('label'));voice.title=voiceText('label')}
+ if(photo)photo.setAttribute('aria-label',ui.profile);
  $('#editName').textContent=tr('editName');
  $('#languageLabel').textContent=tr('language');$('.brand small').textContent=tr('brand');$('.footnote').textContent=tr('foot');
+ const eyebrow=$('.eyebrow');if(eyebrow)eyebrow.textContent=ui.eyebrow;
  $('#homeTitle').textContent=tr('title');$('#homeSubtitle').textContent=tr('subtitle');$('#privacyNote').textContent=tr('privacy');
  $('#messageInput').placeholder=tr('placeholder');$('#homeBtn').setAttribute('aria-label',tr('home'));
+ const homeChat=$('#chatHomeBtn');if(homeChat){homeChat.setAttribute('aria-label',ui.home);homeChat.title=ui.home}
+ const wallPicker=$('#wallpaperPicker');if(wallPicker)wallPicker.setAttribute('aria-label',ui.wall);
+ if(active){$('#chatSub').textContent=tr('sub');$('#activeName').textContent=charName(active.id)}
+ if(!$('#characterProfile').classList.contains('hidden')&&active)renderCharacterProfile();
 }
 function boyAvatarEmoji(id){return ['👨🏻','👨🏼','👨🏽','👨🏾','👨🏿','👨🏻‍🦱','👨🏼‍🦱','👨🏽‍🦱','👨🏾‍🦱','👨🏿‍🦱'][Math.max(0,Math.min(9,id-10))]||'👨🏻'}
 function girlAvatarSvg(id){
