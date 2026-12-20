@@ -156,3 +156,20 @@ def test_minor_disclosure_switches_to_friend_mode_and_blocks_sexual_content():
     })
     assert blocked.status_code == 200
     assert blocked.json()["provider"] == "Safety"
+
+
+def test_admin_config_reports_only_password_presence(monkeypatch):
+    monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
+    result = client.get("/api/admin/config")
+    assert result.status_code == 200
+    assert result.json() == {"password_configured": False}
+    monkeypatch.setenv("ADMIN_PASSWORD", "ci-test-secret")
+    assert client.get("/api/admin/config").json() == {"password_configured": True}
+
+
+def test_core_routes_are_registered_once():
+    from app.main import app
+    paths = [route.path for route in app.routes]
+    assert paths.count("/api/chat") == 1
+    assert paths.count("/api/setup") == 1
+    assert paths.count("/health") == 1
