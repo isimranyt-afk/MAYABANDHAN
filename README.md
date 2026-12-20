@@ -1,4 +1,4 @@
-# Love Is Everything
+# MAYABANDHAN
 
 A mobile-first companion chat app built from the MAYABANDHAN bot project.
 
