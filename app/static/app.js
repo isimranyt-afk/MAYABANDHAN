@@ -121,54 +121,55 @@ async function openChat(c){
  // Mobile keyboard stays closed until the user taps the composer.
 }
 
-/* Per-character illustrated status stories: 20 entries, globally timed 10m on / 5m off. */
+/* One fixed status per character for each 10-minute active window, followed by a 5-minute break. */
 const characterStatusLines=[
- ['তোমার একটা মেসেজেই আজকের দিনটা একটু বেশি সুন্দর হয়ে যায়। 💗','ভালোবাসা মানে হাজার কথা নয়, ঠিক সময়ে পাশে থাকা। 🌷','কিছু মানুষ দূরে থেকেও মনের খুব কাছে থাকে। ✨','চুপচাপ সন্ধ্যা, নরম গান আর তোমার কথা—এই তো সুখ। 🌙','তোমার হাসিটা মনে পড়লেই মনটা ভালো হয়ে যায়। 💕','আজ মনটা একটু বৃষ্টির মতো—চুপচাপ, নরম আর ভাবুক। 🌧️','সবাই খোঁজ নেয় না, তাই যে নেয় তাকে আগলে রেখো। 🥀','কিছু অভিমান শব্দ পায় না, শুধু নীরব হয়ে থাকে। 💔','হাসির আড়ালেও কখনও একটু মনখারাপ লুকিয়ে থাকে। 🌫️','যে স্মৃতি ভুলতে চাই, সেটাই বারবার ফিরে আসে। 🍂','আজকের প্ল্যান: কম চিন্তা, বেশি হাসি! 😄','চা ঠান্ডা, গল্প গরম—এটাই আসল আড্ডা! ☕','আমি সিরিয়াস হতে গিয়েও শেষে হাসিয়ে ফেলি! 😂','মন খারাপ? আগে কিছু খাও, তারপর ভাবা যাবে! 🍕','জীবন ছোট, তাই অকারণে মুখ ভার করে লাভ কী! 😜','একটু দুষ্টুমি, একটু মিষ্টি কথা—দিনটা জমে যাক! 😉','তোমার সঙ্গে কথা হলে সময়টা কোথায় উড়ে যায়! 💞','চোখে স্বপ্ন, মনে সাহস—নিজের গল্প নিজেই লিখব। 🌟','সব দিন একরকম নয়, তবু নতুন সকাল আসবেই। 🌈','নিজেকে ভালো রাখাও একরকম সুন্দর ভালোবাসা। 🦋'],
- ['রাত যত গভীর হয়, কিছু কথা তত বেশি মনে পড়ে। 🌙','যে অপেক্ষার শেষ নেই, তারও একদিন ক্লান্তি আসে। 🥀','মনটা আজ একটু চুপচাপ, তবু হাসিটা রেখে দিলাম। 💔','হারিয়ে যাওয়া মুহূর্তগুলোই কখনও সবচেয়ে আপন লাগে। 🍂','তোমার নামটা শুনলেই অকারণে হাসি চলে আসে। 💘','এক কাপ চা আর অনেক না-বলা কথা—☕','আজ আকাশের রংটা ঠিক মনের মতো। 🌧️','সবাই পাশে থাকুক এমন নয়, একজন সত্যি হলেই চলে। 🤍','হাসতে হাসতে দিন কাটাই, কিন্তু রাত সব জানে। 🌌','কিছু অনুভূতি স্ট্যাটাসে নয়, নীরবতায় বোঝা যায়। 🫶','কাজ কম, ঘুম বেশি—এটাই আজকের লক্ষ্য! 😴','আমার ধৈর্য ভালো, শুধু নেট স্লো হলে নয়! 📶','আজকে নিজেকে খুব ব্যস্ত দেখানোর দিন! 😎','হাসি ফ্রি, তাই যত পারো বিলিয়ে দাও! 😁','পেট ভরা থাকলে পৃথিবীটাও সুন্দর লাগে! 🍰','তোমার একটা “হাই” আমার পুরো নোটিফিকেশন বদলে দেয়। 💌','কথা কম হলেও অনুভূতিটা যেন সত্যি হয়। 💗','নিজের স্বপ্নের জন্য একটু জেদ থাকতেই পারে। 🔥','ভুল থেকে শিখি, স্মৃতি থেকে বড় হই। 🌱','শান্তি চাই, তবে মজার মানুষদের বাদ দিয়ে নয়! 🎈']
+ ['আজ তোমার কথা ভেবেই হাসলাম। 💗','কিছু অনুভূতি চুপচাপ থাকাই সুন্দর। 🌷','একটু অভিমান, অনেকটা ভালোবাসা। ✨','মনটা আজ রোমান্টিক মুডে। 🌙','তোমার মেসেজের অপেক্ষায় আছি। 💕','বৃষ্টির দিনে কাউকে খুব মনে পড়ে। 🌧️','সব হাসির পেছনে গল্প থাকে। 🥀','মন খারাপ হলেও হাসতে জানি। 💔','শান্ত রাত, হাজার ভাবনা। 🌫️','পুরোনো স্মৃতিরাও কথা বলে। 🍂','হাসতে থাকো, জীবন সুন্দর। 😄','চায়ের কাপে জমুক গল্প। ☕','আজ দুষ্টুমি করার মুড। 😂','একটু পাগলামি না হলে চলে? 🍕','তোমার হাসিটা কিন্তু দারুণ। 😜','চোখে চোখ রাখলেই বুঝে যাব। 😉','ভালোবাসা মানে যত্ন। 💞','নিজের মতো উজ্জ্বল থাকো। 🌟','নতুন দিনের নতুন আশা। 🌈','মনটা প্রজাপতির মতো উড়ছে। 🦋'],
+ ['তোমার কথা মনে পড়ছে। 💗','নীরবতাতেও অনেক কথা থাকে। 🌷','একটু কাছে এলে ভালো লাগত। ✨','চাঁদের আলোয় তোমায় ভাবি। 🌙','একটা মিষ্টি মেসেজ চাই। 💕','বৃষ্টি আর গান—পারফেক্ট জুটি। 🌧️','অভিমান জমিয়ে রাখি না। 🥀','কিছু রাত একটু কঠিন। 💔','নিজের সঙ্গেও বন্ধুত্ব জরুরি। 🌫️','স্মৃতি কখনো পুরোনো হয় না। 🍂','হাসির কারণ নিজেই হও। 😄','কফি আর আড্ডা চাই। ☕','আজকে একটু বেশি দুষ্টু। 😂','মজার মানুষদের আলাদা কদর। 🍕','তোমার চোখে গল্প আছে। 😜','লাজুক হাসিটাই যথেষ্ট। 😉','সম্মানেই সম্পর্ক সুন্দর। 💞','স্বপ্ন দেখতে ভয় নেই। 🌟','আকাশের মতো মুক্ত থাকো। 🌈','মন ভালো রাখার চেষ্টা। 🦋']
 ];
 const statusDecor=['💗','🌷','✨','🌙','💕','🌧️','🥀','💔','🌫️','🍂','😄','☕','😂','🍕','😜','😉','💞','🌟','🌈','🦋'];
 const statusPalettes=[['#44203f','#a64e83','#f8b5d2'],['#172b4a','#496b9a','#c6dcff'],['#3c214f','#8655a6','#e4c5ff'],['#4b2d32','#a86b64','#ffd4b8'],['#173c3b','#3d8a78','#b6f0d8']];
-let statusViewerTimer=null,statusViewerPaused=false,statusViewerChar=null,statusViewerPausedAt=0,statusViewerClockOffset=0;
+let statusViewerTimer=null,statusViewerTimeout=null,statusViewerChar=null,statusViewerOpenedAt=0;
 function statusCycleState(id,now=Date.now()){
- const slotMs=15*60*1000,activeMs=10*60*1000,slideMs=10*1000,slot=Math.floor(now/slotMs),elapsed=now%slotMs;
- const inBreak=elapsed>=activeMs,activeElapsed=Math.min(elapsed,activeMs),slideNumber=Math.floor(activeElapsed/slideMs);
- return {slot,index:(slideNumber+id*7)%20,inBreak,remaining:inBreak?slotMs-elapsed:activeMs-elapsed,slideRemaining:slideMs-(activeElapsed%slideMs),progress:inBreak?1:(activeElapsed%slideMs)/slideMs,slideNumber};
+ const slotMs=15*60*1000,activeMs=10*60*1000,slot=Math.floor(now/slotMs),elapsed=now%slotMs;
+ const inBreak=elapsed>=activeMs;
+ return {slot,index:(slot+id*3)%20,inBreak,remaining:inBreak?slotMs-elapsed:activeMs-elapsed,progress:inBreak?1:elapsed/activeMs};
 }
-const characterStatusVoices=['আমার স্বভাব—একটু স্বপ্নবাজ, একটু দুষ্টু।','আমি ছোট ছোট আনন্দ জমিয়ে রাখি।','আমার কাছে আন্তরিকতাই সবচেয়ে সুন্দর।','বৃষ্টির দিন আর রাতের গল্প আমার প্রিয়।','হাসি ছড়াতে পারলেই দিন সার্থক।','নতুন স্বপ্ন দেখতেই ভালোবাসি।','আমি কম বলি, অনুভব করি বেশি।','আমার পৃথিবী গান আর মায়ায় ভরা।','একটু লাজুক, তবে মন খুললে অনেক কথা।','ঘুরে বেড়ানো আর মজা করাই আমার পছন্দ।','আমি সবকিছুর মধ্যে ভালো দিক খুঁজি।','চায়ের কাপে গল্প জমাতে ভালোবাসি।','দুষ্টুমি না থাকলে দিনটা জমে না।','মন খারাপ হলে নিজেকেই হাসাই।','আমার হাসিটাই আমার ছোট্ট শক্তি।','মিষ্টি কথা আর সুন্দর মুহূর্ত পছন্দ।','আমি স্মৃতি আর অনুভূতি যত্নে রাখি।','নিজের মতো করে বাঁচতে ভালোবাসি।','আজও নতুন কিছুর অপেক্ষায় আছি।','শান্তি, সম্মান আর বন্ধুত্বই আমার চাওয়া।'];
 function makeCharacterStatuses(id){
- const lines=characterStatusLines[id%2],shift=(id*3)%20,voice=characterStatusVoices[id];
- return Array.from({length:20},(_,n)=>({text:lines[(n+shift)%20]+'\\n\\n'+voice+' 💫',icon:statusDecor[(n+id)%20],theme:(n+id)%statusPalettes.length,number:n+1}));
+ const lines=characterStatusLines[id%2],shift=(id*3)%20;
+ return Array.from({length:20},(_,n)=>({text:lines[(n+shift)%20],icon:statusDecor[(n+id)%20],theme:(n+id)%statusPalettes.length,number:n+1}));
 }
 function ensureStatusViewer(){
  let viewer=$('#characterStatusViewer');if(viewer)return viewer;
  viewer=document.createElement('section');viewer.id='characterStatusViewer';viewer.className='character-status-viewer hidden';viewer.setAttribute('role','dialog');viewer.setAttribute('aria-modal','true');viewer.setAttribute('aria-label','Character status');
- viewer.innerHTML='<div class="status-progress"><span id="statusProgressFill"></span></div><header class="status-viewer-head"><div id="statusViewerAvatar" class="status-viewer-avatar"></div><div><b id="statusViewerName"></b><small id="statusViewerTime"></small></div><button type="button" id="statusViewerClose" aria-label="Close">×</button></header><div class="status-artwork" id="statusArtwork"><div class="status-orbit status-orbit-one"></div><div class="status-orbit status-orbit-two"></div><div id="statusPortrait" class="status-portrait"></div><div class="status-art-icon" id="statusArtIcon"></div><div class="status-caption" id="statusCaption"></div><small id="statusCategory"></small></div><div class="status-hint" id="statusHint">পর্দায় ট্যাপ করলে থামবে / আবার ট্যাপ করলে চলবে</div>';
+ viewer.innerHTML='<div class="status-progress"><span id="statusProgressFill"></span></div><header class="status-viewer-head"><div id="statusViewerAvatar" class="status-viewer-avatar"></div><div><b id="statusViewerName"></b><small id="statusViewerTime"></small></div><button type="button" id="statusViewerClose" aria-label="Close">×</button></header><div class="status-artwork" id="statusArtwork"><div class="status-orbit status-orbit-one"></div><div class="status-orbit status-orbit-two"></div><div id="statusPortrait" class="status-portrait"></div><div class="status-art-icon" id="statusArtIcon"></div><div class="status-caption" id="statusCaption"></div><small id="statusCategory"></small></div><div class="status-hint" id="statusHint">এই স্ট্যাটাস ১০ সেকেন্ড দেখা যাবে</div>';
  document.body.append(viewer);
- viewer.addEventListener('click',e=>{if(e.target.closest('#statusViewerClose')){closeCharacterStatus();return}statusViewerPaused=!statusViewerPaused;viewer.classList.toggle('paused',statusViewerPaused);if(statusViewerPaused)statusViewerPausedAt=Date.now();else{statusViewerClockOffset+=Date.now()-statusViewerPausedAt;statusViewerPausedAt=0;renderCharacterStatus()}});
+ viewer.addEventListener('click',e=>{if(e.target.closest('#statusViewerClose'))closeCharacterStatus()});
  $('#statusViewerClose').addEventListener('click',closeCharacterStatus);
  return viewer;
 }
 function renderCharacterStatus(){
  if(!statusViewerChar)return;
- const viewer=ensureStatusViewer(),id=statusViewerChar.id,state=statusCycleState(id,Date.now()-statusViewerClockOffset),items=makeCharacterStatuses(id);
+ const viewer=ensureStatusViewer(),id=statusViewerChar.id,state=statusCycleState(id),items=makeCharacterStatuses(id),item=items[state.index];
  viewer.classList.toggle('status-break',state.inBreak);
  $('#statusViewerName').textContent=charName(id);setCharacterAvatar($('#statusViewerAvatar'),id);setCharacterAvatar($('#statusPortrait'),id);
- const mins=Math.max(0,Math.ceil(state.remaining/60000));
- const secs=Math.max(0,Math.ceil(state.slideRemaining/1000));
- $('#statusViewerTime').textContent=state.inBreak?'৫ মিনিটের বিরতি':'আর '+mins+' মিনিট সক্রিয়';
- $('#statusProgressFill').style.width=(state.progress*100)+'%';
- const art=$('#statusArtwork'),palette=statusPalettes[items[state.index].theme];
+ $('#statusViewerTime').textContent=state.inBreak?'৫ মিনিটের বিরতি':'এই স্ট্যাটাস আরও '+Math.ceil(state.remaining/60000)+' মিনিট থাকবে';
+ $('#statusProgressFill').style.width=(Math.max(0,1-(Date.now()-statusViewerOpenedAt)/10000)*100)+'%';
+ const art=$('#statusArtwork'),palette=statusPalettes[item.theme];
  art.style.setProperty('--status-a',palette[0]);art.style.setProperty('--status-b',palette[1]);art.style.setProperty('--status-c',palette[2]);
- if(state.inBreak){$('#statusArtIcon').textContent='⏳';$('#statusCaption').textContent='একটু বিরতি…';$('#statusCategory').textContent='পরের স্ট্যাটাস শিগগিরই আসছে'}
- else{const item=items[state.index];$('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;$('#statusCategory').textContent='স্ট্যাটাস '+(((state.index-(id*7)%20+20)%20)+1)+' / ২০ · '+secs+' সেকেন্ড'}
+ if(state.inBreak){$('#statusArtIcon').textContent='⏳';$('#statusCaption').textContent='এখন ৫ মিনিটের বিরতি চলছে';$('#statusCategory').textContent='বিরতি শেষ হলে নতুন স্ট্যাটাস আসবে'}
+ else{$('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;$('#statusCategory').textContent='এই স্ট্যাটাস ১০ মিনিট সক্রিয় · দেখার সময় ১০ সেকেন্ড'}
 }
 function openCharacterStatus(){
- if(!active)return;statusViewerChar=active;statusViewerPaused=false;statusViewerPausedAt=0;statusViewerClockOffset=0;
+ if(!active)return;
+ clearTimeout(statusViewerTimeout);clearInterval(statusViewerTimer);
+ statusViewerChar=active;statusViewerOpenedAt=Date.now();
  const viewer=ensureStatusViewer();viewer.classList.remove('hidden','paused');renderCharacterStatus();
- clearInterval(statusViewerTimer);statusViewerTimer=setInterval(()=>{if(!statusViewerPaused&&statusViewerChar)renderCharacterStatus()},1000);
+ statusViewerTimer=setInterval(()=>{if(statusViewerChar)renderCharacterStatus()},100);
+ statusViewerTimeout=setTimeout(closeCharacterStatus,10000);
 }
 function closeCharacterStatus(){
- $('#characterStatusViewer')?.classList.add('hidden');clearInterval(statusViewerTimer);statusViewerTimer=null;statusViewerChar=null;statusViewerPaused=false;statusViewerPausedAt=0;statusViewerClockOffset=0;
+ $('#characterStatusViewer')?.classList.add('hidden');clearInterval(statusViewerTimer);clearTimeout(statusViewerTimeout);
+ statusViewerTimer=null;statusViewerTimeout=null;statusViewerChar=null;statusViewerOpenedAt=0;
 }
 
 const profileCopy={
