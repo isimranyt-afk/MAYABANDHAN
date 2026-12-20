@@ -382,6 +382,7 @@ def public_status():
     c=db()
     stats={'qa_records':c.execute('SELECT count(*) FROM qa').fetchone()[0],
            'unique_questions':c.execute('SELECT count(DISTINCT key) FROM qa').fetchone()[0],
+           'romantic_prompts':c.execute('SELECT count(*) FROM romantic_qa').fetchone()[0],
            'characters':len(ALL_CHARS)}
     c.close()
     providers={
