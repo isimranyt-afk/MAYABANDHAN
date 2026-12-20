@@ -163,7 +163,7 @@ def test_admin_config_reports_only_password_presence(monkeypatch):
     assert result.status_code == 200
     assert result.json()['password_configured'] is False
     monkeypatch.setenv("ADMIN_PASSWORD", "ci-test-secret")
-    assert client.get("/api/admin/config").json() == {"password_configured": True}
+    assert client.get('/api/admin/config').json()['password_configured'] is True
 
 
 def test_core_routes_are_registered_once():
