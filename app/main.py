@@ -474,11 +474,11 @@ def _legacy_profile_translation(text,language):
     if not exists:
         c.close(); return None
     out=[]
-    for line in str(text).split("\\n"):
+    for line in str(text).split("\n"):
         line=line.strip()
         if not line:
             out.append(""); continue
-        for part in re.split(r"(?<=[।?!])\\s+",line):
+        for part in re.split(r"(?<=[।?!])\s+",line):
             part=part.strip()
             if not part: continue
             row=c.execute("SELECT translation FROM legacy_profile_translations WHERE cache_key=?",(language+"|"+part,)).fetchone()
