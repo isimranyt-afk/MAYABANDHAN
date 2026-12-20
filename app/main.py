@@ -79,6 +79,22 @@ def init_db():
         con.executemany('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',batch)
         con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',('multilingual_qa_2500',time.time()))
         con.commit()
+    # Add-on conversational pack: imported once and deduplicated against all existing
+    # multilingual rows so redeploys never create duplicate question entries.
+    extra_seed=BASE/'multilingual_qa_additional.jsonl'
+    if extra_seed.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',('multilingual_qa_additional',)).fetchone():
+        extra_batch=[]; extra_seen=set()
+        for raw in extra_seed.read_text(encoding='utf-8').splitlines():
+            try:
+                item=json.loads(raw); q=norm(item.get('q','')); lang=item.get('l'); answer=item.get('a','').strip()
+                marker=(lang,q)
+                if q and lang in ('bn','hi','en') and answer and marker not in extra_seen:
+                    extra_seen.add(marker); extra_batch.append((lang,q,answer))
+            except Exception: continue
+        for lang,q,answer in extra_batch:
+            con.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?)',(lang,q,answer,lang,q))
+        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',('multilingual_qa_additional',time.time()))
+        con.commit()
     con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_key ON romantic_qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS reminder_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id,character_id))')
     con.execute('CREATE TABLE IF NOT EXISTS input_translation_cache (question TEXT PRIMARY KEY, translation TEXT NOT NULL, created REAL NOT NULL)')
