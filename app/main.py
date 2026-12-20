@@ -482,7 +482,8 @@ async def chat(x:Chat):
             if photo_requested:
                 local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
             else:
-                local=(romantic_answer(match_text) if bool(u['adult']) else None) or profile_reply(match_text,cid,bool(u['adult'])) or qa_answer(match_text)
+                profile_local=profile_reply(match_text,cid,True) if bool(u['adult']) else profile_reply(match_text,cid)
+                local=(romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
         if local:
             if x.language=='bn':
                 answer=local; provider='Original bot knowledge'
