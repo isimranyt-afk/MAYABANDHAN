@@ -202,3 +202,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  body:not(.chat-open) #homeView .character-side,
  body:not(.chat-open) #homeView .character-side-grid{height:auto!important;max-height:none!important;overflow:visible!important}
 }
+
+/* Female character avatars: matching illustrated-icon treatment, no profile photos. */
+.girl-avatar{display:grid!important;place-items:center!important;background:radial-gradient(circle at 50% 28%,#ffc6dc,#c66c9e 48%,#71365f 100%)!important;background-image:none!important;color:#fff;font-size:32px;line-height:1;text-shadow:0 2px 5px #57234288}
+.active-avatar.girl-avatar,.profile-photo.girl-avatar{border-radius:50%;width:100%;height:100%;aspect-ratio:1}
+.photo-bubble.girl-avatar{width:min(68vw,220px);height:min(68vw,220px);border-radius:18px;font-size:100px}
