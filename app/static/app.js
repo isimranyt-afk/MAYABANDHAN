@@ -153,31 +153,58 @@ async function sendChatText(text){
 }
 $('#composer').addEventListener('submit',async e=>{e.preventDefault();await sendChatText($('#messageInput').value.trim())});
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-let voiceRecognition=null,voiceHeld=false,voiceTranscript='',voiceError=false;
+let voiceRecognition=null,voiceRecording=false,voiceTranscript='',voiceError=false,voiceStopRequested=false;
 const voiceButton=$('#voiceHold');
 function voiceText(key){const map={
- bn:{unsupported:'এই ব্রাউজারে ভয়েস টাইপিং সমর্থিত নয়। Chrome ব্যবহার করে দেখুন।',permission:'মাইক্রোফোন ব্যবহারের অনুমতি দিন।',listening:'শুনছি… কথা বলা শেষ হলে ছেড়ে দিন',empty:'কথা স্পষ্ট বোঝা যায়নি। আবার চেপে ধরে বলুন।',label:'ভয়েস বলতে চেপে ধরুন'},
- hi:{unsupported:'इस ब्राउज़र में वॉइस टाइपिंग उपलब्ध नहीं है। Chrome में कोशिश करें।',permission:'माइक्रोफ़ोन की अनुमति दें।',listening:'सुन रही हूँ… बोलना पूरा होने पर छोड़ दें',empty:'आवाज़ समझ नहीं आई। फिर से दबाकर बोलें।',label:'बोलने के लिए दबाकर रखें'},
- en:{unsupported:'Voice input is not supported in this browser. Please try Chrome.',permission:'Please allow microphone access.',listening:'Listening… release when you finish speaking',empty:'I could not understand that. Please hold and try again.',label:'Hold to speak'}
+ bn:{unsupported:'এই ব্রাউজারে ভয়েস ইনপুট সমর্থিত নয়। Chrome ব্যবহার করে দেখুন।',permission:'মাইক্রোফোন ব্যবহারের অনুমতি দিন।',listening:'শুনছি… শেষ হলে আবার মাইক্রোফোনে ট্যাপ করুন',empty:'কথা স্পষ্ট বোঝা যায়নি। আবার ট্যাপ করে বলুন।',label:'কথা বলতে ট্যাপ করুন',sending:'ভয়েস পাঠানো হচ্ছে…'},
+ hi:{unsupported:'इस ब्राउज़र में वॉइस इनपुट उपलब्ध नहीं है। Chrome में कोशिश करें।',permission:'माइक्रोफ़ोन की अनुमति दें।',listening:'सुन रही हूँ… पूरा होने पर फिर से माइक्रोफ़ोन दबाएँ',empty:'आवाज़ समझ नहीं आई। फिर से टैप करके बोलें।',label:'बोलने के लिए टैप करें',sending:'वॉइस भेजी जा रही है…'},
+ en:{unsupported:'Voice input is not supported in this browser. Please try Chrome.',permission:'Please allow microphone access.',listening:'Listening… tap the microphone again when finished',empty:'I could not understand that. Tap and try again.',label:'Tap to speak',sending:'Sending voice…'}
 };return map[language]?.[key]||map.bn[key]}
-function stopVoiceCapture(){
- if(!voiceHeld)return;voiceHeld=false;voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));
- try{voiceRecognition?.stop()}catch(e){}
+const voiceRomanMap={
+ bn:{'অ':'o','আ':'aa','ই':'i','ঈ':'ee','উ':'u','ঊ':'oo','ঋ':'ri','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou','া':'aa','ি':'i','ী':'ee','ু':'u','ূ':'oo','ৃ':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou','ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'ny','ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'t','থ':'th','দ':'d','ধ':'dh','ন':'n','প':'p','ফ':'ph','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ল':'l','শ':'sh','ষ':'sh','স':'s','হ':'h','ড়':'r','ঢ়':'rh','য়':'y','ং':'ng','ঃ':'h','ঁ':'n','্':''},
+ hi:{'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'ng','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'ny','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','ं':'n','ँ':'n','ः':'h','़':'','्':''}
+};
+function romanizeVoiceTranscript(value){
+ const script=language==='hi'?'hi':'bn',map=voiceRomanMap[script],chars=Array.from(value),out=[];
+ for(let i=0;i<chars.length;i++){
+  const ch=chars[i],next=chars[i+1],consonant=script==='bn'?/[ক-হড়ঢ়য়]/.test(ch):/[क-ह]/.test(ch);
+  if(consonant){
+   let part=map[ch]||ch;
+   if(next&&(/[ািীুূৃেৈোৌ]/.test(next)||/[ािीूृेैोौ]/.test(next))){part+=map[next]||'';i++}
+   else if(next==='্'||next==='्'){i++}
+   else if(i<chars.length-1&&!/[\s।,!?;:]/.test(next)){part+=script==='bn'?'o':'a'}
+   out.push(part);
+  }else out.push(map[ch]??ch);
+ }
+ return out.join('').replace(/([a-z])a(?=[\s,.!?।]|$)/gi,'$1').replace(/\s+/g,' ').trim().split(' ').map(w=>w?w[0].toUpperCase()+w.slice(1):'').join(' ');
+}
+function sendVoiceTranscript(){
+ const heard=voiceTranscript.trim();voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));
+ if(!heard){if(!voiceError)toast(voiceText('empty'));return}
+ sendChatText(language==='en'?heard:romanizeVoiceTranscript(heard));
+}
+function finishVoiceCapture(){
+ if(!voiceRecording)return;
+ voiceRecording=false;voiceStopRequested=true;voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('sending'));
+ try{voiceRecognition?.stop()}catch(e){voiceStopRequested=false;sendVoiceTranscript()}
+}
+function startVoiceCapture(){
+ if(busy||!active||voiceRecording)return;
+ if(!SpeechRecognition){toast(voiceText('unsupported'));return}
+ voiceRecording=true;voiceStopRequested=false;voiceTranscript='';voiceError=false;voiceButton.classList.add('recording');voiceButton.setAttribute('aria-label',voiceText('listening'));
+ const begin=()=>{
+  if(!voiceRecording)return;
+  voiceRecognition=new SpeechRecognition();voiceRecognition.lang=language==='bn'?'bn-BD':language==='hi'?'hi-IN':'en-IN';voiceRecognition.continuous=true;voiceRecognition.interimResults=true;
+  voiceRecognition.onresult=event=>{for(let n=event.resultIndex;n<event.results.length;n++){const phrase=event.results[n][0]?.transcript?.trim();if(phrase&&event.results[n].isFinal)voiceTranscript+=(voiceTranscript?' ':'')+phrase}};
+  voiceRecognition.onerror=event=>{if(event.error==='not-allowed'||event.error==='service-not-allowed'){voiceError=true;voiceRecording=false;voiceStopRequested=false;voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));toast(voiceText('permission'))}else if(event.error!=='aborted'&&event.error!=='no-speech'){voiceError=true;toast(voiceText('empty'))}};
+  voiceRecognition.onend=()=>{if(voiceRecording&&!voiceError){setTimeout(()=>{if(voiceRecording)begin()},180);return}if(voiceStopRequested){voiceStopRequested=false;sendVoiceTranscript()}};
+  try{voiceRecognition.start()}catch(err){voiceRecording=false;voiceError=true;voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));toast(voiceText('permission'))}
+ };
+ begin();
 }
 if(voiceButton){
  voiceButton.addEventListener('contextmenu',e=>e.preventDefault());
- voiceButton.addEventListener('pointerdown',e=>{
-  e.preventDefault();if(busy||!active||voiceHeld)return;
-  if(!SpeechRecognition){toast(voiceText('unsupported'));return}
-  voiceHeld=true;voiceTranscript='';voiceError=false;voiceButton.classList.add('recording');voiceButton.setAttribute('aria-label',voiceText('listening'));
-  voiceRecognition=new SpeechRecognition();voiceRecognition.lang=language==='bn'?'bn-BD':language==='hi'?'hi-IN':'en-IN';voiceRecognition.continuous=true;voiceRecognition.interimResults=true;
-  voiceRecognition.onresult=event=>{for(let n=event.resultIndex;n<event.results.length;n++){const phrase=event.results[n][0]?.transcript?.trim();if(phrase&&event.results[n].isFinal)voiceTranscript+=(voiceTranscript?' ':'')+phrase}};
-  voiceRecognition.onerror=event=>{voiceError=true;if(event.error==='not-allowed'||event.error==='service-not-allowed')toast(voiceText('permission'));else if(event.error!=='aborted'&&event.error!=='no-speech')toast(voiceText('empty'));};
-  voiceRecognition.onend=()=>{voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));if(!voiceHeld&&!voiceError&&voiceTranscript.trim())sendChatText(voiceTranscript.trim());else if(!voiceError&&!voiceTranscript.trim()&&!voiceHeld)toast(voiceText('empty'));};
-  try{voiceRecognition.start()}catch(err){voiceHeld=false;voiceButton.classList.remove('recording');toast(voiceText('permission'))}
- });
- ['pointerup','pointercancel','lostpointercapture'].forEach(name=>voiceButton.addEventListener(name,stopVoiceCapture));
- voiceButton.addEventListener('pointerleave',e=>{if(voiceHeld&&e.buttons===0)stopVoiceCapture()});
+ voiceButton.addEventListener('click',e=>{e.preventDefault();if(voiceRecording)finishVoiceCapture();else startVoiceCapture()});
 }
 $('#clear').onclick=async()=>{if(!active||!confirm(tr('clear')))return;try{await api('/api/history/'+encodeURIComponent(uid)+'/'+active.id,{method:'DELETE'});$('#messages').innerHTML='';bubble('assistant',tr('cleared'))}catch(e){toast(e.message)}};
 function syncAppViewport(){
