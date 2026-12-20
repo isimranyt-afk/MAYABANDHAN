@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s);
 const uid=localStorage.maya_uid||('maya_'+(crypto.randomUUID?crypto.randomUUID():Date.now()));
 localStorage.maya_uid=uid;
-let chars=[],active=null,language=localStorage.maya_language||'bn',busy=false,fullPhotoSprite=true,displayName=localStorage.maya_name||'বন্ধু';
+let chars=[],active=null,language=localStorage.maya_language||'bn',busy=false,fullPhotoSprite=true,adultMode=false,displayName=localStorage.maya_name||'বন্ধু';
 
 const words={
 bn:{editName:'নাম',title:'কার সঙ্গে গল্প করবে?',subtitle:'তোমার পছন্দের সঙ্গীকে বেছে নাও',action:'চ্যাট শুরু করো',empty:'হ্যালো! আজ তোমার সঙ্গে গল্প করতে ভালো লাগবে। 💗',placeholder:'মনের কথা লিখো…',typing:'লিখছি…',failed:'দুঃখিত, এখন উত্তর দিতে পারছি না। একটু পরে আবার চেষ্টা করো।',clear:'এই চরিত্রের সঙ্গে তোমার পুরো চ্যাট মুছে ফেলবে?',cleared:'চ্যাট মুছে ফেলা হয়েছে। আবার গল্প শুরু করি। 💗',sub:'অনলাইন • তোমার সঙ্গে গল্প করছে',home:'হোম',privacy:'এরা AI-চালিত ভার্চুয়াল চরিত্র, বাস্তব মানুষ নয়।',language:'ভাষা',about:'পরিচয়',confirm:'মুছে ফেলো',brand:'মনের কথা, নিজের ভাষায় 💗',foot:'মায়াবন্ধন একটি ভার্চুয়াল সঙ্গী • ব্যক্তিগত তথ্য শেয়ারে সতর্ক থাকো'},
@@ -13,20 +13,22 @@ const bios={bn:['কলকাতা • বই ও গান ভালোবা�
 function tr(k){const w=words[language]||words.bn;return w[k]??words.bn[k]??k}
 function charName(id){return (names[language]||names.bn)[id]||' '}
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
+function adultLabel(){const b=$('#adultMode');if(!b)return;b.textContent=adultMode?({bn:'১৮+ মোড চালু',hi:'18+ मोड चालू',en:'18+ mode on'}[language]):({bn:'১৮+ মোড',hi:'18+ मोड',en:'18+ mode'}[language]);b.setAttribute('aria-pressed',adultMode?'true':'false')}
+async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURIComponent(uid));adultMode=!!m.adult_mode;adultLabel()}catch(e){}}
 async function api(url,opts){const r=await fetch(url,opts);let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
 async function init(){
- $('#language').value=language; applyLanguage();
+ $('#language').value=language; applyLanguage();adultLabel();
  $('#language').onchange=()=>{language=$('#language').value;localStorage.maya_language=language;applyLanguage();renderCards();if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder')}};
  try{
   chars=await api('/api/characters');chars=chars.sort((a,b)=>a.id-b.id);
   $('#homeView').classList.remove('hidden');
   await api('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,name:displayName,character_id:chars[0]?.id??0})});
   const profile=await api('/api/profile/'+encodeURIComponent(uid));displayName=profile.name||displayName;localStorage.maya_name=displayName;
-  renderCards();
+  await refreshAdultMode();renderCards();
  }catch(e){toast('Server connection error: '+e.message)}
 }
 function applyLanguage(){
- document.documentElement.lang=language;
+ document.documentElement.lang=language;adultLabel();
  $('#editName').textContent=tr('editName');
  $('#languageLabel').textContent=tr('language');$('.brand small').textContent=tr('brand');$('.footnote').textContent=tr('foot');
  $('#homeTitle').textContent=tr('title');$('#homeSubtitle').textContent=tr('subtitle');$('#privacyNote').textContent=tr('privacy');
@@ -58,7 +60,7 @@ async function openChat(c){
 function goHome(){$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');active=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
 $('#composer').addEventListener('submit',async e=>{e.preventDefault();if(busy||!active)return;const input=$('#messageInput'),text=input.value.trim();if(!text)return;input.value='';bubble('user',text);const typing=bubble('assistant',tr('typing'));typing.classList.add('typing');busy=true;$('#send').disabled=true;
- try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
+ try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0);await refreshAdultMode()}
  catch(err){typing.remove();bubble('assistant',tr('failed'));toast(err.message)}
  finally{busy=false;$('#send').disabled=false;input.focus()}
 });
@@ -68,6 +70,7 @@ init();if('serviceWorker'in navigator)navigator.serviceWorker.register('/static/
 $('#deleteAccount').onclick=async()=>{if(!confirm('সব চ্যাট, নাম ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে ফেলবে?'))return;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});localStorage.removeItem('maya_name');localStorage.removeItem('maya_uid');toast('তথ্য মুছে ফেলা হয়েছে');setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}};
 
 
+$('#adultMode').onclick=async()=>{if(!adultMode&&!confirm(language==='bn'?'তুমি কি নিশ্চিত যে তোমার বয়স ১৮ বছর বা তার বেশি? ১৮+ রোমান্টিক মোড চালু হবে।':language==='hi'?'क्या आपकी उम्र 18 वर्ष या उससे अधिक है? 18+ रोमांटिक मोड चालू होगा।':'Are you 18 or older? This enables the 18+ romantic mode.'))return;const next=!adultMode;try{const r=await api('/api/mode/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({adult:next})});adultMode=!!r.adult_mode;adultLabel();toast(adultMode?(language==='bn'?'১৮+ মোড চালু হয়েছে':language==='hi'?'18+ मोड चालू हो गया':'18+ mode enabled'):(language==='bn'?'বন্ধু মোড চালু হয়েছে':language==='hi'?'दोस्ती मोड चालू है':'Friend mode enabled'))}catch(e){toast(e.message)}};
 $('#editName').onclick=async()=>{const prompts={bn:'তোমার নাম লিখুন',hi:'अपना नाम लिखें',en:'Enter your name'};const next=prompt(prompts[language]||prompts.bn,displayName);if(!next||!next.trim())return;try{const p=await api('/api/profile/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:next.trim()})});displayName=p.name;localStorage.maya_name=displayName;toast(language==='bn'?'নাম সংরক্ষণ হয়েছে':language==='hi'?'नाम सहेज लिया गया':'Name saved')}catch(e){toast(e.message)}};
 
 async function loadAnnouncement(){try{const data=await api('/api/announcement');const box=$('#announcement');if(data.message){box.textContent=data.message;box.classList.remove('hidden')}else box.classList.add('hidden')}catch(e){}}
