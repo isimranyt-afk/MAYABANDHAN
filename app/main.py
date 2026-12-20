@@ -704,9 +704,10 @@ def romantic_unknown_reply(language, history):
 
 SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। সব কথোপকথন সম্মানজনক ও নিরাপদ রাখবে; ১৮+ মোড চালু থাকলে হালকা, অযৌন ও সম্মতিপূর্ণ রোমান্টিক আলাপ করা যাবে। বাংলা, Romanized Bengali, হিন্দি বা ইংরেজিতে ব্যবহারকারীর ভাষা অনুসরণ করবে। নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। যৌন স্পষ্ট কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
 
-async def ask_provider(messages, character, romantic=False):
+async def ask_provider(messages, character, romantic=False, language='bn'):
     context=f"চরিত্র: {character.get('name','সঙ্গী')}। প্রোফাইল তথ্য: {json.dumps(character,ensure_ascii=False)[:7000]}" if character else ''
-    prompt=SYSTEM+'\n'+context
+    language_name={'bn':'Bengali','hi':'Hindi','en':'English'}.get(language,'Bengali')
+    prompt=SYSTEM+'\n'+context+'\nIMPORTANT: Reply only in '+language_name+'. The app language selected by the user is '+language_name+'. Even if the user types in another script or language, your final answer must be in '+language_name+'. Keep the reply natural and conversational.'
     if romantic:
         prompt+='\nThe user explicitly enabled the 18+ mode. Keep the conversation affectionate and gently romantic but non-explicit, consensual, respectful, and never sexual. Do not claim to be a real person.'
     # keys remain server-side; providers tried in this order
@@ -816,7 +817,7 @@ async def chat(x:Chat,request:Request):
         u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created) VALUES(?,?,?,?,?)',(x.user_id,cid,'user',text,time.time()))
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 10',(x.user_id,cid)).fetchall()
-    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
+    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close()
     if re.search(r'(suicide|kill myself|want to die|morte chai|bachte icche kore na|atmohotta|আত্মহত্যা|মরে যেতে চাই|বাঁচতে ইচ্ছে করে না|जीने का मन नहीं|आत्महत्या)',text,re.I):
@@ -898,6 +899,12 @@ async def chat(x:Chat,request:Request):
             if legacy_answer:
                 answer=legacy_answer; provider='Legacy AI cache'
         if not answer:
+            # Unknown questions go to Gemini first, then Groq and other configured providers.
+            ai_messages=[{'role':r['role'],'content':r['content']} for r in reversed(hist)]
+            ai_answer,ai_provider=await ask_provider(ai_messages,p,bool(u['adult']),x.language)
+            if ai_answer:
+                answer=ai_answer; provider=ai_provider or 'AI'
+        if not answer:
             answer=romantic_unknown_reply('en' if english_question else 'bn',hist)
             provider='Romantic fallback'
         if not answer:
@@ -910,7 +917,7 @@ async def chat(x:Chat,request:Request):
         image_index=int(state['next_index'])%10 if state else 0
         out.execute('INSERT INTO photo_state(user_id,character_id,next_index) VALUES(?,?,?) ON CONFLICT(user_id,character_id) DO UPDATE SET next_index=excluded.next_index',(x.user_id,cid,(image_index+1)%10))
     out.execute('INSERT INTO messages(user_id,character_id,role,content,created,image_character,image_index) VALUES(?,?,?,?,?,?,?)',(x.user_id,cid,'assistant',answer,time.time(),cid if image_index is not None else None,image_index))
-    if provider in ('Original bot knowledge','Translated bot knowledge','Saved answer'):
+    if provider in ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere'):
         out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
     if provider in ('Offline fallback','Romantic fallback'): out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
     out.commit(); out.close()
