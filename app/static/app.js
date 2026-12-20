@@ -50,7 +50,7 @@ function renderCards(){
  chars.forEach(c=>{
   const b=document.createElement('button');b.className='character';b.type='button';
   const frame=document.createElement('span');frame.className='avatar-window';frame.setAttribute('role','img');frame.setAttribute('aria-label',charName(c.id));
-  frame.style.backgroundImage='url(/static/photos/profile-photos-150.webp)';frame.style.backgroundSize='1000% 1500%';frame.style.backgroundPosition='0% '+(c.id*100/14)+'%';
+  frame.style.backgroundImage='url(/static/photos/profile-photos-50.webp)';frame.style.backgroundSize='1000% 500%';frame.style.backgroundPosition='0% '+((c.id%5)*25)+'%';
   const details=document.createElement('span');details.className='character-details';
   const nm=document.createElement('strong');nm.className='char-name';nm.textContent=charName(c.id);
   const bio=document.createElement('small');bio.className='char-bio';bio.textContent=(bios[language]||bios.bn)[c.id]||c.bio||'';
@@ -59,10 +59,10 @@ function renderCards(){
  })
 }
 function bubble(role,text){const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d}
-function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));d.style.backgroundImage=fullPhotoSprite?'url(/static/photos/profile-photos-150.webp)':'url(/static/photos/avatars.webp)';d.style.backgroundSize=fullPhotoSprite?'1000% 1500%':'500% 100%';d.style.backgroundPosition=fullPhotoSprite?(index*100/9)+'% '+(id*100/14)+'%':(id*25)+'% center';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
+function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));d.style.backgroundImage=fullPhotoSprite?'url(/static/photos/profile-photos-50.webp)':'url(/static/photos/avatars.webp)';d.style.backgroundSize=fullPhotoSprite?'1000% 500%':'500% 100%';d.style.backgroundPosition=fullPhotoSprite?(index*100/9)+'% '+((id%5)*25)+'%':(id*25)+'% center';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
 async function openChat(c){
  document.body.classList.add('chat-open');
- active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').textContent='';$('#activeAvatar').style.backgroundImage='url(/static/photos/profile-photos-150.webp)';$('#activeAvatar').style.backgroundSize='1000% 1500%';$('#activeAvatar').style.backgroundPosition='0% '+(Math.max(0,Math.min(14,c.id))*100/14)+'%';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
+ active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').textContent='';$('#activeAvatar').style.backgroundImage='url(/static/photos/profile-photos-50.webp)';$('#activeAvatar').style.backgroundSize='1000% 500%';$('#activeAvatar').style.backgroundPosition='0% '+((Math.max(0,Math.min(14,c.id))%5)*25)+'%';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',tr('empty'))}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
@@ -79,8 +79,8 @@ const romanticAbout={
  hi:['किताबों, पसंदीदा गीतों और छोटी-छोटी परवाह में मुझे प्यार मिलता है। किसी का उदास मन हल्का करना और दिल से बातें करना पसंद है। 💗','थोड़ी शरारत, ढेर सारी हँसी और बहुत सारा प्यार—यही मेरी छोटी-सी दुनिया है। मीठी बातों से हर दिन खूबसूरत बनाना अच्छा लगता है। 🌷','नए सपने, मज़ेदार बातें और सच्ची दोस्ती मुझे पसंद हैं। भरोसा और सम्मान हो तो हर बातचीत खास बन जाती है। ✨','मुझे शांत शामें, बारिश की आवाज़ और रात की लंबी बातें पसंद हैं। जो दिल से सुने, उसके साथ समय बिताना ही मेरे लिए रोमांस है। 🌙','मुस्कान बाँटना और अपनों को छोटी-छोटी खुशियाँ देना अच्छा लगता है। संगीत, सपनों और प्यार से भरा मेरा हर दिन। 💕'],
  en:['I find romance in books, favourite songs and little acts of care. I love listening, sharing stories and making someone feel understood. 💗','A little mischief, lots of laughter and a heart full of affection make my world. I love turning ordinary moments into sweet memories. 🌷','I love fresh dreams, playful conversations and sincere friendship. With trust and kindness, even a simple chat can feel special. ✨','I adore quiet evenings, the sound of rain and late-night conversations. To me, romance is being heard and understood. 🌙','I love sharing smiles and making someone’s day brighter in small ways. My world is colourful with music, dreams and affection. 💕']
 };
-const profileEmailNames=['riya','priya','ananya','megha','taniya'];
-const profilePhoneNumbers=['48273195','731842695','091827364501','0827364519028','07391846205731'];
+const profileEmailNames=['riya','priya','ananya','megha','taniya','sayantani','ishita','mousumi','sohini','trisha','nandini','payel','aditi','shreya','keya'];
+const profilePhoneNumbers=['48273195','731842695','091827364501','0827364519028','07391846205731','091234567805','098765432106','090123456707','097654321808','091122334409','098811223310','090099887711','097700112212','091100223313','098877665514'];
 function renderCharacterProfile(){
  if(!active)return;
  const t=profileCopy[language]||profileCopy.en, id=Math.max(0,Math.min(14,active.id));
@@ -92,13 +92,13 @@ function renderCharacterProfile(){
  $('#profileEmailLabel').textContent=t.email;
  $('#profileEmail').textContent=profileEmailNames[id]+'@example.invalid';
  $('#profileAboutTitle').textContent=t.about;
- $('#profileAbout').textContent=(romanticAbout[language]||romanticAbout.en)[id];
+ $('#profileAbout').textContent=(romanticAbout[language]||romanticAbout.en)[id]||active.bio||active.name;
  ['copyPhone','copyEmail','copyAbout'].forEach(id=>{$('#'+id).textContent=t.copy});
  $('#profileBack').setAttribute('aria-label',t.title);
  const photo=$('#profilePhoto');
- photo.style.backgroundImage='url(/static/photos/profile-photos-150.webp)';
- photo.style.backgroundSize='1000% 1500%';
- photo.style.backgroundPosition='0% '+(Math.max(0,Math.min(14,active.id))*25)+'%';
+ photo.style.backgroundImage='url(/static/photos/profile-photos-50.webp)';
+ photo.style.backgroundSize='1000% 500%';
+ photo.style.backgroundPosition='0% '+((Math.max(0,Math.min(14,active.id))%5)*25)+'%';
 }
 function openCharacterProfile(){
  if(!active)return;
@@ -119,7 +119,7 @@ $('#copyPhone').addEventListener('click',()=>{
  if(active)copyProfileText(profilePhoneNumbers[Math.max(0,Math.min(14,active.id))]);
 });
 $('#copyEmail').addEventListener('click',()=>{if(active)copyProfileText(profileEmailNames[Math.max(0,Math.min(14,active.id))]+'@example.invalid')});
-$('#copyAbout').addEventListener('click',()=>{if(active)copyProfileText((romanticAbout[language]||romanticAbout.en)[Math.max(0,Math.min(14,active.id))])});
+$('#copyAbout').addEventListener('click',()=>{if(active)copyProfileText((romanticAbout[language]||romanticAbout.en)[Math.max(0,Math.min(14,active.id))]||active.bio||active.name)});
 function closeCharacterProfile(){$('#characterProfile')?.classList.add('hidden')}
 $('#activeAvatar').style.cursor='pointer';
 $('#activeAvatar').setAttribute('role','button');
