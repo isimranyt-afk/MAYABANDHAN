@@ -582,6 +582,9 @@ def admin_add_answer(x:AdminAnswer,request:Request,x_admin_key:Optional[str]=Hea
     c.close()
     qa_keys.cache_clear()
     return {'ok':True,'question':key,'answers_for_question':count}
+class AdminReview(BaseModel):
+    answer:str=Field(min_length=1,max_length=4000)
+
 @app.post('/api/admin/unknown/{item_id}/approve')
 def approve_unknown(item_id:int,x:AdminReview,request:Request,x_admin_key:Optional[str]=Header(default=None)):
     require_admin(request,x_admin_key)
