@@ -351,6 +351,19 @@ def _topic_group_hit(text, words):
                 if pt==pw or (len(pw)>=4 and pt.startswith(pw)): return True
     return False
 
+def photo_request_intent(text):
+    # Robust multilingual photo requests, including common Romanized/typo variants.
+    raw=unicodedata.normalize('NFC',(text or '').lower())
+    compact=re.sub(r'[\\s\\-_.]+',' ',raw).strip()
+    photo_words=r'(?:photo|photos|foto|fotos|fotu|photu|phto|phpto|fotto|pic|pics|pik|piks|pix|picture|pictures|pictur|image|images|img|selfie|selfy|selfi|chobi|chobii|chhobi|snap|tasveer|tasvir|tasbir|ছবি|ছবিটা|ছবিগুলো|ফটো|পিক|পিকস|পিকচার|সেলফি|তসবির|तस्वीर|तसवीर|तस्वीरें|फोटो|पिक|पिक्स|पिक्चर|सेल्फी)'
+    send_words=r'(?:send|share|give|show|show me|give me|gimme|pl(?:s|z|ease)?|dao|daw|dau|de|den|dibe|diba|dibi|dis|dili|pathao|pathaw|patao|bhejo|bhej|bhejna|bhejdo|dena|दे दो|दो|दीजिए|भेजो|भेजिए|भेजना|दिखाओ|दिखाइए|दिखा दो|দাও|দে|দেন|পাঠাও|পাঠা|দেখাও|দেখাবে|চাই|দিবে|দিবা)'
+    if re.search(photo_words,compact,re.I) and re.search(send_words,compact,re.I):
+        return True
+    # Natural short forms: "pic?", "photo please", "একটা ছবি", "अपनी फोटो"
+    if re.fullmatch(r'(?:একটা |একটি |अपनी |अपना |my |your )?'+photo_words+r'(?: please| plz| pls| dao| daw| den| দাও| দে| দেন| भेजो| दो)?[!?। ]*',compact,re.I):
+        return True
+    return 'photo' in profile_intents(text)
+
 def profile_intents(text):
     flags={k:_lex_hit(text,k) for k in PROFILE_LEX}
     result=[]
@@ -599,7 +612,7 @@ async def chat(x:Chat,request:Request):
     if not u:
         user_db.close()
         raise HTTPException(400,'প্রথমে অ্যাপটি খুলে আবার চেষ্টা করো।')
-    cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text); photo_requested=('photo' in profile_intents(text))
+    cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text); photo_requested=photo_request_intent(text)
     # Immediately revoke 18+ mode as soon as a user discloses being under 18,
     # even if the same message also triggers another safety branch.
     minor_disclosed=bool(re.search(r"(?:\b(?:i am|i'm|ami|amar boyos|amar age)\D{0,4}(?:1[0-7]|[7-9])\s*(?:bochor|bosor|years?|yrs|yo)\b|(?:আমার বয়স|আমার বয়স|আমি)\D{0,4}(?:১[০-৭]|[০-৯]|1[0-7]|[7-9])\s*(?:বছর|years?)|\b(?:i am|i'm)\s+(?:1[0-7]|[7-9])\b|(?:मेरी उम्र|मैं)\D{0,4}(?:1[0-7]|[7-9])\s*(?:साल|वर्ष))",text,re.I))
@@ -662,7 +675,7 @@ async def chat(x:Chat,request:Request):
                 if normalized and re.search(r'[\u0980-\u09ff]',normalized):
                     match_text=normalized
                     cache_db=db(); cache_db.execute('INSERT OR REPLACE INTO input_translation_cache(question,translation,created) VALUES(?,?,?)',(key,norm(normalized),time.time())); cache_db.commit(); cache_db.close()
-            photo_requested=('photo' in profile_intents(match_text))
+            photo_requested=photo_request_intent(match_text)
             if photo_requested:
                 local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
             else:
