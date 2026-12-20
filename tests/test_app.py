@@ -48,6 +48,30 @@ def test_original_character_knowledge_and_photo_intents():
     assert "photo" in profile_intents("tomar photo dao")
     assert "photo" not in profile_intents("amar photo dao")
 
+
+def test_all_twenty_character_ids_accept_the_last_profile():
+    uid = "ci_last_character_profile_user"
+    setup = client.post("/api/setup", json={
+        "user_id": uid, "name": "Test", "mode": "friend",
+        "character_id": 19, "adult": False
+    })
+    assert setup.status_code == 200
+    response = client.post("/api/chat", json={
+        "user_id": uid, "character_id": 19,
+        "language": "bn", "text": "তোমার নাম কী?"
+    })
+    assert response.status_code == 200
+    assert "আকরাম" in response.json().get("reply", "")
+
+
+def test_expanded_qa_supports_bengali_romanized_hindi_and_english():
+    from app.main import multilingual_qa_answer
+    assert multilingual_qa_answer("প্রথম মেসেজ নিয়ে কথা শুরু করা কীভাবে করব?", "bn")
+    assert multilingual_qa_answer("prothom message niye kotha shuru kora kibhabe korbo?", "bn")
+    assert multilingual_qa_answer("agar the first message ko lekar starting a conversation ki dikkat aaye to ham kya karein?", "bn")
+    english = multilingual_qa_answer("How should I handle the first message when it comes to starting a conversation?", "en")
+    assert english and "relationship" in english.lower()
+
 def test_saved_user_name_survives_setup():
     uid = "ci_name_memory_test_user"
     client.post("/api/setup", json={
