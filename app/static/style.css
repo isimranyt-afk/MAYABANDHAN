@@ -100,3 +100,16 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
 /* Full-height, WhatsApp-style chat screen on phones */
 @media(max-width:620px){body.chat-open .shell{padding:0;min-height:0}body.chat-open .top,body.chat-open #announcement{display:none!important}body.chat-open .chat-view{position:fixed;inset:0;z-index:10;width:100%;max-width:none;height:auto;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none}body.chat-open .chat-head{flex:0 0 auto;padding:10px 12px;min-height:66px}body.chat-open .messages{flex:1 1 auto;min-height:0;padding:16px 14px 22px}body.chat-open .composer{flex:0 0 auto;padding:10px 10px max(10px,env(safe-area-inset-bottom))}body.chat-open .footnote{flex:0 0 auto;padding-bottom:max(7px,env(safe-area-inset-bottom))}body.chat-keyboard-open .chat-view{bottom:0;height:var(--app-height,100dvh)}body.chat-keyboard-open .messages{min-height:0}}
+
+
+/* Homepage: keep all five character cards in one row without changing chat UI. */
+#homeView .characters{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media(max-width:620px){
+  #homeView .characters{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  #homeView .character{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;padding:5px 3px 7px;text-align:center;border-radius:10px}
+  #homeView .avatar-window{flex:0 0 auto;width:100%;height:auto;aspect-ratio:1;border-radius:8px}
+  #homeView .character-details{width:100%;min-width:0}
+  #homeView .char-name{font-size:clamp(8px,2.5vw,11px);line-height:1.2;margin-top:2px;overflow-wrap:anywhere}
+  #homeView .char-bio{font-size:clamp(6px,1.8vw,8px);line-height:1.15;min-height:0;overflow-wrap:anywhere}
+  #homeView .char-action{font-size:clamp(6px,1.8vw,8px);line-height:1.15;margin-top:3px;overflow-wrap:anywhere}
+}
