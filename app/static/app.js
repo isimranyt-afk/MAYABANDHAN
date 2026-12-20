@@ -174,14 +174,17 @@ function startStatusSound(item){
    const voices=window.speechSynthesis.getVoices()||[];
    const prefix=utterance.lang.toLowerCase().split('-')[0];
    const matching=voices.filter(v=>(v.lang||'').toLowerCase().startsWith(prefix));
-   const genderHints=isBoy?/male|man|boy|masculine|david|daniel|alex|ravi|hemant|amit|thomas|aarav|aditya|google.*male|microsoft.*male/i:/female|woman|girl|feminine|zira|samantha|karen|susan|heera|lekha|veena|sara|victoria|priya|riya|google.*female|microsoft.*female/i;
+   const femaleHints=/female|woman|girl|feminine|female[_ -]?\\d|\\bfem\\b|zira|samantha|karen|susan|heera|lekha|veena|sara|victoria|priya|riya|google.*female|microsoft.*female/i;
+   const maleHints=/(^|[^a-z])male([^a-z]|$)|man|boy|masculine|male[_ -]?\\d|david|daniel|alex|ravi|hemant|amit|thomas|aarav|aditya|google.*male|microsoft.*male/i;
    const voiceGender=v=>String(v.gender||v.voiceGender||'').toLowerCase();
-   const genderMatched=matching.filter(v=>genderHints.test((v.name||'')+' '+(v.voiceURI||''))||voiceGender(v)===(isBoy?'male':'female'));
+   const voiceText=v=>(String(v.name||'')+' '+String(v.voiceURI||'')).toLowerCase();
+   const desiredGender=isBoy?'male':'female';
+   const genderMatched=matching.filter(v=>voiceGender(v)===desiredGender||(isBoy?maleHints:femaleHints).test(voiceText(v)));
    const fallback=matching.length?matching[0]:(voices.length?voices[0]:null);
    utterance.voice=genderMatched[0]||fallback||null;
-   // Pitch provides a clear boy/girl voice distinction on devices whose
-   // installed speech voices do not expose gender metadata in their names.
-   utterance.pitch=isBoy?0.78:1.28;
+   // Use a stronger pitch separation when Android exposes only an unlabelled
+   // default voice; prefer a named female voice whenever the device provides one.
+   utterance.pitch=isBoy?0.78:1.62;
    try{window.speechSynthesis.speak(utterance)}catch(e){}
   };
   const voices=window.speechSynthesis.getVoices()||[];
