@@ -158,6 +158,31 @@ def init_db():
         con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(expansion3_name,time.time()))
         con.commit()
         print('Imported multilingual expansion 03:',expansion3_added)
+    # Reconcile the expansion once more after legacy QA has been loaded.
+    # This repairs databases that performed the first import before legacy rows existed.
+    expansion3_reconcile='multilingual_qa_expansion_03_reconcile'
+    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(expansion3_reconcile,)).fetchone():
+        reconcile_added=0; reconcile_removed=0; reconcile_seen=set()
+        for part in range(1,9):
+            expansion3_seed=BASE/f'multilingual_qa_expansion_03_{part}.jsonl'
+            if not expansion3_seed.exists(): continue
+            for raw in expansion3_seed.read_text(encoding='utf-8').splitlines():
+                try:
+                    item=json.loads(raw); q=norm(item.get('q','')); lang=item.get('l'); answer=item.get('a','').strip()
+                    marker=(lang,q)
+                    if not q or lang not in ('bn','hi','en') or not answer or marker in reconcile_seen: continue
+                    reconcile_seen.add(marker)
+                    if lang=='bn' and con.execute('SELECT 1 FROM qa WHERE key=? LIMIT 1',(q,)).fetchone():
+                        cur=con.execute('DELETE FROM multilingual_qa WHERE language=? AND key=?',(lang,q))
+                        reconcile_removed+=cur.rowcount
+                        continue
+                    if not con.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? LIMIT 1',(lang,q)).fetchone():
+                        con.execute('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',(lang,q,answer))
+                        reconcile_added+=1
+                except Exception: continue
+        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(expansion3_reconcile,time.time()))
+        con.commit()
+        print('Reconciled multilingual expansion 03:',reconcile_added,'added,',reconcile_removed,'duplicates removed')
     if con.execute('SELECT count(*) FROM romantic_qa').fetchone()[0]==0:
         rp=BASE/'romantic100.txt.gz'
         if rp.exists():
