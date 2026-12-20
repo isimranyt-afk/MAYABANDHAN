@@ -478,7 +478,7 @@ window.addEventListener('appinstalled',()=>{installPrompt=null;const b=$('#insta
 const installButton=$('#installApp');if(installButton)installButton.onclick=async()=>{if(!installPrompt){toast(language==='bn'?'ব্রাউজারের মেনু থেকে Install app বেছে নাও':language==='hi'?'ब्राउज़र मेन्यू से Install app चुनें':'Choose Install app from your browser menu');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.classList.add('hidden')};
 
 
-async function bootAuth(){
+async async function bootAuth(){
  try{
   const session=await api('/api/auth/session');
   if(session.authenticated&&session.user_id){
