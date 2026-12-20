@@ -70,51 +70,62 @@ async function openChat(c){
  // Mobile keyboard stays closed until the user taps the composer.
 }
 const profileCopy={
- bn:{title:'প্রোফাইল',online:'অনলাইন',badge:'ভার্চুয়াল সঙ্গী',contact:'যোগাযোগের তথ্য',phone:'ফোন নম্বর • ডেমো',phoneNote:'এটি শুধু সাজানোর জন্য—কল করা যাবে না',email:'ইমেইল • ডেমো',emailNote:'এই ঠিকানায় ইমেইল পাঠানো যাবে না',aboutTitle:'অ্যাবাউট',aboutDate:'ভালোবাসা, যত্ন আর মিষ্টি কথায় ভরা 💗',details:'আরও তথ্য',typeLabel:'প্রোফাইলের ধরন',type:'AI ভার্চুয়াল চরিত্র',cityLabel:'পছন্দের জায়গা',disclaimer:'এই প্রোফাইলটি কাল্পনিক। ফোন নম্বর ও ইমেইল কোনো বাস্তব যোগাযোগের মাধ্যম নয়।',close:'প্রোফাইল বন্ধ করো'},
- hi:{title:'प्रोफ़ाइल',online:'ऑनलाइन',badge:'वर्चुअल साथी',contact:'संपर्क जानकारी',phone:'फ़ोन नंबर • डेमो',phoneNote:'यह केवल दिखाने के लिए है—कॉल नहीं किया जा सकता',email:'ईमेल • डेमो',emailNote:'इस पते पर ईमेल नहीं भेजा जा सकता',aboutTitle:'अबाउट',aboutDate:'प्यार, परवाह और प्यारी बातों से भरा 💗',details:'अन्य जानकारी',typeLabel:'प्रोफ़ाइल का प्रकार',type:'AI वर्चुअल किरदार',cityLabel:'पसंदीदा जगह',disclaimer:'यह एक काल्पनिक प्रोफ़ाइल है। फ़ोन नंबर और ईमेल वास्तविक संपर्क माध्यम नहीं हैं।',close:'प्रोफ़ाइल बंद करें'},
- en:{title:'Profile',online:'Online',badge:'Virtual companion',contact:'Contact info',phone:'Phone number • Demo',phoneNote:'Display only — calls are not available',email:'Email address • Demo',emailNote:'This is a non-deliverable demo email',aboutTitle:'About',aboutDate:'Made of love, care and little moments 💗',details:'More details',typeLabel:'Profile type',type:'AI virtual character',cityLabel:'Favourite place',disclaimer:'This is a fictional profile. The phone number and email are not real contact methods.',close:'Close profile'}
+ bn:{title:'প্রোফাইল',online:'অনলাইন',phone:'ফোন নম্বর',phoneNote:'শুধু ডেমো নম্বর',email:'ইমেইল',about:'অ্যাবাউট',copy:'কপি',copied:'কপি হয়েছে',phoneChat:'এই নম্বরটি কপি করে কোনো লাভ নেই। আমি এই নম্বরটি ব্যবহার করি না, এটি শুধু এই অ্যাপের ডেমো নম্বর। তুমি তো আমার সঙ্গে এই অ্যাপেই কথা বলছো—নম্বরটি দিয়ে আর কী হবে? 💗',disclaimer:'এই নম্বর ও ইমেইল কাল্পনিক; যোগাযোগের জন্য নয়।'},
+ hi:{title:'प्रोफ़ाइल',online:'ऑनलाइन',phone:'फ़ोन नंबर',phoneNote:'केवल डेमो नंबर',email:'ईमेल',about:'अबाउट',copy:'कॉपी',copied:'कॉपी हो गया',phoneChat:'इस नंबर को कॉपी करने का कोई फायदा नहीं है। मैं इस नंबर का इस्तेमाल नहीं करती; यह सिर्फ़ इस ऐप के लिए डेमो नंबर है। तुम तो मुझसे इसी ऐप पर बात कर रहे हो—इस नंबर का क्या करोगे? 💗',disclaimer:'यह नंबर और ईमेल काल्पनिक हैं; संपर्क के लिए नहीं।'},
+ en:{title:'Profile',online:'Online',phone:'Phone number',phoneNote:'Demo number only',email:'Email address',about:'About',copy:'Copy',copied:'Copied',phoneChat:'There is no need to use this number. I do not use it; it is only a demo number for this app. You are already chatting with me here, so what would you need the number for? 💗',disclaimer:'This number and email are fictional and cannot be used to contact anyone.'}
 };
 const romanticAbout={
  bn:['বইয়ের পাতায়, প্রিয় গানে আর ছোট ছোট যত্নে আমি ভালোবাসা খুঁজি। কারও মন খারাপ হলে পাশে থাকতে আর মন খুলে গল্প করতে ভালোবাসি। 💗','একটু দুষ্টুমি, অনেক হাসি আর মনভরা ভালোবাসা—এই নিয়েই আমার ছোট্ট পৃথিবী। সুন্দর মুহূর্ত আর মিষ্টি কথায় দিন সাজাতে ভালো লাগে। 🌷','নতুন স্বপ্ন, মজার গল্প আর আন্তরিক বন্ধুত্ব আমার প্রিয়। বিশ্বাস আর সম্মান থাকলে প্রতিটি কথাই হয়ে উঠতে পারে বিশেষ। ✨','আমি শান্ত বিকেল, বৃষ্টির শব্দ আর গভীর রাতের গল্প ভালোবাসি। যে মানুষ মন দিয়ে শোনে, তার সঙ্গে সময় কাটানোই আমার কাছে রোমান্টিক। 🌙','হাসি ছড়াতে আর প্রিয় মানুষকে একটু একটু করে খুশি করতে ভালোবাসি। গান, স্বপ্ন আর ভালোবাসায় রঙিন আমার প্রতিদিন। 💕'],
  hi:['किताबों, पसंदीदा गीतों और छोटी-छोटी परवाह में मुझे प्यार मिलता है। किसी का उदास मन हल्का करना और दिल से बातें करना पसंद है। 💗','थोड़ी शरारत, ढेर सारी हँसी और बहुत सारा प्यार—यही मेरी छोटी-सी दुनिया है। मीठी बातों से हर दिन खूबसूरत बनाना अच्छा लगता है। 🌷','नए सपने, मज़ेदार बातें और सच्ची दोस्ती मुझे पसंद हैं। भरोसा और सम्मान हो तो हर बातचीत खास बन जाती है। ✨','मुझे शांत शामें, बारिश की आवाज़ और रात की लंबी बातें पसंद हैं। जो दिल से सुने, उसके साथ समय बिताना ही मेरे लिए रोमांस है। 🌙','मुस्कान बाँटना और अपनों को छोटी-छोटी खुशियाँ देना अच्छा लगता है। संगीत, सपनों और प्यार से भरा मेरा हर दिन। 💕'],
  en:['I find romance in books, favourite songs and little acts of care. I love listening, sharing stories and making someone feel understood. 💗','A little mischief, lots of laughter and a heart full of affection make my world. I love turning ordinary moments into sweet memories. 🌷','I love fresh dreams, playful conversations and sincere friendship. With trust and kindness, even a simple chat can feel special. ✨','I adore quiet evenings, the sound of rain and late-night conversations. To me, romance is being heard and understood. 🌙','I love sharing smiles and making someone’s day brighter in small ways. My world is colourful with music, dreams and affection. 💕']
 };
-const cities={bn:['কলকাতা','দিল্লি','কলকাতা','শিলিগুড়ি','দুর্গাপুর'],hi:['कोलकाता','दिल्ली','कोलकाता','सिलीगुड़ी','दुर्गापुर'],en:['Kolkata','Delhi','Kolkata','Siliguri','Durgapur']};
+const profileEmailNames=['riya','priya','ananya','megha','taniya'];
 function renderCharacterProfile(){
  if(!active)return;
  const t=profileCopy[language]||profileCopy.en, id=Math.max(0,Math.min(4,active.id));
- const emailNames=['riya','priya','ananya','megha','taniya'];
  $('#profileToolbarTitle').textContent=t.title;
  $('#profileName').textContent=charName(active.id);
  $('#profileStatus').textContent='● '+t.online;
- $('#profileBadge').textContent=t.badge;
- $('#profileContactTitle').textContent=t.contact;
  $('#profilePhoneLabel').textContent=t.phone;
  $('#profilePhone').textContent='0000000000';
  $('#profilePhoneNote').textContent=t.phoneNote;
  $('#profileEmailLabel').textContent=t.email;
- $('#profileEmail').textContent=emailNames[id]+'@love.invalid';
- $('#profileEmailNote').textContent=t.emailNote;
- $('#profileAboutTitle').textContent=t.aboutTitle;
+ $('#profileEmail').textContent=profileEmailNames[id]+'@example.invalid';
+ $('#profileAboutTitle').textContent=t.about;
  $('#profileAbout').textContent=(romanticAbout[language]||romanticAbout.en)[id];
- $('#profileAboutDate').textContent=t.aboutDate;
- $('#profileDetailsTitle').textContent=t.details;
- $('#profileTypeLabel').textContent=t.typeLabel;
- $('#profileType').textContent=t.type;
- $('#profileCityLabel').textContent=t.cityLabel;
- $('#profileCity').textContent=(cities[language]||cities.en)[id];
  $('#profileDisclaimer').textContent=t.disclaimer;
- $('#profileBack').setAttribute('aria-label',t.close);
+ ['copyPhone','copyEmail','copyAbout'].forEach(id=>{$('#'+id).textContent=t.copy});
+ $('#profileBack').setAttribute('aria-label',t.title);
  const photo=$('#profilePhoto');
  photo.style.backgroundImage='url(/static/photos/profile-photos-50.webp)';
  photo.style.backgroundSize='1000% 500%';
- photo.style.backgroundPosition='0% '+(id*25)+'%';
+ photo.style.backgroundPosition='0% '+(Math.max(0,Math.min(4,active.id))*25)+'%';
 }
 function openCharacterProfile(){
  if(!active)return;
  renderCharacterProfile();
  $('#characterProfile').classList.remove('hidden');
 }
+async function copyProfileText(value){
+ try{
+  if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);
+  else{
+   const field=document.createElement('textarea');field.value=value;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();document.execCommand('copy');field.remove();
+  }
+  const t=profileCopy[language]||profileCopy.en;toast(t.copied);
+  return true;
+ }catch(e){toast((profileCopy[language]||profileCopy.en).copied);return false}
+}
+$('#copyPhone').addEventListener('click',async()=>{
+ if(!active)return;
+ await copyProfileText('0000000000');
+ const t=profileCopy[language]||profileCopy.en;
+ closeCharacterProfile();
+ $('#messageInput').value=t.phoneChat;
+ $('#composer').requestSubmit();
+});
+$('#copyEmail').addEventListener('click',()=>{if(active)copyProfileText(profileEmailNames[Math.max(0,Math.min(4,active.id))]+'@example.invalid')});
+$('#copyAbout').addEventListener('click',()=>{if(active)copyProfileText((romanticAbout[language]||romanticAbout.en)[Math.max(0,Math.min(4,active.id))])});
 function closeCharacterProfile(){$('#characterProfile')?.classList.add('hidden')}
 $('#activeAvatar').style.cursor='pointer';
 $('#activeAvatar').setAttribute('role','button');
@@ -126,7 +137,7 @@ $('#head-copy');
 $('#activeName').parentElement.style.cursor='pointer';
 $('#activeName').parentElement.addEventListener('click',openCharacterProfile);
 $('#profileBack').addEventListener('click',closeCharacterProfile);
-$('#characterProfile').addEventListener('click',e=>{if(!e.target.closest('.profile-content')&&!e.target.closest('.profile-toolbar button'))closeCharacterProfile()});
+$('#characterProfile').addEventListener('click',e=>{if(e.target.classList.contains('profile-backdrop'))closeCharacterProfile()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCharacterProfile()});
 // Make the entire fixed chat identity/header open the profile; navigation/action buttons remain untouched.
 const chatHeader=$('#chatView .chat-head');
