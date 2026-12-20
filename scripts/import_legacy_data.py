@@ -90,6 +90,35 @@ def main():
             counts["smart.db.t"] = len(t)
             counts["smart.db.df"] = len(df)
 
+            # Feed the imported legacy feature index into the live matcher,
+            # but only for question keys that exist in the app's QA table.
+            qa_exists = con.execute(
+              "SELECT 1 FROM sqlite_master WHERE type='table' AND name='qa'"
+            ).fetchone()
+            if qa_exists:
+                con.executescript("""
+                CREATE TABLE IF NOT EXISTS qa_features (
+                  feature TEXT NOT NULL, qa_key TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_qa_features_feature
+                  ON qa_features(feature);
+                CREATE TABLE IF NOT EXISTS qa_feature_df (
+                  feature TEXT PRIMARY KEY, n INTEGER NOT NULL
+                );
+                """)
+                cur = con.execute("""
+                  INSERT OR IGNORE INTO qa_features(feature,qa_key)
+                  SELECT t.feature,q.question
+                  FROM legacy_smart_t t
+                  JOIN legacy_smart_q q ON q.id=t.question_id
+                  JOIN qa ON qa.key=q.question
+                """)
+                counts["smart.db.matcher_features_added"] = cur.rowcount
+                con.execute("""
+                  INSERT OR REPLACE INTO qa_feature_df(feature,n)
+                  SELECT feature,count(*) FROM qa_features GROUP BY feature
+                """)
+
         con.commit()
         print(json.dumps({"ok": True, "imported": counts}, ensure_ascii=False, indent=2))
     finally:
