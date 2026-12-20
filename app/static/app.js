@@ -156,31 +156,44 @@ const statusMessages={
 
 function statusText(key,n){return (statusMessages[language]||statusMessages.bn)[key].replace('{n}',n)}
 /* Gentle status soundtrack and spoken status narration. Starts only after the user opens a status. */
-let statusAudioContext=null,statusMusicNodes=[],statusNarrationKey='';
+let statusAudioContext=null,statusMusicNodes=[],statusNarrationKey='',statusMusicTimer=null,statusUtterance=null;
 function stopStatusSound(){
  if('speechSynthesis'in window)window.speechSynthesis.cancel();
- statusNarrationKey='';
+ statusUtterance=null;statusNarrationKey='';
+ if(statusMusicTimer){clearInterval(statusMusicTimer);statusMusicTimer=null}
  statusMusicNodes.forEach(node=>{try{node.stop?.()}catch(e){}try{node.disconnect?.()}catch(e){}});
  statusMusicNodes=[];
  if(statusAudioContext){try{statusAudioContext.close()}catch(e){}statusAudioContext=null}
 }
 function startStatusSound(item){
  if(!statusViewerChar||!item)return;
- const key=language+'|'+item.text;
- if(statusNarrationKey!==key){
+ const cleanText=String(item.text||'').replace(/[💗🌷✨🌙💕🌧️🥀💔🌫️🍂😄☕😂🍕😜😉💞🌟🌈🦋]/gu,'').trim();
+ if(!cleanText)return;
+ const key=language+'|'+statusViewerChar.id+'|'+cleanText;
+ if(statusNarrationKey!==key&&'speechSynthesis'in window&&typeof SpeechSynthesisUtterance!=='undefined'){
   statusNarrationKey=key;
-  if('speechSynthesis'in window){
-   window.speechSynthesis.cancel();
-   const isBoy=Number(statusViewerChar.id)>=10;
-   const utterance=new SpeechSynthesisUtterance(item.text.replace(/[💗🌷✨🌙💕🌧️🥀💔🌫️🍂😄☕😂🍕😜😉💞🌟🌈🦋]/gu,'').trim());
-   utterance.lang=language==='bn'?'bn-BD':language==='hi'?'hi-IN':'en-IN';
-   utterance.rate=0.92;utterance.pitch=isBoy?0.78:1.18;utterance.volume=1;
-   const voices=window.speechSynthesis.getVoices();
-   const langPrefix=utterance.lang.toLowerCase().split('-')[0];
-   const matching=voices.filter(v=>v.lang?.toLowerCase().startsWith(langPrefix));
-   const genderHints=isBoy?/male|man|boy|david|daniel|alex|ravi|hemant|amit|jorge|thomas/i:/female|woman|girl|zira|samantha|karen|susan|heera|lekha|veena|sara|victoria/i;
-   utterance.voice=matching.find(v=>genderHints.test(v.name))||matching.find(v=>genderHints.test(v.voiceURI||''))||null;
-   window.speechSynthesis.speak(utterance);
+  window.speechSynthesis.cancel();
+  const isBoy=Number(statusViewerChar.id)>=10;
+  const utterance=new SpeechSynthesisUtterance(cleanText);
+  statusUtterance=utterance;
+  utterance.lang=language==='bn'?'bn-BD':language==='hi'?'hi-IN':'en-IN';
+  utterance.rate=0.9;utterance.pitch=isBoy?0.82:1.16;utterance.volume=1;
+  const speakWithAvailableVoice=()=>{
+   if(statusUtterance!==utterance||!statusViewerChar||statusNarrationKey!==key)return;
+   const voices=window.speechSynthesis.getVoices()||[];
+   const prefix=utterance.lang.toLowerCase().split('-')[0];
+   const matching=voices.filter(v=>(v.lang||'').toLowerCase().startsWith(prefix));
+   const genderHints=isBoy?/male|man|boy|david|daniel|alex|ravi|hemant|amit|thomas|aarav|aditya/i:/female|woman|girl|zira|samantha|karen|susan|heera|lekha|veena|sara|victoria|priya|riya/i;
+   utterance.voice=matching.find(v=>genderHints.test(v.name+' '+v.voiceURI))||matching[0]||voices.find(v=>genderHints.test(v.name+' '+v.voiceURI))||null;
+   try{window.speechSynthesis.speak(utterance)}catch(e){}
+  };
+  const voices=window.speechSynthesis.getVoices()||[];
+  if(voices.length)speakWithAvailableVoice();
+  else{
+   let done=false;
+   const ready=()=>{if(done)return;done=true;clearTimeout(waitTimer);window.speechSynthesis.removeEventListener?.('voiceschanged',ready);speakWithAvailableVoice()};
+   window.speechSynthesis.addEventListener?.('voiceschanged',ready,{once:true});
+   const waitTimer=setTimeout(ready,900);
   }
  }
  if(!statusAudioContext){
@@ -188,13 +201,23 @@ function startStatusSound(item){
   if(AudioCtx){
    try{
     statusAudioContext=new AudioCtx();
-    const master=statusAudioContext.createGain();master.gain.value=0.018;master.connect(statusAudioContext.destination);
-    [220,277.18,329.63].forEach((hz,i)=>{
+    const master=statusAudioContext.createGain();master.gain.value=0.12;master.connect(statusAudioContext.destination);
+    const pad=[220,277.18,329.63].map((hz,i)=>{
      const osc=statusAudioContext.createOscillator(),gain=statusAudioContext.createGain();
-     osc.type='sine';osc.frequency.value=hz;gain.gain.value=[0.55,0.28,0.18][i];
-     osc.connect(gain);gain.connect(master);osc.start();statusMusicNodes.push(osc,gain);
+     osc.type='sine';osc.frequency.value=hz;gain.gain.value=[0.11,0.075,0.055][i];
+     osc.connect(gain);gain.connect(master);osc.start();statusMusicNodes.push(osc,gain);return osc;
     });
-    statusMusicNodes.push(master);
+    const melody=statusAudioContext.createOscillator(),melodyGain=statusAudioContext.createGain();
+    melody.type='triangle';melodyGain.gain.value=0.12;melody.connect(melodyGain);melodyGain.connect(master);melody.start();
+    statusMusicNodes.push(melody,melodyGain);
+    const notes=[440,523.25,659.25,523.25,392,493.88,587.33,493.88];
+    let noteIndex=0;
+    melody.frequency.setValueAtTime(notes[0],statusAudioContext.currentTime);
+    statusMusicTimer=setInterval(()=>{
+     if(!statusAudioContext)return;
+     const now=statusAudioContext.currentTime;
+     melody.frequency.setTargetAtTime(notes[noteIndex++%notes.length],now,0.12);
+    },520);
    }catch(e){statusAudioContext=null;statusMusicNodes=[]}
   }
  }
