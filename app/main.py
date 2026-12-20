@@ -1,4 +1,4 @@
-import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil
+import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -61,6 +61,8 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS photo_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, next_index INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id,character_id))')
     con.execute('CREATE TABLE IF NOT EXISTS unknown (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, content TEXT, created REAL)')
     con.execute('CREATE TABLE IF NOT EXISTS answer_cache (character_id INTEGER NOT NULL, language TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL, PRIMARY KEY(character_id,language,question))')
+    con.execute('CREATE TABLE IF NOT EXISTS romantic_qa (key TEXT NOT NULL, answer TEXT NOT NULL)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_key ON romantic_qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS reminder_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id,character_id))')
     con.execute('CREATE TABLE IF NOT EXISTS learned_match (question TEXT PRIMARY KEY, qa_key TEXT NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS admin_auth (id INTEGER PRIMARY KEY CHECK(id=1), password_hash TEXT NOT NULL, updated REAL NOT NULL)')
@@ -82,6 +84,17 @@ def init_db():
                     if ans:
                         con.executemany('INSERT INTO qa(key,answer) VALUES(?,?)',[(k,ans) for k in keys])
         con.commit()
+    if con.execute('SELECT count(*) FROM romantic_qa').fetchone()[0]==0:
+        rp=BASE/'romantic100.txt.gz'
+        if rp.exists():
+            try:
+                with gzip.open(rp,'rt',encoding='utf-8') as rf:
+                    for raw in rf:
+                        if '||' in raw:
+                            q,a=raw.split('||',1)
+                            if norm(q) and a.strip(): con.execute('INSERT INTO romantic_qa(key,answer) VALUES(?,?)',(norm(q),a.strip()))
+                con.commit()
+            except Exception as exc: print('Romantic dataset load failed:',type(exc).__name__)
     # Lexical candidate index ported from the original smart_hook.py.
     con.execute('CREATE TABLE IF NOT EXISTS qa_features (feature TEXT NOT NULL, qa_key TEXT NOT NULL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_qa_features_feature ON qa_features(feature)')
@@ -182,6 +195,19 @@ def qa_answer(text):
     c.close()
     return None
 
+def romantic_answer(text):
+    key=norm(text)
+    if not key: return None
+    c=db()
+    row=c.execute('SELECT answer FROM romantic_qa WHERE key=? ORDER BY random() LIMIT 1',(key,)).fetchone()
+    if not row and len(key)>=5:
+        import difflib
+        keys=[r[0] for r in c.execute('SELECT DISTINCT key FROM romantic_qa').fetchall()]
+        match=difflib.get_close_matches(key,keys,n=1,cutoff=.88)
+        if match: row=c.execute('SELECT answer FROM romantic_qa WHERE key=? ORDER BY random() LIMIT 1',(match[0],)).fetchone()
+    c.close()
+    return row['answer'] if row else None
+
 def profile_context(cid):
     return next((x for x in ALL_CHARS if x.get('id')==cid),None)
 
@@ -233,7 +259,7 @@ def profile_intents(text):
         result.append('photo')
     return list(dict.fromkeys(result))
 
-def profile_reply(text, cid):
+def profile_reply(text, cid, adult=False):
     p=profile_context(cid)
     if not p or cid<0 or cid>=5: return None
     intents=profile_intents(text)
@@ -261,16 +287,18 @@ def profile_reply(text, cid):
     for key in ('relationship','habits'):
         if key in intents:
             group=PROFILE_GLOBAL.get(key,{})
-            choices=group.get('friendly',[]) if key=='relationship' else group
+            choices=group.get('romantic' if adult else 'friendly',[]) if key=='relationship' else group
             if choices and isinstance(choices,list): parts.append(random.choice(choices))
     return ' '.join(parts) if parts else None
 
 
 SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। সব কথোপকথন বন্ধুত্বপূর্ণ, সম্মানজনক ও অযৌন রাখবে; অ্যাপে কোনো রোমান্টিক মোড নেই। বাংলা, Romanized Bengali, হিন্দি বা ইংরেজিতে ব্যবহারকারীর ভাষা অনুসরণ করবে। নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। যৌন স্পষ্ট কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
 
-async def ask_provider(messages, character):
+async def ask_provider(messages, character, romantic=False):
     context=f"চরিত্র: {character.get('name','সঙ্গী')}। প্রোফাইল তথ্য: {json.dumps(character,ensure_ascii=False)[:7000]}" if character else ''
     prompt=SYSTEM+'\n'+context
+    if romantic:
+        prompt+='\nThe user explicitly enabled the 18+ mode. Keep the conversation affectionate and gently romantic but non-explicit, consensual, respectful, and never sexual. Do not claim to be a real person.'
     # keys remain server-side; providers tried in this order
     async with httpx.AsyncClient(timeout=30) as client:
         key=os.getenv('GEMINI_API_KEY','').strip()
@@ -348,7 +376,7 @@ def characters():
 def setup(x:Setup):
     if x.character_id not in range(5): raise HTTPException(400,'Invalid character')
     c=db()
-    c.execute("INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET name=CASE WHEN users.name IS NULL OR length(users.name)=0 THEN excluded.name ELSE users.name END,mode='friend',character_id=excluded.character_id,adult=0",(x.user_id,x.name.strip() or 'বন্ধু','friend',x.character_id,time.time()))
+    c.execute("INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET name=CASE WHEN users.name IS NULL OR length(users.name)=0 THEN excluded.name ELSE users.name END,character_id=excluded.character_id",(x.user_id,x.name.strip() or 'বন্ধু','friend',x.character_id,time.time()))
     c.commit(); c.close()
     return {'ok':True,'character_id':x.character_id}
 
@@ -414,7 +442,7 @@ async def chat(x:Chat):
                 local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
             else:
                 # Profile and original Q&A knowledge are shared across languages.
-                local=profile_reply(match_text,cid) or qa_answer(match_text)
+                local=(romantic_answer(match_text) if bool(u['adult']) else None) or profile_reply(match_text,cid,bool(u['adult'])) or qa_answer(match_text)
         if local:
             if x.language=='bn':
                 answer=local; provider='Original bot knowledge'
@@ -426,7 +454,7 @@ async def chat(x:Chat):
             msgs=[{'role':r['role'],'content':r['content']} for r in reversed(hist)]
             if msgs: msgs[-1]['content']=f"[User name: {uname}; mode: {u['mode']} ]\n"+msgs[-1]['content']
             msgs.insert(0,{'role':'user','content':'[Reply entirely in '+{'bn':'Bengali','hi':'Hindi','en':'English'}[x.language]+'.]'})
-            answer,provider=await ask_provider(msgs,p)
+            answer,provider=await ask_provider(msgs,p,romantic=bool(u['adult']))
         if not answer:
             answer={'bn':'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?','hi':'हम्म, मैं तुम्हारी बात समझना चाहती हूँ 😊 थोड़ा और बताओ?','en':'I’d like to understand you better 😊 Could you tell me a little more?'}[x.language]
             provider='Offline fallback'
@@ -467,12 +495,28 @@ async def get_reminder(user_id:str,character_id:int,language:str='bn'):
     u=c.execute('SELECT name FROM users WHERE id=?',(user_id,)).fetchone()
     if not u:
         c.close(); return {'message':None}
-    lines=V18.get('nudge_friend') or ['অনেকক্ষণ কথা হয়নি, কেমন আছো? 😊']
+    urow=c.execute('SELECT adult FROM users WHERE id=?',(user_id,)).fetchone()
+    lines=(V18.get('nudge_romantic') if urow and urow['adult'] else V18.get('nudge_friend')) or ['অনেকক্ষণ কথা হয়নি, কেমন আছো? 😊']
     line=random.choice(lines).format(name=(u['name'] or 'বন্ধু'))
     c.execute('INSERT INTO reminder_state(user_id,character_id,sent_at) VALUES(?,?,?) ON CONFLICT(user_id,character_id) DO UPDATE SET sent_at=excluded.sent_at',(user_id,character_id,now))
     c.commit(); c.close()
     return {'message':line}
 
+
+class ModeUpdate(BaseModel):
+    adult:bool
+
+@app.get('/api/mode/{user_id}')
+def get_mode(user_id:str):
+    c=db(); row=c.execute('SELECT adult FROM users WHERE id=?',(user_id,)).fetchone(); c.close()
+    if not row: raise HTTPException(404,'Profile not found')
+    return {'adult_mode':bool(row['adult'])}
+
+@app.put('/api/mode/{user_id}')
+def update_mode(user_id:str,x:ModeUpdate):
+    c=db(); cur=c.execute("UPDATE users SET adult=?,mode=? WHERE id=?",(1 if x.adult else 0,'adult' if x.adult else 'friend',user_id)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Profile not found')
+    return {'ok':True,'adult_mode':x.adult}
 
 @app.get('/api/profile/{user_id}')
 def get_profile(user_id:str):
