@@ -208,7 +208,7 @@ const voiceRomanMap={
  hi:{'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'ng','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'ny','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','ं':'n','ँ':'n','ः':'h','़':'','्':''}
 };
 function romanizeVoiceTranscript(value){
- const script=language==='hi'?'hi':'bn',map=voiceRomanMap[script,"I’m Arfaz. I enjoy meeting people, listening to music and working towards my dreams. 💙","I’m Firdous. I like calm conversations, helping friends and watching cricket. 🌟","I’m Rafizul. Technology, travel and fun conversations are some of my favourite things. 😊","I’m Alim. I enjoy reading, learning new skills and spending time with family. 📚","I’m Shamim. I like staying cheerful, playing football and listening to music. ⚽","I’m Ripon. Nature, road trips and conversations with friends make me happy. 🌿","I’m Shahin. I enjoy learning to cook, watching films and caring for people close to me. 🎬","I’m Imran. I love exploring new places, taking photos and having honest conversations. 📷","I’m Bengol. I enjoy humour, sports and discovering something new every day. 😄","I’m Akram. I value sincere relationships, good music and peaceful moments. 💫"],chars=Array.from(value),out=[];
+ const script=language==='hi'?'hi':'bn',map=voiceRomanMap[script],chars=Array.from(value),out=[];
  for(let i=0;i<chars.length;i++){
   const ch=chars[i],next=chars[i+1],consonant=script==='bn'?/[ক-হড়ঢ়য়]/.test(ch):/[क-ह]/.test(ch);
   if(consonant){
