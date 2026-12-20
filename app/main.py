@@ -609,16 +609,147 @@ def approve_unknown(item_id:int,x:AdminReview,request:Request,x_admin_key:Option
 def _parse_qa_import(raw):
     records=[]; current=None
     def add(q,a):
-        q=norm(re.sub(r'\\(.*?\\)','',q or '')); a=(a or '').strip()
+        q=norm(re.sub(r'\(.*?\)','',q or '')); a=(a or '').strip()
         if q and a: records.append((q,a))
     for line in raw.splitlines():
         s=line.strip()
         if not s: continue
         if '||' in s:
             q,a=s.split('||',1); add(q,a); continue
-        m=re.match(r'^\\s*\\d+\\s*[.।]\\s*(?:ইউজার\\s*:\\s*)?(.+)$',s)
+        m=re.match(r'^\s*\d+\s*[.।]\s*(?:ইউজার\s*:\s*)?(.+),s)
         if m:
-            current=norm(re.sub(r'\\(.*?\\)','',m.group(1))); continue
+            current=norm(re.sub(r'\(.*?\)','',m.group(1))); continue
+        if s.lower().startswith(('question:','q:','প্রশ্ন:')):
+            current=norm(re.sub(r'^(?:question:|q:|প্রশ্ন:)','',s,flags=re.I)); continue
+        if s.lower().startswith(('answer:','a:','উত্তর:')) and current:
+            add(current,re.sub(r'^(?:answer:|a:|উত্তর:)','',s,flags=re.I).strip()); continue
+        if s.startswith('-') and current: add(current,s.lstrip('-').strip())
+    return records[:20000]
+
+@app.post('/api/admin/import')
+def admin_import(x:AdminImport,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    records=_parse_qa_import(x.text)
+    if not records: raise HTTPException(400,'প্রশ্ন–উত্তর পাওয়া যায়নি। Q||A বা পুরোনো numbered format ব্যবহার করুন।')
+    c=db(); added=0; duplicate=0; new_keys=set()
+    for key,answer in records:
+        if c.execute('SELECT 1 FROM qa WHERE key=? AND answer=? LIMIT 1',(key,answer)).fetchone():
+            duplicate+=1; continue
+        c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,answer)); added+=1
+        c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+        if key not in new_keys:
+            new_keys.add(key)
+            for feature in _smart_features(key):
+                c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+                c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
+    c.commit(); c.close(); qa_keys.cache_clear()
+    return {'ok':True,'added':added,'duplicates':duplicate,'parsed':len(records)}
+
+@app.get('/api/admin/backup')
+def admin_backup(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    fd,path=tempfile.mkstemp(prefix='maya-backup-',suffix='.sqlite3'); os.close(fd)
+    source=sqlite3.connect(DB); target=sqlite3.connect(path)
+    try: source.backup(target)
+    finally: source.close(); target.close()
+    filename='mayabandhan-backup-'+time.strftime('%Y%m%d-%H%M%S')+'.sqlite3'
+    return FileResponse(path,media_type='application/vnd.sqlite3',filename=filename,background=BackgroundTask(os.unlink,path))
+
+@app.get('/api/admin/drafts')
+def admin_drafts(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); rows=c.execute('SELECT id,unknown_id,question,answer,provider,created FROM admin_drafts ORDER BY id DESC LIMIT 100').fetchall(); c.close()
+    return [dict(r) for r in rows]
+
+@app.post('/api/admin/drafts/generate')
+async def generate_admin_drafts(request:Request,limit:int=20,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    limit=max(1,min(limit,20))
+    c=db(); rows=c.execute('SELECT id,content FROM unknown ORDER BY id ASC LIMIT ?',(limit,)).fetchall(); c.close()
+    created=0; skipped=0
+    for row in rows:
+        question=row['content']
+        if re.search(r'(suicide|kill myself|want to die|আত্মহত্যা|মরে যেতে চাই|sex|nude|porn|সেক্স|নগ্ন)',question,re.I):
+            skipped+=1; continue
+        answer,provider=await ask_provider([{'role':'user','content':'একটি বন্ধুত্বপূর্ণ বাংলা চ্যাট অ্যাপের জন্য এই প্রশ্নের সংক্ষিপ্ত, স্বাভাবিক, নিরাপদ উত্তর লেখো। ১–২ বাক্য। রোমান্টিক বা যৌন উত্তর নয়। প্রশ্ন: '+question}],None)
+        if not answer: skipped+=1; continue
+        c=db(); c.execute('INSERT INTO admin_drafts(unknown_id,question,answer,provider,created) VALUES(?,?,?,?,?)',(row['id'],question,answer,provider,time.time())); c.commit(); c.close(); created+=1
+    return {'ok':True,'created':created,'skipped':skipped}
+
+@app.post('/api/admin/drafts/{draft_id}/approve')
+def approve_admin_draft(draft_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); row=c.execute('SELECT * FROM admin_drafts WHERE id=?',(draft_id,)).fetchone()
+    if not row: c.close(); raise HTTPException(404,'Draft not found')
+    key=norm(row['question'])
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,row['answer']))
+    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    for feature in _smart_features(key):
+        c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+        c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
+    if row['unknown_id'] is not None: c.execute('DELETE FROM unknown WHERE id=?',(row['unknown_id'],))
+    c.execute('DELETE FROM admin_drafts WHERE id=?',(draft_id,)); c.commit()
+    total=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]; c.close(); qa_keys.cache_clear()
+    return {'ok':True,'question':key,'answers_for_question':total}
+
+@app.delete('/api/admin/drafts/{draft_id}')
+def reject_admin_draft(draft_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); cur=c.execute('DELETE FROM admin_drafts WHERE id=?',(draft_id,)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Draft not found')
+    return {'ok':True}
+
+@app.post('/api/admin/providers/test')
+async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    async def probe(name,key,kind,url,model):
+        if not key: return {'provider':name,'configured':False,'ok':False,'status':'missing_key'}
+        try:
+            async with httpx.AsyncClient(timeout=18) as client:
+                if kind=='gemini':
+                    r=await client.post(url.format(model=model),headers={'x-goog-api-key':key},json={'contents':[{'role':'user','parts':[{'text':'Reply with the single word OK.'}]}],'generationConfig':{'maxOutputTokens':8}})
+                    out=''.join(p.get('text','') for p in r.json().get('candidates',[{}])[0].get('content',{}).get('parts',[])).strip() if r.status_code==200 else ''
+                elif kind=='cohere':
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8})
+                    out=''.join(p.get('text','') for p in r.json().get('message',{}).get('content',[])).strip() if r.status_code==200 else ''
+                else:
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8,'temperature':0})
+                    out=r.json().get('choices',[{}])[0].get('message',{}).get('content','').strip() if r.status_code==200 else ''
+                return {'provider':name,'configured':True,'ok':bool(out),'status':'ok' if out else 'http_'+str(r.status_code)}
+        except Exception as e:
+            return {'provider':name,'configured':True,'ok':False,'status':type(e).__name__}
+    gem=os.getenv('GEMINI_API_KEY','').strip(); groq=os.getenv('GROQ_API_KEY','').strip()
+    router=(os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()
+    samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
+    cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
+    jobs=[
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
+      probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','meta-llama/llama-3.3-70b-instruct:free')),
+      probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
+      probe('Cohere',cohere,'cohere','https://api.cohere.com/v2/chat',os.getenv('COHERE_MODEL','command-r-08-2024'))]
+    results=await asyncio.gather(*jobs)
+    return {'results':results,'working':sum(1 for x in results if x['ok']),'configured':sum(1 for x in results if x['configured'])}
+
+@app.delete('/api/admin/unknown/{item_id}')
+def reject_unknown(item_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); cur=c.execute('DELETE FROM unknown WHERE id=?',(item_id,)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Unknown question not found')
+    return {'ok':True,'rejected':item_id}
+
+@app.delete('/api/account/{user_id}')
+def delete_account(user_id:str):
+    c=db()
+    c.execute('DELETE FROM messages WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM users WHERE id=?',(user_id,))
+    c.execute('DELETE FROM photo_state WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM unknown WHERE user_id=?',(user_id,))
+    c.commit(); c.close()
+    return {'ok':True,'deleted':True}
+,s)
+        if m:
+            current=norm(re.sub(r'\(.*?\)','',m.group(1))); continue
         if s.lower().startswith(('question:','q:','প্রশ্ন:')):
             current=norm(re.sub(r'^(?:question:|q:|প্রশ্ন:)','',s,flags=re.I)); continue
         if s.lower().startswith(('answer:','a:','উত্তর:')) and current:

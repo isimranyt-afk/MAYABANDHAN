@@ -1,39 +1,33 @@
-<!doctype html>
-<html lang="bn">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MAYABANDHAN Admin</title>
-<style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{font:16px system-ui,'Noto Sans Bengali',sans-serif;background:#160d27;color:#fff;margin:0;padding:18px}
-main{max-width:820px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-a{color:#ffd1e5}input,textarea,button{font:inherit;padding:12px;border-radius:10px;border:1px solid #77668e;box-sizing:border-box;width:100%;margin:6px 0}
-input,textarea{background:#211632;color:#fff}button{background:#e7a4ca;color:#24132e;font-weight:700;cursor:pointer}
-.card{background:#2a1b3b;padding:14px;border-radius:12px;margin:12px 0;border:1px solid #ffffff18}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.metric{background:#211632;border-radius:10px;padding:12px;text-align:center}.metric b{display:block;font-size:24px}.metric small{opacity:.7}
-.row{display:flex;gap:8px}.row button{width:50%}.muted{opacity:.75;font-size:13px}.warning{border:1px solid #ffb86b;background:#442c24;color:#ffe0bc;padding:12px;border-radius:10px}
-@media(max-width:540px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.row{flex-direction:column}.row button{width:100%}}
-</style>
-</head>
-<body><main>
-<div class="top"><div><h2>মায়াবন্ধন — অ্যাডমিন প্যানেল</h2><p class="muted">অ্যাডমিন পাসওয়ার্ড দিয়ে প্রবেশ করে অ্যাপের পরিসংখ্যান ও অজানা প্রশ্ন দেখুন।</p></div><a href="/">অ্যাপে ফিরে যান</a></div>
-<div id="config" class="card">সার্ভার কনফিগারেশন পরীক্ষা হচ্ছে…</div>
-<section class="card">
-<label for="key">ADMIN_PASSWORD</label><input id="key" type="password" autocomplete="current-password" placeholder="অ্যাডমিন পাসওয়ার্ড লিখুন">
-<button id="load" type="button">অ্যাডমিন তথ্য দেখাও</button><p id="status" aria-live="polite"></p>
-</section>
-<section class="card"><h3>অ্যাপের পরিসংখ্যান</h3><div id="stats" class="grid"><div class="metric"><b>—</b><small>ইউজার</small></div><div class="metric"><b>—</b><small>মেসেজ</small></div><div class="metric"><b>—</b><small>অজানা প্রশ্ন</small></div><div class="metric"><b>—</b><small>Q&amp;A রেকর্ড</small></div></div></section>
-<section class="card"><h3>অজানা প্রশ্নের তালিকা</h3><div id="items"></div></section>
-<section class="card"><h3>নতুন প্রশ্ন–উত্তর যোগ</h3><textarea id="q" rows="2" placeholder="প্রশ্ন লিখুন"></textarea><textarea id="a" rows="3" placeholder="উত্তর লিখুন"></textarea><button id="add" type="button">প্রশ্ন–উত্তর সংরক্ষণ</button></section>
-<p class="muted">পাসওয়ার্ড সেট বা রিসেট করতে Render-এর Environment সেটিংস খুলুন: <a href="https://dashboard.render.com/web/srv-dcjag0egekts7399vro0/env" target="_blank" rel="noopener">Render Environment</a></p>
-</main>
-<script>
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MAYABANDHAN Admin</title>
+<style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:18px;background:#160d27;color:#fff;font:16px system-ui,'Noto Sans Bengali',sans-serif}main{max-width:900px;margin:auto}a{color:#ffd0e5}input,textarea,button{font:inherit;border-radius:10px;padding:11px;margin:5px 0;width:100%;border:1px solid #77668e}input,textarea{background:#211632;color:#fff}button{background:#e7a4ca;color:#24132e;font-weight:700;cursor:pointer}.card{background:#2a1b3b;border:1px solid #ffffff18;border-radius:14px;padding:14px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.metric{background:#211632;padding:12px;border-radius:10px;text-align:center}.metric b{display:block;font-size:23px}.muted{opacity:.72;font-size:13px}.row{display:flex;gap:8px}.row>*{flex:1}.hidden{display:none!important}@media(max-width:600px){.grid{grid-template-columns:repeat(2,1fr)}.row{flex-direction:column}}</style></head><body><main>
+<header><h2>মায়াবন্ধন — অ্যাডমিন প্যানেল</h2><p class="muted">প্রশ্ন–উত্তর, AI API, ব্যাকআপ ও অ্যাপের অবস্থা পরিচালনা করুন।</p><a href="/">অ্যাপে ফিরে যান</a></header>
+<div id="config" class="card">সার্ভার পরীক্ষা হচ্ছে…</div>
+<section id="login" class="card"><h3>অ্যাডমিন লগইন</h3><input id="password" type="password" autocomplete="current-password" placeholder="অ্যাডমিন পাসওয়ার্ড লিখুন"><button id="loginBtn">লগইন</button><p id="loginMsg" aria-live="polite"></p><a href="/static/password.html">পাসওয়ার্ড সেট / পরিবর্তন</a></section>
+<section id="panel" class="hidden">
+<div class="card row"><a href="/static/password.html">পাসওয়ার্ড পরিবর্তন</a><button id="logout">লগআউট</button></div>
+<div class="card"><h3>অ্যাপের পরিসংখ্যান</h3><div id="stats" class="grid"></div><p id="status" class="muted"></p></div>
+<div class="card"><h3>AI API পরীক্ষা</h3><button id="testProviders">সব API পরীক্ষা করো</button><div id="providers"></div></div>
+<div class="card"><h3>অজানা প্রশ্ন</h3><div class="row"><button id="refreshUnknown">রিফ্রেশ</button><button id="makeDrafts">AI দিয়ে উত্তর খসড়া তৈরি (সর্বোচ্চ ২০টি)</button></div><div id="unknown"></div></div>
+<div class="card"><h3>AI খসড়া উত্তর — অনুমোদনের অপেক্ষায়</h3><div id="drafts"></div></div>
+<div class="card"><h3>নতুন প্রশ্ন–উত্তর যোগ</h3><textarea id="q" rows="2" placeholder="প্রশ্ন লিখুন"></textarea><textarea id="a" rows="3" placeholder="উত্তর লিখুন"></textarea><button id="add">প্রশ্ন–উত্তর সংরক্ষণ</button></div>
+<div class="card"><h3>একসঙ্গে অনেক প্রশ্ন–উত্তর Import</h3><p class="muted">প্রতি লাইনে প্রশ্ন||উত্তর লিখুন, অথবা পুরোনো numbered list.txt ফরম্যাট আপলোড করুন।</p><input id="importFile" type="file" accept=".txt,.csv,.json"><textarea id="bulk" rows="6" placeholder="প্রশ্ন||উত্তর"></textarea><button id="import">Import শুরু</button><p id="importResult"></p></div>
+<div class="card"><h3>ডেটাবেস ব্যাকআপ</h3><p class="muted">ব্যবহারকারীর চ্যাট ও প্রশ্ন–উত্তরসহ SQLite ব্যাকআপ ডাউনলোড হবে। নিরাপদে রাখুন।</p><button id="backup">সম্পূর্ণ ব্যাকআপ ডাউনলোড</button></div>
+</section></main><script>
 const $=id=>document.getElementById(id);
-const headers=()=>({'x-admin-key':$('key').value,'Content-Type':'application/json'});
-async function req(url,opts={}){const r=await fetch(url,{...opts,headers:{...headers(),...(opts.headers||{})}});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'অনুরোধ ব্যর্থ');return j}
-async function checkConfig(){try{const r=await fetch('/api/admin/config');const j=await r.json();$('config').innerHTML=j.password_configured?'✅ সার্ভারে অ্যাডমিন পাসওয়ার্ড সেট করা আছে।':'<div class="warning">⚠️ সার্ভারে ADMIN_PASSWORD সেট করা নেই। তাই এখন অ্যাডমিন লগইন কাজ করবে না। Render Environment-এ ADMIN_PASSWORD যোগ করে Deploy করতে হবে।</div>';}catch(e){$('config').textContent='সার্ভার কনফিগারেশন পড়া যায়নি।';}}
-function showStats(s){$('stats').innerHTML='';[['users','ইউজার'],['messages','মেসেজ'],['unknown','অজানা প্রশ্ন'],['qa_records','Q&A রেকর্ড']].forEach(([k,label])=>{const d=document.createElement('div');d.className='metric';const b=document.createElement('b');b.textContent=Number(s[k]||0).toLocaleString('en-IN');const sm=document.createElement('small');sm.textContent=label;d.append(b,sm);$('stats').append(d);});}
-async function load(){if(!$('key').value){$('status').textContent='আগে অ্যাডমিন পাসওয়ার্ড লিখুন।';return;}try{const [s,rows]=await Promise.all([req('/api/admin/stats'),req('/api/admin/unknown')]);showStats(s);$('items').innerHTML='';$('status').textContent='অ্যাডমিন তথ্য সফলভাবে লোড হয়েছে।';rows.forEach(x=>{const d=document.createElement('article');d.className='card';const p=document.createElement('p');p.textContent=x.content;const small=document.createElement('small');small.className='muted';small.textContent='প্রশ্ন ID: '+x.id;const row=document.createElement('div');row.className='row';const ok=document.createElement('button');ok.textContent='উত্তর দিয়ে অনুমোদন';ok.onclick=async()=>{const answer=prompt('এই প্রশ্নের উত্তর লিখুন:');if(!answer||!answer.trim())return;try{await req('/api/admin/unknown/'+x.id+'/approve',{method:'POST',body:JSON.stringify({answer})});d.remove();await load();}catch(e){alert(e.message)}};const del=document.createElement('button');del.textContent='প্রশ্ন মুছুন';del.onclick=async()=>{if(!confirm('এই অজানা প্রশ্নটি মুছবেন?'))return;try{await req('/api/admin/unknown/'+x.id,{method:'DELETE'});d.remove();await load();}catch(e){alert(e.message)}};row.append(ok,del);d.append(small,p,row);$('items').append(d);});if(!rows.length)$('items').textContent='এখন কোনো অজানা প্রশ্ন নেই।';}catch(e){$('status').textContent=e.message;}}
-$('load').onclick=load;
-$('add').onclick=async()=>{try{const q=$('q').value.trim(),a=$('a').value.trim();if(!q||!a)throw Error('প্রশ্ন ও উত্তর দুটোই লিখুন।');await req('/api/admin/answers',{method:'POST',body:JSON.stringify({question:q,answer:a})});$('q').value='';$('a').value='';$('status').textContent='প্রশ্ন–উত্তর সংরক্ষণ হয়েছে।';await load();}catch(e){alert(e.message)}};
-checkConfig();
+async function req(url,opts={}){const r=await fetch(url,{...opts,credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{})}});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'অনুরোধ ব্যর্থ');return j}
+function showStats(s){$('stats').innerHTML='';[['users','ইউজার'],['messages','মেসেজ'],['unknown','অজানা প্রশ্ন'],['qa_records','Q&A রেকর্ড']].forEach(([k,l])=>{const d=document.createElement('div');d.className='metric';const b=document.createElement('b');b.textContent=Number(s[k]||0).toLocaleString('en-IN');const x=document.createElement('small');x.textContent=l;d.append(b,x);$('stats').append(d)})}
+function itemCard(host,title,body,buttons){const d=document.createElement('article');d.className='card';const h=document.createElement('b');h.textContent=title;const p=document.createElement('p');p.textContent=body;d.append(h,p);const row=document.createElement('div');row.className='row';buttons.forEach(x=>row.append(x));d.append(row);host.append(d)}
+async function refresh(){const [s,rows,drafts]=await Promise.all([req('/api/admin/stats'),req('/api/admin/unknown'),req('/api/admin/drafts')]);showStats(s);$('unknown').innerHTML='';rows.forEach(x=>{const ok=document.createElement('button');ok.textContent='উত্তর দিয়ে অনুমোদন';ok.onclick=async()=>{const answer=prompt('উত্তর লিখুন');if(!answer)return;await req('/api/admin/unknown/'+x.id+'/approve',{method:'POST',body:JSON.stringify({answer})});await refresh()};const del=document.createElement('button');del.textContent='মুছুন';del.onclick=async()=>{if(confirm('প্রশ্ন মুছবেন?')){await req('/api/admin/unknown/'+x.id,{method:'DELETE'});await refresh()}};itemCard($('unknown'),'প্রশ্ন #'+x.id,x.content,[ok,del])});if(!rows.length)$('unknown').textContent='এখন কোনো অজানা প্রশ্ন নেই।';$('drafts').innerHTML='';drafts.forEach(x=>{const ok=document.createElement('button');ok.textContent='অনুমোদন ও যোগ';ok.onclick=async()=>{await req('/api/admin/drafts/'+x.id+'/approve',{method:'POST'});await refresh()};const no=document.createElement('button');no.textContent='খসড়া বাদ';no.onclick=async()=>{await req('/api/admin/drafts/'+x.id,{method:'DELETE'});await refresh()};itemCard($('drafts'),'প্রশ্ন: '+x.question,'AI উত্তর: '+x.answer+' ('+(x.provider||'AI')+')',[ok,no])});if(!drafts.length)$('drafts').textContent='কোনো খসড়া নেই।'}
+async function start(){try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('panel').classList.remove('hidden');await refresh()}}catch(e){}}
+$('loginBtn').onclick=async()=>{try{await req('/api/admin/login',{method:'POST',body:JSON.stringify({password:$('password').value})});$('loginMsg').textContent='লগইন সফল';$('password').value='';await start()}catch(e){$('loginMsg').textContent=e.message}};
+$('logout').onclick=async()=>{await req('/api/admin/logout',{method:'POST'});location.reload()};
+$('refreshUnknown').onclick=()=>refresh().catch(e=>$('status').textContent=e.message);
+$('add').onclick=async()=>{try{await req('/api/admin/answers',{method:'POST',body:JSON.stringify({question:$('q').value,answer:$('a').value})});$('q').value='';$('a').value='';await refresh();alert('সংরক্ষণ হয়েছে')}catch(e){alert(e.message)}};
+$('makeDrafts').onclick=async()=>{try{const r=await req('/api/admin/drafts/generate?limit=20',{method:'POST'});alert('খসড়া তৈরি: '+r.created+'টি; বাদ: '+r.skipped+'টি');await refresh()}catch(e){alert(e.message)}};
+$('testProviders').onclick=async()=>{const box=$('providers');box.textContent='API পরীক্ষা চলছে…';try{const r=await req('/api/admin/providers/test',{method:'POST'});box.innerHTML='';r.results.forEach(x=>{const p=document.createElement('p');p.textContent=x.provider+': '+(x.ok?'✅ কাজ করছে':x.configured?'❌ '+x.status:'⚪ API key নেই');box.append(p)});const sum=document.createElement('b');sum.textContent='সফল: '+r.working+'/'+r.configured+' configured';box.append(sum)}catch(e){box.textContent=e.message}};
+$('importFile').onchange=async()=>{const f=$('importFile').files[0];if(f)$('bulk').value=await f.text()};
+$('import').onclick=async()=>{try{const r=await req('/api/admin/import',{method:'POST',body:JSON.stringify({text:$('bulk').value})});$('importResult').textContent='যোগ হয়েছে: '+r.added+'; আগে থেকেই ছিল: '+r.duplicates;$('bulk').value='';await refresh()}catch(e){$('importResult').textContent=e.message}};
+$('backup').onclick=()=>{location.href='/api/admin/backup'};
+async function config(){try{const r=await fetch('/api/status');const s=await r.json();$('config').textContent='প্রশ্ন–উত্তর: '+Number(s.qa_records).toLocaleString('en-IN')+' | চরিত্র: '+s.characters+' | আসল ছবি: '+s.profile_photos+' | Persistent Disk: '+(s.persistent_storage?'চালু':'চালু নয়')+' | অ্যাডমিন পাসওয়ার্ড: '+(s.admin_password_set?'সেট':'সেট নয়');}catch(e){$('config').textContent='সার্ভার স্ট্যাটাস পড়া যায়নি।'}}
+config();start();
 </script></body></html>
