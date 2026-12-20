@@ -1,7 +1,7 @@
 {
-  "name": "MAYABANDHAN",
-  "short_name": "MAYABANDHAN",
-  "description": "মায়াবন্ধন — পাঁচটি ভার্চুয়াল চরিত্রের সঙ্গে আলাদা আলাদা চ্যাট",
+  "name": "Love Is Everything",
+  "short_name": "Love Is Everything",
+  "description": "A little world of conversations",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
