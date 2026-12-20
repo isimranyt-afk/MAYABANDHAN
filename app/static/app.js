@@ -133,14 +133,15 @@ function statusCycleState(id,now=Date.now()){
  const slotMs=15*60*1000,activeMs=10*60*1000,slot=Math.floor(now/slotMs),elapsed=now%slotMs;
  return {slot,index:(slot+id*7)%20,inBreak:elapsed>=activeMs,remaining:elapsed<activeMs?activeMs-elapsed:slotMs-elapsed,progress:elapsed<activeMs?elapsed/activeMs:0};
 }
+const characterStatusVoices=['আমার স্বভাব—একটু স্বপ্নবাজ, একটু দুষ্টু।','আমি ছোট ছোট আনন্দ জমিয়ে রাখি।','আমার কাছে আন্তরিকতাই সবচেয়ে সুন্দর।','বৃষ্টির দিন আর রাতের গল্প আমার প্রিয়।','হাসি ছড়াতে পারলেই দিন সার্থক।','নতুন স্বপ্ন দেখতেই ভালোবাসি।','আমি কম বলি, অনুভব করি বেশি।','আমার পৃথিবী গান আর মায়ায় ভরা।','একটু লাজুক, তবে মন খুললে অনেক কথা।','ঘুরে বেড়ানো আর মজা করাই আমার পছন্দ।','আমি সবকিছুর মধ্যে ভালো দিক খুঁজি।','চায়ের কাপে গল্প জমাতে ভালোবাসি।','দুষ্টুমি না থাকলে দিনটা জমে না।','মন খারাপ হলে নিজেকেই হাসাই।','আমার হাসিটাই আমার ছোট্ট শক্তি।','মিষ্টি কথা আর সুন্দর মুহূর্ত পছন্দ।','আমি স্মৃতি আর অনুভূতি যত্নে রাখি।','নিজের মতো করে বাঁচতে ভালোবাসি।','আজও নতুন কিছুর অপেক্ষায় আছি।','শান্তি, সম্মান আর বন্ধুত্বই আমার চাওয়া।'];
 function makeCharacterStatuses(id){
- const lines=characterStatusLines[id%2],shift=(id*3)%20;
- return Array.from({length:20},(_,n)=>({text:lines[(n+shift)%20],icon:statusDecor[(n+id)%20],theme:(n+id)%statusPalettes.length,number:n+1}));
+ const lines=characterStatusLines[id%2],shift=(id*3)%20,voice=characterStatusVoices[id];
+ return Array.from({length:20},(_,n)=>({text:lines[(n+shift)%20]+'\\n\\n'+voice+' 💫',icon:statusDecor[(n+id)%20],theme:(n+id)%statusPalettes.length,number:n+1}));
 }
 function ensureStatusViewer(){
  let viewer=$('#characterStatusViewer');if(viewer)return viewer;
  viewer=document.createElement('section');viewer.id='characterStatusViewer';viewer.className='character-status-viewer hidden';viewer.setAttribute('role','dialog');viewer.setAttribute('aria-modal','true');viewer.setAttribute('aria-label','Character status');
- viewer.innerHTML='<div class="status-progress"><span id="statusProgressFill"></span></div><header class="status-viewer-head"><div id="statusViewerAvatar" class="status-viewer-avatar"></div><div><b id="statusViewerName"></b><small id="statusViewerTime"></small></div><button type="button" id="statusViewerClose" aria-label="Close">×</button></header><div class="status-artwork" id="statusArtwork"><div class="status-orbit status-orbit-one"></div><div class="status-orbit status-orbit-two"></div><div class="status-art-icon" id="statusArtIcon"></div><div class="status-caption" id="statusCaption"></div><small id="statusCategory"></small></div><div class="status-hint" id="statusHint">পর্দায় ট্যাপ করলে থামবে / আবার ট্যাপ করলে চলবে</div>';
+ viewer.innerHTML='<div class="status-progress"><span id="statusProgressFill"></span></div><header class="status-viewer-head"><div id="statusViewerAvatar" class="status-viewer-avatar"></div><div><b id="statusViewerName"></b><small id="statusViewerTime"></small></div><button type="button" id="statusViewerClose" aria-label="Close">×</button></header><div class="status-artwork" id="statusArtwork"><div class="status-orbit status-orbit-one"></div><div class="status-orbit status-orbit-two"></div><div id="statusPortrait" class="status-portrait"></div><div class="status-art-icon" id="statusArtIcon"></div><div class="status-caption" id="statusCaption"></div><small id="statusCategory"></small></div><div class="status-hint" id="statusHint">পর্দায় ট্যাপ করলে থামবে / আবার ট্যাপ করলে চলবে</div>';
  document.body.append(viewer);
  viewer.addEventListener('click',e=>{if(e.target.closest('#statusViewerClose')){closeCharacterStatus();return}statusViewerPaused=!statusViewerPaused;viewer.classList.toggle('paused',statusViewerPaused);if(!statusViewerPaused)renderCharacterStatus()});
  $('#statusViewerClose').addEventListener('click',closeCharacterStatus);
@@ -150,7 +151,7 @@ function renderCharacterStatus(){
  if(!statusViewerChar)return;
  const viewer=ensureStatusViewer(),id=statusViewerChar.id,state=statusCycleState(id),items=makeCharacterStatuses(id);
  viewer.classList.toggle('status-break',state.inBreak);
- $('#statusViewerName').textContent=charName(id);setCharacterAvatar($('#statusViewerAvatar'),id);
+ $('#statusViewerName').textContent=charName(id);setCharacterAvatar($('#statusViewerAvatar'),id);setCharacterAvatar($('#statusPortrait'),id);
  const mins=Math.max(0,Math.ceil(state.remaining/60000));
  $('#statusViewerTime').textContent=state.inBreak?'৫ মিনিটের বিরতি':'আর '+mins+' মিনিট';
  $('#statusProgressFill').style.width=(state.progress*100)+'%';
