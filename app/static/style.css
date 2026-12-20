@@ -254,3 +254,14 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* Active status ring: visible only during the 10-minute status window. */
 .has-character-status{position:relative!important;outline:3px solid #39dc83!important;outline-offset:3px!important;box-shadow:0 0 0 5px #39dc8340,0 0 14px #39dc83aa!important;border-radius:50%!important}
 .avatar-window.has-character-status{outline-offset:2px!important;border-radius:50%!important}
+
+/* Strong WhatsApp-like active status ring */
+.has-character-status{
+ position:relative!important;
+ outline:5px solid #00a83b!important;
+ outline-offset:3px!important;
+ box-shadow:0 0 0 3px #087c2c,0 0 0 7px #00a83b,0 0 18px 7px rgba(0,168,59,.8)!important;
+ border-radius:50%!important;
+}
+.avatar-window.has-character-status{outline-offset:3px!important}
+#activeAvatar.has-character-status,#profilePhoto.has-character-status{outline-offset:4px!important}
