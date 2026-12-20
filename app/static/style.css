@@ -212,3 +212,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .girl-avatar{display:grid!important;place-items:center!important;overflow:hidden!important;background:#9d5b83!important;background-image:none!important}
 .girl-avatar .girl-avatar-art{display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:inherit}
 .photo-bubble.girl-avatar .girl-avatar-art{width:100%;height:100%;object-fit:cover}
+
+/* Male avatar portraits mirror the female illustrated avatar treatment. */
+.boy-avatar{display:grid!important;place-items:center!important;overflow:hidden!important;background:#557dba!important;background-image:none!important}
+.boy-avatar .boy-avatar-art{display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:inherit}
+.photo-bubble.boy-avatar .boy-avatar-art{width:100%;height:100%;object-fit:cover}
