@@ -8,10 +8,10 @@ bn:{authTitle:'Love Is Everything',login:'লগইন',register:'নতুন �
 hi:{brand:'दिल की बात, अपनी भाषा में 💗',foot:'मायाबंधन एक वर्चुअल साथी है • निजी जानकारी साझा करने में सावधान रहें',language:'भाषा',home:'होम',privacy:'ये AI द्वारा संचालित वर्चुअल किरदार हैं, असली लोग नहीं।',typing:'लिख रही हूँ…',failed:'माफ़ करना, अभी जवाब नहीं दे पा रही। थोड़ी देर बाद कोशिश करें।',cleared:'चैट मिटा दी गई। फिर से बात शुरू करें। 💗',sub:'ऑनलाइन • आपसे बातें कर रही है',placeholder:'अपने दिल की बात लिखो…',action:'चैट शुरू करें',empty:'नमस्ते! आज तुमसे बातें करके अच्छा लगेगा। 💗',clear:'क्या इस किरदार के साथ पूरी चैट मिटानी है?',confirm:'मिटाएँ',inshallah:'इंशाअल्लाह',authTitle:'मायाबंधन',login:'लॉगिन',register:'नया अकाउंट',authHintRegister:'पहली बार उपयोग कर रहे हैं तो नया अकाउंट बनाएँ। बाद में उसी मोबाइल नंबर/ईमेल और पासवर्ड से लॉगिन करें।',authHintLogin:'पहले से अकाउंट है तो मोबाइल नंबर/ईमेल और पासवर्ड से लॉगिन करें।',authName:'नाम',identifier:'मोबाइल नंबर / ईमेल',password:'पासवर्ड',create:'अकाउंट बनाएँ',authNote:'उसी पासवर्ड से मोबाइल नंबर या ईमेल द्वारा लॉगिन किया जा सकता है।',logout:'लॉगआउट',install:'ऐप इंस्टॉल',adult:'18+ मोड',deleteAccount:'मेरी सभी चैट और जानकारी मिटाएँ',wallTitle:'चैट वॉलपेपर',wallDesc:'इस किरदार की चैट के लिए बैकग्राउंड चुनें।',wallClose:'बंद करें',wallNames:['रोज़ गार्डन','हार्टबीट','लव लेटर','मूनलाइट लव','पिंक रोमांस','सकुरा लव','ड्रीमी हार्ट्स','रोज़ पेटल','स्टारलाइट लव','इटरनल लव'],clearLabel:'चैट मिटाएँ',backLabel:'वापस',sendLabel:'भेजें',editName:'नाम',title:'किससे बातें करोगे?',subtitle:'अपनी पसंद की साथी चुनें',action:'चैट शुरू करें',empty:'नमस्ते! आज तुमसे बातें करके अच्छा लगेगा। 💗',placeholder:'अपने दिल की बात लिखो…',typing:'लिख रही हूँ…',failed:'माफ़ करना, अभी जवाब नहीं दे पा रही। थोड़ी देर बाद कोशिश करो।',clear:'क्या इस किरदार के साथ पूरी चैट मिटानी है?',cleared:'चैट मिटा दी गई। फिर से बात शुरू करें। 💗',sub:'ऑनलाइन • आपसे बातें कर रही है',home:'होम',privacy:'ये AI वर्चुअल किरदार हैं, असली लोग नहीं।',language:'भाषा',confirm:'मिटाएँ',inshallah:'इंशाअल्लाह'},
 en:{brand:'Speak your heart, in your language 💗',foot:'Love Is Everything is a virtual companion • Be careful sharing personal information',language:'Language',home:'Home',privacy:'These are AI-powered virtual characters, not real people.',typing:'Typing…',failed:'Sorry, I can’t reply right now. Please try again shortly.',cleared:'Chat cleared. Let’s start again. 💗',sub:'Online • Here to chat with you',placeholder:'Write what’s on your mind…',action:'Start chatting',empty:'Hello! I’m happy to chat with you today. 💗',clear:'Delete the entire chat with this character?',confirm:'Delete',inshallah:'Inshallah',authTitle:'Love Is Everything',login:'Login',register:'Create account',authHintRegister:'Create an account to get started. You can log in later with the same mobile number/email and password.',authHintLogin:'Log in with your mobile number/email and password.',authName:'Name',identifier:'Mobile number / email',password:'Password',create:'Create account',authNote:'You can log in using either your mobile number or email with the same password.',logout:'Log out',install:'Install app',adult:'18+ mode',deleteAccount:'Delete all my chats and data',wallTitle:'Chat wallpaper',wallDesc:'Choose a background for chats with this character.',wallClose:'Close',wallNames:['Rose Garden','Heartbeat','Love Letter','Moonlight Love','Pink Romance','Sakura Love','Dreamy Hearts','Rose Petal','Starlight Love','Eternal Love'],clearLabel:'Clear chat',backLabel:'Back',sendLabel:'Send',editName:'Name',title:'Who would you like to chat with?',subtitle:'Choose your favourite companion',action:'Start chatting',empty:'Hello! I’m happy to chat with you today. 💗',placeholder:'Write what’s on your mind…',typing:'Typing…',failed:'Sorry, I can’t reply right now. Please try again shortly.',clear:'Delete the entire chat with this character?',cleared:'Chat cleared. Let’s start again. 💗',sub:'Online • Here to chat with you',home:'Home',privacy:'These are AI-powered virtual characters, not real people.',language:'Language',confirm:'Delete'}
 };
-const names={bn:['রিয়া','প্রিয়া','অনন্যা','মেঘা','তানিয়া'],hi:['रिया','प्रिया','अनन्या','मेघा','तान्या'],en:['Riya','Priya','Ananya','Megha','Taniya']};
+const names={bn:['রিয়া','প্রিয়া','অনন্যা','মেঘা','তানিয়া',"সায়ন্তনী","ইশিতা","মৌসুমী","সোহিনী","তৃষা","নন্দিনী","পায়েল","অদিতি","শ্রেয়া","কেয়া"],hi:['रिया','प्रिया','अनन्या','मेघा','तान्या',"सायंतनी","इशिता","मौसुमी","सोहिनी","त्रिशा","नंदिनी","पायल","अदिति","श्रेया","केया"],en:['Riya','Priya','Ananya','Megha','Taniya',"Sayantani","Ishita","Mousumi","Sohini","Trisha","Nandini","Payel","Aditi","Shreya","Keya"]};
 const bios={bn:['কলকাতা • বই ও গান ভালোবাসে','দিল্লি • নাচ ও আড্ডা পছন্দ','বন্ধুত্বপূর্ণ ও প্রাণবন্ত','শান্ত স্বভাবের, গল্প করতে ভালোবাসে','হাসিখুশি, গানপ্রেমী'],hi:['कोलकाता • किताबें और संगीत','दिल्ली • नृत्य और दोस्ती','मिलनसार और खुशमिज़ाज','शांत स्वभाव, बातें पसंद','हँसमुख और संगीत प्रेमी'],en:['Kolkata • Loves books & music','Delhi • Loves dance & friends','Friendly and lively','Calm, loves conversations','Cheerful and loves music']};
 function tr(k){const w=words[language]||words.bn;return w[k]??words.bn[k]??k}
-function charName(id){return (names[language]||names.bn)[id]||' '}
+function charName(id){return (names[language]||names.bn)[id]||chars.find(c=>c.id===id)?.name||' '}
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
 function adultLabel(){const b=$('#adultMode');if(!b)return;b.textContent=adultMode?({bn:'১৮+ মোড চালু',hi:'18+ मोड चालू',en:'18+ mode on'}[language]):({bn:'১৮+ মোড',hi:'18+ मोड',en:'18+ mode'}[language]);b.setAttribute('aria-pressed',adultMode?'true':'false')}
 async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURIComponent(uid));adultMode=!!m.adult_mode;adultLabel()}catch(e){}}
@@ -50,7 +50,7 @@ function renderCards(){
  chars.forEach(c=>{
   const b=document.createElement('button');b.className='character';b.type='button';
   const frame=document.createElement('span');frame.className='avatar-window';frame.setAttribute('role','img');frame.setAttribute('aria-label',charName(c.id));
-  frame.style.backgroundImage='url(/static/photos/profile-photos-50.webp)';frame.style.backgroundSize='1000% 500%';frame.style.backgroundPosition='0% '+(c.id*25)+'%';
+  frame.style.backgroundImage='url(/static/photos/profile-photos-150.webp)';frame.style.backgroundSize='1000% 1500%';frame.style.backgroundPosition='0% '+(c.id*100/14)+'%';
   const details=document.createElement('span');details.className='character-details';
   const nm=document.createElement('strong');nm.className='char-name';nm.textContent=charName(c.id);
   const bio=document.createElement('small');bio.className='char-bio';bio.textContent=(bios[language]||bios.bn)[c.id]||c.bio||'';
@@ -59,10 +59,10 @@ function renderCards(){
  })
 }
 function bubble(role,text){const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d}
-function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));d.style.backgroundImage=fullPhotoSprite?'url(/static/photos/profile-photos-50.webp)':'url(/static/photos/avatars.webp)';d.style.backgroundSize=fullPhotoSprite?'1000% 500%':'500% 100%';d.style.backgroundPosition=fullPhotoSprite?(index*100/9)+'% '+(id*100/4)+'%':(id*25)+'% center';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
+function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));d.style.backgroundImage=fullPhotoSprite?'url(/static/photos/profile-photos-150.webp)':'url(/static/photos/avatars.webp)';d.style.backgroundSize=fullPhotoSprite?'1000% 1500%':'500% 100%';d.style.backgroundPosition=fullPhotoSprite?(index*100/9)+'% '+(id*100/14)+'%':(id*25)+'% center';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
 async function openChat(c){
  document.body.classList.add('chat-open');
- active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').textContent='';$('#activeAvatar').style.backgroundImage='url(/static/photos/profile-photos-50.webp)';$('#activeAvatar').style.backgroundSize='1000% 500%';$('#activeAvatar').style.backgroundPosition='0% '+(Math.max(0,Math.min(4,c.id))*25)+'%';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
+ active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').textContent='';$('#activeAvatar').style.backgroundImage='url(/static/photos/profile-photos-150.webp)';$('#activeAvatar').style.backgroundSize='1000% 1500%';$('#activeAvatar').style.backgroundPosition='0% '+(Math.max(0,Math.min(14,c.id))*100/14)+'%';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',tr('empty'))}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
@@ -83,7 +83,7 @@ const profileEmailNames=['riya','priya','ananya','megha','taniya'];
 const profilePhoneNumbers=['48273195','731842695','091827364501','0827364519028','07391846205731'];
 function renderCharacterProfile(){
  if(!active)return;
- const t=profileCopy[language]||profileCopy.en, id=Math.max(0,Math.min(4,active.id));
+ const t=profileCopy[language]||profileCopy.en, id=Math.max(0,Math.min(14,active.id));
  $('#profileToolbarTitle').textContent=t.title;
  $('#profileName').textContent=charName(active.id);
  $('#profileStatus').textContent='● '+t.online;
@@ -96,9 +96,9 @@ function renderCharacterProfile(){
  ['copyPhone','copyEmail','copyAbout'].forEach(id=>{$('#'+id).textContent=t.copy});
  $('#profileBack').setAttribute('aria-label',t.title);
  const photo=$('#profilePhoto');
- photo.style.backgroundImage='url(/static/photos/profile-photos-50.webp)';
- photo.style.backgroundSize='1000% 500%';
- photo.style.backgroundPosition='0% '+(Math.max(0,Math.min(4,active.id))*25)+'%';
+ photo.style.backgroundImage='url(/static/photos/profile-photos-150.webp)';
+ photo.style.backgroundSize='1000% 1500%';
+ photo.style.backgroundPosition='0% '+(Math.max(0,Math.min(14,active.id))*25)+'%';
 }
 function openCharacterProfile(){
  if(!active)return;
@@ -116,10 +116,10 @@ async function copyProfileText(value){
  }catch(e){toast((profileCopy[language]||profileCopy.en).copied);return false}
 }
 $('#copyPhone').addEventListener('click',()=>{
- if(active)copyProfileText(profilePhoneNumbers[Math.max(0,Math.min(4,active.id))]);
+ if(active)copyProfileText(profilePhoneNumbers[Math.max(0,Math.min(14,active.id))]);
 });
-$('#copyEmail').addEventListener('click',()=>{if(active)copyProfileText(profileEmailNames[Math.max(0,Math.min(4,active.id))]+'@example.invalid')});
-$('#copyAbout').addEventListener('click',()=>{if(active)copyProfileText((romanticAbout[language]||romanticAbout.en)[Math.max(0,Math.min(4,active.id))])});
+$('#copyEmail').addEventListener('click',()=>{if(active)copyProfileText(profileEmailNames[Math.max(0,Math.min(14,active.id))]+'@example.invalid')});
+$('#copyAbout').addEventListener('click',()=>{if(active)copyProfileText((romanticAbout[language]||romanticAbout.en)[Math.max(0,Math.min(14,active.id))])});
 function closeCharacterProfile(){$('#characterProfile')?.classList.add('hidden')}
 $('#activeAvatar').style.cursor='pointer';
 $('#activeAvatar').setAttribute('role','button');
