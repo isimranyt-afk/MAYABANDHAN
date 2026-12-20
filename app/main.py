@@ -110,6 +110,21 @@ def init_db():
             con.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?)',(lang,q,answer,lang,q))
         con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',('multilingual_qa_expansion_02',time.time()))
         con.commit()
+    # Third expansion: adult relationship, consent, and sexual-wellness Q&A.
+    expansion_seed_03=BASE/'multilingual_qa_expansion_03.jsonl'
+    if expansion_seed_03.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',('multilingual_qa_expansion_03',)).fetchone():
+        expansion_batch_03=[]; expansion_seen_03=set()
+        for raw in expansion_seed_03.read_text(encoding='utf-8').splitlines():
+            try:
+                item=json.loads(raw); q=norm(item.get('q','')); lang=item.get('l'); answer=item.get('a','').strip()
+                marker=(lang,q)
+                if q and lang in ('bn','hi','en') and answer and marker not in expansion_seen_03:
+                    expansion_seen_03.add(marker); expansion_batch_03.append((lang,q,answer))
+            except Exception: continue
+        for lang,q,answer in expansion_batch_03:
+            con.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?)',(lang,q,answer,lang,q))
+        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',('multilingual_qa_expansion_03',time.time()))
+        con.commit()
     con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_key ON romantic_qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS reminder_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id,character_id))')
     con.execute('CREATE TABLE IF NOT EXISTS input_translation_cache (question TEXT PRIMARY KEY, translation TEXT NOT NULL, created REAL NOT NULL)')
@@ -894,7 +909,7 @@ async def chat(x:Chat,request:Request):
                     english_qa_hit=multilingual_qa_answer(text,'en')
                     local=english_qa_hit or profile_local or qa_answer(match_text)
                 else:
-                    local=multilingual_qa_answer(text,'bn') or multilingual_qa_answer(match_text,'bn') or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
+                    local=(multilingual_qa_answer(text,x.language) or multilingual_qa_answer(match_text,x.language)) or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
         if local:
             if english_question and english_qa_hit:
                 answer=local; provider='Original bot knowledge'
