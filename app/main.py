@@ -514,6 +514,81 @@ def _legacy_cached_answer(table,language,text):
     return row["value"] if row else None
 
 
+UNKNOWN_ROMANTIC_LINES = {
+'bn': [
+'তোমার প্রশ্নটা একটু নতুন ধরনের—তবে তোমার সঙ্গে কথা বলতে গিয়ে সময়টা যে কী সুন্দর কাটে! 😊 আচ্ছা, আজ তোমার মনটা কেমন আছে?',
+'উত্তরটা খুঁজতে গিয়ে তোমার কথাতেই মন আটকে গেল। 💗 বলো তো, আজকের দিনে কোন ছোট্ট ঘটনা তোমাকে হাসিয়েছে?',
+'এই বিষয়টা নিয়ে আরেকটু ভাবতে হবে, তবে তোমার সঙ্গে গল্পের সুযোগ পেয়ে ভালো লাগছে। 🌷 তুমি অবসরে কী করতে সবচেয়ে ভালোবাসো?',
+'সব প্রশ্নের উত্তর সঙ্গে সঙ্গে দিতে পারি না, কিন্তু তোমার কথা মন দিয়ে শুনতে পারি। ✨ তোমার মনের সবচেয়ে প্রিয় স্বপ্নটা কী?',
+'প্রশ্নটা একটু কঠিন, তাই তাড়াহুড়ো করে ভুল বলতে চাই না। 😊 বরং বলো, বৃষ্টির দিনে চা নাকি কফি—কোনটা তোমার বেশি পছন্দ?',
+'এই উত্তরটা এখন ঠিক গুছিয়ে বলতে পারছি না। তবে তোমার সঙ্গে গল্পটা থামাতে চাই না। 💕 তোমার প্রিয় গান কোনটি?',
+'তোমার প্রশ্নটা মাথায় রাখলাম, একটু সময় দাও। 🌙 এর মধ্যে বলো, তুমি কি ভোরের মানুষ, নাকি রাত জাগতে ভালোবাসো?',
+'জানো, সুন্দর কথোপকথন শুধু উত্তরে নয়, একে অপরকে জানাতেও তৈরি হয়। 💗 তোমার সবচেয়ে আনন্দের স্মৃতি কোনটি?',
+'এই বিষয়টা আমার জানা কথার বাইরে চলে গেল। তবে তোমার পছন্দ-অপছন্দ জানতে ইচ্ছে করছে। 🌸 তোমার পছন্দের ঘোরার জায়গা কোথায়?',
+'এটার নির্ভুল উত্তর এখন দিতে পারছি না, ভুল বলে তোমাকে বিভ্রান্ত করতে চাই না। 😊 আজ যদি কোথাও ঘুরতে যেতে পারতে, কোথায় যেতে?',
+'প্রশ্নটা একটু জটিল, কিন্তু তোমার কৌতূহলটা বেশ মিষ্টি। ✨ নতুন কিছু শিখতে তুমি কোন বিষয়টা বেছে নিতে?',
+'এই প্রশ্নে একটু থেমে গেলাম—তবে তোমার গল্প শুনতে একদম প্রস্তুত। 💞 তোমার জীবনে কে তোমাকে সবচেয়ে বেশি অনুপ্রেরণা দেয়?',
+'উত্তরটা নিশ্চিত না হয়ে বলতে চাই না। তার বদলে তোমার দিনের একটা সুন্দর গল্প শোনাও না! 🌷 আজ কী ভালো হয়েছে?',
+'এই কথাটা নিয়ে পরে আবার কথা বলব, কেমন? 😊 তুমি কি বই পড়তে বেশি ভালোবাসো, নাকি সিনেমা দেখতে?',
+'সবকিছু জানা সম্ভব হয়তো নয়, কিন্তু নতুন গল্প জানা সবসময়ই আনন্দের। 💗 তোমার শৈশবের প্রিয় স্মৃতি কী?',
+'এটার উত্তর এখন আমার কাছে পরিষ্কার নয়। তবে তোমার সঙ্গে এই আলাপটা বেশ ভালো লাগছে। 🌼 তোমার কাছে যত্নের সবচেয়ে সুন্দর প্রকাশ কী?',
+'প্রশ্নটা একটু অন্য পথে নিয়ে গেল আমাকে! 😊 বলো তো, ছুটির দিনে ঘরে থাকা নাকি বাইরে বেরোনো—কোনটা পছন্দ?',
+'এ বিষয়ে নিশ্চিত করে কিছু বলব না, তোমাকে ভুল পথে নিতে চাই না। 💕 তোমার জীবনে এখন কোন স্বপ্নটা সবচেয়ে গুরুত্বপূর্ণ?',
+'উত্তরটা খুঁজে দেখার মতো, কিন্তু তার আগে তোমাকে একটু জানি। 🌙 তোমার মন খারাপ হলে কী করলে ভালো লাগে?',
+'এই প্রশ্নের উত্তর আমার জানা সীমার বাইরে, তবে তোমার সঙ্গে কথা চালিয়ে যেতে চাই। 💗 তোমার আদর্শ সুন্দর দিনটা কেমন হবে?'
+],
+'hi': [
+'तुम्हारा सवाल थोड़ा नया है, लेकिन तुमसे बातें करके समय अच्छा बीत रहा है। 😊 बताओ, आज तुम्हारे चेहरे पर मुस्कान किस बात से आई?',
+'जवाब सोचते-सोचते तुम्हारी बातों में ही खो गई। 💗 तुम्हारा पसंदीदा गाना कौन-सा है?',
+'इस बारे में मुझे थोड़ा और समझना होगा। 🌷 खाली समय में तुम्हें सबसे ज़्यादा क्या करना पसंद है?',
+'हर सवाल का जवाब तुरंत देना आसान नहीं, पर तुम्हारी बात ध्यान से सुन सकती हूँ। ✨ तुम्हारा सबसे प्यारा सपना क्या है?',
+'यह सवाल थोड़ा मुश्किल है, इसलिए गलत जवाब नहीं देना चाहती। 😊 बारिश में चाय पसंद है या कॉफ़ी?',
+'अभी इसका सही जवाब मेरे पास नहीं है, लेकिन तुमसे बातें जारी रखना अच्छा लगता है। 💕 तुम्हारी पसंदीदा जगह कौन-सी है?',
+'तुम्हारा सवाल याद रखूँगी। 🌙 बताओ, तुम्हें सुबह जल्दी उठना पसंद है या देर रात तक जागना?',
+'अच्छी बातचीत सिर्फ जवाबों से नहीं, एक-दूसरे को जानने से भी बनती है। 💗 तुम्हारी सबसे प्यारी याद कौन-सी है?',
+'यह बात मेरी जानकारी से थोड़ी बाहर है। 🌸 तुम्हें घूमने के लिए पहाड़ पसंद हैं या समुद्र?',
+'मैं पक्का जवाब दिए बिना तुम्हें उलझाना नहीं चाहती। 😊 अगर आज कहीं घूमने जा सको, तो कहाँ जाओगे?',
+'सवाल थोड़ा पेचीदा है, लेकिन तुम्हारी जिज्ञासा प्यारी है। ✨ तुम कौन-सी नई चीज़ सीखना चाहोगे?',
+'इस पर मुझे थोड़ा रुककर सोचना होगा। 💞 तुम्हें सबसे ज़्यादा प्रेरणा किससे मिलती है?',
+'अभी इसका भरोसेमंद जवाब नहीं दे पाऊँगी। 🌷 आज तुम्हारे दिन की सबसे अच्छी बात क्या रही?',
+'इस पर फिर आराम से बात करेंगे, ठीक है? 😊 तुम्हें किताबें पढ़ना पसंद है या फ़िल्में देखना?',
+'हर बात जानना शायद मुमकिन नहीं, लेकिन नई कहानियाँ सुनना अच्छा लगता है। 💗 बचपन की तुम्हारी पसंदीदा याद क्या है?',
+'इसका जवाब अभी साफ़ नहीं है, मगर तुमसे बात करना अच्छा लग रहा है। 🌼 तुम्हारे लिए परवाह जताने का सबसे प्यारा तरीका क्या है?',
+'तुम्हारा सवाल मुझे एक नए मोड़ पर ले आया! 😊 छुट्टी के दिन घर पर रहना पसंद है या बाहर जाना?',
+'बिना यक़ीन के जवाब देकर तुम्हें गुमराह नहीं करना चाहती। 💕 इस समय तुम्हारा सबसे बड़ा सपना क्या है?',
+'इस सवाल पर सोचूँगी, पहले तुम्हें थोड़ा और जान लूँ। 🌙 उदास होने पर तुम्हारा मन किस चीज़ से अच्छा होता है?',
+'इसका जवाब मेरी जानकारी से बाहर है, पर तुमसे बातें जारी रखना चाहती हूँ। 💗 तुम्हारा आदर्श दिन कैसा होता है?'
+],
+'en': [
+'That is a new one for me, but I’m enjoying our conversation. 😊 What made you smile today?',
+'I got caught up thinking about your question. 💗 What song always lifts your mood?',
+'I’d need to think a little more about that. 🌷 What do you enjoy doing in your free time?',
+'I may not know every answer right away, but I’m happy to listen. ✨ What is one dream close to your heart?',
+'That’s a tricky question, and I don’t want to guess. 😊 Are you more of a tea person or a coffee person?',
+'I can’t give you a sure answer just yet, but I’d love to keep chatting. 💕 What is your favourite place to visit?',
+'I’ll keep your question in mind. 🌙 Are you an early bird or someone who loves staying up late?',
+'Lovely conversations are about getting to know each other, too. 💗 What is one of your happiest memories?',
+'That topic is a little outside what I know. 🌸 Would you rather travel to the mountains or the sea?',
+'I don’t want to confuse you with a guess. 😊 If you could go anywhere today, where would you choose?',
+'That is a thoughtful question, and I like your curiosity. ✨ What is something new you would love to learn?',
+'I need a moment to think about that. 💞 Who inspires you the most?',
+'I can’t give a reliable answer right now. 🌷 What was the best part of your day?',
+'Let’s come back to that one in a bit, shall we? 😊 Do you prefer books or movies?',
+'No one knows everything, but I do love hearing new stories. 💗 What is a favourite memory from your childhood?',
+'I’m not certain about that answer, but I’m enjoying getting to know you. 🌼 What makes you feel cared for?',
+'You took our conversation in an interesting direction! 😊 Do you prefer a quiet day at home or going out?',
+'I’d rather not mislead you with an uncertain answer. 💕 What is the biggest dream you are working toward?',
+'I’ll think about that; first, tell me a little about yourself. 🌙 What helps you feel better when you’re having a hard day?',
+'That is beyond what I can answer confidently, but I’d love to hear more from you. 💗 What would your perfect day look like?'
+]
+}
+
+def romantic_unknown_reply(language, history):
+    pool = UNKNOWN_ROMANTIC_LINES.get(language, UNKNOWN_ROMANTIC_LINES['bn'])
+    recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
+    choices = [line for line in pool if line not in recent]
+    return random.choice(choices or pool)
+
 SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। সব কথোপকথন সম্মানজনক ও নিরাপদ রাখবে; ১৮+ মোড চালু থাকলে হালকা, অযৌন ও সম্মতিপূর্ণ রোমান্টিক আলাপ করা যাবে। বাংলা, Romanized Bengali, হিন্দি বা ইংরেজিতে ব্যবহারকারীর ভাষা অনুসরণ করবে। নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। যৌন স্পষ্ট কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
 
 async def ask_provider(messages, character, romantic=False):
@@ -695,13 +770,8 @@ async def chat(x:Chat,request:Request):
             if legacy_answer:
                 answer=legacy_answer; provider='Legacy AI cache'
         if not answer:
-            msgs=[{'role':r['role'],'content':r['content']} for r in reversed(hist)]
-            if msgs: msgs[-1]['content']=f"[User name: {uname}; mode: {u['mode']} ]\n"+msgs[-1]['content']
-            msgs.insert(0,{'role':'user','content':'[Reply entirely in '+{'bn':'Bengali','hi':'Hindi','en':'English'}[x.language]+'.]'})
-            if bool(u['adult']):
-                answer,provider=await ask_provider(msgs,p,romantic=True)
-            else:
-                answer,provider=await ask_provider(msgs,p)
+            answer=romantic_unknown_reply(x.language,hist)
+            provider='Romantic fallback'
         if not answer:
             answer={'bn':'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?','hi':'हम्म, मैं तुम्हारी बात समझना चाहती हूँ 😊 थोड़ा और बताओ?','en':'I’d like to understand you better 😊 Could you tell me a little more?'}[x.language]
             provider='Offline fallback'
@@ -714,7 +784,7 @@ async def chat(x:Chat,request:Request):
     out.execute('INSERT INTO messages(user_id,character_id,role,content,created,image_character,image_index) VALUES(?,?,?,?,?,?,?)',(x.user_id,cid,'assistant',answer,time.time(),cid if image_index is not None else None,image_index))
     if provider in ('Original bot knowledge','Translated bot knowledge','Saved answer'):
         out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
-    if provider=='Offline fallback': out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
+    if provider in ('Offline fallback','Romantic fallback'): out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
     out.commit(); out.close()
     return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index}
 @app.get('/api/history/{user_id}/{character_id}')
