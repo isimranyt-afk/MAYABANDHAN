@@ -31,3 +31,26 @@ body{min-height:var(--app-height,100dvh);overscroll-behavior-y:contain}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media(max-width:620px){.chat-view{height:calc(var(--app-height,100dvh) - 78px - env(safe-area-inset-bottom));margin-top:8px}.composer{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
 @media(display-mode:standalone){body{min-height:var(--app-height,100dvh)}.shell{padding-top:max(12px,env(safe-area-inset-top))}}
+
+
+/* Six selectable chat wallpapers. Long-press the message area to change. */
+.messages.wallpaper-surface{background-color:#21152f;background-size:cover;background-position:center;transition:background .2s ease}
+.messages[data-wallpaper="0"]{background-image:radial-gradient(ellipse at 15% 10%,#74405d99,transparent 48%),linear-gradient(145deg,#25152f,#43233e 58%,#21152f)}
+.messages[data-wallpaper="1"]{background-image:radial-gradient(circle at 80% 15%,#5741a066,transparent 42%),linear-gradient(145deg,#11152c,#28204a 60%,#151329)}
+.messages[data-wallpaper="2"]{background-image:radial-gradient(circle at 20% 20%,#8a75b755 1px,transparent 2px),radial-gradient(circle at 70% 60%,#8a75b755 1px,transparent 2px),linear-gradient(145deg,#10182c,#202a48)}
+.messages[data-wallpaper="3"]{background-image:radial-gradient(ellipse at 85% 15%,#ffb7c655,transparent 38%),linear-gradient(145deg,#40213c,#63334e 55%,#281a38)}
+.messages[data-wallpaper="4"]{background-image:radial-gradient(ellipse at 20% 10%,#65c7d455,transparent 42%),linear-gradient(145deg,#102b3a,#17485a 58%,#172b42)}
+.messages[data-wallpaper="5"]{background-image:radial-gradient(ellipse at 80% 15%,#9fe4bb55,transparent 42%),linear-gradient(145deg,#17372f,#265344 58%,#172d2b)}
+.wallpaper-picker{position:fixed;inset:0;z-index:60;background:#090610c9;display:grid;place-items:center;padding:20px;backdrop-filter:blur(8px)}
+.wallpaper-card{width:min(100%,420px);padding:18px;border-radius:22px;background:#211630;border:1px solid #ffffff2a;box-shadow:0 20px 70px #0009}
+.wallpaper-card h3{margin:0 0 6px;font-size:20px}.wallpaper-card p{margin:0 0 14px;color:#b8a9c7;font-size:12px}
+.wallpaper-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wallpaper-choice{height:86px;border:2px solid #ffffff25;border-radius:14px;color:white;font:600 13px 'Hind Siliguri',sans-serif;text-shadow:0 1px 5px #000;background-size:cover}
+.wallpaper-choice.selected{border-color:#ff9bb9;box-shadow:0 0 0 2px #ff9bb944}
+.wallpaper-choice[data-wallpaper="0"]{background-image:linear-gradient(145deg,#25152f,#74405d)}
+.wallpaper-choice[data-wallpaper="1"]{background-image:linear-gradient(145deg,#11152c,#5741a0)}
+.wallpaper-choice[data-wallpaper="2"]{background-image:radial-gradient(circle,#a99be0 1px,transparent 2px),linear-gradient(145deg,#10182c,#202a48)}
+.wallpaper-choice[data-wallpaper="3"]{background-image:linear-gradient(145deg,#40213c,#b76b91)}
+.wallpaper-choice[data-wallpaper="4"]{background-image:linear-gradient(145deg,#102b3a,#25869b)}
+.wallpaper-choice[data-wallpaper="5"]{background-image:linear-gradient(145deg,#17372f,#4a9670)}
+.wallpaper-close{margin-top:14px;width:100%;padding:11px;border:1px solid #ffffff25;border-radius:12px;background:#382746;color:white;font:inherit}
