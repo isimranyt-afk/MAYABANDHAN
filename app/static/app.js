@@ -72,7 +72,7 @@ function bubble(role,text){const d=document.createElement('div');d.className='bu
 function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));d.style.backgroundImage=fullPhotoSprite?'url(/static/photos/profile-photos-50.webp)':'url(/static/photos/avatars.webp)';d.style.backgroundSize=fullPhotoSprite?'1000% 500%':'500% 100%';d.style.backgroundPosition=fullPhotoSprite?(index*100/9)+'% '+((id%5)*25)+'%':(id*25)+'% center';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
 async function openChat(c){
  document.body.classList.add('chat-open');
- active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').textContent='';$('#activeAvatar').style.backgroundImage='url(/static/photos/profile-photos-50.webp)';$('#activeAvatar').style.backgroundSize='1000% 500%';$('#activeAvatar').style.backgroundPosition='0% '+((Math.max(0,Math.min(19,c.id))%10)*100/9)+'%';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
+ active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').textContent='';$('#activeAvatar').style.backgroundImage='url(/static/photos/profile-photos-50.webp)';$('#activeAvatar').style.backgroundSize='1000% 500%';$('#activeAvatar').style.backgroundPosition=((c.id%10)*100/9)+'% '+(Math.floor(c.id/10)*25)+'%';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',tr('empty'))}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
@@ -108,7 +108,7 @@ function renderCharacterProfile(){
  const photo=$('#profilePhoto');
  photo.style.backgroundImage='url(/static/photos/profile-photos-50.webp)';
  photo.style.backgroundSize='1000% 500%';
- photo.style.backgroundPosition='0% '+((Math.max(0,Math.min(14,active.id))%5)*25)+'%';
+ photo.style.backgroundPosition=((active.id%10)*100/9)+'% '+(Math.floor(active.id/10)*25)+'%';
 }
 function openCharacterProfile(){
  if(!active)return;
