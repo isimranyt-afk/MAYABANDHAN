@@ -218,20 +218,22 @@ def test_profile_name_can_be_updated_and_reloaded():
 
 def test_admin_password_bootstrap_and_change(monkeypatch):
     import time
+    from fastapi.testclient import TestClient
     from app.main import db
     monkeypatch.delenv('ADMIN_PASSWORD',raising=False)
     monkeypatch.setenv('ADMIN_SETUP_TOKEN','ci-one-time-setup-token-123456789')
     monkeypatch.setenv('ADMIN_SETUP_EXPIRES',str(time.time()+600))
     c=db(); c.execute('DELETE FROM admin_auth'); c.commit(); c.close()
-    setup=client.post('/api/admin/setup-password',json={'token':'ci-one-time-setup-token-123456789','new_password':'initial-ci-password-123'})
-    assert setup.status_code==200
-    cookies=setup.cookies
-    assert client.get('/api/admin/session',cookies=cookies).json()['authenticated'] is True
-    changed=client.post('/api/admin/password',cookies=cookies,json={'new_password':'changed-ci-password-456'})
-    assert changed.status_code==200
-    assert client.post('/api/admin/login',json={'password':'changed-ci-password-456'}).status_code==200
-    c=db(); c.execute('DELETE FROM admin_auth'); c.commit(); c.close()
-
+    secure_client=TestClient(app,base_url='https://testserver')
+    try:
+        setup=secure_client.post('/api/admin/setup-password',json={'token':'ci-one-time-setup-token-123456789','new_password':'initial-ci-password-123'})
+        assert setup.status_code==200
+        assert secure_client.get('/api/admin/session').json()['authenticated'] is True
+        changed=secure_client.post('/api/admin/password',json={'new_password':'changed-ci-password-456'})
+        assert changed.status_code==200
+        assert secure_client.post('/api/admin/login',json={'password':'changed-ci-password-456'}).status_code==200
+    finally:
+        c=db(); c.execute('DELETE FROM admin_auth'); c.commit(); c.close()
 
 def test_admin_bulk_import_and_backup(monkeypatch):
     monkeypatch.setenv('ADMIN_PASSWORD','ci-test-secret')
@@ -243,6 +245,7 @@ def test_admin_bulk_import_and_backup(monkeypatch):
 
 
 def test_admin_routes_are_registered_once():
-    paths=[r.path for r in app.routes]
-    for p in ['/api/chat','/api/setup','/api/history/{user_id}/{character_id}','/api/admin/stats','/api/admin/unknown','/health']:
-        assert paths.count(p)==1
+    routes=[(r.path,r.methods or set()) for r in app.routes]
+    expected=[('/api/chat','POST'),('/api/setup','POST'),('/api/history/{user_id}/{character_id}','GET'),('/api/history/{user_id}/{character_id}','DELETE'),('/api/admin/stats','GET'),('/api/admin/unknown','GET'),('/health','GET')]
+    for path,method in expected:
+        assert sum(1 for p,methods in routes if p==path and method in methods)==1
