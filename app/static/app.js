@@ -141,9 +141,9 @@ const localizedStatusLines={
 const statusDecor=['💗','🌷','✨','🌙','💕','🌧️','🥀','💔','🌫️','🍂','😄','☕','😂','🍕','😜','😉','💞','🌟','🌈','🦋'];
 const statusPalettes=[['#44203f','#a64e83','#f8b5d2'],['#172b4a','#496b9a','#c6dcff'],['#3c214f','#8655a6','#e4c5ff'],['#4b2d32','#a86b64','#ffd4b8'],['#173c3b','#3d8a78','#b6f0d8']];
 const statusMessages={
- bn:{no:'স্ট্যাটাস নেই',active:'এই স্ট্যাটাস আরও {n} মিনিট থাকবে',hint:'এই স্ট্যাটাস ১০ সেকেন্ড দেখা যাবে'},
- hi:{no:'कोई स्टेटस नहीं है',active:'यह स्टेटस अगले {n} मिनट तक रहेगा',hint:'यह स्टेटस 10 सेकंड तक दिखेगा'},
- en:{no:'No status',active:'This status will be available for {n} more minutes',hint:'This status will be shown for 10 seconds'}
+ bn:{no:'স্ট্যাটাস নেই',active:'এই স্ট্যাটাস আরও {n} মিনিট থাকবে',hint:'Powered by Tedar Imran'},
+ hi:{no:'कोई स्टेटस नहीं है',active:'यह स्टेटस अगले {n} मिनट तक रहेगा',hint:'Powered by Tedar Imran'},
+ en:{no:'No status',active:'This status will be available for {n} more minutes',hint:'Powered by Tedar Imran'}
 };
 
 function statusText(key,n){return (statusMessages[language]||statusMessages.bn)[key].replace('{n}',n)}
@@ -270,7 +270,7 @@ function renderCharacterStatus(){
  const art=$('#statusArtwork'),palette=statusPalettes[item.theme];
  art.style.setProperty('--status-a',palette[0]);art.style.setProperty('--status-b',palette[1]);art.style.setProperty('--status-c',palette[2]);
  $('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;
- $('#statusCategory').textContent=language==='bn'?'১০ মিনিট সক্রিয় · দেখার সময় ১০ সেকেন্ড':language==='hi'?'10 मिनट सक्रिय · देखने का समय 10 सेकंड':'Active for 10 minutes · 10-second viewing time';
+ $('#statusCategory').textContent=language==='bn'?'১০ মিনিট সক্রিয়':language==='hi'?'10 मिनट सक्रिय':'Active for 10 minutes';
   startStatusSound(item);
 }
 let statusReturnFocus=null;
