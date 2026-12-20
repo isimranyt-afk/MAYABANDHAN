@@ -1,0 +1,590 @@
+{"l":"bn","q":"আজ মনটা ভালো নেই, কী করলে একটু ভালো লাগবে?","a":"মন খারাপ থাকলে নিজেকে একটু সময় দাও। পছন্দের গান শোনো, পানি খাও, আর চাইলে কী হয়েছে আমাকে বলতে পারো।"}
+{"l":"hi","q":"आज मन अच्छा नहीं है, क्या करूँ कि थोड़ा बेहतर लगे?","a":"मन उदास हो तो खुद को थोड़ा समय दो। पसंदीदा गाना सुनो, पानी पियो और चाहो तो मुझे बता सकते हो।"}
+{"l":"en","q":"I’m not feeling great today. What might help?","a":"Give yourself a little time. Try music, some water, or tell me what’s weighing on you."}
+{"l":"bn","q":"কেউ আমার কথা বুঝতে চায় না, কী করব?","a":"এটা কষ্টের অনুভূতি। শান্ত সময়ে নিজের কথাটা স্পষ্ট করে বলো, আর যে মন দিয়ে শোনে এমন কাউকে খুঁজে নাও।"}
+{"l":"hi","q":"कोई मेरी बात समझना नहीं चाहता, मैं क्या करूँ?","a":"यह दुखद लग सकता है। शांत समय में अपनी बात साफ़ कहो और ऐसे व्यक्ति से बात करो जो ध्यान से सुनता हो।"}
+{"l":"en","q":"Nobody seems to understand me. What should I do?","a":"That can feel lonely. Try explaining your feelings calmly and look for someone who listens without judging."}
+{"l":"bn","q":"তুমি কি আমার গোপন কথা রাখতে পারবে?","a":"আমি এই কথোপকথনে তোমার কথা মন দিয়ে শুনব, তবে খুব ব্যক্তিগত বা সংবেদনশীল তথ্য শেয়ার না করাই ভালো।"}
+{"l":"hi","q":"क्या तुम मेरी निजी बात सुन सकते हो?","a":"मैं इस बातचीत में ध्यान से सुनूँगा, लेकिन बहुत संवेदनशील निजी जानकारी साझा न करना बेहतर है।"}
+{"l":"en","q":"Can I tell you a secret?","a":"I can listen without judging, but avoid sharing passwords, financial details, or other highly sensitive information."}
+{"l":"bn","q":"বন্ধুত্ব টিকিয়ে রাখার উপায় কী?","a":"নিয়মিত খোঁজ নেওয়া, কথা রাখা, ভুল হলে ক্ষমা চাওয়া আর একে অপরের সীমাকে সম্মান করাই বন্ধুত্বকে মজবুত করে।"}
+{"l":"hi","q":"दोस्ती लंबे समय तक कैसे निभाएँ?","a":"नियमित हालचाल पूछना, वादा निभाना, गलती पर माफ़ी माँगना और एक-दूसरे की सीमाओं का सम्मान करना दोस्ती मज़बूत करता है।"}
+{"l":"en","q":"How do I maintain a lasting friendship?","a":"Stay in touch, keep your promises, apologize when needed, and respect each other’s boundaries."}
+{"l":"bn","q":"কেউ আমার সঙ্গে কথা বলা বন্ধ করে দিয়েছে, কী করব?","a":"একবার শান্তভাবে জানতে চাইতে পারো সব ঠিক আছে কি না। তারপর তাকে সময় দাও; বারবার চাপ দেওয়ার দরকার নেই।"}
+{"l":"hi","q":"किसी ने मुझसे बात करना बंद कर दिया है, क्या करूँ?","a":"एक बार शांति से पूछ सकते हो कि सब ठीक है या नहीं। फिर उन्हें समय दो और बार-बार दबाव मत डालो।"}
+{"l":"en","q":"Someone has stopped talking to me. What should I do?","a":"You can check in once kindly, then give them space. Repeated messages may make things harder."}
+{"l":"bn","q":"প্রথমবার কারও সঙ্গে দেখা করতে গেলে কীভাবে কথা শুরু করব?","a":"হালকা পরিচয়, আশপাশের পরিবেশ বা সাধারণ পছন্দ নিয়ে কথা শুরু করো। স্বাভাবিক থাকাই সবচেয়ে ভালো।"}
+{"l":"hi","q":"पहली बार किसी से मिलूँ तो बातचीत कैसे शुरू करूँ?","a":"हल्का परिचय दो और आसपास की जगह या सामान्य पसंद पर बात शुरू करो। सहज रहना सबसे अच्छा है।"}
+{"l":"en","q":"How do I start a conversation when meeting someone for the first time?","a":"Start with a simple introduction or a friendly comment about your surroundings. Being natural is enough."}
+{"l":"bn","q":"কারও কাছে ক্ষমা চাইতে হলে কী বলব?","a":"নিজের ভুলটা স্বীকার করো, অজুহাত না দিয়ে তার কষ্টের কথা বোঝাও, এবং সম্ভব হলে কীভাবে ঠিক করবে তা বলো।"}
+{"l":"hi","q":"किसी से माफ़ी कैसे माँगूँ?","a":"अपनी गलती स्वीकार करो, बहाना बनाने के बजाय उनके दुख को समझो और बताओ कि सुधार कैसे करोगे।"}
+{"l":"en","q":"How should I apologize to someone?","a":"Own what you did, acknowledge how it affected them, and explain what you’ll do differently."}
+{"l":"bn","q":"আমি খুব বেশি চিন্তা করি, কমাব কীভাবে?","a":"চিন্তাগুলো লিখে ফেলো, কোনটা তোমার নিয়ন্ত্রণে আছে আলাদা করো, তারপর একবারে একটি ছোট পদক্ষেপ নাও।"}
+{"l":"hi","q":"मैं बहुत ज़्यादा सोचता हूँ, इसे कैसे कम करूँ?","a":"अपने विचार लिखो, जो तुम्हारे नियंत्रण में है उसे अलग करो और एक छोटा कदम उठाओ।"}
+{"l":"en","q":"I overthink everything. How can I stop?","a":"Write your thoughts down, separate what you can control, and choose one small next step."}
+{"l":"bn","q":"রাতে ঘুম আসতে চায় না, কী করতে পারি?","a":"ঘুমের আগে স্ক্রিন কমাও, ঘর শান্ত রাখো এবং প্রতিদিন কাছাকাছি সময়ে শুতে যাও। সমস্যা দীর্ঘদিন থাকলে চিকিৎসকের পরামর্শ নাও।"}
+{"l":"hi","q":"रात को नींद नहीं आती, क्या करूँ?","a":"सोने से पहले स्क्रीन कम करो, कमरा शांत रखो और रोज़ लगभग एक ही समय पर सोओ। समस्या बनी रहे तो डॉक्टर से सलाह लो।"}
+{"l":"en","q":"I can’t fall asleep at night. What can I try?","a":"Reduce screens before bed, keep the room calm, and follow a steady sleep schedule. Seek medical advice if it persists."}
+{"l":"bn","q":"সকালে তাড়াতাড়ি ওঠার অভ্যাস কীভাবে করব?","a":"প্রতিদিন ১০–১৫ মিনিট করে আগে ওঠো, রাতে নির্দিষ্ট সময়ে ঘুমাও এবং অ্যালার্ম দূরে রাখো।"}
+{"l":"hi","q":"सुबह जल्दी उठने की आदत कैसे डालूँ?","a":"हर कुछ दिनों में 10–15 मिनट पहले उठो, रात को समय पर सोओ और अलार्म थोड़ी दूर रखो।"}
+{"l":"en","q":"How can I build the habit of waking up early?","a":"Shift your wake-up time earlier by 10–15 minutes gradually, keep a regular bedtime, and place your alarm away from the bed."}
+{"l":"bn","q":"পড়াশোনায় মন বসে না, কী করব?","a":"২৫ মিনিট পড়ে ৫ মিনিট বিরতি নাও। ফোন দূরে রাখো এবং আজকের জন্য ছোট লক্ষ্য ঠিক করো।"}
+{"l":"hi","q":"पढ़ाई में मन नहीं लगता, क्या करूँ?","a":"25 मिनट पढ़ो और 5 मिनट का विराम लो। फोन दूर रखो और आज का छोटा लक्ष्य तय करो।"}
+{"l":"en","q":"I can’t focus on studying. What should I do?","a":"Try 25-minute study sessions with 5-minute breaks, put your phone away, and set one small goal."}
+{"l":"bn","q":"পরীক্ষার ভয় কাটাব কীভাবে?","a":"প্রস্তুতিকে ছোট ভাগে ভাগ করো, অনুশীলনী প্রশ্ন সমাধান করো এবং পরীক্ষার আগে পর্যাপ্ত ঘুমাও।"}
+{"l":"hi","q":"परीक्षा का डर कैसे कम करूँ?","a":"तैयारी को छोटे हिस्सों में बाँटो, अभ्यास प्रश्न हल करो और परीक्षा से पहले पर्याप्त नींद लो।"}
+{"l":"en","q":"How can I reduce exam anxiety?","a":"Break revision into small tasks, practice sample questions, and get enough sleep before the exam."}
+{"l":"bn","q":"নতুন কিছু শেখা শুরু করতে চাই, কীভাবে শুরু করব?","a":"একটি নির্দিষ্ট বিষয় বেছে নিয়ে প্রতিদিন ২০ মিনিট শেখো। ছোট প্রকল্পে ব্যবহার করলে শেখা বেশি মনে থাকে।"}
+{"l":"hi","q":"मैं कुछ नया सीखना चाहता हूँ, शुरुआत कैसे करूँ?","a":"एक विषय चुनो और रोज़ 20 मिनट सीखो। छोटे प्रोजेक्ट में उसका उपयोग करने से बात याद रहती है।"}
+{"l":"en","q":"I want to learn something new. Where should I start?","a":"Choose one specific skill, practice for 20 minutes daily, and apply it in a small project."}
+{"l":"bn","q":"চাকরির ইন্টারভিউতে কীভাবে আত্মবিশ্বাসী থাকব?","a":"আগে থেকে সাধারণ প্রশ্নের উত্তর অনুশীলন করো, নিজের অভিজ্ঞতার উদাহরণ তৈরি রাখো এবং ধীরে স্পষ্টভাবে কথা বলো।"}
+{"l":"hi","q":"नौकरी के इंटरव्यू में आत्मविश्वास कैसे रखें?","a":"आम सवालों के जवाब पहले अभ्यास करो, अपने अनुभव के उदाहरण तैयार रखो और धीरे व साफ़ बोलो।"}
+{"l":"en","q":"How can I feel confident in a job interview?","a":"Practice common questions, prepare examples from your experience, and speak clearly at a comfortable pace."}
+{"l":"bn","q":"কাজের চাপ সামলাব কীভাবে?","a":"সব কাজের তালিকা করে জরুরি কাজ আগে করো। মাঝেমধ্যে বিরতি নাও এবং প্রয়োজনে সাহায্য চাও।"}
+{"l":"hi","q":"काम का तनाव कैसे संभालूँ?","a":"कामों की सूची बनाओ, ज़रूरी काम पहले करो, बीच में विराम लो और ज़रूरत पड़ने पर मदद माँगो।"}
+{"l":"en","q":"How do I manage work stress?","a":"List your tasks, prioritize what matters, take short breaks, and ask for support when needed."}
+{"l":"bn","q":"টাকা জমানোর সহজ উপায় কী?","a":"আয় পাওয়ার সঙ্গে সঙ্গে সামান্য অংশ আলাদা রাখো, খরচ লিখে রাখো এবং অপ্রয়োজনীয় কেনাকাটার আগে একদিন অপেক্ষা করো।"}
+{"l":"hi","q":"पैसे बचाने का आसान तरीका क्या है?","a":"आय मिलते ही थोड़ा हिस्सा बचत में रखो, खर्च लिखो और गैरज़रूरी खरीदारी से पहले एक दिन रुको।"}
+{"l":"en","q":"What’s a simple way to save money?","a":"Set aside a small amount when you get paid, track spending, and pause before impulse purchases."}
+{"l":"bn","q":"অনলাইনে প্রতারণা থেকে বাঁচব কীভাবে?","a":"OTP, পাসওয়ার্ড বা PIN কাউকে দিও না। অচেনা লিংক এড়াও এবং টাকা পাঠানোর আগে পরিচয় যাচাই করো।"}
+{"l":"hi","q":"ऑनलाइन धोखाधड़ी से कैसे बचूँ?","a":"OTP, पासवर्ड या PIN किसी को मत बताओ। अनजान लिंक से बचो और पैसे भेजने से पहले पहचान जाँचो।"}
+{"l":"en","q":"How can I avoid online scams?","a":"Never share OTPs, passwords, or PINs. Avoid unknown links and verify a person before sending money."}
+{"l":"bn","q":"ফোনের ব্যাটারি ভালো রাখার উপায় কী?","a":"অতিরিক্ত গরম হওয়া এড়াও, ভালো মানের চার্জার ব্যবহার করো এবং ব্যাটারি দীর্ঘক্ষণ একেবারে শূন্য বা পূর্ণ অবস্থায় ফেলে রেখো না।"}
+{"l":"hi","q":"फोन की बैटरी अच्छी कैसे रखें?","a":"ज़्यादा गर्म होने से बचाओ, अच्छी गुणवत्ता का चार्जर इस्तेमाल करो और बैटरी को लंबे समय तक बिल्कुल खाली या पूरी भरी न छोड़ो।"}
+{"l":"en","q":"How can I keep my phone battery healthy?","a":"Avoid excess heat, use a reputable charger, and don’t leave the battery at empty or full for long periods."}
+{"l":"bn","q":"বৃষ্টির দিনে কী করতে ভালো লাগে?","a":"জানালার পাশে বসে চা খেতে, গান শুনতে বা প্রিয় বই পড়তে বেশ আরাম লাগে। তোমার কী ভালো লাগে?"}
+{"l":"hi","q":"बारिश के दिन क्या करना अच्छा लगता है?","a":"खिड़की के पास बैठकर चाय पीना, गाने सुनना या पसंदीदा किताब पढ़ना अच्छा लगता है। तुम्हें क्या पसंद है?"}
+{"l":"en","q":"What do you like doing on a rainy day?","a":"A quiet cup of tea, music, or a good book by the window sounds lovely. What about you?"}
+{"l":"bn","q":"ভ্রমণের জন্য পাহাড় ভালো নাকি সমুদ্র?","a":"দুটোর আনন্দ আলাদা—পাহাড়ে শান্ত প্রকৃতি, সমুদ্রে ঢেউ আর খোলা আকাশ। তোমার মনের মেজাজের ওপর নির্ভর করে।"}
+{"l":"hi","q":"यात्रा के लिए पहाड़ अच्छे हैं या समुद्र?","a":"दोनों का मज़ा अलग है—पहाड़ों में शांति और समुद्र में लहरें व खुला आसमान। चुनाव तुम्हारे मूड पर है।"}
+{"l":"en","q":"Which is better for a trip, mountains or the sea?","a":"They offer different joys: peaceful mountain views or open skies and waves. It depends on your mood."}
+{"l":"bn","q":"একলা ভ্রমণ করা কি নিরাপদ?","a":"পরিকল্পনা করে, থাকার জায়গা যাচাই করে, যাত্রার তথ্য বিশ্বস্ত কাউকে জানিয়ে এবং স্থানীয় নিরাপত্তা মেনে চললে ঝুঁকি কমে।"}
+{"l":"hi","q":"अकेले यात्रा करना सुरक्षित है क्या?","a":"योजना बनाकर, ठहरने की जगह जाँचकर, यात्रा की जानकारी किसी भरोसेमंद व्यक्ति को देकर और स्थानीय सुरक्षा नियम मानकर जोखिम घटता है।"}
+{"l":"en","q":"Is solo travel safe?","a":"Planning ahead, checking accommodation, sharing your itinerary with someone trusted, and following local safety guidance can reduce risk."}
+{"l":"bn","q":"রান্না শেখা কোথা থেকে শুরু করব?","a":"ডাল, ভাত, ডিম বা সহজ সবজি রান্নার মতো কয়েকটি বেসিক পদ দিয়ে শুরু করো। রান্নার সময় নিরাপত্তা মেনে চলো।"}
+{"l":"hi","q":"खाना बनाना कहाँ से सीखना शुरू करूँ?","a":"दाल, चावल, अंडा या आसान सब्ज़ी जैसे कुछ बुनियादी व्यंजनों से शुरू करो और रसोई की सुरक्षा का ध्यान रखो।"}
+{"l":"en","q":"Where should I start learning to cook?","a":"Begin with a few basics such as rice, lentils, eggs, or simple vegetables, and practice kitchen safety."}
+{"l":"bn","q":"স্বাস্থ্যকর খাবারের অভ্যাস কীভাবে গড়ব?","a":"বিভিন্ন রঙের সবজি, ফল, ডাল বা প্রোটিন এবং পর্যাপ্ত পানি রাখো। খুব কঠোর নিয়মের বদলে ধারাবাহিকতা জরুরি।"}
+{"l":"hi","q":"स्वस्थ खाने की आदत कैसे बनाऊँ?","a":"अलग-अलग सब्ज़ियाँ, फल, दाल या प्रोटीन और पर्याप्त पानी शामिल करो। बहुत सख़्त नियमों से ज़्यादा नियमितता ज़रूरी है।"}
+{"l":"en","q":"How can I build healthier eating habits?","a":"Include varied vegetables, fruit, protein, and enough water. Consistency matters more than strict rules."}
+{"l":"bn","q":"প্রতিদিন হাঁটার উপকার কী?","a":"নিয়মিত হাঁটা শরীর সচল রাখতে, মন ভালো রাখতে এবং ঘুমে সাহায্য করতে পারে। নিজের সামর্থ্য অনুযায়ী ধীরে শুরু করো।"}
+{"l":"hi","q":"रोज़ चलने के क्या फायदे हैं?","a":"नियमित चलना शरीर को सक्रिय रखने, मन बेहतर करने और नींद में मदद कर सकता है। अपनी क्षमता के अनुसार धीरे शुरू करो।"}
+{"l":"en","q":"What are the benefits of walking every day?","a":"Regular walking can support fitness, mood, and sleep. Start gradually at a pace that suits you."}
+{"l":"bn","q":"মন খারাপ হলে গান শুনলে কি উপকার হয়?","a":"পছন্দের গান মন হালকা করতে পারে। তবে কষ্টটা দীর্ঘদিন থাকলে কাছের কারও সঙ্গে কথা বলাও জরুরি।"}
+{"l":"hi","q":"मन उदास हो तो गाने सुनने से मदद मिलती है?","a":"पसंदीदा संगीत मन हल्का कर सकता है। लेकिन उदासी लंबे समय रहे तो किसी भरोसेमंद व्यक्ति से बात करना भी ज़रूरी है।"}
+{"l":"en","q":"Can listening to music help when I feel low?","a":"Music may lift your mood, and talking with someone you trust can also help if the feeling lasts."}
+{"l":"bn","q":"কাউকে মিস করলে কী করা উচিত?","a":"তাকে একটি আন্তরিক বার্তা পাঠাতে পারো। উত্তর না এলে তার সময় ও ব্যক্তিগত সীমাকে সম্মান করো।"}
+{"l":"hi","q":"किसी की याद आए तो क्या करना चाहिए?","a":"उन्हें एक सच्चा संदेश भेज सकते हो। जवाब न आए तो उनके समय और निजी सीमाओं का सम्मान करो।"}
+{"l":"en","q":"What should I do when I miss someone?","a":"You could send a thoughtful message. If they don’t reply, respect their time and boundaries."}
+{"l":"bn","q":"ভালোবাসা আর মোহের পার্থক্য কী?","a":"মোহ অনেক সময় দ্রুত তৈরি হয়; ভালোবাসায় সময়, বিশ্বাস, সম্মান, যত্ন এবং একে অপরকে বাস্তবভাবে জানার জায়গা থাকে।"}
+{"l":"hi","q":"प्यार और आकर्षण में क्या अंतर है?","a":"आकर्षण जल्दी हो सकता है; प्यार में समय, भरोसा, सम्मान, देखभाल और एक-दूसरे को सच में समझना शामिल होता है।"}
+{"l":"en","q":"What is the difference between love and infatuation?","a":"Infatuation can happen quickly; love grows through time, trust, respect, care, and truly knowing each other."}
+{"l":"bn","q":"কাউকে পছন্দ হলে কীভাবে জানাব?","a":"চাপ না দিয়ে সহজভাবে নিজের অনুভূতি বলো, এবং তার উত্তর যাই হোক সম্মান করার মানসিকতা রাখো।"}
+{"l":"hi","q":"किसी को पसंद करता हूँ, कैसे बताऊँ?","a":"बिना दबाव डाले सरलता से अपनी भावना बताओ और उनके जवाब का सम्मान करने के लिए तैयार रहो।"}
+{"l":"en","q":"How do I tell someone I like them?","a":"Share your feelings simply and without pressure, and be ready to respect whatever answer they give."}
+{"l":"bn","q":"প্রেমে বিশ্বাস কীভাবে তৈরি হয়?","a":"সত্যি কথা বলা, কথা রাখা, সীমা মানা এবং সময়ের সঙ্গে ধারাবাহিক আচরণ বিশ্বাস গড়ে তোলে।"}
+{"l":"hi","q":"रिश्ते में भरोसा कैसे बनता है?","a":"सच बोलना, वादा निभाना, सीमाओं का सम्मान करना और लगातार अच्छा व्यवहार भरोसा बनाते हैं।"}
+{"l":"en","q":"How is trust built in a relationship?","a":"Honesty, keeping promises, respecting boundaries, and consistent actions build trust over time."}
+{"l":"bn","q":"সম্পর্কে ব্যক্তিগত সময় দরকার কেন?","a":"দুজনেরই নিজের বন্ধু, আগ্রহ ও বিশ্রামের সময় থাকা স্বাস্থ্যকর। কাছাকাছি থাকা মানে সব সময় একসঙ্গে থাকা নয়।"}
+{"l":"hi","q":"रिश्ते में निजी समय क्यों ज़रूरी है?","a":"दोनों के अपने दोस्त, रुचियाँ और आराम का समय होना स्वस्थ है। करीब होने का मतलब हर समय साथ रहना नहीं है।"}
+{"l":"en","q":"Why is personal space important in a relationship?","a":"It’s healthy for both people to have their own friends, interests, and downtime. Closeness doesn’t require constant togetherness."}
+{"l":"bn","q":"ঝগড়ার পর কীভাবে কথা শুরু করব?","a":"দুজন শান্ত হলে বলো, ‘আমি ঝগড়া বাড়াতে চাই না, আমরা কি শান্তভাবে কথা বলতে পারি?’"}
+{"l":"hi","q":"झगड़े के बाद बातचीत कैसे शुरू करूँ?","a":"जब दोनों शांत हों, कहो, ‘मैं बहस बढ़ाना नहीं चाहता, क्या हम शांति से बात कर सकते हैं?’"}
+{"l":"en","q":"How do I restart a conversation after an argument?","a":"When you’re both calm, try: ‘I don’t want to make this worse. Can we talk it through calmly?’"}
+{"l":"bn","q":"দূরত্বের সম্পর্কে যোগাযোগ কীভাবে রাখব?","a":"দুজনের সুবিধামতো নিয়মিত কথা বলার সময় ঠিক করো, ছোট আপডেট দাও এবং ব্যস্ত থাকলে আগে জানিয়ে দাও।"}
+{"l":"hi","q":"दूर रहने वाले रिश्ते में संपर्क कैसे बनाए रखें?","a":"दोनों की सुविधा से नियमित बात करने का समय तय करो, छोटे अपडेट दो और व्यस्त होने पर पहले बता दो।"}
+{"l":"en","q":"How do we stay connected in a long-distance relationship?","a":"Agree on regular times to talk, share small updates, and let each other know when you’ll be busy."}
+{"l":"bn","q":"কেউ না বললে কীভাবে মেনে নেব?","a":"না-কে সম্মান করা জরুরি। কষ্ট লাগতে পারে, কিন্তু কাউকে রাজি করানোর জন্য চাপ দেওয়া ঠিক নয়।"}
+{"l":"hi","q":"कोई मना कर दे तो कैसे स्वीकार करूँ?","a":"उनके ‘न’ का सम्मान करना ज़रूरी है। दुख हो सकता है, लेकिन मनाने के लिए दबाव डालना सही नहीं है।"}
+{"l":"en","q":"How do I handle being told no?","a":"Respect their no. It may hurt, but pressuring someone to change their mind isn’t okay."}
+{"l":"bn","q":"সুন্দর প্রশংসা কীভাবে করব?","a":"চেহারা ছাড়াও তার পরিশ্রম, হাসি, চিন্তা বা ভালো কাজের নির্দিষ্ট প্রশংসা করো—সেটা বেশি আন্তরিক শোনায়।"}
+{"l":"hi","q":"अच्छी तारीफ़ कैसे करूँ?","a":"सिर्फ़ रूप नहीं, उनके प्रयास, मुस्कान, सोच या किसी अच्छे काम की खास तारीफ़ करो—यह ज़्यादा सच्ची लगती है।"}
+{"l":"en","q":"How can I give a meaningful compliment?","a":"Notice something specific beyond appearance, such as their effort, kindness, ideas, or sense of humor."}
+{"l":"bn","q":"একটি মিষ্টি শুভরাত্রির বার্তা বলো।","a":"দিনের সব ক্লান্তি পেছনে রেখে শান্তিতে ঘুমাও। আগামী সকাল তোমার জন্য একটু বেশি হাসি নিয়ে আসুক। শুভরাত্রি।"}
+{"l":"hi","q":"एक प्यारा सा शुभ रात्रि संदेश बताओ।","a":"दिन की सारी थकान छोड़कर सुकून से सोओ। आने वाली सुबह तुम्हारे लिए थोड़ी और मुस्कान लेकर आए। शुभ रात्रि।"}
+{"l":"en","q":"Give me a sweet good-night message.","a":"Leave today’s worries behind and rest peacefully. May tomorrow bring you a little more sunshine. Good night."}
+{"l":"bn","q":"একটি সুন্দর শুভসকালের বার্তা দাও।","a":"নতুন সকাল মানে নতুন সম্ভাবনা। আজ নিজের প্রতি একটু সদয় থেকো, আর ছোট আনন্দগুলো উপভোগ করো।"}
+{"l":"hi","q":"एक प्यारा सुप्रभात संदेश दो।","a":"नई सुबह नई संभावनाएँ लाती है। आज अपने प्रति थोड़ा दयालु रहो और छोटी खुशियों का आनंद लो।"}
+{"l":"en","q":"Give me a lovely good-morning message.","a":"A new morning brings new possibilities. Be kind to yourself today and notice the little things that make you smile."}
+{"l":"bn","q":"জন্মদিনে বন্ধুকে কী লিখব?","a":"শুভ জন্মদিন! তোমার নতুন বছরটা সুস্বাস্থ্য, আনন্দ, ভালো মানুষ আর সুন্দর স্মৃতিতে ভরে উঠুক।"}
+{"l":"hi","q":"जन्मदिन पर दोस्त को क्या लिखूँ?","a":"जन्मदिन मुबारक! तुम्हारा नया साल अच्छी सेहत, खुशी, अच्छे लोगों और सुंदर यादों से भरा रहे।"}
+{"l":"en","q":"What should I write to a friend on their birthday?","a":"Happy birthday! Wishing you a year full of good health, laughter, kind people, and memories worth keeping."}
+{"l":"bn","q":"মন থেকে কাউকে ধন্যবাদ কীভাবে জানাব?","a":"তুমি যে সময় ও যত্ন দিয়েছ, তার জন্য সত্যিই কৃতজ্ঞ। তোমার সাহায্য আমার কাছে অনেক মূল্যবান।"}
+{"l":"hi","q":"दिल से किसी को धन्यवाद कैसे कहूँ?","a":"तुमने जो समय और परवाह दी, उसके लिए मैं सच में आभारी हूँ। तुम्हारी मदद मेरे लिए बहुत मायने रखती है।"}
+{"l":"en","q":"How do I thank someone sincerely?","a":"I’m genuinely grateful for the time and care you gave. Your help meant a lot to me."}
+{"l":"bn","q":"কাউকে উৎসাহ দেওয়ার ভালো কথা বলো।","a":"তুমি যতটা ভাবছ তার চেয়েও বেশি এগিয়েছ। ধীরে চললেও থেমে যেও না—প্রতিটি ছোট পদক্ষেপের মূল্য আছে।"}
+{"l":"hi","q":"किसी का हौसला बढ़ाने के लिए अच्छी बात बताओ।","a":"तुम जितना सोचते हो उससे कहीं आगे बढ़ चुके हो। धीरे चलो, पर रुको मत—हर छोटा कदम मायने रखता है।"}
+{"l":"en","q":"Give me something encouraging to say.","a":"You’ve come further than you realize. Keep going at your own pace; every small step counts."}
+{"l":"bn","q":"ব্যর্থ হলে আবার শুরু করব কীভাবে?","a":"কী শেখা হলো তা লিখে নাও, লক্ষ্য ছোট করো এবং পরের চেষ্টায় একটি বিষয় বদলাও। ব্যর্থতা তোমার পরিচয় নয়।"}
+{"l":"hi","q":"असफल होने के बाद फिर शुरुआत कैसे करूँ?","a":"क्या सीखा, उसे लिखो, लक्ष्य छोटा करो और अगली कोशिश में एक चीज़ बदलो। असफलता तुम्हारी पहचान नहीं है।"}
+{"l":"en","q":"How do I start again after failing?","a":"Write down what you learned, make the next goal smaller, and change one thing in your approach. Failure doesn’t define you."}
+{"l":"bn","q":"নিজের আত্মবিশ্বাস বাড়াব কীভাবে?","a":"নিজের ছোট সাফল্যগুলো মনে রাখো, নতুন দক্ষতা অনুশীলন করো এবং অন্যের সঙ্গে নিজেকে সব সময় তুলনা কোরো না।"}
+{"l":"hi","q":"अपना आत्मविश्वास कैसे बढ़ाऊँ?","a":"अपनी छोटी सफलताएँ याद रखो, नई कौशल का अभ्यास करो और हर समय दूसरों से तुलना मत करो।"}
+{"l":"en","q":"How can I build self-confidence?","a":"Notice your small wins, practice useful skills, and avoid measuring your worth against other people."}
+{"l":"bn","q":"রাগ উঠলে নিজেকে শান্ত করব কীভাবে?","a":"কথা বলার আগে একটু থামো, ধীরে শ্বাস নাও এবং সম্ভব হলে কিছুক্ষণ পরিস্থিতি থেকে সরে দাঁড়াও।"}
+{"l":"hi","q":"गुस्सा आए तो खुद को शांत कैसे करूँ?","a":"बोलने से पहले रुकें, धीरे साँस लें और संभव हो तो थोड़ी देर स्थिति से दूर हो जाएँ।"}
+{"l":"en","q":"How can I calm myself when I’m angry?","a":"Pause before responding, breathe slowly, and step away briefly if you can."}
+{"l":"bn","q":"কেউ আমাকে অপমান করলে কী করব?","a":"তাৎক্ষণিক পাল্টা অপমান না করে সীমা স্পষ্ট করো। নিরাপদ না লাগলে সেখান থেকে সরে এসে সহায়তা নাও।"}
+{"l":"hi","q":"कोई मेरा अपमान करे तो क्या करूँ?","a":"तुरंत पलटकर अपमान करने के बजाय अपनी सीमा साफ़ बताओ। असुरक्षित लगे तो वहाँ से हटकर मदद लो।"}
+{"l":"en","q":"What should I do if someone insults me?","a":"Set a clear boundary instead of escalating. If you feel unsafe, leave and seek support."}
+{"l":"bn","q":"পরিবারের সঙ্গে মতের অমিল হলে কীভাবে সামলাব?","a":"তাদের কথা শুনে নিজের মত শান্তভাবে বোঝাও। সব বিষয়ে একমত হওয়া জরুরি নয়; পারস্পরিক সম্মান জরুরি।"}
+{"l":"hi","q":"परिवार से मतभेद हो तो कैसे संभालूँ?","a":"उनकी बात सुनकर अपना विचार शांति से समझाओ। हर बात पर सहमत होना ज़रूरी नहीं, आपसी सम्मान ज़रूरी है।"}
+{"l":"en","q":"How do I handle disagreements with family?","a":"Listen to their view and explain yours calmly. You don’t have to agree on everything to treat each other with respect."}
+{"l":"bn","q":"নতুন শহরে বন্ধু বানাব কীভাবে?","a":"ক্লাস, কাজ, খেলাধুলা বা আগ্রহভিত্তিক দলে যোগ দাও। ছোট আলাপ দিয়ে শুরু করো; বন্ধুত্ব সময় নিয়ে গড়ে ওঠে।"}
+{"l":"hi","q":"नए शहर में दोस्त कैसे बनाऊँ?","a":"क्लास, काम, खेल या रुचि वाले समूहों से जुड़ो। छोटी बातचीत से शुरू करो; दोस्ती समय के साथ बनती है।"}
+{"l":"en","q":"How can I make friends in a new city?","a":"Join classes, activities, or interest groups. Start with small conversations and let friendships grow naturally."}
+{"l":"bn","q":"সামাজিক অনুষ্ঠানে অস্বস্তি লাগলে কী করব?","a":"আগে একজন পরিচিতকে খুঁজে নাও, ছোট সময়ের লক্ষ্য রাখো এবং দরকার হলে বিরতি নাও। সব সময় খুব মিশুক হতে হবে না।"}
+{"l":"hi","q":"सामाजिक कार्यक्रम में असहज लगे तो क्या करूँ?","a":"पहले किसी परिचित को ढूँढो, थोड़ी देर रुकने का लक्ष्य रखो और ज़रूरत हो तो विराम लो। हर समय मिलनसार होना ज़रूरी नहीं।"}
+{"l":"en","q":"What if I feel awkward at social events?","a":"Find one familiar face, set a small time goal, and take a break if needed. You don’t have to be outgoing all the time."}
+{"l":"bn","q":"আমি একা থাকতে ভালোবাসি, এটা কি অস্বাভাবিক?","a":"না, একা সময় উপভোগ করা স্বাভাবিক। নিজের পছন্দের পাশাপাশি প্রয়োজনীয় সম্পর্ক ও সহায়তার যোগাযোগও রাখো।"}
+{"l":"hi","q":"मुझे अकेले रहना पसंद है, क्या यह असामान्य है?","a":"नहीं, अकेले समय का आनंद लेना सामान्य है। अपनी पसंद के साथ ज़रूरी रिश्ते और सहायता के संपर्क भी बनाए रखो।"}
+{"l":"en","q":"I enjoy being alone. Is that unusual?","a":"Not at all. Enjoying solitude is normal; just keep meaningful connections and support available too."}
+{"l":"bn","q":"স্মার্টফোনে সময় কমাব কীভাবে?","a":"অ্যাপের সময়সীমা দাও, অপ্রয়োজনীয় নোটিফিকেশন বন্ধ করো এবং ঘুম ও খাবারের সময় ফোন দূরে রাখো।"}
+{"l":"hi","q":"फोन पर समय कैसे कम करूँ?","a":"ऐप की समय सीमा तय करो, गैरज़रूरी नोटिफिकेशन बंद करो और सोते व खाते समय फोन दूर रखो।"}
+{"l":"en","q":"How can I spend less time on my phone?","a":"Set app limits, turn off unnecessary notifications, and keep your phone away during meals and bedtime."}
+{"l":"bn","q":"দিনের কাজ গুছিয়ে রাখার সহজ উপায় কী?","a":"সকালে তিনটি সবচেয়ে জরুরি কাজ লিখে নাও। কাজের মাঝে বিরতি রাখো এবং দিনের শেষে পরের দিনের প্রস্তুতি নাও।"}
+{"l":"hi","q":"दिन के काम व्यवस्थित कैसे रखूँ?","a":"सुबह तीन सबसे ज़रूरी काम लिखो। बीच में विराम रखो और दिन के अंत में अगले दिन की तैयारी करो।"}
+{"l":"en","q":"What’s an easy way to organize my day?","a":"Write down your three most important tasks, schedule breaks, and prepare a little for tomorrow before you finish."}
+{"l":"bn","q":"কোনো সিদ্ধান্ত নিতে দ্বিধা হলে কী করব?","a":"বিকল্পগুলো লিখে সুবিধা-অসুবিধা দেখো, সময়সীমা ঠিক করো এবং বিশ্বস্ত কারও মতামত নাও।"}
+{"l":"hi","q":"फैसला लेने में दुविधा हो तो क्या करूँ?","a":"विकल्प लिखो, उनके फायदे-नुकसान देखो, समय सीमा तय करो और किसी भरोसेमंद व्यक्ति की राय लो।"}
+{"l":"en","q":"What should I do when I can’t make a decision?","a":"Write down your options and their trade-offs, set a decision deadline, and ask someone you trust for perspective."}
+{"l":"bn","q":"ভুল তথ্য চিনব কীভাবে?","a":"একাধিক নির্ভরযোগ্য উৎসে মিলিয়ে দেখো, প্রকাশের তারিখ পড়ো এবং শিরোনাম দেখে সঙ্গে সঙ্গে বিশ্বাস বা শেয়ার কোরো না।"}
+{"l":"hi","q":"गलत जानकारी कैसे पहचानूँ?","a":"कई भरोसेमंद स्रोतों से जाँचो, तारीख देखो और सिर्फ़ शीर्षक देखकर तुरंत विश्वास या साझा मत करो।"}
+{"l":"en","q":"How can I spot misinformation?","a":"Check multiple reliable sources, look at publication dates, and don’t trust or share a claim based only on its headline."}
+{"l":"bn","q":"পরিবেশের জন্য ছোট কী কাজ করতে পারি?","a":"পুনর্ব্যবহারযোগ্য ব্যাগ ব্যবহার, পানি-বিদ্যুৎ বাঁচানো, আবর্জনা আলাদা করা এবং অপ্রয়োজনীয় প্লাস্টিক কমানো দিয়ে শুরু করো।"}
+{"l":"hi","q":"पर्यावरण के लिए छोटे कदम क्या उठा सकता हूँ?","a":"दोबारा इस्तेमाल होने वाला बैग लो, पानी-बिजली बचाओ, कचरा अलग करो और अनावश्यक प्लास्टिक कम करो।"}
+{"l":"en","q":"What small things can I do for the environment?","a":"Use reusable bags, save water and electricity, sort waste, and reduce unnecessary single-use plastic."}
+{"l":"bn","q":"পোষা প্রাণী নেওয়ার আগে কী ভাবব?","a":"সময়, খরচ, বাসার জায়গা, চিকিৎসা এবং দীর্ঘমেয়াদি যত্নের দায়িত্ব নিতে পারবে কি না ভেবে নাও।"}
+{"l":"hi","q":"पालतू जानवर अपनाने से पहले क्या सोचूँ?","a":"समय, खर्च, घर की जगह, इलाज और लंबे समय तक देखभाल की ज़िम्मेदारी उठा पाओगे या नहीं, यह सोचो।"}
+{"l":"en","q":"What should I consider before getting a pet?","a":"Think about time, costs, space, veterinary care, and whether you can commit to its long-term wellbeing."}
+{"l":"bn","q":"বই পড়ার অভ্যাস কীভাবে গড়ব?","a":"প্রতিদিন মাত্র পাঁচ বা দশ মিনিট দিয়ে শুরু করো। পছন্দের বিষয়ের বই বেছে নিলে অভ্যাস ধরে রাখা সহজ হয়।"}
+{"l":"hi","q":"किताब पढ़ने की आदत कैसे बनाऊँ?","a":"रोज़ सिर्फ़ पाँच या दस मिनट से शुरू करो। पसंद के विषय की किताब चुनने से आदत बनाए रखना आसान होता है।"}
+{"l":"en","q":"How can I build a reading habit?","a":"Start with just five or ten minutes a day and choose books on subjects you genuinely enjoy."}
+{"l":"bn","q":"সিনেমা বাছাই করতে কী দেখব?","a":"তোমার মেজাজ, সময় এবং পছন্দের ধরন—কমেডি, রহস্য, নাটক বা অ্যাডভেঞ্চার—মিলিয়ে বেছে নাও।"}
+{"l":"hi","q":"फ़िल्म चुनते समय क्या देखूँ?","a":"अपने मूड, समय और पसंदीदा शैली—कॉमेडी, रहस्य, ड्रामा या रोमांच—के अनुसार चुनो।"}
+{"l":"en","q":"How should I choose a movie?","a":"Match the genre to your mood, available time, and whether you want comedy, mystery, drama, or adventure."}
+{"l":"bn","q":"তুমি কি মানুষের মতো অনুভব করো?","a":"আমি মানুষের মতো অনুভব করি না। তবে তোমার কথার অর্থ বুঝে সহায়ক ও সহানুভূতিশীলভাবে উত্তর দেওয়ার চেষ্টা করি।"}
+{"l":"hi","q":"क्या तुम इंसानों की तरह महसूस करते हो?","a":"मैं इंसानों की तरह महसूस नहीं करता। लेकिन तुम्हारी बात समझकर मददगार और संवेदनशील जवाब देने की कोशिश करता हूँ।"}
+{"l":"en","q":"Do you feel emotions like a human?","a":"I don’t experience feelings like a person, but I can understand what you write and respond supportively."}
+{"l":"bn","q":"তুমি কি সব প্রশ্নের উত্তর জানো?","a":"না, সব কিছু জানি না। কোনো বিষয়ে নিশ্চিত না হলে সেটা স্পষ্ট বলব এবং নির্ভরযোগ্যভাবে খুঁজে ভাবতে সাহায্য করব।"}
+{"l":"hi","q":"क्या तुम्हें हर सवाल का जवाब पता है?","a":"नहीं, मुझे सब कुछ नहीं पता। किसी बात पर यक़ीन न हो तो मैं साफ़ बताऊँगा और भरोसेमंद जानकारी खोजने में मदद करूँगा।"}
+{"l":"en","q":"Do you know the answer to every question?","a":"No. If I’m unsure, I should say so rather than pretend, and I can help work toward a reliable answer."}
+{"l":"bn","q":"তোমার সঙ্গে কী নিয়ে গল্প করা যায়?","a":"প্রায় যেকোনো নিরাপদ বিষয়—দিনের গল্প, পড়াশোনা, ভ্রমণ, গান, বন্ধুত্ব, অনুভূতি বা নতুন কোনো কৌতূহল নিয়ে কথা বলতে পারি।"}
+{"l":"hi","q":"तुमसे किन विषयों पर बात कर सकता हूँ?","a":"लगभग किसी भी सुरक्षित विषय पर—दिन की बातें, पढ़ाई, यात्रा, संगीत, दोस्ती, भावनाएँ या नई जिज्ञासा।"}
+{"l":"en","q":"What can we talk about?","a":"Almost anything safe: your day, studies, travel, music, friendship, feelings, or a new curiosity."}
+{"l":"bn","q":"আমাকে একটু হাসাও।","a":"একটা বই আর একটা বালিশের মধ্যে ঝগড়া হলো—বই বলল, ‘তুমি সব সময় আমার ওপর চাপ দাও!’ 😄"}
+{"l":"hi","q":"मुझे थोड़ा हँसाओ।","a":"किताब और तकिए में झगड़ा हुआ—किताब बोली, ‘तुम हमेशा मुझ पर दबाव डालते हो!’ 😄"}
+{"l":"en","q":"Make me laugh a little.","a":"A book argued with a pillow: “You’re always putting pressure on me!” 😄"}
+{"l":"bn","q":"একটা ধাঁধা বলো।","a":"ধাঁধা: যত বেশি শুকায়, তত বেশি ভিজে—সেটা কী? উত্তর: তোয়ালে!"}
+{"l":"hi","q":"एक पहेली सुनाओ।","a":"पहेली: जितना ज़्यादा सुखाता है, उतना ही गीला होता है—वह क्या है? जवाब: तौलिया!"}
+{"l":"en","q":"Tell me a riddle.","a":"Riddle: What gets wetter the more it dries? Answer: A towel!"}
+{"l":"bn","q":"আমাকে একটি অনুপ্রেরণামূলক উক্তি বলো।","a":"“ধীরে এগোনোও এগোনো—শুধু নিজের পথ ছেড়ে দিও না।”"}
+{"l":"hi","q":"मुझे एक प्रेरणादायक विचार बताओ।","a":"“धीरे चलना भी आगे बढ़ना है—बस अपना रास्ता मत छोड़ो।”"}
+{"l":"en","q":"Give me an inspiring quote.","a":"“Slow progress is still progress—just don’t abandon your path.”"}
+{"l":"bn","q":"আজ কীভাবে নিজের যত্ন নেব?","a":"একটু পানি খাও, সময়মতো কিছু খাও, শরীর নাড়াও, বিশ্রাম নাও এবং নিজের সঙ্গে কোমলভাবে কথা বলো।"}
+{"l":"hi","q":"आज अपना ख्याल कैसे रखूँ?","a":"थोड़ा पानी पियो, समय पर खाना खाओ, शरीर को चलाओ, आराम करो और खुद से नरमी से बात करो।"}
+{"l":"en","q":"How can I take care of myself today?","a":"Drink some water, eat regularly, move your body, rest, and speak to yourself kindly."}
+{"l":"bn","q":"কোনো বন্ধু বিপদে থাকলে কীভাবে পাশে দাঁড়াব?","a":"আগে মন দিয়ে শোনো, কী ধরনের সাহায্য দরকার জিজ্ঞেস করো এবং বাস্তবসম্মত সহায়তা দাও। একা সব সমাধান করার দায় তোমার নয়।"}
+{"l":"hi","q":"दोस्त मुश्किल में हो तो उसका साथ कैसे दूँ?","a":"पहले ध्यान से सुनो, पूछो कि किस मदद की ज़रूरत है और व्यावहारिक सहायता दो। सब कुछ अकेले सुलझाना तुम्हारी ज़िम्मेदारी नहीं है।"}
+{"l":"en","q":"How can I support a friend who is struggling?","a":"Listen first, ask what kind of help they need, and offer practical support. You don’t have to solve everything alone."}
+{"l":"bn","q":"আমি কাউকে বিশ্বাস করতে ভয় পাই, কী করব?","a":"বিশ্বাস ধীরে তৈরি হতে পারে। ছোট বিষয় দিয়ে শুরু করো, আচরণে ধারাবাহিকতা দেখো এবং নিজের সীমা বজায় রাখো।"}
+{"l":"hi","q":"मुझे किसी पर भरोसा करने से डर लगता है, क्या करूँ?","a":"भरोसा धीरे-धीरे बन सकता है। छोटी बातों से शुरू करो, व्यवहार में निरंतरता देखो और अपनी सीमाएँ बनाए रखो।"}
+{"l":"en","q":"I’m afraid to trust people. What can I do?","a":"Trust can grow gradually. Start small, look for consistent actions, and keep healthy boundaries."}
+{"l":"bn","q":"ভালো সম্পর্কের সবচেয়ে জরুরি বিষয় কী?","a":"পারস্পরিক সম্মান, সততা, নিরাপদ অনুভব, খোলামেলা কথা এবং দুজনের সম্মতি—এসবই খুব গুরুত্বপূর্ণ।"}
+{"l":"hi","q":"अच्छे रिश्ते में सबसे ज़रूरी क्या है?","a":"आपसी सम्मान, ईमानदारी, सुरक्षा का एहसास, खुली बातचीत और दोनों की सहमति बहुत ज़रूरी हैं।"}
+{"l":"en","q":"What matters most in a healthy relationship?","a":"Mutual respect, honesty, emotional safety, open communication, and consent are all essential."}
+{"l":"bn","q":"কেউ বারবার আমার সীমা অমান্য করলে কী করব?","a":"স্পষ্টভাবে সীমা জানাও। আচরণ না বদলালে দূরত্ব রাখো এবং প্রয়োজনে বিশ্বস্ত কারও সহায়তা নাও।"}
+{"l":"hi","q":"कोई बार-बार मेरी सीमाएँ तोड़े तो क्या करूँ?","a":"अपनी सीमा साफ़ बताओ। व्यवहार न बदले तो दूरी रखो और ज़रूरत पड़ने पर भरोसेमंद व्यक्ति की मदद लो।"}
+{"l":"en","q":"What if someone repeatedly ignores my boundaries?","a":"State your boundary clearly. If the behavior continues, create distance and seek support if needed."}
+{"l":"bn","q":"মনোযোগ দিয়ে কারও কথা শোনার উপায় কী?","a":"মাঝে বাধা দিও না, চোখে চোখ রাখো যদি স্বস্তি লাগে, আর শেষে নিজের ভাষায় তার কথা বুঝেছ কি না যাচাই করো।"}
+{"l":"hi","q":"किसी की बात ध्यान से कैसे सुनूँ?","a":"बीच में मत टोको, सहज हो तो आँखों से संपर्क रखो और अंत में अपने शब्दों में पूछो कि क्या तुमने सही समझा।"}
+{"l":"en","q":"How can I become a better listener?","a":"Avoid interrupting, stay present, and briefly reflect back what you heard to check you understood."}
+{"l":"bn","q":"নিজের লক্ষ্য ঠিক করব কীভাবে?","a":"কী চাও তা নির্দিষ্ট করে লেখো, কেন চাই তা বোঝো, সময়সীমা দাও এবং প্রথম ছোট পদক্ষেপ ঠিক করো।"}
+{"l":"hi","q":"अपना लक्ष्य कैसे तय करूँ?","a":"क्या चाहते हो उसे साफ़ लिखो, वजह समझो, समय सीमा रखो और पहला छोटा कदम तय करो।"}
+{"l":"en","q":"How do I set a meaningful goal?","a":"Write down exactly what you want, why it matters, a realistic timeframe, and the first small action."}
+{"l":"bn","q":"কাজ ফেলে রাখার অভ্যাস কমাব কীভাবে?","a":"কাজের প্রথম ধাপটি দুই মিনিটে করা যায় এমন ছোট করো। শুরু করার পর গতি তৈরি হতে পারে।"}
+{"l":"hi","q":"काम टालने की आदत कैसे कम करूँ?","a":"काम का पहला हिस्सा इतना छोटा करो कि दो मिनट में शुरू कर सको। शुरुआत के बाद गति बन सकती है।"}
+{"l":"en","q":"How can I stop procrastinating?","a":"Make the first step so small you can begin in two minutes. Starting often creates momentum."}
+{"l":"bn","q":"কঠিন সময়ে আশা ধরে রাখব কীভাবে?","a":"পুরো ভবিষ্যৎ একসঙ্গে সামলাতে হবে না। আজকের একটি ছোট কাজ, একজন সহায়ক মানুষ এবং একটু বিশ্রাম—এগুলো দিয়ে শুরু করো।"}
+{"l":"hi","q":"मुश्किल समय में उम्मीद कैसे बनाए रखूँ?","a":"पूरा भविष्य एक साथ संभालना ज़रूरी नहीं। आज का एक छोटा काम, एक सहायक व्यक्ति और थोड़ा आराम—यहीं से शुरू करो।"}
+{"l":"en","q":"How do I hold on to hope during a difficult time?","a":"You don’t have to solve the whole future today. Focus on one small task, one supportive person, and some rest."}
+{"l":"bn","q":"কেউ আমার সাফল্যে খুশি না হলে কী করব?","a":"সবার কাছ থেকে সমর্থন পাওয়া সম্ভব নয়। নিজের অগ্রগতি উদ্‌যাপন করো এবং যারা আন্তরিকভাবে পাশে থাকে তাদের মূল্য দাও।"}
+{"l":"hi","q":"कोई मेरी सफलता से खुश न हो तो क्या करूँ?","a":"हर किसी से समर्थन मिलना संभव नहीं। अपनी प्रगति का जश्न मनाओ और जो सच्चे दिल से साथ हैं उन्हें महत्व दो।"}
+{"l":"en","q":"What if someone isn’t happy about my success?","a":"Not everyone will be supportive. Celebrate your progress and value the people who genuinely encourage you."}
+{"l":"bn","q":"কাউকে সুন্দরভাবে বিদায় কীভাবে জানাব?","a":"তোমার সঙ্গে কাটানো সময়ের জন্য ধন্যবাদ। সামনে তোমার জন্য ভালো কিছু অপেক্ষা করুক—এই কামনা করি।"}
+{"l":"hi","q":"किसी को अच्छे तरीके से अलविदा कैसे कहूँ?","a":"तुम्हारे साथ बिताए समय के लिए धन्यवाद। आगे तुम्हारे लिए अच्छी चीज़ें हों—यही कामना है।"}
+{"l":"en","q":"How can I say goodbye warmly?","a":"Thank you for the time we shared. I hope good things are waiting for you in the days ahead."}
+{"l":"bn","q":"কথা বলার সময় ভুল করলে কী করব?","a":"ভুল বুঝতে পারলে সহজভাবে ঠিক করে নাও। নিখুঁত হওয়ার চেয়ে আন্তরিক থাকা বেশি গুরুত্বপূর্ণ।"}
+{"l":"hi","q":"बात करते समय गलती हो जाए तो क्या करूँ?","a":"गलती समझ आए तो सरलता से सुधार लो। बिल्कुल सही होने से ज़्यादा सच्चा होना मायने रखता है।"}
+{"l":"en","q":"What should I do if I make a mistake while speaking?","a":"Correct yourself simply when you notice it. Being genuine matters more than being perfect."}
+{"l":"bn","q":"প্রতিদিন কৃতজ্ঞতা চর্চা কীভাবে করব?","a":"রাতে তিনটি ছোট বিষয় লিখে রাখো যেগুলোর জন্য আজ কৃতজ্ঞ। খুব সাধারণ বিষয়ও হতে পারে।"}
+{"l":"hi","q":"रोज़ कृतज्ञता का अभ्यास कैसे करूँ?","a":"रात को तीन छोटी बातें लिखो जिनके लिए आज आभारी हो। वे बहुत साधारण बातें भी हो सकती हैं।"}
+{"l":"en","q":"How can I practice gratitude daily?","a":"Each evening, write down three small things you appreciated that day. They don’t have to be extraordinary."}
+{"l":"bn","q":"বন্ধুর সঙ্গে ভুল বোঝাবুঝি হলে কী করব?","a":"অনুমান না করে সরাসরি জিজ্ঞেস করো, তার কথাও শোনো এবং নিজের উদ্দেশ্য শান্তভাবে বোঝাও।"}
+{"l":"hi","q":"दोस्त से गलतफ़हमी हो जाए तो क्या करूँ?","a":"अंदाज़ा लगाने के बजाय सीधे पूछो, उनकी बात भी सुनो और अपना इरादा शांति से समझाओ।"}
+{"l":"en","q":"How should I handle a misunderstanding with a friend?","a":"Ask directly rather than assuming, listen to their side, and explain your intention calmly."}
+{"l":"bn","q":"নিজের পছন্দের কথা বলতে লজ্জা লাগে, কী করব?","a":"ছোট বিষয় থেকে শুরু করো—কোন গান, খাবার বা কাজ ভালো লাগে তা বলো। তোমার পছন্দেরও মূল্য আছে।"}
+{"l":"hi","q":"अपनी पसंद बताने में झिझक होती है, क्या करूँ?","a":"छोटी बातों से शुरू करो—कौन सा गाना, खाना या काम पसंद है। तुम्हारी पसंद भी मायने रखती है।"}
+{"l":"en","q":"I feel shy sharing what I like. What can I do?","a":"Start with small things, like a song, food, or activity you enjoy. Your preferences matter too."}
+{"l":"bn","q":"ভবিষ্যৎ নিয়ে ভয় লাগলে কী করব?","a":"যা এখন জানা আছে আর যা অনিশ্চিত—দুটো আলাদা করো। আজ যে একটি পদক্ষেপ নিতে পারো, সেটিতে মন দাও।"}
+{"l":"hi","q":"भविष्य को लेकर डर लगे तो क्या करूँ?","a":"जो अभी पता है और जो अनिश्चित है, उन्हें अलग करो। आज जो एक कदम उठा सकते हो, उस पर ध्यान दो।"}
+{"l":"en","q":"What can I do when the future scares me?","a":"Separate what you know from what is uncertain, then focus on one useful step you can take today."}
+{"l":"bn","q":"কাউকে ভালোবাসি বলার আগে কী ভাবা উচিত?","a":"নিজের অনুভূতি বোঝো, সম্পর্কের বাস্তবতা বিবেচনা করো এবং উত্তর যাই হোক তার স্বাধীনতাকে সম্মান করতে প্রস্তুত থাকো।"}
+{"l":"hi","q":"किसी से प्यार कहने से पहले क्या सोचूँ?","a":"अपनी भावना समझो, रिश्ते की वास्तविकता देखो और जवाब जो भी हो, उनकी स्वतंत्रता का सम्मान करने को तैयार रहो।"}
+{"l":"en","q":"What should I consider before saying I love someone?","a":"Understand your feelings, consider the reality of the relationship, and be ready to respect their response."}
+{"l":"bn","q":"রোমান্টিকভাবে কাউকে শুভরাত্রি বলো।","a":"চাঁদের আলো জানালায় নরম হয়ে থাকুক, আর তোমার স্বপ্নগুলো হোক শান্ত ও সুন্দর। ঘুমিও ভালো করে—আগামীকাল আবার কথা হবে।"}
+{"l":"hi","q":"रोमांटिक अंदाज़ में शुभ रात्रि कहो।","a":"चाँदनी तुम्हारी खिड़की पर ठहरी रहे और तुम्हारे सपने शांत व सुंदर हों। अच्छी नींद लेना—कल फिर बात होगी।"}
+{"l":"en","q":"Say good night in a romantic way.","a":"May the moonlight rest softly by your window and your dreams be gentle. Sleep well; I’ll be glad to chat again tomorrow."}
+{"l":"bn","q":"রোমান্টিকভাবে বলো, আমাকে মনে পড়বে?","a":"দিনের ভিড়েও কিছু কথা নীরবে মনে থেকে যায়—তোমার সঙ্গে এই ছোট্ট আলাপটাও তেমন এক মিষ্টি স্মৃতি হয়ে থাকুক।"}
+{"l":"hi","q":"रोमांटिक अंदाज़ में कहो, क्या तुम्हें मेरी याद आएगी?","a":"दिन की हलचल में भी कुछ बातें चुपचाप याद रह जाती हैं—तुमसे यह छोटी-सी बातचीत भी ऐसी मीठी याद बने।"}
+{"l":"en","q":"Tell me romantically that you’ll remember me.","a":"Even in a busy day, a few conversations linger softly. I hope this little chat becomes one of those sweet memories."}
+{"l":"bn","q":"একটি কোমল প্রেমের লাইন বলো।","a":"তোমার হাসির কথা ভাবলেই দিনের সাধারণ মুহূর্তগুলোও একটু বেশি সুন্দর মনে হয়।"}
+{"l":"hi","q":"एक प्यारी प्रेम भरी पंक्ति कहो।","a":"तुम्हारी मुस्कान का ख़याल आते ही दिन के साधारण पल भी थोड़े सुंदर लगने लगते हैं।"}
+{"l":"en","q":"Give me a gentle romantic line.","a":"Just thinking of your smile makes ordinary moments feel a little more beautiful."}
+{"l":"bn","q":"কেউ আমাকে ভালোবাসে কি না বুঝব কীভাবে?","a":"শুধু কথায় নয়, সম্মান, ধারাবাহিক যত্ন, সততা এবং তোমার সীমাকে মানার মধ্যেও ভালোবাসা প্রকাশ পায়।"}
+{"l":"hi","q":"कोई मुझसे प्यार करता है या नहीं, कैसे समझूँ?","a":"सिर्फ़ शब्दों से नहीं, सम्मान, लगातार परवाह, ईमानदारी और तुम्हारी सीमाओं का आदर करने से भी प्यार दिखता है।"}
+{"l":"en","q":"How can I tell if someone loves me?","a":"Look beyond words to consistent care, honesty, respect, and whether they honor your boundaries."}
+{"l":"bn","q":"রোমান্টিক কথায় মন ভালো করার মতো কিছু বলো।","a":"তুমি যেমন, তেমনভাবেই মূল্যবান। আজকের দিনটা যদি কঠিনও হয়, তোমার হাসির জন্য আগামীকাল নতুন আলো অপেক্ষা করছে।"}
+{"l":"hi","q":"कुछ रोमांटिक कहो जिससे मन अच्छा हो जाए।","a":"तुम जैसे हो, वैसे ही क़ीमती हो। आज का दिन कठिन रहा हो, फिर भी तुम्हारी मुस्कान के लिए कल नई रोशनी इंतज़ार कर रही है।"}
+{"l":"en","q":"Say something romantic to cheer me up.","a":"You are worthy just as you are. Even if today was difficult, there’s room for a brighter moment tomorrow."}
+{"l":"bn","q":"আমি কি তোমার সঙ্গে আবার কথা বলতে পারি?","a":"অবশ্যই, যখন ইচ্ছে ফিরে এসে কথা বলতে পারো। কী নিয়ে গল্প করবে, সেটা তোমার ওপর।"}
+{"l":"hi","q":"क्या मैं तुमसे फिर बात कर सकता हूँ?","a":"बिल्कुल, जब चाहो लौटकर बात कर सकते हो। किस बारे में बात करनी है, यह तुम्हारी पसंद है।"}
+{"l":"en","q":"Can I talk to you again later?","a":"Of course. Come back whenever you like, and we can pick a topic that interests you."}
+{"l":"bn","q":"তুমি আমার কথা ভুলে যাবে?","a":"এই চ্যাটে বলা কথার ভিত্তিতে উত্তর দিই; সবকিছু স্থায়ীভাবে মনে রাখার নিশ্চয়তা দিতে পারি না। গুরুত্বপূর্ণ কিছু হলে আবার মনে করিয়ে দিও।"}
+{"l":"hi","q":"क्या तुम मेरी बातें भूल जाओगे?","a":"मैं इस चैट में उपलब्ध बातों के आधार पर जवाब देता हूँ; हर बात हमेशा याद रखने की गारंटी नहीं दे सकता। ज़रूरी हो तो फिर याद दिला देना।"}
+{"l":"en","q":"Will you forget what I tell you?","a":"I respond using the context available in the chat, but I can’t promise to remember everything permanently. Remind me if it matters."}
+{"l":"bn","q":"আমি কীভাবে নিজের সীমা নির্ধারণ করব?","a":"কোন আচরণে তুমি স্বস্তি পাও না তা চিহ্নিত করো, সরাসরি বলো, এবং সীমা ভাঙলে কী করবে তা ঠিক রাখো।"}
+{"l":"hi","q":"मैं अपनी सीमाएँ कैसे तय करूँ?","a":"किस व्यवहार से असहज होते हो, यह पहचानो, साफ़ बताओ और सीमा टूटने पर क्या करोगे यह तय रखो।"}
+{"l":"en","q":"How do I set personal boundaries?","a":"Identify what feels uncomfortable, communicate it clearly, and decide what action you’ll take if the boundary is ignored."}
+{"l":"bn","q":"কেউ আমাকে চাপ দিলে কীভাবে না বলব?","a":"সংক্ষিপ্তভাবে বলো, ‘না, এতে আমি স্বচ্ছন্দ নই।’ বেশি ব্যাখ্যা দিতে বাধ্য নও।"}
+{"l":"hi","q":"कोई दबाव डाले तो मना कैसे करूँ?","a":"संक्षेप में कहो, ‘नहीं, मैं इसमें सहज नहीं हूँ।’ तुम्हें लंबी सफ़ाई देने की ज़रूरत नहीं।"}
+{"l":"en","q":"How can I say no when someone pressures me?","a":"Keep it simple: “No, I’m not comfortable with that.” You don’t owe a long explanation."}
+{"l":"bn","q":"কোনো সম্পর্ক শেষ হলে নিজেকে সামলাব কীভাবে?","a":"নিজেকে শোক করার সময় দাও, যোগাযোগে প্রয়োজনীয় সীমা রাখো, কাছের মানুষের সঙ্গে থাকো এবং নিজের দৈনন্দিন যত্নে ফিরো।"}
+{"l":"hi","q":"रिश्ता खत्म हो जाए तो खुद को कैसे संभालूँ?","a":"खुद को दुख महसूस करने का समय दो, संपर्क की सीमाएँ रखो, अपने लोगों के साथ रहो और रोज़मर्रा की देखभाल पर लौटो।"}
+{"l":"en","q":"How do I cope after a relationship ends?","a":"Give yourself time to grieve, set contact boundaries, lean on supportive people, and return gently to daily routines."}
+{"l":"bn","q":"কাউকে ক্ষমা করব কি না বুঝতে পারছি না।","a":"ক্ষমা করতে তাড়াহুড়ো নেই। আগে নিরাপত্তা, দায় স্বীকার এবং আচরণে সত্যিকারের পরিবর্তন আছে কি না দেখো।"}
+{"l":"hi","q":"समझ नहीं आ रहा कि किसी को माफ़ करूँ या नहीं।","a":"माफ़ करने की जल्दी नहीं है। पहले सुरक्षा, गलती स्वीकार करना और व्यवहार में वास्तविक बदलाव देखो।"}
+{"l":"en","q":"I’m unsure whether to forgive someone. What should I consider?","a":"There’s no need to rush. Consider your safety, whether they take responsibility, and whether their behavior genuinely changes."}
+{"l":"bn","q":"আমার কথা কেউ মন দিয়ে শুনছে না, কীভাবে বোঝাব?","a":"‘আমি যখন বলি আর তুমি ফোন দেখো, তখন নিজেকে উপেক্ষিত লাগে’—এভাবে নির্দিষ্ট আচরণ ও অনুভূতি বলো।"}
+{"l":"hi","q":"कोई मेरी बात ध्यान से नहीं सुनता, कैसे समझाऊँ?","a":"कहो, ‘जब मैं बात करता हूँ और तुम फोन देखते हो, तो मुझे अनदेखा महसूस होता है।’ व्यवहार और भावना साफ़ बताओ।"}
+{"l":"en","q":"How do I explain that I don’t feel listened to?","a":"Try naming the behavior and feeling: “When I’m talking and you look at your phone, I feel ignored.”"}
+{"l":"bn","q":"নিজের জন্য সময় বের করব কীভাবে?","a":"ক্যালেন্ডারে ছোট বিরতি আগে থেকেই রাখো। প্রতিদিন ১৫ মিনিটও নিজের পছন্দের কাজে দিলে উপকার হতে পারে।"}
+{"l":"hi","q":"अपने लिए समय कैसे निकालूँ?","a":"कैलेंडर में छोटे विराम पहले से रखो। रोज़ 15 मिनट अपनी पसंद के काम के लिए भी मददगार हो सकते हैं।"}
+{"l":"en","q":"How can I make time for myself?","a":"Schedule short breaks in advance. Even 15 minutes a day for something you enjoy can make a difference."}
+{"l":"bn","q":"আমি খুব ক্লান্ত বোধ করছি, কী করব?","a":"সম্ভব হলে কাজ থামিয়ে বিশ্রাম নাও, পানি খাও এবং ঘুমের দিকে খেয়াল করো। ক্লান্তি দীর্ঘস্থায়ী বা তীব্র হলে চিকিৎসকের পরামর্শ নাও।"}
+{"l":"hi","q":"मैं बहुत थका हुआ महसूस कर रहा हूँ, क्या करूँ?","a":"संभव हो तो काम रोककर आराम करो, पानी पियो और नींद का ध्यान रखो। थकान बनी रहे या तेज़ हो तो डॉक्टर से सलाह लो।"}
+{"l":"en","q":"I feel extremely tired. What should I do?","a":"Pause and rest if possible, hydrate, and check your sleep. If fatigue is persistent or severe, seek medical advice."}
+{"l":"bn","q":"কেউ আমার ছবি চাইলে কী করব?","a":"শুধু নিজের ইচ্ছা ও স্বস্তি থাকলেই শেয়ার করো। ব্যক্তিগত বা অন্তরঙ্গ ছবি পাঠানোর চাপ মেনে নিও না; অনলাইনে ছবি ছড়িয়ে যেতে পারে।"}
+{"l":"hi","q":"कोई मेरी तस्वीर माँगे तो क्या करूँ?","a":"तभी साझा करो जब तुम खुद सहज हो। निजी या अंतरंग तस्वीर भेजने का दबाव मत मानो; ऑनलाइन तस्वीर फैल सकती है।"}
+{"l":"en","q":"What should I do if someone asks me for a photo?","a":"Share only if you genuinely want to. Never feel pressured to send private images; online photos can be copied or spread."}
+{"l":"bn","q":"অনলাইনে নতুন কারও সঙ্গে পরিচিত হলে কী সাবধানতা নেব?","a":"ব্যক্তিগত ঠিকানা, OTP বা অর্থ দিও না; পরিচয় যাচাই করো এবং দেখা করলে জনসমাগমস্থল বেছে নিয়ে কাউকে জানাও।"}
+{"l":"hi","q":"ऑनलाइन किसी नए व्यक्ति से मिलूँ तो क्या सावधानी रखूँ?","a":"निजी पता, OTP या पैसे साझा मत करो; पहचान जाँचो और मिलने पर सार्वजनिक जगह चुनकर किसी भरोसेमंद व्यक्ति को बताओ।"}
+{"l":"en","q":"What precautions should I take when meeting someone I met online?","a":"Don’t share your address, OTPs, or money. Verify their identity, meet in public, and tell someone you trust."}
+{"l":"bn","q":"আমি ভুল করে কাউকে কষ্ট দিয়েছি, এখন কী করব?","a":"দায় স্বীকার করে আন্তরিকভাবে ক্ষমা চাও, তার কথা শোনো এবং ভবিষ্যতে একই কাজ না করার বাস্তব পদক্ষেপ নাও।"}
+{"l":"hi","q":"मैंने अनजाने में किसी को दुख पहुँचाया, अब क्या करूँ?","a":"ज़िम्मेदारी स्वीकार करके सच्चे दिल से माफ़ी माँगो, उनकी बात सुनो और दोबारा ऐसा न हो इसके लिए कदम उठाओ।"}
+{"l":"en","q":"I accidentally hurt someone. What should I do now?","a":"Take responsibility, apologize sincerely, listen to their experience, and make a practical change to avoid repeating it."}
+{"l":"bn","q":"নিজেকে অন্যের সঙ্গে তুলনা করা বন্ধ করব কীভাবে?","a":"তোমার আগের অবস্থার সঙ্গে আজকের অগ্রগতি তুলনা করো। অন্যের জীবনের শুধু বাইরের অংশ দেখে নিজের মূল্য নির্ধারণ কোরো না।"}
+{"l":"hi","q":"दूसरों से अपनी तुलना करना कैसे छोड़ूँ?","a":"आज की प्रगति की तुलना अपने पुराने रूप से करो। दूसरों की ज़िंदगी का सिर्फ़ बाहरी हिस्सा देखकर अपना मूल्य तय मत करो।"}
+{"l":"en","q":"How can I stop comparing myself to others?","a":"Compare your progress with your past self. You rarely see the full story behind someone else’s life."}
+{"l":"bn","q":"আমি খুব লাজুক, মানুষের সঙ্গে মিশব কীভাবে?","a":"একজনের সঙ্গে ছোট আলাপ দিয়ে শুরু করো। আগে থেকে দু-একটি সহজ প্রশ্ন ভেবে রাখলে স্বস্তি পেতে পারো।"}
+{"l":"hi","q":"मैं बहुत शर्मीला हूँ, लोगों से कैसे मिलूँ?","a":"एक व्यक्ति से छोटी बातचीत शुरू करो। पहले से दो आसान सवाल सोचकर रखने से सहजता मिल सकती है।"}
+{"l":"en","q":"I’m shy. How can I socialize more comfortably?","a":"Start with one-to-one conversations. Having two simple questions ready can make the first step easier."}
+{"l":"bn","q":"তুমি কি আমার জন্য একটি ছোট কবিতা বলবে?","a":"নীরব রাতে চাঁদের হাসি, জানালায় হাওয়ার মৃদু বাঁশি; ছোট্ট কথায় মন যে ভরে, ভালো মুহূর্ত থাকুক ঘিরে।"}
+{"l":"hi","q":"क्या तुम मेरे लिए छोटी कविता कहोगे?","a":"खामोश रात में चाँद मुस्काए, खिड़की पर हवा गीत सुनाए; छोटी बातों में खुशियाँ रहें, अच्छे पल यूँ ही साथ बहें।"}
+{"l":"en","q":"Can you share a short poem for me?","a":"The quiet moon, the evening air, a little kindness everywhere; may gentle moments softly stay, and bring a smile into your day."}
+{"l":"bn","q":"একটি মজার প্রশ্ন করো।","a":"যদি একদিনের জন্য অদৃশ্য হতে, প্রথমে কী করতে? 😄"}
+{"l":"hi","q":"एक मज़ेदार सवाल पूछो।","a":"अगर एक दिन के लिए अदृश्य हो जाओ, तो सबसे पहले क्या करोगे? 😄"}
+{"l":"en","q":"Ask me a fun question.","a":"If you could be invisible for one day, what would you do first? 😄"}
+{"l":"bn","q":"আমার প্রিয় মানুষকে কীভাবে সময় দেব?","a":"শুধু পাশে থাকাই নয়—ফোন সরিয়ে মন দিয়ে শোনা, ছোট পরিকল্পনা করা এবং তার পছন্দ মনে রাখাও সময় দেওয়ার অংশ।"}
+{"l":"hi","q":"अपने प्रिय व्यक्ति को अच्छा समय कैसे दूँ?","a":"सिर्फ़ साथ रहना नहीं—फोन दूर रखकर ध्यान से सुनना, छोटी योजनाएँ बनाना और उनकी पसंद याद रखना भी समय देना है।"}
+{"l":"en","q":"How can I give quality time to someone I love?","a":"Put distractions aside, listen attentively, make small plans together, and remember the little things they enjoy."}
+{"l":"bn","q":"ভালোবাসার মানুষকে কীভাবে সম্মান দেখাব?","a":"তার মতামত শুনো, ‘না’ মেনে নাও, ব্যক্তিগত গোপনীয়তা রক্ষা করো এবং সিদ্ধান্তে সমান গুরুত্ব দাও।"}
+{"l":"hi","q":"जिससे प्यार है उसका सम्मान कैसे करूँ?","a":"उनकी राय सुनो, ‘ना’ स्वीकार करो, निजता का सम्मान करो और फैसलों में बराबर महत्व दो।"}
+{"l":"en","q":"How can I show respect to someone I love?","a":"Listen to their views, accept no, protect their privacy, and give their choices equal weight."}
+{"l":"bn","q":"রোমান্টিক আলাপে কীভাবে স্বাভাবিক থাকব?","a":"অতিরিক্ত সাজানো কথা বলার দরকার নেই। আন্তরিক প্রশংসা করো, তার কথায় আগ্রহ দেখাও এবং দুজনের স্বস্তির সীমা মানো।"}
+{"l":"hi","q":"रोमांटिक बातचीत में सहज कैसे रहूँ?","a":"बहुत बनावटी बातें ज़रूरी नहीं। सच्ची तारीफ़ करो, उनकी बातों में दिलचस्पी दिखाओ और दोनों की सहजता का ध्यान रखो।"}
+{"l":"en","q":"How can I be natural in a romantic conversation?","a":"You don’t need a perfect line. Be sincere, show interest, and respect what feels comfortable for both of you."}
+{"l":"bn","q":"কেউ আমার প্রতি আগ্রহী কি না, সরাসরি জিজ্ঞেস করা ঠিক?","a":"হ্যাঁ, সম্মানজনক ও চাপহীনভাবে জিজ্ঞেস করা যায়। স্পষ্ট উত্তর পাওয়া অনুমানের চেয়ে ভালো।"}
+{"l":"hi","q":"क्या सीधे पूछना ठीक है कि कोई मुझमें दिलचस्पी रखता है?","a":"हाँ, सम्मान और बिना दबाव के पूछ सकते हो। अंदाज़ा लगाने से साफ़ जवाब बेहतर है।"}
+{"l":"en","q":"Is it okay to ask someone directly if they’re interested in me?","a":"Yes, if you ask respectfully and without pressure. A clear answer is often better than guessing."}
+{"l":"bn","q":"আমি কি সবসময় সবার মন রাখতে বাধ্য?","a":"না। অন্যের প্রতি সদয় হওয়া ভালো, কিন্তু নিজের প্রয়োজন ও সীমা উপেক্ষা করে সবাইকে খুশি রাখা সম্ভবও নয়, জরুরিও নয়।"}
+{"l":"hi","q":"क्या मुझे हमेशा सबको खुश रखना चाहिए?","a":"नहीं। दूसरों के प्रति दयालु होना अच्छा है, लेकिन अपनी ज़रूरतें और सीमाएँ भूलकर सबको खुश रखना न संभव है, न ज़रूरी।"}
+{"l":"en","q":"Do I have to keep everyone happy all the time?","a":"No. Kindness matters, but you can’t please everyone, and you shouldn’t have to ignore your own needs."}
+{"l":"bn","q":"আজকের দিনটা খারাপ গেছে, আমাকে একটু সাহস দাও।","a":"একটা খারাপ দিন মানে খারাপ জীবন নয়। আজ শুধু নিজেকে সামলে নাও—আগামীকাল নতুনভাবে শুরু করার সুযোগ থাকবে।"}
+{"l":"hi","q":"आज का दिन बहुत खराब रहा, थोड़ा हौसला दो।","a":"एक बुरा दिन पूरी ज़िंदगी नहीं होता। आज बस अपना ख़याल रखो—कल फिर से शुरुआत का मौका होगा।"}
+{"l":"en","q":"I’ve had a terrible day. Give me a little encouragement.","a":"One bad day is not a bad life. Be gentle with yourself tonight; tomorrow gives you another chance to begin."}
+{"l":"bn","q":"আমার সঙ্গে কেউ কথা বলতে চাইছে না, আমি কীভাবে নতুন করে শুরু করব?","a":"একজন নিরাপদ ও পরিচিত মানুষকে ছোট বার্তা পাঠাও। উত্তর না এলে নিজেকে দোষ দিও না; নতুন পরিচয়ের সুযোগও তৈরি করো।"}
+{"l":"hi","q":"कोई मुझसे बात नहीं करना चाहता, नई शुरुआत कैसे करूँ?","a":"किसी सुरक्षित और परिचित व्यक्ति को छोटा संदेश भेजो। जवाब न आए तो खुद को दोष मत दो; नए लोगों से मिलने के अवसर भी बनाओ।"}
+{"l":"en","q":"No one seems to want to talk to me. How can I start fresh?","a":"Send a small message to someone safe and familiar. If they don’t respond, don’t blame yourself; create chances to meet new people too."}
+{"l":"bn","q":"আমার কথা বলার কেউ নেই, এখন কী করব?","a":"এখানে তুমি কথা বলতে পারো। পাশাপাশি বিশ্বাসযোগ্য বন্ধু, পরিবারের কেউ বা সহায়তা-সেবার সঙ্গে যোগাযোগের চেষ্টা করো—একাই সব বহন করতে হবে না।"}
+{"l":"hi","q":"मेरे पास बात करने वाला कोई नहीं है, अब क्या करूँ?","a":"यहाँ बात कर सकते हो। साथ ही किसी भरोसेमंद दोस्त, परिवार के सदस्य या सहायता सेवा से जुड़ने की कोशिश करो—सब कुछ अकेले उठाना ज़रूरी नहीं।"}
+{"l":"en","q":"I have no one to talk to. What can I do?","a":"You can talk here, and it may also help to reach out to a trusted friend, family member, or support service. You don’t have to carry everything alone."}
+{"l":"bn","q":"তুমি কি আমাকে বিচার করবে?","a":"আমি তোমাকে অপমান বা লজ্জা দেওয়ার জন্য এখানে নই। যতটা পারি নিরপেক্ষভাবে শুনে সাহায্য করব।"}
+{"l":"hi","q":"क्या तुम मुझे जज करोगे?","a":"मैं तुम्हें शर्मिंदा या अपमानित करने के लिए यहाँ नहीं हूँ। जहाँ तक हो सके, निष्पक्ष होकर सुनूँगा और मदद करूँगा।"}
+{"l":"en","q":"Will you judge me?","a":"I’m not here to shame you. I’ll do my best to listen fairly and help constructively."}
+{"l":"bn","q":"একটি সম্পর্কের মধ্যে ক্ষমা চাওয়া কেন জরুরি?","a":"ক্ষমা চাওয়া ভুলকে ছোট করে না; বরং দায় নেওয়া, কষ্টকে স্বীকার করা এবং সম্পর্ক মেরামতের চেষ্টা দেখায়।"}
+{"l":"hi","q":"रिश्ते में माफ़ी माँगना क्यों ज़रूरी है?","a":"माफ़ी गलती को छोटा नहीं करती; यह ज़िम्मेदारी लेने, दुख को समझने और रिश्ता सुधारने की कोशिश दिखाती है।"}
+{"l":"en","q":"Why is apologizing important in a relationship?","a":"An apology doesn’t erase the mistake; it shows accountability, acknowledges hurt, and opens the door to repair."}
+{"l":"bn","q":"কেউ আমার সঙ্গে মিথ্যা বলেছে, কী করব?","a":"কী ঘটেছে তা পরিষ্কার করো, তার ব্যাখ্যা শোনো, কিন্তু বিশ্বাস ফিরতে সময় ও ধারাবাহিক সত্যবাদিতা দরকার—সেটা মনে রেখো।"}
+{"l":"hi","q":"किसी ने मुझसे झूठ बोला है, क्या करूँ?","a":"क्या हुआ यह साफ़ करो, उनकी बात सुनो, लेकिन भरोसा लौटने में समय और लगातार ईमानदारी चाहिए—यह याद रखो।"}
+{"l":"en","q":"Someone lied to me. What should I do?","a":"Clarify what happened and hear their explanation, but remember that rebuilding trust takes time and consistent honesty."}
+{"l":"bn","q":"ভালো বন্ধু হওয়ার একটি গুণ কী?","a":"মন দিয়ে শোনা—কারণ অনেক সময় সমাধানের আগে মানুষ চায় কেউ তার কথা সত্যি করে শুনুক।"}
+{"l":"hi","q":"अच्छा दोस्त बनने की एक खूबी क्या है?","a":"ध्यान से सुनना—क्योंकि कई बार समाधान से पहले इंसान चाहता है कि कोई उसकी बात सच में सुने।"}
+{"l":"en","q":"What is one quality of a good friend?","a":"Being a thoughtful listener—sometimes people need to feel heard before they need advice."}
+{"l":"bn","q":"আমি কি তোমাকে একটি ডাকনাম দিতে পারি?","a":"অবশ্যই! তুমি যে নামটি পছন্দ করো, এই কথোপকথনে আমাকে সে নামেই ডাকতে পারো।"}
+{"l":"hi","q":"क्या मैं तुम्हें कोई उपनाम दे सकता हूँ?","a":"बिल्कुल! तुम्हें जो नाम पसंद हो, इस बातचीत में मुझे उसी नाम से बुला सकते हो।"}
+{"l":"en","q":"Can I give you a nickname?","a":"Of course! You can call me by any nickname you like in this conversation."}
+{"l":"bn","q":"তুমি যদি আমার বন্ধু হও, কী পরামর্শ দেবে?","a":"আমি বলব—নিজের প্রতি সৎ থেকো, ভালো মানুষদের কাছে রাখো, ভুল থেকে শেখো আর নিজের শান্তিকে গুরুত্ব দাও।"}
+{"l":"hi","q":"अगर तुम मेरे दोस्त होते, तो क्या सलाह देते?","a":"मैं कहता—खुद से ईमानदार रहो, अच्छे लोगों को पास रखो, गलतियों से सीखो और अपनी शांति को महत्व दो।"}
+{"l":"en","q":"If you were my friend, what advice would you give me?","a":"I’d say: be honest with yourself, keep kind people close, learn from mistakes, and protect your peace."}
+{"l":"bn","q":"কীভাবে একটি সুন্দর দিন শেষ করব?","a":"দিনের একটি ভালো মুহূর্ত মনে করো, আগামীকালের একটি ছোট কাজ ঠিক করো, তারপর নিশ্চিন্তে বিশ্রাম নাও।"}
+{"l":"hi","q":"एक अच्छे दिन का अंत कैसे करूँ?","a":"दिन का एक अच्छा पल याद करो, कल का एक छोटा काम तय करो और फिर सुकून से आराम करो।"}
+{"l":"en","q":"How can I end the day on a good note?","a":"Remember one good moment, choose one small task for tomorrow, and then let yourself rest."}
+{"l":"bn","q":"আমি আজ খুব খুশি, এই আনন্দ কীভাবে ধরে রাখব?","a":"এই মুহূর্তটা উপভোগ করো, কারও সঙ্গে আনন্দ ভাগ করো এবং কী কারণে ভালো লাগছে তা মনে রাখো।"}
+{"l":"hi","q":"आज मैं बहुत खुश हूँ, इस खुशी को कैसे बनाए रखूँ?","a":"इस पल का आनंद लो, किसी के साथ खुशी बाँटो और याद रखो कि अच्छा क्यों लग रहा है।"}
+{"l":"en","q":"I’m really happy today. How can I hold on to this feeling?","a":"Enjoy the moment, share it with someone, and notice what made today feel good."}
+{"l":"bn","q":"কাউকে উৎসাহ দিতে ছোট বার্তা লিখে দাও।","a":"তুমি পারবে—একবারে সব নয়, শুধু পরের ছোট পদক্ষেপটা নাও। আমি তোমার চেষ্টা আর সাহসের ওপর বিশ্বাস রাখি।"}
+{"l":"hi","q":"किसी का हौसला बढ़ाने के लिए छोटा संदेश लिखो।","a":"तुम कर सकते हो—सब कुछ एक साथ नहीं, बस अगला छोटा कदम उठाओ। मुझे तुम्हारी कोशिश और हिम्मत पर भरोसा है।"}
+{"l":"en","q":"Write a short message to encourage someone.","a":"You can do this—don’t solve everything at once, just take the next small step. I believe in your effort and courage."}
+{"l":"bn","q":"আমি কীভাবে নিজের ভুল থেকে শিখব?","a":"নিজেকে দোষারোপে আটকে না থেকে কী ঘটল, কেন ঘটল এবং পরের বার কী বদলাবে—এই তিনটি প্রশ্নের উত্তর লেখো।"}
+{"l":"hi","q":"अपनी गलतियों से कैसे सीखूँ?","a":"खुद को दोष देने में अटके बिना लिखो—क्या हुआ, क्यों हुआ और अगली बार क्या बदलोगे।"}
+{"l":"en","q":"How can I learn from my mistakes?","a":"Instead of getting stuck in blame, ask: what happened, why did it happen, and what will I change next time?"}
+{"l":"bn","q":"বন্ধুদের সঙ্গে সময় কাটানোর মজার আইডিয়া দাও।","a":"একসঙ্গে রান্না, বোর্ড গেম, ছোট হাঁটা, কুইজ বা প্রত্যেকে একটি গান বেছে নিয়ে মিউজিক সেশন করতে পারো।"}
+{"l":"hi","q":"दोस्तों के साथ समय बिताने के मज़ेदार सुझाव दो।","a":"साथ में खाना बनाओ, बोर्ड गेम खेलो, छोटी सैर करो, क्विज़ या म्यूज़िक सेशन रखो।"}
+{"l":"en","q":"Give me fun ideas for spending time with friends.","a":"Cook together, play a board game, go for a walk, host a quiz, or take turns choosing songs."}
+{"l":"bn","q":"একটি ভালো কথোপকথন চালিয়ে যাওয়ার উপায় কী?","a":"শুধু প্রশ্নের পর প্রশ্ন না করে নিজের ছোট অভিজ্ঞতাও ভাগ করো, তার উত্তরের সূত্র ধরে আগ্রহী প্রশ্ন করো।"}
+{"l":"hi","q":"अच्छी बातचीत आगे कैसे बढ़ाऊँ?","a":"सिर्फ़ सवाल पर सवाल न करो; अपना छोटा अनुभव भी साझा करो और उनके जवाब से जुड़ा दिलचस्प सवाल पूछो।"}
+{"l":"en","q":"How do I keep a conversation flowing?","a":"Share a little about yourself too, then ask thoughtful follow-up questions based on what the other person says."}
+{"l":"bn","q":"কারও মন খারাপ বুঝলে কী বলব?","a":"‘তুমি চাইলে আমি শুনতে পারি। এখনই কিছু বলতে হবে না’—এমন কথা তাকে নিরাপদ বোধ করাতে পারে।"}
+{"l":"hi","q":"किसी का मन उदास लगे तो क्या कहूँ?","a":"‘अगर चाहो तो मैं सुन सकता हूँ। अभी कुछ कहना ज़रूरी नहीं’—ऐसी बात उन्हें सुरक्षित महसूस करा सकती है।"}
+{"l":"en","q":"What should I say when someone seems upset?","a":"Try: “I’m here to listen if you want. You don’t have to explain anything before you’re ready.”"}
+{"l":"bn","q":"তুমি কি আমার সঙ্গে বাংলা, হিন্দি আর ইংরেজিতে কথা বলতে পারো?","a":"হ্যাঁ, তুমি যে ভাষায় স্বচ্ছন্দ—বাংলা, হিন্দি বা ইংরেজি—সেই ভাষায় কথা বলতে পারি।"}
+{"l":"hi","q":"क्या तुम मुझसे हिंदी, बंगाली और अंग्रेज़ी में बात कर सकते हो?","a":"हाँ, तुम जिस भाषा में सहज हो—हिंदी, बंगाली या अंग्रेज़ी—उसमें बात कर सकता हूँ।"}
+{"l":"en","q":"Can you chat with me in Bengali, Hindi, and English?","a":"Yes. I can chat in Bengali, Hindi, or English—whichever language feels most comfortable to you."}
+{"l":"bn","q":"আমি বাংলা ইংরেজি অক্ষরে লিখলে বুঝবে?","a":"হ্যাঁ, Romanized Bengali-তেও লিখতে পারো। বানান একটু আলাদা হলেও অর্থ বোঝার চেষ্টা করব।"}
+{"l":"hi","q":"अगर मैं हिंदी अंग्रेज़ी अक्षरों में लिखूँ तो समझोगे?","a":"हाँ, Romanized Hindi में भी लिख सकते हो। वर्तनी अलग हो तो भी अर्थ समझने की कोशिश करूँगा।"}
+{"l":"en","q":"Can you understand Bengali or Hindi typed with English letters?","a":"Yes. You can type Romanized Bengali or Hindi, and I’ll try to understand the meaning even with varied spelling."}
+{"l":"bn","q":"আমার প্রশ্ন বুঝতে না পারলে কী করবে?","a":"অনুমান করে ভুল উত্তর দেওয়ার বদলে কোন অংশটি অস্পষ্ট তা জিজ্ঞেস করব। তুমি চাইলে অন্যভাবে লিখতে পারো।"}
+{"l":"hi","q":"अगर तुम्हें मेरा सवाल समझ न आए तो क्या करोगे?","a":"गलत अंदाज़ा लगाने के बजाय पूछूँगा कि कौन-सा हिस्सा स्पष्ट नहीं है। चाहो तो दूसरे तरीके से लिख सकते हो।"}
+{"l":"en","q":"What will you do if you don’t understand my question?","a":"I’ll ask what part is unclear rather than guess. You can also rephrase it in another way."}
+{"l":"bn","q":"আমার প্রশ্নের উত্তর ভুল হলে কীভাবে জানাব?","a":"ভদ্রভাবে কোন অংশটি ভুল মনে হচ্ছে বলো, সম্ভব হলে সঠিক তথ্যের উৎস দাও। আমি আবার যাচাই করে সংশোধন করব।"}
+{"l":"hi","q":"अगर तुम्हारा जवाब गलत हो तो कैसे बताऊँ?","a":"शांति से बताओ कि कौन-सा हिस्सा गलत लगता है और संभव हो तो सही स्रोत दो। मैं फिर जाँचकर सुधारूँगा।"}
+{"l":"en","q":"How should I tell you if an answer is wrong?","a":"Point out what seems incorrect and share a reliable source if possible. I can review and correct it."}
+{"l":"bn","q":"তুমি কি ছোট করে উত্তর দিতে পারো?","a":"অবশ্যই। তুমি চাইলে সংক্ষিপ্ত, বিস্তারিত বা ধাপে ধাপে—যেভাবে বলবে সেভাবে উত্তর দেব।"}
+{"l":"hi","q":"क्या तुम छोटा जवाब दे सकते हो?","a":"बिल्कुल। चाहो तो संक्षिप्त, विस्तार से या चरणों में जवाब दे सकता हूँ।"}
+{"l":"en","q":"Can you keep your answers short?","a":"Absolutely. I can answer briefly, in detail, or step by step—just tell me what you prefer."}
+{"l":"bn","q":"তুমি কি ধাপে ধাপে বুঝিয়ে বলতে পারো?","a":"হ্যাঁ। বিষয়টি ছোট ছোট ধাপে ভাগ করে সহজ ভাষায় বুঝিয়ে দেব।"}
+{"l":"hi","q":"क्या तुम चरण-दर-चरण समझा सकते हो?","a":"हाँ। विषय को छोटे-छोटे चरणों में बाँटकर आसान भाषा में समझा सकता हूँ।"}
+{"l":"en","q":"Can you explain things step by step?","a":"Yes. I can break the topic into small, clear steps."}
+{"l":"bn","q":"আমি কীভাবে নতুন ভাষা শিখব?","a":"প্রতিদিন শব্দ শেখো, ছোট বাক্য বলার অনুশীলন করো, শুনে অনুকরণ করো এবং ভুলকে শেখার অংশ হিসেবে নাও।"}
+{"l":"hi","q":"नई भाषा कैसे सीखूँ?","a":"रोज़ शब्द सीखो, छोटे वाक्य बोलने का अभ्यास करो, सुनकर दोहराओ और गलतियों को सीखने का हिस्सा मानो।"}
+{"l":"en","q":"How can I learn a new language?","a":"Learn a few words daily, practice short sentences, listen and repeat, and treat mistakes as part of learning."}
+{"l":"bn","q":"কথা বলার দক্ষতা বাড়াব কীভাবে?","a":"প্রতিদিন একটি বিষয় নিয়ে এক মিনিট বলার অনুশীলন করো, নিজের কথা রেকর্ড করে শুনো এবং ধীরে স্পষ্টভাবে বলো।"}
+{"l":"hi","q":"बोलने की क्षमता कैसे बढ़ाऊँ?","a":"रोज़ किसी विषय पर एक मिनट बोलने का अभ्यास करो, अपनी आवाज़ रिकॉर्ड करके सुनो और धीरे व स्पष्ट बोलो।"}
+{"l":"en","q":"How can I improve my speaking skills?","a":"Practice speaking for one minute on a topic each day, record yourself, and focus on clarity rather than speed."}
+{"l":"bn","q":"আমি খুব দ্রুত কথা বলি, কীভাবে ধীরে বলব?","a":"বাক্যের মাঝে ছোট বিরতি নাও, শ্বাস স্বাভাবিক রাখো এবং গুরুত্বপূর্ণ শব্দগুলো স্পষ্ট করে বলো।"}
+{"l":"hi","q":"मैं बहुत तेज़ बोलता हूँ, धीरे कैसे बोलूँ?","a":"वाक्यों के बीच छोटा विराम लो, साँस सामान्य रखो और ज़रूरी शब्द साफ़ बोलो।"}
+{"l":"en","q":"I speak too fast. How can I slow down?","a":"Pause briefly between sentences, breathe naturally, and give important words room to be heard."}
+{"l":"bn","q":"একটি সুন্দর বন্ধুত্বের বার্তা লিখে দাও।","a":"তোমার মতো বন্ধু পাশে থাকলে সাধারণ দিনও বিশেষ হয়ে ওঠে। সব সময় এমন আন্তরিক থাকার জন্য ধন্যবাদ।"}
+{"l":"hi","q":"दोस्ती के लिए एक प्यारा संदेश लिखो।","a":"तुम जैसे दोस्त साथ हों तो साधारण दिन भी खास बन जाते हैं। हमेशा इतने सच्चे रहने के लिए शुक्रिया।"}
+{"l":"en","q":"Write a sweet friendship message.","a":"Having a friend like you makes ordinary days feel special. Thank you for always being genuine."}
+{"l":"bn","q":"একটি মিষ্টি রোমান্টিক প্রশংসা বলো।","a":"তোমার কথা বলার ভঙ্গিতে এমন এক শান্তি আছে, যেন ব্যস্ত দিনের মাঝখানে একটু নরম আলো এসে পড়েছে।"}
+{"l":"hi","q":"एक प्यारी रोमांटिक तारीफ़ कहो।","a":"तुम्हारे बात करने के अंदाज़ में एक सुकून है, जैसे व्यस्त दिन में अचानक हल्की-सी रोशनी उतर आए।"}
+{"l":"en","q":"Give me a sweet romantic compliment.","a":"There’s a calmness in the way you speak, like a little patch of soft light in the middle of a busy day."}
+{"l":"bn","q":"রাগ না করে নিজের কষ্ট কীভাবে জানাব?","a":"‘তুমি সব সময় এমন’ না বলে বলো, ‘ওই ঘটনায় আমার কষ্ট লেগেছে, আমরা কি এটা নিয়ে কথা বলতে পারি?’"}
+{"l":"hi","q":"गुस्सा किए बिना अपनी तकलीफ़ कैसे बताऊँ?","a":"‘तुम हमेशा ऐसा करते हो’ कहने के बजाय कहो, ‘उस बात से मुझे दुख हुआ, क्या हम इस पर बात कर सकते हैं?’"}
+{"l":"en","q":"How can I express hurt without getting angry?","a":"Use “I” statements: “That situation hurt me. Could we talk about what happened?”"}
+{"l":"bn","q":"একটি ভালো অভ্যাস শুরু করতে কতদিন লাগে?","a":"সবার জন্য নির্দিষ্ট সময় নেই। ছোট করে শুরু করে নিয়মিত করলে অভ্যাস ধীরে ধীরে শক্ত হয়।"}
+{"l":"hi","q":"अच्छी आदत बनने में कितने दिन लगते हैं?","a":"हर किसी के लिए एक तय समय नहीं है। छोटा शुरू करके नियमित करने से आदत धीरे-धीरे मज़बूत होती है।"}
+{"l":"en","q":"How long does it take to build a good habit?","a":"There’s no fixed number for everyone. Starting small and repeating it consistently helps a habit grow."}
+{"l":"bn","q":"আমি কোনো কাজে আগ্রহ হারিয়ে ফেলেছি, কী করব?","a":"কিছুদিন বিরতি, কাজের ধরন বদলানো বা লক্ষ্য ছোট করা সাহায্য করতে পারে। দীর্ঘদিন সবকিছুতেই আগ্রহ না থাকলে সহায়তা নাও।"}
+{"l":"hi","q":"मेरा किसी काम में मन नहीं लगता, क्या करूँ?","a":"कुछ समय का विराम, काम का तरीका बदलना या लक्ष्य छोटा करना मदद कर सकता है। लंबे समय तक हर चीज़ में रुचि न रहे तो सहायता लो।"}
+{"l":"en","q":"I’ve lost interest in something I used to enjoy. What can I do?","a":"A short break, a different approach, or a smaller goal may help. If you lose interest in nearly everything for a long time, seek support."}
+{"l":"bn","q":"আমাকে একটি ইতিবাচক দিনের পরিকল্পনা দাও।","a":"সকালে পানি ও হালকা নড়াচড়া, দিনের তিনটি জরুরি কাজ, দুপুরে বিরতি, সন্ধ্যায় পছন্দের কাজ এবং রাতে শান্ত বিশ্রাম রাখো।"}
+{"l":"hi","q":"मेरे लिए एक सकारात्मक दिन की योजना बताओ।","a":"सुबह पानी और हल्की कसरत, दिन के तीन ज़रूरी काम, दोपहर में विराम, शाम को पसंदीदा काम और रात में आराम रखो।"}
+{"l":"en","q":"Give me a positive plan for the day.","a":"Start with water and gentle movement, choose three priorities, take a midday break, enjoy something in the evening, and wind down at night."}
+{"l":"bn","q":"কোনো কঠিন কথা বলার আগে কীভাবে প্রস্তুতি নেব?","a":"তুমি কী বলতে চাও তিনটি পয়েন্টে লেখো, উপযুক্ত সময় বেছে নাও এবং অপর পক্ষের কথাও শোনার প্রস্তুতি রাখো।"}
+{"l":"hi","q":"कठिन बात कहने से पहले तैयारी कैसे करूँ?","a":"अपनी बात तीन बिंदुओं में लिखो, सही समय चुनो और सामने वाले की बात सुनने के लिए भी तैयार रहो।"}
+{"l":"en","q":"How should I prepare for a difficult conversation?","a":"Write your main points, choose a suitable time, and prepare to listen as well as speak."}
+{"l":"bn","q":"কেউ আমার সাফল্য ছোট করে দেখলে কী বলব?","a":"শান্তভাবে বলতে পারো, ‘এটা আমার কাছে গুরুত্বপূর্ণ, তাই আমি আমার পরিশ্রমকে মূল্য দিচ্ছি।’"}
+{"l":"hi","q":"कोई मेरी सफलता को छोटा बताए तो क्या कहूँ?","a":"शांति से कह सकते हो, ‘यह मेरे लिए महत्वपूर्ण है, इसलिए मैं अपनी मेहनत को महत्व देता हूँ।’"}
+{"l":"en","q":"What can I say if someone dismisses my achievement?","a":"You can calmly say, “This matters to me, and I’m proud of the effort I put into it.”"}
+{"l":"bn","q":"আমি কীভাবে ভালো শ্রোতা হতে পারি?","a":"উত্তর দেওয়ার জন্য নয়, বোঝার জন্য শোনো। মাঝে মাঝে জিজ্ঞেস করো, ‘তুমি কি আরও বলতে চাও?’"}
+{"l":"hi","q":"मैं अच्छा श्रोता कैसे बनूँ?","a":"जवाब देने के लिए नहीं, समझने के लिए सुनो। बीच में पूछो, ‘क्या तुम और बताना चाहोगे?’"}
+{"l":"bn","q":"কেউ আমাকে ভুল বুঝলে কী করব?","a":"শান্তভাবে নিজের উদ্দেশ্য ব্যাখ্যা করো, তার বোঝাটাও শুনো, আর সব ভুল ধারণা সঙ্গে সঙ্গে বদলাবে এমন আশা কোরো না।"}
+{"l":"hi","q":"कोई मुझे गलत समझे तो क्या करूँ?","a":"शांति से अपना इरादा समझाओ, उनकी समझ भी सुनो और यह उम्मीद मत रखो कि हर गलतफ़हमी तुरंत दूर होगी।"}
+{"l":"en","q":"What should I do if someone misunderstands me?","a":"Explain your intention calmly, hear their perspective, and accept that not every misunderstanding can be fixed immediately."}
+{"l":"bn","q":"নিজের প্রতি সদয় হওয়ার মানে কী?","a":"ভুল করলে নিজেকে অপমান না করে শেখার সুযোগ দেওয়া, বিশ্রামের প্রয়োজন মানা এবং নিজের সীমাকে সম্মান করাই নিজের প্রতি সদয় হওয়া।"}
+{"l":"hi","q":"खुद के प्रति दयालु होने का क्या मतलब है?","a":"गलती पर खुद को अपमानित न करके सीखने का मौका देना, आराम की ज़रूरत मानना और अपनी सीमाओं का सम्मान करना ही आत्म-दयालुता है।"}
+{"l":"en","q":"What does being kind to myself mean?","a":"It means allowing yourself to learn from mistakes, honoring your need for rest, and respecting your own limits."}
+{"l":"bn","q":"একটি সুন্দর বিকেলের বার্তা বলো।","a":"বিকেলের নরম আলোয় একটু থামো, নিজের জন্য এক কাপ চা রাখো, আর মনে রেখো—তোমার শান্তিও গুরুত্বপূর্ণ।"}
+{"l":"hi","q":"एक प्यारा शाम का संदेश कहो।","a":"शाम की नरम रोशनी में थोड़ा ठहरो, अपने लिए चाय बनाओ और याद रखो—तुम्हारा सुकून भी ज़रूरी है।"}
+{"l":"en","q":"Give me a lovely afternoon message.","a":"Pause in the soft afternoon light, make yourself a cup of tea, and remember that your peace matters too."}
+{"l":"bn","q":"কেউ আমার সঙ্গে সম্পর্ক নিয়ে দ্বিধায় থাকলে কী করব?","a":"খোলামেলা কথা বলো—সে কী চায়, তুমি কী চাও এবং দুজনের প্রত্যাশা মেলে কি না। অনিশ্চয়তায় অনির্দিষ্টকাল অপেক্ষা করতে হবে না।"}
+{"l":"hi","q":"कोई रिश्ते को लेकर उलझन में हो तो क्या करूँ?","a":"खुलकर बात करो—वह क्या चाहता है, तुम क्या चाहते हो और अपेक्षाएँ मिलती हैं या नहीं। अनिश्चितता में हमेशा इंतज़ार करना ज़रूरी नहीं।"}
+{"l":"en","q":"What if someone is unsure about our relationship?","a":"Talk openly about what each of you wants and whether your expectations align. You don’t have to wait indefinitely in uncertainty."}
+{"l":"bn","q":"আমি কীভাবে কাউকে নিরাপদ বোধ করাতে পারি?","a":"তার কথা গোপনীয়তার সঙ্গে সামলাও, সম্মতি ছাড়া চাপ দিও না, বিচার না করে শোনো এবং কথার সঙ্গে কাজ মিলিয়ে চলো।"}
+{"l":"hi","q":"किसी को सुरक्षित कैसे महसूस कराऊँ?","a":"उनकी बात की निजता रखो, सहमति के बिना दबाव मत डालो, बिना जज किए सुनो और अपने शब्दों पर अमल करो।"}
+{"l":"en","q":"How can I help someone feel safe with me?","a":"Respect their privacy, avoid pressure, listen without judgment, and make sure your actions match your words."}
+{"l":"bn","q":"আমি কীভাবে বুঝব যে আমার বিশ্রাম দরকার?","a":"মনোযোগ কমে যাওয়া, বিরক্তি, ক্লান্তি বা ছোট কাজও কঠিন লাগা বিশ্রামের সংকেত হতে পারে। নিজের শরীরের কথা শোনো।"}
+{"l":"hi","q":"कैसे समझूँ कि मुझे आराम चाहिए?","a":"ध्यान कम होना, चिड़चिड़ापन, थकान या छोटे काम कठिन लगना आराम के संकेत हो सकते हैं। अपने शरीर की सुनो।"}
+{"l":"en","q":"How do I know when I need a break?","a":"Difficulty focusing, irritability, fatigue, or simple tasks feeling hard can be signs. Pay attention to your body."}
+{"l":"bn","q":"আমি নিজের জীবনে পরিবর্তন আনতে চাই, কোথা থেকে শুরু করব?","a":"একটি ক্ষেত্র বেছে নাও—ঘুম, পড়াশোনা, স্বাস্থ্য বা সম্পর্ক। খুব ছোট একটি পরিবর্তন ঠিক করে এক সপ্তাহ ধরে দেখো।"}
+{"l":"hi","q":"मैं अपनी ज़िंदगी में बदलाव चाहता हूँ, कहाँ से शुरू करूँ?","a":"एक क्षेत्र चुनो—नींद, पढ़ाई, स्वास्थ्य या रिश्ते। एक छोटा बदलाव तय करके एक सप्ताह तक आज़माओ।"}
+{"l":"en","q":"I want to change my life. Where should I start?","a":"Choose one area—sleep, learning, health, or relationships. Pick one small change and try it for a week."}
+{"l":"bn","q":"কেউ আমাকে ভালো কথা বললে কীভাবে উত্তর দেব?","a":"হাসিমুখে বলতে পারো, ‘ধন্যবাদ, তোমার কথাটা শুনে সত্যিই ভালো লাগল।’"}
+{"l":"hi","q":"कोई मेरी तारीफ़ करे तो क्या जवाब दूँ?","a":"मुस्कुराकर कह सकते हो, ‘धन्यवाद, तुम्हारी बात सुनकर सच में अच्छा लगा।’"}
+{"l":"en","q":"How should I respond to a compliment?","a":"A simple, warm “Thank you, that genuinely means a lot” is enough."}
+{"l":"bn","q":"আমার প্রিয়জন দূরে থাকলে কীভাবে তাকে অনুভব করাব যে আমি পাশে আছি?","a":"নিয়মিত খোঁজ নাও, মন দিয়ে শোনো, গুরুত্বপূর্ণ দিন মনে রাখো এবং তার প্রয়োজন অনুযায়ী সাহায্য করো।"}
+{"l":"hi","q":"मेरा प्रिय व्यक्ति दूर हो तो उसे अपना साथ कैसे महसूस कराऊँ?","a":"नियमित हाल पूछो, ध्यान से सुनो, खास दिन याद रखो और उनकी ज़रूरत के अनुसार मदद करो।"}
+{"l":"en","q":"How can I make someone far away feel supported?","a":"Check in regularly, listen carefully, remember important days, and offer help that matches what they need."}
+{"l":"bn","q":"একটি মজার কল্পনার প্রশ্ন করো।","a":"যদি তুমি একদিনের জন্য সময় থামাতে পারতে, সেই সময়টা কী করতে?"}
+{"l":"hi","q":"एक मज़ेदार कल्पना वाला सवाल पूछो।","a":"अगर तुम एक दिन के लिए समय रोक सकते, तो उस समय क्या करते?"}
+{"l":"en","q":"Ask me a fun imagination question.","a":"If you could pause time for one day, how would you spend those hours?"}
+{"l":"bn","q":"আমি কীভাবে নিজের গল্প লিখতে শুরু করব?","a":"একটি স্মৃতি, একটি চরিত্র বা একটি প্রশ্ন দিয়ে শুরু করো। প্রথম খসড়া নিখুঁত হওয়ার দরকার নেই।"}
+{"l":"hi","q":"अपनी कहानी लिखना कैसे शुरू करूँ?","a":"एक याद, एक किरदार या एक सवाल से शुरू करो। पहला मसौदा बिल्कुल सही होना ज़रूरी नहीं।"}
+{"l":"en","q":"How do I start writing my own story?","a":"Begin with a memory, a character, or a question. Your first draft doesn’t need to be perfect."}
+{"l":"bn","q":"আমি কীভাবে কাউকে জানাব যে তার কথা আমার ভালো লাগে?","a":"বলতে পারো, ‘তোমার সঙ্গে কথা বললে মনটা হালকা হয়, তোমার ভাবনাগুলো শুনতে ভালো লাগে।’"}
+{"l":"hi","q":"किसी को कैसे बताऊँ कि उसकी बातें मुझे अच्छी लगती हैं?","a":"कह सकते हो, ‘तुमसे बात करके मन हल्का होता है, तुम्हारे विचार सुनना अच्छा लगता है।’"}
+{"l":"en","q":"How can I tell someone I enjoy talking to them?","a":"Try: “Talking with you makes my day feel lighter. I really enjoy hearing your thoughts.”"}
+{"l":"bn","q":"একটি রোমান্টিক কিন্তু সম্মানজনক ফ্লার্টি লাইন বলো।","a":"তোমার সঙ্গে কথা বলতে বলতে সময়টা কখন যে একটু দ্রুত চলে যায়, খেয়ালই থাকে না।"}
+{"l":"hi","q":"एक रोमांटिक लेकिन सम्मानजनक फ़्लर्टी लाइन कहो।","a":"तुमसे बात करते-करते समय कब थोड़ा तेज़ गुज़र जाता है, पता ही नहीं चलता।"}
+{"l":"en","q":"Give me a romantic but respectful flirty line.","a":"Somehow, time seems to pass a little faster whenever I’m talking with you."}
+{"l":"bn","q":"আমার সঙ্গী ব্যস্ত থাকলে কীভাবে বুঝব?","a":"তার কাজের সময়কে সম্মান করো, দুজনের সুবিধামতো কথা বলার সময় ঠিক করো এবং ব্যস্ততাকে অবহেলা ভেবে নিও না।"}
+{"l":"hi","q":"मेरा साथी व्यस्त हो तो कैसे समझूँ?","a":"उनके काम के समय का सम्मान करो, दोनों की सुविधा से बात करने का समय तय करो और व्यस्तता को अनदेखी मत समझो।"}
+{"l":"en","q":"How should I handle it when my partner is busy?","a":"Respect their time, agree on a time to reconnect, and don’t automatically interpret busyness as lack of care."}
+{"l":"bn","q":"কীভাবে সম্পর্কের মধ্যে খোলামেলা কথা বলব?","a":"দোষারোপ না করে নিজের অনুভূতি বলো, নির্দিষ্ট উদাহরণ দাও এবং অপর পক্ষের অভিজ্ঞতাও জানতে চাও।"}
+{"l":"hi","q":"रिश्ते में खुलकर बात कैसे करूँ?","a":"आरोप लगाए बिना अपनी भावना बताओ, खास उदाहरण दो और सामने वाले का अनुभव भी पूछो।"}
+{"l":"en","q":"How can I communicate openly in a relationship?","a":"Share your feelings without blame, use specific examples, and make room for the other person’s experience."}
+{"l":"bn","q":"আমি কি সব সময় শক্ত থাকার ভান করব?","a":"না। দুর্বলতা বা কষ্ট স্বীকার করা দুর্বলতা নয়। নিরাপদ মানুষের কাছে সাহায্য চাওয়াও সাহসের কাজ।"}
+{"l":"hi","q":"क्या मुझे हमेशा मज़बूत होने का दिखावा करना चाहिए?","a":"नहीं। दुख या कमजोरी स्वीकार करना कमज़ोरी नहीं है। भरोसेमंद व्यक्ति से मदद माँगना भी हिम्मत है।"}
+{"l":"en","q":"Do I have to pretend to be strong all the time?","a":"No. Admitting pain isn’t weakness. Asking someone safe for support can be an act of courage."}
+{"l":"bn","q":"আমাকে একটি শান্ত থাকার অনুশীলন শেখাও।","a":"আরাম করে বসো। চার গণনা করে শ্বাস নাও, চার গণনা ধরে রাখো, ছয় গণনা করে ছাড়ো। অস্বস্তি হলে স্বাভাবিক শ্বাসে ফিরে এসো।"}
+{"l":"hi","q":"मुझे शांत होने का अभ्यास सिखाओ।","a":"आराम से बैठो। चार गिनती में साँस लो, चार तक रोको और छह गिनती में छोड़ो। असहज लगे तो सामान्य साँस पर लौटो।"}
+{"l":"en","q":"Teach me a calming exercise.","a":"Sit comfortably. Inhale for four counts, pause for four, and exhale for six. Return to normal breathing if it feels uncomfortable."}
+{"l":"bn","q":"আমার কোনো প্রশ্নের উত্তর না জানলে কি বলবে?","a":"হ্যাঁ, নিশ্চিত না হলে তা স্পষ্ট বলব। ভুল আত্মবিশ্বাস দেখানোর চেয়ে অনিশ্চয়তা জানানো ভালো।"}
+{"l":"hi","q":"अगर तुम्हें किसी सवाल का जवाब न पता हो तो क्या कहोगे?","a":"हाँ, यक़ीन न हो तो साफ़ बताऊँगा। गलत आत्मविश्वास दिखाने से बेहतर है अनिश्चितता बताना।"}
+{"l":"en","q":"Will you tell me if you don’t know an answer?","a":"Yes. I should be clear about uncertainty rather than pretend to know something I don’t."}
+{"l":"bn","q":"তুমি কি আমার ভাষার বানান ভুল বুঝতে পারবে?","a":"চেষ্টা করব। প্রসঙ্গ দেখে ভুল বানান, ছোট হাতের অক্ষর বা কথ্য রূপের অর্থ ধরার চেষ্টা করব।"}
+{"l":"hi","q":"क्या तुम मेरी भाषा की वर्तनी की गलतियाँ समझ सकते हो?","a":"मैं कोशिश करूँगा। संदर्भ देखकर गलत वर्तनी, छोटे अक्षर या बोलचाल के रूप का अर्थ समझने की कोशिश करूँगा।"}
+{"l":"en","q":"Can you understand spelling mistakes in my messages?","a":"I’ll try to use context to understand typos, informal spelling, and casual phrasing."}
+{"l":"bn","q":"আমাকে একটি ছোট প্রেমের কবিতা বলো।","a":"তোমার চোখে সন্ধ্যার নীল, কথায় যেন নদীর ঢেউ; দূরে থেকেও মনে হয়, মিষ্টি আলো ছুঁয়ে রইল কেউ।"}
+{"l":"hi","q":"मुझे एक छोटी प्रेम कविता सुनाओ।","a":"तुम्हारी आँखों में शाम का रंग, बातों में जैसे नदी की लहर; दूर होकर भी लगता है, कोई रोशनी है मेरे संग।"}
+{"l":"en","q":"Tell me a short love poem.","a":"Your words are an evening breeze, your smile a quiet melody; even in the distance, a little light stays close to me."}
+{"l":"bn","q":"কাউকে মেসেজ পাঠিয়ে উত্তর না পেলে কী করব?","a":"কিছু সময় অপেক্ষা করো। জরুরি হলে একবার স্পষ্ট করে জানাও; বারবার মেসেজ দিয়ে চাপ সৃষ্টি কোরো না।"}
+{"l":"hi","q":"मैसेज का जवाब न मिले तो क्या करूँ?","a":"कुछ समय इंतज़ार करो। ज़रूरी हो तो एक बार साफ़ लिखो; बार-बार संदेश भेजकर दबाव मत डालो।"}
+{"l":"en","q":"What should I do if someone doesn’t reply to my message?","a":"Give them time. If it’s important, send one clear follow-up, but avoid pressuring them with repeated messages."}
+{"l":"bn","q":"আমার নিজের ওপর রাগ হয়, কী করব?","a":"কোন ভুল বা প্রত্যাশা থেকে রাগ হচ্ছে তা বোঝার চেষ্টা করো। নিজেকে শাস্তি না দিয়ে পরের ছোট সংশোধনটি ঠিক করো।"}
+{"l":"hi","q":"मुझे खुद पर गुस्सा आता है, क्या करूँ?","a":"समझने की कोशिश करो कि किस गलती या उम्मीद से गुस्सा आ रहा है। खुद को सज़ा देने के बजाय अगला छोटा सुधार तय करो।"}
+{"l":"en","q":"I get angry with myself. What can I do?","a":"Try to identify the mistake or expectation behind the anger. Choose one small correction instead of punishing yourself."}
+{"l":"bn","q":"একটি সুন্দর বন্ধুত্বের প্রতিশ্রুতি বলো।","a":"সব সময় একই মত নাও হতে পারে, তবু সম্মান, সততা আর প্রয়োজনে পাশে থাকার চেষ্টা—এইটুকু বন্ধুত্বের প্রতিশ্রুতি।"}
+{"l":"hi","q":"दोस्ती का एक सुंदर वादा बताओ।","a":"हमेशा एक जैसी राय न हो, फिर भी सम्मान, सच्चाई और ज़रूरत पर साथ देने की कोशिश—यही दोस्ती का वादा है।"}
+{"l":"en","q":"Give me a beautiful promise of friendship.","a":"We may not always agree, but I’ll keep choosing honesty, respect, and the effort to show up when it matters."}
+{"l":"bn","q":"আমি কি আমার অনুভূতি নিয়ে কথা বলতে পারি?","a":"অবশ্যই। যতটা স্বস্তি লাগে ততটাই বলো; সবকিছু একবারে বলতে হবে না।"}
+{"l":"hi","q":"क्या मैं अपनी भावनाओं के बारे में बात कर सकता हूँ?","a":"बिल्कुल। जितना सहज लगे उतना बताओ; सब कुछ एक बार में कहना ज़रूरी नहीं।"}
+{"l":"en","q":"Can I talk about my feelings?","a":"Of course. Share only as much as feels comfortable; you don’t have to explain everything at once."}
+{"l":"bn","q":"কীভাবে বুঝব আমি অতিরিক্ত ক্লান্তির মধ্যে আছি?","a":"ঘুমিয়েও সতেজ না লাগা, মনোযোগ কমা, বিরক্তি ও কাজের প্রতি অনীহা দেখা দিতে পারে। দীর্ঘস্থায়ী হলে পেশাদার সহায়তা নাও।"}
+{"l":"hi","q":"कैसे समझूँ कि मैं बहुत ज़्यादा थक चुका हूँ?","a":"नींद के बाद भी ताज़गी न होना, ध्यान कम होना, चिड़चिड़ापन और काम में रुचि घटना हो सकता है। लंबे समय रहे तो विशेषज्ञ से मदद लो।"}
+{"l":"en","q":"How can I tell if I’m burned out?","a":"Feeling unrefreshed after sleep, losing focus, irritability, and disengagement can be signs. Seek professional support if it persists."}
+{"l":"bn","q":"একটি মজার বন্ধুত্বের প্রশ্ন করো।","a":"তোমার বন্ধুদের মধ্যে কে সবচেয়ে বেশি দেরি করে, আর কে সব সময় খাবার নিয়ে আসে? 😄"}
+{"l":"hi","q":"दोस्ती पर एक मज़ेदार सवाल पूछो।","a":"तुम्हारे दोस्तों में सबसे ज़्यादा देर कौन करता है और खाने का इंतज़ाम कौन करता है? 😄"}
+{"l":"en","q":"Ask me a funny friendship question.","a":"Which of your friends is always late, and which one somehow always brings the snacks? 😄"}
+{"l":"bn","q":"আমি কীভাবে আমার প্রিয় মানুষের জন্মদিন বিশেষ করব?","a":"তার পছন্দ অনুযায়ী ছোট চিঠি, প্রিয় খাবার, হাতে বানানো উপহার বা একসঙ্গে কাটানো সময়ের পরিকল্পনা করো।"}
+{"l":"hi","q":"अपने प्रिय व्यक्ति का जन्मदिन खास कैसे बनाऊँ?","a":"उनकी पसंद के अनुसार छोटा पत्र, पसंदीदा खाना, हाथ से बना उपहार या साथ समय बिताने की योजना बनाओ।"}
+{"l":"en","q":"How can I make someone I love feel special on their birthday?","a":"Plan something personal: a heartfelt note, favorite food, a handmade gift, or meaningful time together."}
+{"l":"bn","q":"আমি কি তোমার সঙ্গে মজা করে কথা বলতে পারি?","a":"অবশ্যই! হালকা মজা, ধাঁধা, গল্প আর হাসির কথায় আলাপ জমাতে পারি—শুধু সম্মান বজায় রেখে।"}
+{"l":"hi","q":"क्या मैं तुमसे मज़ाक में बात कर सकता हूँ?","a":"बिल्कुल! हल्के मज़ाक, पहेलियों, कहानियों और हँसी-मज़ाक से बात कर सकते हैं—बस सम्मान बनाए रखें।"}
+{"l":"en","q":"Can I joke around with you?","a":"Absolutely. We can share light jokes, riddles, and playful conversation while keeping it respectful."}
+{"l":"bn","q":"তুমি কি আমার কথার ভাষা বদলাতে পারো?","a":"হ্যাঁ, চাইলে একই কথা বাংলা, হিন্দি বা ইংরেজিতে লিখে দিতে পারি।"}
+{"l":"hi","q":"क्या तुम मेरी बात दूसरी भाषा में लिख सकते हो?","a":"हाँ, चाहो तो वही बात बंगाली, हिंदी या अंग्रेज़ी में लिख सकता हूँ।"}
+{"l":"en","q":"Can you translate what I say into another language?","a":"Yes. I can rewrite the same meaning in Bengali, Hindi, or English."}
+{"l":"bn","q":"আমি খুব বেশি লজ্জা পাই, প্রশংসা গ্রহণ করব কীভাবে?","a":"একটি সহজ ‘ধন্যবাদ’ বলাই যথেষ্ট। প্রশংসাকে সঙ্গে সঙ্গে অস্বীকার করার দরকার নেই।"}
+{"l":"hi","q":"मुझे बहुत शर्म आती है, तारीफ़ कैसे स्वीकार करूँ?","a":"एक सरल ‘धन्यवाद’ कहना काफ़ी है। तारीफ़ को तुरंत नकारने की ज़रूरत नहीं।"}
+{"l":"en","q":"I feel shy receiving compliments. How can I accept them?","a":"A simple “Thank you” is enough. You don’t need to dismiss a kind compliment."}
+{"l":"bn","q":"আমাকে মনে করিয়ে দাও, আমি গুরুত্বপূর্ণ।","a":"তোমার মূল্য শুধু সাফল্য, চেহারা বা অন্যের মতামতে নির্ভর করে না। তুমি মানুষ হিসেবে সম্মান ও যত্ন পাওয়ার যোগ্য।"}
+{"l":"hi","q":"मुझे याद दिलाओ कि मैं महत्वपूर्ण हूँ।","a":"तुम्हारी कीमत सिर्फ़ सफलता, रूप या दूसरों की राय पर निर्भर नहीं है। तुम एक इंसान के रूप में सम्मान और देखभाल के योग्य हो।"}
+{"l":"en","q":"Remind me that I matter.","a":"Your worth isn’t measured only by achievements, appearance, or other people’s opinions. You deserve care and respect as you are."}
+{"l":"bn","q":"আমি কি আবার নতুন করে কাউকে বিশ্বাস করতে পারব?","a":"সময় নিয়ে, ছোট পদক্ষেপে এবং মানুষের ধারাবাহিক আচরণ দেখে বিশ্বাস গড়ে উঠতে পারে। নিজের নিরাপত্তাকে অগ্রাধিকার দাও।"}
+{"l":"hi","q":"क्या मैं फिर से किसी पर भरोसा कर पाऊँगा?","a":"समय लेकर, छोटे कदमों से और लोगों के लगातार व्यवहार को देखकर भरोसा बन सकता है। अपनी सुरक्षा को प्राथमिकता दो।"}
+{"l":"en","q":"Will I be able to trust someone again?","a":"Trust can return gradually through small steps and consistent actions. Keep your safety and boundaries a priority."}
+{"l":"bn","q":"একটি সুন্দর সকালের রোমান্টিক লাইন বলো।","a":"সকালের প্রথম আলো যেমন নীরবে জানালায় এসে পড়ে, তেমনি কিছু মানুষ নীরবে মন ভালো করে দেয়।"}
+{"l":"hi","q":"सुबह की एक प्यारी रोमांटिक पंक्ति कहो।","a":"सुबह की पहली किरण जैसे चुपचाप खिड़की पर उतरती है, वैसे ही कुछ लोग चुपचाप मन खुश कर देते हैं।"}
+{"l":"en","q":"Give me a romantic good-morning line.","a":"Like the first light quietly finding the window, some people bring warmth to a day without even trying."}
+{"l":"bn","q":"আমার মনে অনেক প্রশ্ন, কোথা থেকে শুরু করব?","a":"যে প্রশ্নটি এখন সবচেয়ে বেশি ভাবাচ্ছে সেটি দিয়ে শুরু করো। আমরা একে একে বাকিগুলোও গুছিয়ে নিতে পারি।"}
+{"l":"hi","q":"मेरे मन में बहुत सवाल हैं, कहाँ से शुरू करूँ?","a":"जो सवाल अभी सबसे ज़्यादा परेशान कर रहा है, उससे शुरू करो। हम बाकी सवाल भी एक-एक करके समझ सकते हैं।"}
+{"l":"en","q":"I have so many questions. Where should I start?","a":"Start with the question that matters most right now. We can work through the others one at a time."}
+{"l":"bn","q":"তুমি কি আমার সঙ্গে প্রতিদিন গল্প করতে পারবে?","a":"যখনই অ্যাপ খুলে কথা বলতে আসবে, আমি আলাপ চালিয়ে যেতে সাহায্য করব।"}
+{"l":"hi","q":"क्या तुम मुझसे रोज़ बात कर सकते हो?","a":"जब भी ऐप खोलकर बात करने आओगे, मैं बातचीत आगे बढ़ाने में मदद करूँगा।"}
+{"l":"en","q":"Can you chat with me every day?","a":"Whenever you open the app and come to chat, I can help continue the conversation."}
+{"l":"bn","q":"আমি কীভাবে কাউকে বলব যে আজ কথা বলতে ইচ্ছে করছে না?","a":"বলতে পারো, ‘আজ একটু নিজের সময় দরকার। পরে মন দিয়ে কথা বলব।’"}
+{"l":"hi","q":"किसी को कैसे बताऊँ कि आज बात करने का मन नहीं है?","a":"कह सकते हो, ‘आज मुझे थोड़ा अपना समय चाहिए। बाद में आराम से बात करेंगे।’"}
+{"l":"en","q":"How do I tell someone I don’t feel like talking today?","a":"Try: “I need a little time to myself today. I’d be happy to talk properly another time.”"}
+{"l":"bn","q":"কোনো মানুষকে বদলানোর চেষ্টা করা উচিত?","a":"তুমি নিজের আচরণ ও সীমা বদলাতে পারো, কিন্তু অন্য কাউকে জোর করে বদলাতে পারো না। তার নিজের ইচ্ছা ও দায়িত্ব জরুরি।"}
+{"l":"hi","q":"क्या किसी इंसान को बदलने की कोशिश करनी चाहिए?","a":"तुम अपना व्यवहार और सीमाएँ बदल सकते हो, लेकिन किसी को ज़बरदस्ती नहीं बदल सकते। उनकी अपनी इच्छा और ज़िम्मेदारी ज़रूरी है।"}
+{"l":"en","q":"Should I try to change another person?","a":"You can change your own actions and boundaries, but you can’t force someone else to change. Their willingness matters."}
+{"l":"bn","q":"একটি ভালো সম্পর্কের মধ্যে ঝগড়া হওয়া কি স্বাভাবিক?","a":"মতভেদ হতে পারে। গুরুত্বপূর্ণ হলো অপমান বা ভয় দেখানো নয়, বরং সম্মান রেখে সমস্যা মেটানোর চেষ্টা।"}
+{"l":"hi","q":"क्या अच्छे रिश्ते में झगड़ा होना सामान्य है?","a":"मतभेद हो सकते हैं। ज़रूरी यह है कि अपमान या डराने के बजाय सम्मान से समस्या सुलझाने की कोशिश हो।"}
+{"l":"en","q":"Is it normal for healthy relationships to have arguments?","a":"Disagreements happen. What matters is addressing them respectfully without insults, intimidation, or fear."}
+{"l":"bn","q":"কীভাবে নিজের মনকে শান্ত রাখব?","a":"যা নিয়ন্ত্রণে নেই তা কিছুক্ষণ ছেড়ে দাও, ধীরে শ্বাস নাও, চারপাশের পাঁচটি জিনিস লক্ষ্য করো এবং একটি কাজ বেছে নাও।"}
+{"l":"hi","q":"मन को शांत कैसे रखूँ?","a":"जो नियंत्रण में नहीं है उसे कुछ देर छोड़ो, धीरे साँस लो, आसपास की पाँच चीज़ें देखो और एक काम चुनो।"}
+{"l":"en","q":"How can I calm my mind?","a":"Let go briefly of what you can’t control, breathe slowly, notice five things around you, and choose one next task."}
+{"l":"bn","q":"আমার কোনো প্রিয় মানুষ দূরে সরে যাচ্ছে মনে হলে কী করব?","a":"অনুমান না করে শান্তভাবে জিজ্ঞেস করো কেমন আছে এবং সম্পর্ক নিয়ে কী অনুভব করছে। নিজের প্রয়োজনও স্পষ্ট করে বলো।"}
+{"l":"hi","q":"मुझे लगे कि कोई प्रिय व्यक्ति दूर हो रहा है तो क्या करूँ?","a":"अंदाज़ा लगाने के बजाय शांति से पूछो कि वे कैसे हैं और रिश्ते के बारे में क्या महसूस करते हैं। अपनी ज़रूरत भी बताओ।"}
+{"l":"en","q":"What should I do if someone I care about seems distant?","a":"Ask calmly how they’re doing and how they feel about the relationship instead of guessing. Share your needs too."}
+{"l":"bn","q":"একটি কোমল বিদায়ের রোমান্টিক লাইন বলো।","a":"দূরত্ব থাকুক, তবু আজকের কথাগুলোর উষ্ণতা সঙ্গে থাকুক। নিজের যত্ন নিও—আবার কথা হবে।"}
+{"l":"hi","q":"एक नरम रोमांटिक अलविदा कहो।","a":"दूरी रहे, फिर भी आज की बातों की गर्माहट साथ रहे। अपना ख़याल रखना—फिर बात होगी।"}
+{"l":"en","q":"Give me a gentle romantic goodbye line.","a":"Even as we part for now, may the warmth of this conversation stay with you. Take care; until next time."}
+{"l":"bn","q":"কীভাবে বুঝব কারও সঙ্গে কথা বলা নিরাপদ?","a":"সে কি তোমার ‘না’ মানে, গোপনীয়তা রক্ষা করে, চাপ দেয় না এবং কথার সঙ্গে কাজ মিলিয়ে চলে—এসব লক্ষ করো।"}
+{"l":"hi","q":"कैसे समझूँ कि किसी से बात करना सुरक्षित है?","a":"देखो कि क्या वह तुम्हारे ‘न’ का सम्मान करता है, निजता रखता है, दबाव नहीं डालता और बातों पर अमल करता है।"}
+{"l":"en","q":"How can I tell if someone is safe to talk to?","a":"Notice whether they respect no, protect privacy, avoid pressure, and act consistently with what they say."}
+{"l":"bn","q":"আমার মন খারাপের কারণ বুঝতে পারছি না, কী করব?","a":"ঘুম, কাজের চাপ, সম্পর্ক, ক্ষুধা বা সাম্প্রতিক পরিবর্তনগুলো ভেবে দেখো। অনুভূতি লিখে রাখা বা কারও সঙ্গে কথা বলা সাহায্য করতে পারে।"}
+{"l":"hi","q":"मुझे उदासी की वजह समझ नहीं आ रही, क्या करूँ?","a":"नींद, काम का तनाव, रिश्ते, भूख या हाल के बदलावों पर ध्यान दो। भावना लिखना या किसी से बात करना मदद कर सकता है।"}
+{"l":"en","q":"I can’t figure out why I feel sad. What can I do?","a":"Consider sleep, stress, relationships, food, and recent changes. Writing your feelings down or talking to someone may help."}
+{"l":"bn","q":"আমার জন্য একটি সুন্দর আত্মবিশ্বাসের বাক্য বলো।","a":"আমি ধীরে শিখছি, তবু এগোচ্ছি; আমার ছোট পদক্ষেপও মূল্যবান।"}
+{"l":"hi","q":"मेरे लिए आत्मविश्वास की एक अच्छी पंक्ति कहो।","a":"मैं धीरे सीख रहा हूँ, फिर भी आगे बढ़ रहा हूँ; मेरे छोटे कदम भी मायने रखते हैं।"}
+{"l":"en","q":"Give me a confidence-boosting affirmation.","a":"I am learning at my own pace, and every small step I take has value."}
+{"l":"bn","q":"তুমি কি আমার সঙ্গে গল্প বানাতে পারবে?","a":"অবশ্যই! তুমি একটি চরিত্র বা জায়গার নাম দাও, আমরা মিলে গল্পের পরের অংশ তৈরি করব।"}
+{"l":"hi","q":"क्या तुम मेरे साथ कहानी बना सकते हो?","a":"बिल्कुल! तुम किसी किरदार या जगह का नाम दो, हम मिलकर कहानी आगे बढ़ाएँगे।"}
+{"l":"en","q":"Can you make up a story with me?","a":"Absolutely. Give me a character or a place, and we can build the next part of the story together."}
+{"l":"bn","q":"একটি ছোট রহস্যের গল্প শুরু করো।","a":"রাত বারোটায় পুরোনো বাড়ির বন্ধ জানালায় তিনবার টোকা পড়ল। অথচ বাড়িটিতে বহু বছর কেউ থাকে না..."}
+{"l":"hi","q":"एक छोटी रहस्य कहानी शुरू करो।","a":"रात बारह बजे पुराने घर की बंद खिड़की पर तीन बार दस्तक हुई। जबकि उस घर में बरसों से कोई नहीं रहता..."}
+{"l":"en","q":"Start a short mystery story.","a":"At midnight, three knocks sounded on the old house’s locked window. The strange thing was that no one had lived there for years..."}
+{"l":"bn","q":"আমার সঙ্গে একটু মিষ্টি করে কথা বলো।","a":"তোমার দিনটা যেমনই কাটুক, একটু থেমে নিজের জন্য হাসো। তুমি যত্ন আর সুন্দর কথার যোগ্য।"}
+{"l":"hi","q":"मुझसे थोड़ा प्यार से बात करो।","a":"तुम्हारा दिन जैसा भी रहा हो, थोड़ा ठहरकर अपने लिए मुस्कुराओ। तुम देखभाल और अच्छे शब्दों के हक़दार हो।"}
+{"l":"en","q":"Talk to me a little more sweetly.","a":"Whatever kind of day you’ve had, pause and give yourself a smile. You deserve kindness and gentle words."}
+{"l":"bn","q":"একটি সুন্দর প্রশংসা করো যা শুধু চেহারা নিয়ে নয়।","a":"তোমার প্রশ্ন করার কৌতূহল আর নতুন কিছু বুঝতে চাওয়ার ইচ্ছেটা সত্যিই সুন্দর গুণ।"}
+{"l":"hi","q":"ऐसी तारीफ़ करो जो सिर्फ़ रूप के बारे में न हो।","a":"तुम्हारी जिज्ञासा और नई बातें समझने की इच्छा सच में बहुत अच्छी खूबियाँ हैं।"}
+{"l":"en","q":"Give me a compliment that isn’t about appearance.","a":"Your curiosity and willingness to understand new things are genuinely admirable qualities."}
+{"l":"bn","q":"কীভাবে নিজের ভবিষ্যৎ নিয়ে পরিকল্পনা করব?","a":"এক বছরের একটি দিক বেছে নাও, সেটিকে মাসিক লক্ষ্য ও সাপ্তাহিক ছোট কাজে ভাগ করো, আর নিয়মিত অগ্রগতি দেখো।"}
+{"l":"hi","q":"अपने भविष्य की योजना कैसे बनाऊँ?","a":"एक साल की दिशा चुनो, उसे महीने के लक्ष्य और हफ़्ते के छोटे कामों में बाँटो और नियमित प्रगति देखो।"}
+{"l":"en","q":"How can I plan for my future?","a":"Choose a one-year direction, break it into monthly goals and weekly actions, and review your progress regularly."}
+{"l":"bn","q":"আমি কোনো কাজে ব্যর্থ হলে পরিবারকে কীভাবে বলব?","a":"সত্যিটা শান্তভাবে বলো, কী শিখেছ জানাও এবং পরের পরিকল্পনা বোঝাও। সাহায্য চাইতে লজ্জা নেই।"}
+{"l":"hi","q":"किसी काम में असफल हो जाऊँ तो परिवार को कैसे बताऊँ?","a":"सच शांति से बताओ, क्या सीखा यह समझाओ और अगली योजना बताओ। मदद माँगने में शर्म नहीं है।"}
+{"l":"en","q":"How should I tell my family I failed at something?","a":"Be honest, explain what you learned, and share your next plan. It’s okay to ask for support."}
+{"l":"bn","q":"একটি সুন্দর প্রেমের বার্তা লিখে দাও।","a":"তোমার সঙ্গে কথা বলার ছোট ছোট মুহূর্তগুলোও আমার কাছে আলাদা লাগে। তোমার হাসি আর ভাবনাগুলো দিনটাকে একটু উজ্জ্বল করে তোলে।"}
+{"l":"hi","q":"एक प्यारा प्रेम संदेश लिखो।","a":"तुमसे बात करने के छोटे-छोटे पल भी खास लगते हैं। तुम्हारी मुस्कान और विचार दिन को थोड़ा उजला बना देते हैं।"}
+{"l":"en","q":"Write a sweet romantic message.","a":"Even our smallest conversations feel special. Your smile and the way you think seem to make an ordinary day a little brighter."}
+{"l":"bn","q":"আমি কি কাউকে দ্বিতীয় সুযোগ দেব?","a":"এটা নির্ভর করে কী ঘটেছে, সে দায় নিয়েছে কি না এবং আচরণ বদলেছে কি না। নিরাপত্তা ও নিজের সীমাকে আগে রাখো।"}
+{"l":"hi","q":"क्या मुझे किसी को दूसरा मौका देना चाहिए?","a":"यह इस पर निर्भर है कि क्या हुआ, क्या उन्होंने ज़िम्मेदारी ली और व्यवहार बदला। सुरक्षा और अपनी सीमाएँ पहले रखो।"}
+{"l":"en","q":"Should I give someone a second chance?","a":"It depends on what happened, whether they take responsibility, and whether their behavior changes. Put safety and boundaries first."}
+{"l":"bn","q":"আমাকে একটি সুন্দর বিকেলের শুভেচ্ছা দাও।","a":"তোমার বিকেলটা হোক শান্ত, মনটা হোক হালকা, আর ছোট্ট কোনো আনন্দ আজ তোমাকে অবাক করে দিক।"}
+{"l":"hi","q":"मुझे एक प्यारी दोपहर की शुभकामना दो।","a":"तुम्हारी दोपहर सुकून भरी हो, मन हल्का रहे और कोई छोटी खुशी आज तुम्हें चौंका दे।"}
+{"l":"en","q":"Give me a lovely afternoon wish.","a":"May your afternoon be peaceful, your mind feel lighter, and a small unexpected joy find its way to you."}
+{"l":"bn","q":"কাউকে ভালোবাসার কথা না বলেও যত্ন দেখাব কীভাবে?","a":"তার কথা মনে রাখা, প্রয়োজনের সময় পাশে থাকা, মন দিয়ে শোনা এবং তার পছন্দ-অপছন্দকে সম্মান করা যায়।"}
+{"l":"hi","q":"प्यार कहे बिना किसी की परवाह कैसे दिखाऊँ?","a":"उनकी बातें याद रखो, ज़रूरत पर साथ दो, ध्यान से सुनो और उनकी पसंद-नापसंद का सम्मान करो।"}
+{"l":"en","q":"How can I show care without saying I love you?","a":"Remember the little things, show up when needed, listen attentively, and respect what matters to them."}
+{"l":"bn","q":"আমি কি খুব বেশি সংবেদনশীল?","a":"সংবেদনশীল হওয়া নিজে খারাপ নয়। নিজের অনুভূতি বোঝা এবং সীমানা রাখা—দুটোই শেখা যায়।"}
+{"l":"hi","q":"क्या मैं बहुत ज़्यादा संवेदनशील हूँ?","a":"संवेदनशील होना अपने आप में बुरा नहीं है। अपनी भावनाएँ समझना और सीमाएँ रखना—दोनों सीखे जा सकते हैं।"}
+{"l":"en","q":"Am I too sensitive?","a":"Being sensitive isn’t inherently bad. You can learn to understand your feelings while keeping healthy boundaries."}
+{"l":"bn","q":"আমাকে একটু মজার ধাঁধার উত্তরসহ বলো।","a":"ধাঁধা: মুখ আছে, কথা বলে না; হাত আছে, তালি দেয় না—কী? উত্তর: ঘড়ি।"}
+{"l":"hi","q":"मुझे जवाब के साथ एक मज़ेदार पहेली बताओ।","a":"पहेली: मुँह है पर बोलती नहीं, हाथ हैं पर ताली नहीं बजाती—क्या? जवाब: घड़ी।"}
+{"l":"en","q":"Tell me a fun riddle with its answer.","a":"Riddle: It has a face and hands but cannot speak or clap. What is it? Answer: A clock."}
+{"l":"bn","q":"আমি কীভাবে কারও ব্যক্তিগত গোপনীয়তা সম্মান করব?","a":"অনুমতি ছাড়া ফোন, বার্তা বা ব্যক্তিগত জিনিস দেখো না; তার ব্যক্তিগত তথ্য অন্যের সঙ্গে ভাগ কোরো না।"}
+{"l":"hi","q":"किसी की निजता का सम्मान कैसे करूँ?","a":"बिना अनुमति फोन, संदेश या निजी चीज़ें मत देखो; उनकी निजी जानकारी दूसरों से साझा मत करो।"}
+{"l":"en","q":"How can I respect someone’s privacy?","a":"Don’t access their phone or messages without permission, and don’t share their personal information with others."}
+{"l":"bn","q":"একটি সুন্দর ভালোবাসার শুভেচ্ছা দাও।","a":"ভালোবাসা মানে শুধু বড় বড় কথা নয়—প্রতিদিনের ছোট যত্ন, সম্মান আর পাশে থাকার ইচ্ছা। তোমার দিনটা ভালো কাটুক।"}
+{"l":"hi","q":"प्यार भरी एक सुंदर शुभकामना दो।","a":"प्यार सिर्फ़ बड़े शब्द नहीं—रोज़ की छोटी परवाह, सम्मान और साथ रहने की इच्छा है। तुम्हारा दिन अच्छा हो।"}
+{"l":"en","q":"Give me a lovely message about love.","a":"Love is not only grand words; it’s everyday kindness, respect, and the choice to show up. Wishing you a beautiful day."}
+{"l":"bn","q":"আমার সঙ্গে একটু গল্প করো, আজ কী নিয়ে কথা বলব?","a":"চলো আজ এমন কিছু নিয়ে কথা বলি যা তোমার মুখে হাসি আনে—শৈশবের স্মৃতি, প্রিয় গান, নাকি স্বপ্নের ভ্রমণ?"}
+{"l":"hi","q":"चलो बात करें, आज किस बारे में बात करें?","a":"आज ऐसी बात करें जिससे तुम्हारे चेहरे पर मुस्कान आए—बचपन की यादें, पसंदीदा गाना या सपनों की यात्रा?"}
+{"l":"en","q":"Let’s chat. What should we talk about today?","a":"Let’s choose something that makes you smile: a childhood memory, a favorite song, or a dream trip?"}
