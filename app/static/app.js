@@ -336,7 +336,7 @@ function sendVoiceTranscript(){
  voiceStopRequested=false;if(voiceRestartTimer){clearTimeout(voiceRestartTimer);voiceRestartTimer=null}
  const heard=voiceTranscript.trim();voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));
  if(!heard){if(!voiceError)toast(voiceText('empty'));return}
- sendChatText(language==='en'?heard:romanizeVoiceTranscript(heard));
+ sendChatText(heard);
 }
 function finishVoiceCapture(){
  if(!voiceRecording)return;
@@ -352,9 +352,9 @@ function startVoiceCapture(){
   if(!voiceRecording)return;
   voiceRecognition=new SpeechRecognition();voiceRecognition.lang=language==='bn'?'bn-BD':language==='hi'?'hi-IN':'en-IN';voiceRecognition.continuous=true;voiceRecognition.interimResults=true;
   voiceRecognition.onresult=event=>{for(let n=event.resultIndex;n<event.results.length;n++){const phrase=event.results[n][0]?.transcript?.trim();if(phrase&&event.results[n].isFinal)voiceTranscript+=(voiceTranscript?' ':'')+phrase}};
-  voiceRecognition.onerror=event=>{if(event.error==='not-allowed'||event.error==='service-not-allowed'){voiceError=true;voiceRecording=false;voiceStopRequested=false;voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));toast(voiceText('permission'))}else if(event.error!=='aborted'&&event.error!=='no-speech'){voiceError=true;toast(voiceText('empty'))}};
+  voiceRecognition.onerror=event=>{if(event.error==='aborted'&&voiceStopRequested)return;voiceError=true;voiceRecording=false;voiceStopRequested=false;if(voiceRestartTimer){clearTimeout(voiceRestartTimer);voiceRestartTimer=null}voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));toast(event.error==='not-allowed'||event.error==='service-not-allowed'?voiceText('permission'):voiceText('empty'))};
   voiceRecognition.onend=()=>{if(voiceRecording&&!voiceError){voiceRestartTimer=setTimeout(()=>{voiceRestartTimer=null;if(voiceRecording)begin()},180);return}if(voiceStopRequested)sendVoiceTranscript()};
-  try{voiceRecognition.start()}catch(err){voiceRecording=false;voiceError=true;voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));toast(voiceText('permission'))}
+  try{voiceRecognition.start()}catch(err){voiceRecording=false;voiceError=true;voiceStopRequested=false;if(voiceRestartTimer){clearTimeout(voiceRestartTimer);voiceRestartTimer=null}voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));toast(voiceText('permission'))}
  };
  begin();
 }
