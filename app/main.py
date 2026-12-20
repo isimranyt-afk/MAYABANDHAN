@@ -812,7 +812,9 @@ class Setup(BaseModel):
 class Chat(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
     character_id:int=Field(ge=0,le=19)
-    language:str=Field(default='bn',pattern=r'^(bn|hi|en)
+    language:str=Field(default='bn')
+    session_id:str=Field(default='',max_length=100)
+    text:str=Field(min_length=1,max_length=4000)
 
 @app.get('/health')
 def health():
