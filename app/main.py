@@ -901,7 +901,7 @@ async def chat(x:Chat):
             if not re.search(r'[\u0980-\u09ff]',text):
                 source_hint={'hi':'Hindi (Devanagari or Romanized Hindi)','en':'English or Romanized text'}[x.language] if x.language in ('hi','en') else 'Hindi, English or Romanized Bengali'
                 normalized,_=await ask_provider([{'role':'user','content':f'Translate this user message into natural Bengali script so a Bengali chatbot can understand the exact intent. Input may be {source_hint}. Preserve names and do not answer the question. Return only the Bengali translation:\n{text}'}],p)
-                if normalized and re.search(r'[\\u0980-\\u09ff]',normalized): match_text=normalized
+                if normalized and re.search(r'[\u0980-\u09ff]',normalized): match_text=normalized
             photo_requested=('photo' in profile_intents(match_text))
             if photo_requested:
                 local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
