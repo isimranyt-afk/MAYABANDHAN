@@ -299,3 +299,5 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  outline:3px solid #079b3b!important;
  outline-offset:2px!important;
 }
+
+#characterStatusViewer .status-artwork,#characterStatusViewer .status-hint{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
