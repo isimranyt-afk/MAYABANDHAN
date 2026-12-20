@@ -153,7 +153,7 @@ async function sendChatText(text){
 }
 $('#composer').addEventListener('submit',async e=>{e.preventDefault();await sendChatText($('#messageInput').value.trim())});
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-let voiceRecognition=null,voiceRecording=false,voiceTranscript='',voiceError=false,voiceStopRequested=false;
+let voiceRecognition=null,voiceRecording=false,voiceTranscript='',voiceError=false,voiceStopRequested=false,voiceRestartTimer=null;
 const voiceButton=$('#voiceHold');
 function voiceText(key){const map={
  bn:{unsupported:'এই ব্রাউজারে ভয়েস ইনপুট সমর্থিত নয়। Chrome ব্যবহার করে দেখুন।',permission:'মাইক্রোফোন ব্যবহারের অনুমতি দিন।',listening:'শুনছি… শেষ হলে আবার মাইক্রোফোনে ট্যাপ করুন',empty:'কথা স্পষ্ট বোঝা যায়নি। আবার ট্যাপ করে বলুন।',label:'কথা বলতে ট্যাপ করুন',sending:'ভয়েস পাঠানো হচ্ছে…'},
@@ -179,6 +179,7 @@ function romanizeVoiceTranscript(value){
  return out.join('').replace(/([a-z])a(?=[\s,.!?।]|$)/gi,'$1').replace(/\s+/g,' ').trim().split(' ').map(w=>w?w[0].toUpperCase()+w.slice(1):'').join(' ');
 }
 function sendVoiceTranscript(){
+ voiceStopRequested=false;if(voiceRestartTimer){clearTimeout(voiceRestartTimer);voiceRestartTimer=null}
  const heard=voiceTranscript.trim();voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));
  if(!heard){if(!voiceError)toast(voiceText('empty'));return}
  sendChatText(language==='en'?heard:romanizeVoiceTranscript(heard));
@@ -186,7 +187,8 @@ function sendVoiceTranscript(){
 function finishVoiceCapture(){
  if(!voiceRecording)return;
  voiceRecording=false;voiceStopRequested=true;voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('sending'));
- try{voiceRecognition?.stop()}catch(e){voiceStopRequested=false;sendVoiceTranscript()}
+ if(voiceRestartTimer){clearTimeout(voiceRestartTimer);voiceRestartTimer=null;sendVoiceTranscript();return}
+ try{voiceRecognition?.stop()}catch(e){sendVoiceTranscript()}
 }
 function startVoiceCapture(){
  if(busy||!active||voiceRecording)return;
@@ -197,7 +199,7 @@ function startVoiceCapture(){
   voiceRecognition=new SpeechRecognition();voiceRecognition.lang=language==='bn'?'bn-BD':language==='hi'?'hi-IN':'en-IN';voiceRecognition.continuous=true;voiceRecognition.interimResults=true;
   voiceRecognition.onresult=event=>{for(let n=event.resultIndex;n<event.results.length;n++){const phrase=event.results[n][0]?.transcript?.trim();if(phrase&&event.results[n].isFinal)voiceTranscript+=(voiceTranscript?' ':'')+phrase}};
   voiceRecognition.onerror=event=>{if(event.error==='not-allowed'||event.error==='service-not-allowed'){voiceError=true;voiceRecording=false;voiceStopRequested=false;voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));toast(voiceText('permission'))}else if(event.error!=='aborted'&&event.error!=='no-speech'){voiceError=true;toast(voiceText('empty'))}};
-  voiceRecognition.onend=()=>{if(voiceRecording&&!voiceError){setTimeout(()=>{if(voiceRecording)begin()},180);return}if(voiceStopRequested){voiceStopRequested=false;sendVoiceTranscript()}};
+  voiceRecognition.onend=()=>{if(voiceRecording&&!voiceError){voiceRestartTimer=setTimeout(()=>{voiceRestartTimer=null;if(voiceRecording)begin()},180);return}if(voiceStopRequested)sendVoiceTranscript()};
   try{voiceRecognition.start()}catch(err){voiceRecording=false;voiceError=true;voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));toast(voiceText('permission'))}
  };
  begin();
