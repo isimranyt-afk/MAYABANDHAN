@@ -127,7 +127,7 @@ async function openChat(c){
  active=c;chatSessionId=(window.crypto?.randomUUID?crypto.randomUUID():('maya-'+Date.now()+'-'+Math.random().toString(36).slice(2)));
  $('#activeName').textContent=charName(c.id);$('#activeAvatar').dataset.statusCharacter=String(c.id);setCharacterAvatar($('#activeAvatar'),c.id);updateCharacterStatusRings();$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
- try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id+'?session_id='+encodeURIComponent(chatSessionId));if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',tr('empty'))}
+ try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id+'?session_id='+encodeURIComponent(chatSessionId));if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',language==='bn'?'হ্যালো! আজ কোথায় আছো? কী করছো? 😊':language==='hi'?'हैलो! आज कहाँ हो और क्या कर रहे हो? 😊':'Hello! Where are you today, and what are you up to? 😊')}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
  // A fresh chat session starts with a clean context; saved prior messages remain in storage.
 }
