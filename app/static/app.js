@@ -149,7 +149,7 @@ function ensureStatusViewer(){
  viewer=document.createElement('section');viewer.id='characterStatusViewer';viewer.className='character-status-viewer hidden';viewer.setAttribute('role','dialog');viewer.setAttribute('aria-modal','true');viewer.setAttribute('aria-label','Character status');
  viewer.innerHTML='<div class="status-progress"><span id="statusProgressFill"></span></div><header class="status-viewer-head"><div id="statusViewerAvatar" class="status-viewer-avatar"></div><div><b id="statusViewerName"></b><small id="statusViewerTime"></small></div><button type="button" id="statusViewerClose" aria-label="Close">×</button></header><div class="status-artwork" id="statusArtwork"><div class="status-orbit status-orbit-one"></div><div class="status-orbit status-orbit-two"></div><div id="statusPortrait" class="status-portrait"></div><div class="status-art-icon" id="statusArtIcon"></div><div class="status-caption" id="statusCaption"></div><small id="statusCategory"></small></div><div class="status-hint" id="statusHint">এই স্ট্যাটাস ১০ সেকেন্ড দেখা যাবে</div>';
  document.body.append(viewer);
- viewer.addEventListener('click',e=>{if(e.target.closest('#statusViewerClose'))closeCharacterStatus()});
+ viewer.addEventListener('click',e=>{if(e.target.closest('#statusViewerClose')||e.target===viewer||e.target.closest('.status-artwork,.status-hint,.status-viewer-head'))closeCharacterStatus()});
  $('#statusViewerClose').addEventListener('click',closeCharacterStatus);
  return viewer;
 }
@@ -165,17 +165,21 @@ function renderCharacterStatus(){
  if(state.inBreak){$('#statusArtIcon').textContent='⏳';$('#statusCaption').textContent='এখন ৫ মিনিটের বিরতি চলছে';$('#statusCategory').textContent='বিরতি শেষ হলে নতুন স্ট্যাটাস আসবে'}
  else{$('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;$('#statusCategory').textContent='এই স্ট্যাটাস ১০ মিনিট সক্রিয় · দেখার সময় ১০ সেকেন্ড'}
 }
+let statusReturnFocus=null;
 function openCharacterStatus(){
  if(!active)return;
  clearTimeout(statusViewerTimeout);clearInterval(statusViewerTimer);
+ statusReturnFocus=document.activeElement;
  statusViewerChar=active;statusViewerOpenedAt=Date.now();
  const viewer=ensureStatusViewer();viewer.classList.remove('hidden','paused');renderCharacterStatus();
  statusViewerTimer=setInterval(()=>{if(statusViewerChar)renderCharacterStatus()},100);
  statusViewerTimeout=setTimeout(closeCharacterStatus,10000);
 }
 function closeCharacterStatus(){
+ const returnTarget=statusReturnFocus;
  $('#characterStatusViewer')?.classList.add('hidden');clearInterval(statusViewerTimer);clearTimeout(statusViewerTimeout);
- statusViewerTimer=null;statusViewerTimeout=null;statusViewerChar=null;statusViewerOpenedAt=0;
+ statusViewerTimer=null;statusViewerTimeout=null;statusViewerChar=null;statusViewerOpenedAt=0;statusReturnFocus=null;
+ if(returnTarget?.isConnected){try{returnTarget.focus({preventScroll:true})}catch(e){}}
 }
 
 const profileCopy={
