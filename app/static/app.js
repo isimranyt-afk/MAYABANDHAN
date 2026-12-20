@@ -50,6 +50,7 @@ function renderCards(){
 function bubble(role,text){const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d}
 function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));d.style.backgroundImage=fullPhotoSprite?'url(/static/photos/profile-photos-50.webp)':'url(/static/photos/avatars.webp)';d.style.backgroundSize=fullPhotoSprite?'1000% 500%':'500% 100%';d.style.backgroundPosition=fullPhotoSprite?(index*100/9)+'% '+(id*100/4)+'%':(id*25)+'% center';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
 async function openChat(c){
+ document.body.classList.add('chat-open');
  active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').textContent='';$('#activeAvatar').style.backgroundImage='url(/static/photos/profile-photos-50.webp)';$('#activeAvatar').style.backgroundSize='1000% 500%';$('#activeAvatar').style.backgroundPosition='0% '+(Math.max(0,Math.min(4,c.id))*25)+'%';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',tr('empty'))}
@@ -57,7 +58,7 @@ async function openChat(c){
  try{const reminder=await api('/api/reminder/'+encodeURIComponent(uid)+'/'+c.id+'?language='+encodeURIComponent(language));if(reminder.message)bubble('assistant',reminder.message)}catch(e){}
  // Mobile keyboard stays closed until the user taps the composer.
 }
-function goHome(){$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');active=null}
+function goHome(){document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');active=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
 $('#composer').addEventListener('submit',async e=>{e.preventDefault();if(busy||!active)return;const input=$('#messageInput'),text=input.value.trim();if(!text)return;input.value='';bubble('user',text);const typing=bubble('assistant',tr('typing'));typing.classList.add('typing');busy=true;$('#send').disabled=true;
  try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0);await refreshAdultMode()}
@@ -65,8 +66,19 @@ $('#composer').addEventListener('submit',async e=>{e.preventDefault();if(busy||!
  finally{busy=false;$('#send').disabled=false}
 });
 $('#clear').onclick=async()=>{if(!active||!confirm(tr('clear')))return;try{await api('/api/history/'+encodeURIComponent(uid)+'/'+active.id,{method:'DELETE'});$('#messages').innerHTML='';bubble('assistant',tr('cleared'))}catch(e){toast(e.message)}};
-function syncAppViewport(){const h=window.visualViewport?window.visualViewport.height:window.innerHeight;document.documentElement.style.setProperty('--app-height',Math.round(h)+'px')}
-syncAppViewport();window.addEventListener('resize',syncAppViewport,{passive:true});if(window.visualViewport){window.visualViewport.addEventListener('resize',syncAppViewport,{passive:true});window.visualViewport.addEventListener('scroll',syncAppViewport,{passive:true})}if(navigator.virtualKeyboard){navigator.virtualKeyboard.overlaysContent=false}
+function syncAppViewport(){
+ const vv=window.visualViewport;
+ const h=vv?vv.height:window.innerHeight;
+ document.documentElement.style.setProperty('--app-height',Math.round(h)+'px');
+ document.documentElement.style.setProperty('--viewport-offset',Math.max(0,Math.round(vv?.offsetTop||0))+'px');
+}
+syncAppViewport();
+window.addEventListener('resize',syncAppViewport,{passive:true});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',syncAppViewport,{passive:true});
+const composerInput=$('#messageInput');
+composerInput.addEventListener('focus',()=>{document.body.classList.add('chat-keyboard-open');setTimeout(()=>{syncAppViewport();composerInput.scrollIntoView({block:'nearest',behavior:'smooth'});},180)});
+composerInput.addEventListener('blur',()=>{document.body.classList.remove('chat-keyboard-open');setTimeout(syncAppViewport,180)});
+if(navigator.virtualKeyboard){try{navigator.virtualKeyboard.overlaysContent=false}catch(e){}}
 bindWallpaperLongPress();bootAuth();if('serviceWorker'in navigator)navigator.serviceWorker.register('/static/sw.js').catch(()=>{});
 
 $('#deleteAccount').onclick=async()=>{if(!confirm('সব চ্যাট, নাম ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে ফেলবে?'))return;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});localStorage.removeItem('maya_name');localStorage.removeItem('maya_uid');toast('তথ্য মুছে ফেলা হয়েছে');setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}};
