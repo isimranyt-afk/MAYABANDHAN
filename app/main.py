@@ -723,10 +723,10 @@ async def ask_provider(messages, character, romantic=False):
 class Setup(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
     name:str=Field(default='বন্ধু',max_length=60)
-    character_id:int=Field(default=0,ge=0,le=14)
+    character_id:int=Field(default=0,ge=0,le=19)
 class Chat(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
-    character_id:int=Field(ge=0,le=14)
+    character_id:int=Field(ge=0,le=19)
     language:str=Field(default='bn',pattern=r'^(bn|hi|en)$')
     text:str=Field(min_length=1,max_length=4000)
 
@@ -739,6 +739,7 @@ def public_status():
     c=db()
     stats={'qa_records':c.execute('SELECT count(*) FROM qa').fetchone()[0],
            'unique_questions':c.execute('SELECT count(DISTINCT key) FROM qa').fetchone()[0],
+           'multilingual_qa_records':c.execute('SELECT count(*) FROM multilingual_qa').fetchone()[0],
            'romantic_prompts':c.execute('SELECT count(*) FROM romantic_qa').fetchone()[0],
            'characters':len(ALL_CHARS)}
     c.close()
