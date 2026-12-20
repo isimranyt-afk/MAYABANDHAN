@@ -55,16 +55,18 @@ async function openChat(c){
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',tr('empty'))}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
  try{const reminder=await api('/api/reminder/'+encodeURIComponent(uid)+'/'+c.id+'?language='+encodeURIComponent(language));if(reminder.message)bubble('assistant',reminder.message)}catch(e){}
- $('#messageInput').focus()
+ // Mobile keyboard stays closed until the user taps the composer.
 }
 function goHome(){$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');active=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
 $('#composer').addEventListener('submit',async e=>{e.preventDefault();if(busy||!active)return;const input=$('#messageInput'),text=input.value.trim();if(!text)return;input.value='';bubble('user',text);const typing=bubble('assistant',tr('typing'));typing.classList.add('typing');busy=true;$('#send').disabled=true;
  try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0);await refreshAdultMode()}
  catch(err){typing.remove();bubble('assistant',tr('failed'));toast(err.message)}
- finally{busy=false;$('#send').disabled=false;input.focus()}
+ finally{busy=false;$('#send').disabled=false}
 });
 $('#clear').onclick=async()=>{if(!active||!confirm(tr('clear')))return;try{await api('/api/history/'+encodeURIComponent(uid)+'/'+active.id,{method:'DELETE'});$('#messages').innerHTML='';bubble('assistant',tr('cleared'))}catch(e){toast(e.message)}};
+function syncAppViewport(){const h=window.visualViewport?window.visualViewport.height:window.innerHeight;document.documentElement.style.setProperty('--app-height',Math.round(h)+'px')}
+syncAppViewport();window.addEventListener('resize',syncAppViewport,{passive:true});if(window.visualViewport){window.visualViewport.addEventListener('resize',syncAppViewport,{passive:true});window.visualViewport.addEventListener('scroll',syncAppViewport,{passive:true})}if(navigator.virtualKeyboard){navigator.virtualKeyboard.overlaysContent=false}
 bootAuth();if('serviceWorker'in navigator)navigator.serviceWorker.register('/static/sw.js').catch(()=>{});
 
 $('#deleteAccount').onclick=async()=>{if(!confirm('সব চ্যাট, নাম ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে ফেলবে?'))return;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});localStorage.removeItem('maya_name');localStorage.removeItem('maya_uid');toast('তথ্য মুছে ফেলা হয়েছে');setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}};
