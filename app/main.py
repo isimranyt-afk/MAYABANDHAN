@@ -1,4 +1,4 @@
-import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio
+import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 BASE=Path(__file__).resolve().parent
 load_dotenv(BASE.parent/'.env')
 DB=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'maya.db'; DB.parent.mkdir(parents=True,exist_ok=True)
+SEED_DB=Path('/srv/seed/maya.db')
 PROFILES=json.loads((BASE/'profiles.json').read_text(encoding='utf-8'))
 V18=json.loads((BASE/'v18_data.json').read_text(encoding='utf-8'))
 CHARS=PROFILES.get('characters',[])
@@ -45,6 +46,9 @@ def _smart_features(text):
     return out
 
 def init_db():
+    DB.parent.mkdir(parents=True,exist_ok=True)
+    if not DB.exists() and SEED_DB.exists() and DB.resolve()!=SEED_DB.resolve():
+        shutil.copy2(SEED_DB,DB)
     con=sqlite3.connect(DB)
     con.execute('CREATE TABLE IF NOT EXISTS qa (key TEXT NOT NULL, answer TEXT NOT NULL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_qa_key ON qa(key)')
