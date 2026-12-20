@@ -249,3 +249,14 @@ def test_admin_routes_are_registered_once():
     expected=[('/api/chat','POST'),('/api/setup','POST'),('/api/history/{user_id}/{character_id}','GET'),('/api/history/{user_id}/{character_id}','DELETE'),('/api/admin/stats','GET'),('/api/admin/unknown','GET'),('/health','GET')]
     for path,method in expected:
         assert sum(1 for p,methods in routes if p==path and method in methods)==1
+
+
+def test_admin_announcement_publish_and_clear(monkeypatch):
+    monkeypatch.setenv('ADMIN_PASSWORD','ci-announcement-secret')
+    headers={'x-admin-key':'ci-announcement-secret'}
+    published=client.post('/api/admin/announcement',headers=headers,json={'message':'আজ নতুন আপডেট এসেছে'})
+    assert published.status_code==200
+    assert client.get('/api/announcement').json()['message']=='আজ নতুন আপডেট এসেছে'
+    cleared=client.delete('/api/admin/announcement',headers=headers)
+    assert cleared.status_code==200
+    assert client.get('/api/announcement').json()['message']==''

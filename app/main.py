@@ -64,6 +64,7 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS learned_match (question TEXT PRIMARY KEY, qa_key TEXT NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS admin_auth (id INTEGER PRIMARY KEY CHECK(id=1), password_hash TEXT NOT NULL, updated REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS admin_drafts (id INTEGER PRIMARY KEY AUTOINCREMENT, unknown_id INTEGER, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created REAL NOT NULL)')
     count=con.execute('SELECT count(*) FROM qa').fetchone()[0]
     if count==0:
         for fn in ('list.txt','list_extra.txt'):
@@ -514,6 +515,8 @@ class AdminPasswordChange(BaseModel):
     new_password:str=Field(min_length=10,max_length=128)
 class AdminImport(BaseModel):
     text:str=Field(min_length=1,max_length=1500000)
+class AdminAnnouncement(BaseModel):
+    message:str=Field(min_length=1,max_length=1000)
 
 @app.get('/api/admin/config')
 def admin_config():
@@ -555,6 +558,26 @@ def admin_change_password(x:AdminPasswordChange,request:Request,response:Respons
     c=db(); c.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET password_hash=excluded.password_hash,updated=excluded.updated',(hashed,time.time())); c.commit(); c.close()
     response.delete_cookie('maya_admin_session',path='/api/admin',secure=True,httponly=True,samesite='strict')
     return {'ok':True,'message':'পাসওয়ার্ড পরিবর্তন হয়েছে। নতুন পাসওয়ার্ড দিয়ে আবার লগইন করুন'}
+
+
+@app.get('/api/announcement')
+def get_announcement():
+    c=db(); row=c.execute('SELECT message,created FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 1').fetchone(); c.close()
+    return {'message':row['message'],'created':row['created']} if row else {'message':''}
+
+@app.post('/api/admin/announcement')
+def publish_announcement(x:AdminAnnouncement,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    message=' '.join(x.message.split()).strip()
+    if not message: raise HTTPException(400,'ঘোষণার লেখা দিন')
+    c=db(); c.execute('UPDATE announcements SET active=0 WHERE active=1'); c.execute('INSERT INTO announcements(message,active,created) VALUES(?,1,?)',(message,time.time())); c.commit(); c.close()
+    return {'ok':True,'message':message}
+
+@app.delete('/api/admin/announcement')
+def clear_announcement(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); c.execute('UPDATE announcements SET active=0 WHERE active=1'); c.commit(); c.close()
+    return {'ok':True}
 
 @app.get('/api/admin/stats')
 def stats(request:Request,x_admin_key:Optional[str]=Header(default=None)):

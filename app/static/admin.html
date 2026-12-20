@@ -6,7 +6,7 @@
 <section id="panel" class="hidden">
 <div class="card row"><a href="/static/password.html">পাসওয়ার্ড পরিবর্তন</a><button id="logout">লগআউট</button></div>
 <div class="card"><h3>অ্যাপের পরিসংখ্যান</h3><div id="stats" class="grid"></div><p id="status" class="muted"></p></div>
-<div class="card"><h3>AI API পরীক্ষা</h3><button id="testProviders">সব API পরীক্ষা করো</button><div id="providers"></div></div>
+<div class="card"><h3>সকল ইউজারের জন্য ঘোষণা / Broadcast</h3><p class="muted">অ্যাপ খোলা থাকলে সব ব্যবহারকারী ঘোষণা দেখতে পাবে; এটি Push notification নয়।</p><textarea id="announcementText" rows="2" maxlength="1000" placeholder="ঘোষণার বার্তা লিখুন"></textarea><div class="row"><button id="publishAnnouncement">প্রকাশ করুন</button><button id="clearAnnouncement">ঘোষণা সরান</button></div></div><div class="card"><h3>AI API পরীক্ষা</h3><button id="testProviders">সব API পরীক্ষা করো</button><div id="providers"></div></div>
 <div class="card"><h3>অজানা প্রশ্ন</h3><div class="row"><button id="refreshUnknown">রিফ্রেশ</button><button id="makeDrafts">AI দিয়ে উত্তর খসড়া তৈরি (সর্বোচ্চ ২০টি)</button></div><div id="unknown"></div></div>
 <div class="card"><h3>AI খসড়া উত্তর — অনুমোদনের অপেক্ষায়</h3><div id="drafts"></div></div>
 <div class="card"><h3>নতুন প্রশ্ন–উত্তর যোগ</h3><textarea id="q" rows="2" placeholder="প্রশ্ন লিখুন"></textarea><textarea id="a" rows="3" placeholder="উত্তর লিখুন"></textarea><button id="add">প্রশ্ন–উত্তর সংরক্ষণ</button></div>
@@ -28,6 +28,8 @@ $('testProviders').onclick=async()=>{const box=$('providers');box.textContent='A
 $('importFile').onchange=async()=>{const f=$('importFile').files[0];if(f)$('bulk').value=await f.text()};
 $('import').onclick=async()=>{try{const r=await req('/api/admin/import',{method:'POST',body:JSON.stringify({text:$('bulk').value})});$('importResult').textContent='যোগ হয়েছে: '+r.added+'; আগে থেকেই ছিল: '+r.duplicates;$('bulk').value='';await refresh()}catch(e){$('importResult').textContent=e.message}};
 $('backup').onclick=()=>{location.href='/api/admin/backup'};
+$('publishAnnouncement').onclick=async()=>{try{await req('/api/admin/announcement',{method:'POST',body:JSON.stringify({message:$('announcementText').value})});alert('ঘোষণা প্রকাশ হয়েছে');$('announcementText').value=''}catch(e){alert(e.message)}};
+$('clearAnnouncement').onclick=async()=>{try{await req('/api/admin/announcement',{method:'DELETE'});alert('ঘোষণা সরানো হয়েছে')}catch(e){alert(e.message)}};
 async function config(){try{const r=await fetch('/api/status');const s=await r.json();$('config').textContent='প্রশ্ন–উত্তর: '+Number(s.qa_records).toLocaleString('en-IN')+' | চরিত্র: '+s.characters+' | আসল ছবি: '+s.profile_photos+' | Persistent Disk: '+(s.persistent_storage?'চালু':'চালু নয়')+' | অ্যাডমিন পাসওয়ার্ড: '+(s.admin_password_set?'সেট':'সেট নয়');}catch(e){$('config').textContent='সার্ভার স্ট্যাটাস পড়া যায়নি।'}}
 config();start();
 </script></body></html>
