@@ -452,7 +452,7 @@ class ProfileUpdate(BaseModel):
     name:str=Field(min_length=1,max_length=60)
 
 @app.get('/api/reminder/{user_id}/{character_id}')
-def get_reminder(user_id:str,character_id:int):
+async def get_reminder(user_id:str,character_id:int,language:str='bn'):
     if character_id not in range(5): raise HTTPException(400,'Invalid character')
     c=db()
     row=c.execute('SELECT created FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 1',(user_id,character_id)).fetchone()
