@@ -125,3 +125,22 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @keyframes voicePulse{from{transform:scaleY(.42);opacity:.72}to{transform:scaleY(1);opacity:1}}
 .composer .voice-hold:disabled{opacity:.45}
 @media(max-width:620px){.composer{gap:6px}.composer .voice-hold{flex-basis:40px;width:40px;height:42px}.composer .phrase-btn{padding:0 8px;font-size:11px}.composer #send{flex:0 0 42px;width:42px}}
+
+/* Home split: girls on the left, boys on the right, separated by a clear divider. */
+#characters{display:grid;grid-template-columns:minmax(0,1fr) 2px minmax(0,1fr);gap:14px;align-items:stretch}
+.character-side{min-width:0}
+.character-side-title{text-align:center;margin:0 0 12px;font-size:20px;color:#ffd1e3}
+.character-side-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.character-divider{width:2px;border-radius:2px;background:linear-gradient(180deg,transparent,#ff9fca 8%,#c39aff 50%,#ff9fca 92%,transparent);box-shadow:0 0 12px #e69acb66}
+.character-side .character{padding:8px 6px 10px}
+.character-side .avatar-window{aspect-ratio:1}
+@media(max-width:620px){
+ #characters{grid-template-columns:minmax(0,1fr) 2px minmax(0,1fr);gap:7px}
+ .character-side-grid{grid-template-columns:1fr;gap:8px}
+ .character-side-title{font-size:16px;margin-bottom:8px}
+ .character-side .character{padding:7px 5px 8px;border-radius:14px}
+ .character-side .avatar-window{aspect-ratio:1.12}
+ .character-side .char-name{font-size:13px}
+ .character-side .char-bio{font-size:10px;min-height:0}
+ .character-side .char-action{font-size:10px}
+}
