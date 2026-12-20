@@ -93,7 +93,7 @@ function renderCards(){
   list.forEach(c=>{
    const b=document.createElement('button');b.className='character';b.type='button';
    const frame=document.createElement('span');frame.className='avatar-window';frame.setAttribute('role','img');frame.setAttribute('aria-label',charName(c.id));
-   setCharacterAvatar(frame,c.id);
+   setCharacterAvatar(frame,c.id);frame.dataset.statusCharacter=String(c.id);updateCharacterStatusRings();
    const details=document.createElement('span');details.className='character-details';
    const nameLine=document.createElement('span');nameLine.className='char-name-line';
    const nm=document.createElement('strong');nm.className='char-name';nm.textContent=charName(c.id);
@@ -113,7 +113,7 @@ function bubble(role,text){const d=document.createElement('div');d.className='bu
 function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));if(id>=10){d.classList.add('boy-avatar');const img=document.createElement('img');img.className='boy-avatar-art';img.alt=charName(id);img.src=boyAvatarSvg(id);d.append(img)}else{d.classList.add('girl-avatar');const img=document.createElement('img');img.className='girl-avatar-art';img.alt=charName(id);img.src=girlAvatarSvg(id);d.append(img)}$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
 async function openChat(c){
  document.body.classList.add('chat-open');
- active=c;$('#activeName').textContent=charName(c.id);setCharacterAvatar($('#activeAvatar'),c.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
+ active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').dataset.statusCharacter=String(c.id);setCharacterAvatar($('#activeAvatar'),c.id);updateCharacterStatusRings();$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',tr('empty'))}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
@@ -134,6 +134,12 @@ function statusCycleState(id,now=Date.now()){
  const inBreak=elapsed>=activeMs;
  return {slot,index:(slot+id*3)%20,inBreak,remaining:inBreak?slotMs-elapsed:activeMs-elapsed,progress:inBreak?1:elapsed/activeMs};
 }
+function updateCharacterStatusRings(){
+ const apply=(el,id)=>{if(!el)return;const live=!statusCycleState(id).inBreak;el.classList.toggle('has-character-status',live);};
+ document.querySelectorAll('[data-status-character]').forEach(el=>apply(el,Number(el.dataset.statusCharacter)));
+ if(active){apply($('#activeAvatar'),active.id);apply($('#profilePhoto'),active.id)}
+}
+setInterval(updateCharacterStatusRings,10000);
 function makeCharacterStatuses(id){
  const lines=characterStatusLines[id%2],shift=(id*3)%20;
  return Array.from({length:20},(_,n)=>({text:lines[(n+shift)%20],icon:statusDecor[(n+id)%20],theme:(n+id)%statusPalettes.length,number:n+1}));
@@ -196,7 +202,7 @@ function renderCharacterProfile(){
  ['copyPhone','copyEmail','copyAbout'].forEach(id=>{$('#'+id).textContent=t.copy});
  $('#profileBack').setAttribute('aria-label',t.title);
  const photo=$('#profilePhoto');
- photo.className='profile-photo';setCharacterAvatar(photo,active.id);
+ photo.className='profile-photo';photo.dataset.statusCharacter=String(active.id);setCharacterAvatar(photo,active.id);updateCharacterStatusRings();
  photo.style.cursor='pointer';photo.setAttribute('role','button');photo.setAttribute('tabindex','0');photo.setAttribute('aria-label','স্ট্যাটাস দেখুন');
 }
 function openCharacterProfile(){
@@ -225,9 +231,9 @@ function closeCharacterProfile(){$('#characterProfile')?.classList.add('hidden')
 $('#activeAvatar').style.cursor='pointer';
 $('#activeAvatar').setAttribute('role','button');
 $('#activeAvatar').setAttribute('tabindex','0');
-$('#activeAvatar').setAttribute('aria-label','প্রোফাইল দেখুন');
-$('#activeAvatar').addEventListener('click',openCharacterProfile);
-$('#activeAvatar').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCharacterProfile()}});
+$('#activeAvatar').setAttribute('aria-label','স্ট্যাটাস দেখুন');
+$('#activeAvatar').addEventListener('click',openCharacterStatus);
+$('#activeAvatar').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCharacterStatus()}});
 $('#head-copy');
 $('#activeName').parentElement.style.cursor='pointer';
 $('#activeName').parentElement.addEventListener('click',openCharacterProfile);
