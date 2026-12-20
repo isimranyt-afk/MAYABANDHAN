@@ -17,7 +17,7 @@ async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURICo
 async function api(url,opts){const r=await fetch(url,{credentials:'same-origin',...(opts||{})});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
 async function init(){
  $('#language').value=language; applyLanguage();
- $('#language').onchange=()=>{language=$('#language').value;localStorage.maya_language=language;applyLanguage();setAuthMode(authMode);renderCards();if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}};
+ $('#language').onchange=()=>{language=$('#language').value;localStorage.maya_language=language;applyLanguage();renderCards();if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}};
  try{
   chars=await api('/api/characters');chars=chars.sort((a,b)=>a.id-b.id);
   $('#homeView').classList.remove('hidden');
@@ -478,43 +478,17 @@ window.addEventListener('appinstalled',()=>{installPrompt=null;const b=$('#insta
 const installButton=$('#installApp');if(installButton)installButton.onclick=async()=>{if(!installPrompt){toast(language==='bn'?'ব্রাউজারের মেনু থেকে Install app বেছে নাও':language==='hi'?'ब्राउज़र मेन्यू से Install app चुनें':'Choose Install app from your browser menu');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.classList.add('hidden')};
 
 
-function setAuthMode(mode){
- authMode=mode;
- const w=words[language]||words.bn;
- $('#authHint').textContent=mode==='register'?w.authHintRegister:w.authHintLogin;
- const reg=mode==='register';
- $('#authNameLabel').classList.toggle('hidden',!reg);
- $('#authName').required=reg;
- $('#authPassword').minLength=reg?8:1;
- $('#authPassword').autocomplete=reg?'new-password':'current-password';
- $('#authSubmit').textContent=reg?(words[language]||words.bn).create:(words[language]||words.bn).login;
- $('#authLoginTab').classList.toggle('selected',!reg);
- $('#authRegisterTab').classList.toggle('selected',reg);
-}
-$('#authLoginTab').onclick=()=>setAuthMode('login');
-$('#authRegisterTab').onclick=()=>setAuthMode('register');
-$('#authForm').addEventListener('submit',async e=>{
- e.preventDefault();
- const identifier=$('#authIdentifier').value.trim(),password=$('#authPassword').value;
- const body=authMode==='register'?{identifier,password,name:$('#authName').value.trim()}:{identifier,password};
- try{
-  const result=await api(authMode==='register'?'/api/auth/register':'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  uid=result.user_id;localStorage.maya_uid=uid;displayName=result.name||'বন্ধু';localStorage.maya_name=displayName;
-  $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');await init();
- }catch(err){toast(err.message)}
-});
 async function bootAuth(){
- setAuthMode('register');
  try{
   const session=await api('/api/auth/session');
   if(session.authenticated&&session.user_id){
    uid=session.user_id;localStorage.maya_uid=uid;displayName=session.name||displayName;
-   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');await init();return;
+  }else{
+   const guest=await api('/api/auth/guest',{method:'POST'});
+   uid=guest.user_id;localStorage.maya_uid=uid;displayName=guest.name||'বন্ধু';
   }
- }catch(e){}
- $('#authView').classList.remove('hidden');
+  $('#authView')?.classList.add('hidden');
+  $('#logoutBtn')?.classList.add('hidden');
+  await init();
+ }catch(e){toast('অ্যাপ চালু করা যাচ্ছে না: '+e.message)}
 }
-$('#logoutBtn').onclick=async()=>{
- try{await api('/api/auth/logout',{method:'POST'})}catch(e){}
- localStorage.removeItem('maya_uid');location.reload();
-};
