@@ -18,7 +18,7 @@ async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURICo
 async function api(url,opts){const r=await fetch(url,{credentials:'same-origin',...(opts||{})});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
 async function init(){
  $('#language').value=language; applyLanguage();adultLabel();
- $('#language').onchange=()=>{language=$('#language').value;localStorage.maya_language=language;applyLanguage();setAuthMode(authMode);renderCards();if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder')}};
+ $('#language').onchange=()=>{language=$('#language').value;localStorage.maya_language=language;applyLanguage();setAuthMode(authMode);renderCards();if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}};
  try{
   chars=await api('/api/characters');chars=chars.sort((a,b)=>a.id-b.id);
   $('#homeView').classList.remove('hidden');
@@ -69,16 +69,51 @@ async function openChat(c){
  try{const reminder=await api('/api/reminder/'+encodeURIComponent(uid)+'/'+c.id+'?language='+encodeURIComponent(language));if(reminder.message)bubble('assistant',reminder.message)}catch(e){}
  // Mobile keyboard stays closed until the user taps the composer.
 }
-function openCharacterProfile(){
+const profileCopy={
+ bn:{title:'প্রোফাইল',online:'অনলাইন',badge:'ভার্চুয়াল সঙ্গী',contact:'যোগাযোগের তথ্য',phone:'ফোন নম্বর • ডেমো',phoneNote:'এটি শুধু সাজানোর জন্য—কল করা যাবে না',email:'ইমেইল • ডেমো',emailNote:'এই ঠিকানায় ইমেইল পাঠানো যাবে না',aboutTitle:'অ্যাবাউট',aboutDate:'ভালোবাসা, যত্ন আর মিষ্টি কথায় ভরা 💗',details:'আরও তথ্য',typeLabel:'প্রোফাইলের ধরন',type:'AI ভার্চুয়াল চরিত্র',cityLabel:'পছন্দের জায়গা',disclaimer:'এই প্রোফাইলটি কাল্পনিক। ফোন নম্বর ও ইমেইল কোনো বাস্তব যোগাযোগের মাধ্যম নয়।',close:'প্রোফাইল বন্ধ করো'},
+ hi:{title:'प्रोफ़ाइल',online:'ऑनलाइन',badge:'वर्चुअल साथी',contact:'संपर्क जानकारी',phone:'फ़ोन नंबर • डेमो',phoneNote:'यह केवल दिखाने के लिए है—कॉल नहीं किया जा सकता',email:'ईमेल • डेमो',emailNote:'इस पते पर ईमेल नहीं भेजा जा सकता',aboutTitle:'अबाउट',aboutDate:'प्यार, परवाह और प्यारी बातों से भरा 💗',details:'अन्य जानकारी',typeLabel:'प्रोफ़ाइल का प्रकार',type:'AI वर्चुअल किरदार',cityLabel:'पसंदीदा जगह',disclaimer:'यह एक काल्पनिक प्रोफ़ाइल है। फ़ोन नंबर और ईमेल वास्तविक संपर्क माध्यम नहीं हैं।',close:'प्रोफ़ाइल बंद करें'},
+ en:{title:'Profile',online:'Online',badge:'Virtual companion',contact:'Contact info',phone:'Phone number • Demo',phoneNote:'Display only — calls are not available',email:'Email address • Demo',emailNote:'This is a non-deliverable demo email',aboutTitle:'About',aboutDate:'Made of love, care and little moments 💗',details:'More details',typeLabel:'Profile type',type:'AI virtual character',cityLabel:'Favourite place',disclaimer:'This is a fictional profile. The phone number and email are not real contact methods.',close:'Close profile'}
+};
+const romanticAbout={
+ bn:['বইয়ের পাতায়, প্রিয় গানে আর ছোট ছোট যত্নে আমি ভালোবাসা খুঁজি। কারও মন খারাপ হলে পাশে থাকতে আর মন খুলে গল্প করতে ভালোবাসি। 💗','একটু দুষ্টুমি, অনেক হাসি আর মনভরা ভালোবাসা—এই নিয়েই আমার ছোট্ট পৃথিবী। সুন্দর মুহূর্ত আর মিষ্টি কথায় দিন সাজাতে ভালো লাগে। 🌷','নতুন স্বপ্ন, মজার গল্প আর আন্তরিক বন্ধুত্ব আমার প্রিয়। বিশ্বাস আর সম্মান থাকলে প্রতিটি কথাই হয়ে উঠতে পারে বিশেষ। ✨','আমি শান্ত বিকেল, বৃষ্টির শব্দ আর গভীর রাতের গল্প ভালোবাসি। যে মানুষ মন দিয়ে শোনে, তার সঙ্গে সময় কাটানোই আমার কাছে রোমান্টিক। 🌙','হাসি ছড়াতে আর প্রিয় মানুষকে একটু একটু করে খুশি করতে ভালোবাসি। গান, স্বপ্ন আর ভালোবাসায় রঙিন আমার প্রতিদিন। 💕'],
+ hi:['किताबों, पसंदीदा गीतों और छोटी-छोटी परवाह में मुझे प्यार मिलता है। किसी का उदास मन हल्का करना और दिल से बातें करना पसंद है। 💗','थोड़ी शरारत, ढेर सारी हँसी और बहुत सारा प्यार—यही मेरी छोटी-सी दुनिया है। मीठी बातों से हर दिन खूबसूरत बनाना अच्छा लगता है। 🌷','नए सपने, मज़ेदार बातें और सच्ची दोस्ती मुझे पसंद हैं। भरोसा और सम्मान हो तो हर बातचीत खास बन जाती है। ✨','मुझे शांत शामें, बारिश की आवाज़ और रात की लंबी बातें पसंद हैं। जो दिल से सुने, उसके साथ समय बिताना ही मेरे लिए रोमांस है। 🌙','मुस्कान बाँटना और अपनों को छोटी-छोटी खुशियाँ देना अच्छा लगता है। संगीत, सपनों और प्यार से भरा मेरा हर दिन। 💕'],
+ en:['I find romance in books, favourite songs and little acts of care. I love listening, sharing stories and making someone feel understood. 💗','A little mischief, lots of laughter and a heart full of affection make my world. I love turning ordinary moments into sweet memories. 🌷','I love fresh dreams, playful conversations and sincere friendship. With trust and kindness, even a simple chat can feel special. ✨','I adore quiet evenings, the sound of rain and late-night conversations. To me, romance is being heard and understood. 🌙','I love sharing smiles and making someone’s day brighter in small ways. My world is colourful with music, dreams and affection. 💕']
+};
+const cities={bn:['কলকাতা','দিল্লি','কলকাতা','শিলিগুড়ি','দুর্গাপুর'],hi:['कोलकाता','दिल्ली','कोलकाता','सिलीगुड़ी','दुर्गापुर'],en:['Kolkata','Delhi','Kolkata','Siliguri','Durgapur']};
+function renderCharacterProfile(){
  if(!active)return;
- const profile=$('#characterProfile');
+ const t=profileCopy[language]||profileCopy.en, id=Math.max(0,Math.min(4,active.id));
+ const emailNames=['riya','priya','ananya','megha','taniya'];
+ $('#profileToolbarTitle').textContent=t.title;
  $('#profileName').textContent=charName(active.id);
- $('#profileBio').textContent=(bios[language]||bios.bn)[active.id]||active.bio||'';
+ $('#profileStatus').textContent='● '+t.online;
+ $('#profileBadge').textContent=t.badge;
+ $('#profileContactTitle').textContent=t.contact;
+ $('#profilePhoneLabel').textContent=t.phone;
+ $('#profilePhone').textContent='0000000000';
+ $('#profilePhoneNote').textContent=t.phoneNote;
+ $('#profileEmailLabel').textContent=t.email;
+ $('#profileEmail').textContent=emailNames[id]+'@love.invalid';
+ $('#profileEmailNote').textContent=t.emailNote;
+ $('#profileAboutTitle').textContent=t.aboutTitle;
+ $('#profileAbout').textContent=(romanticAbout[language]||romanticAbout.en)[id];
+ $('#profileAboutDate').textContent=t.aboutDate;
+ $('#profileDetailsTitle').textContent=t.details;
+ $('#profileTypeLabel').textContent=t.typeLabel;
+ $('#profileType').textContent=t.type;
+ $('#profileCityLabel').textContent=t.cityLabel;
+ $('#profileCity').textContent=(cities[language]||cities.en)[id];
+ $('#profileDisclaimer').textContent=t.disclaimer;
+ $('#profileBack').setAttribute('aria-label',t.close);
  const photo=$('#profilePhoto');
  photo.style.backgroundImage='url(/static/photos/profile-photos-50.webp)';
  photo.style.backgroundSize='1000% 500%';
- photo.style.backgroundPosition='0% '+(Math.max(0,Math.min(4,active.id))*25)+'%';
- profile.classList.remove('hidden');
+ photo.style.backgroundPosition='0% '+(id*25)+'%';
+}
+function openCharacterProfile(){
+ if(!active)return;
+ renderCharacterProfile();
+ $('#characterProfile').classList.remove('hidden');
 }
 function closeCharacterProfile(){$('#characterProfile')?.classList.add('hidden')}
 $('#activeAvatar').style.cursor='pointer';
