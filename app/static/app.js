@@ -128,7 +128,7 @@ const characterStatusLines=[
 ];
 const statusDecor=['💗','🌷','✨','🌙','💕','🌧️','🥀','💔','🌫️','🍂','😄','☕','😂','🍕','😜','😉','💞','🌟','🌈','🦋'];
 const statusPalettes=[['#44203f','#a64e83','#f8b5d2'],['#172b4a','#496b9a','#c6dcff'],['#3c214f','#8655a6','#e4c5ff'],['#4b2d32','#a86b64','#ffd4b8'],['#173c3b','#3d8a78','#b6f0d8']];
-let statusViewerTimer=null,statusViewerPaused=false,statusViewerChar=null;
+let statusViewerTimer=null,statusViewerPaused=false,statusViewerChar=null,statusViewerPausedAt=0,statusViewerClockOffset=0;
 function statusCycleState(id,now=Date.now()){
  const slotMs=15*60*1000,activeMs=10*60*1000,slot=Math.floor(now/slotMs),elapsed=now%slotMs;
  return {slot,index:(slot+id*7)%20,inBreak:elapsed>=activeMs,remaining:elapsed<activeMs?activeMs-elapsed:slotMs-elapsed,progress:elapsed<activeMs?elapsed/activeMs:0};
@@ -143,13 +143,13 @@ function ensureStatusViewer(){
  viewer=document.createElement('section');viewer.id='characterStatusViewer';viewer.className='character-status-viewer hidden';viewer.setAttribute('role','dialog');viewer.setAttribute('aria-modal','true');viewer.setAttribute('aria-label','Character status');
  viewer.innerHTML='<div class="status-progress"><span id="statusProgressFill"></span></div><header class="status-viewer-head"><div id="statusViewerAvatar" class="status-viewer-avatar"></div><div><b id="statusViewerName"></b><small id="statusViewerTime"></small></div><button type="button" id="statusViewerClose" aria-label="Close">×</button></header><div class="status-artwork" id="statusArtwork"><div class="status-orbit status-orbit-one"></div><div class="status-orbit status-orbit-two"></div><div id="statusPortrait" class="status-portrait"></div><div class="status-art-icon" id="statusArtIcon"></div><div class="status-caption" id="statusCaption"></div><small id="statusCategory"></small></div><div class="status-hint" id="statusHint">পর্দায় ট্যাপ করলে থামবে / আবার ট্যাপ করলে চলবে</div>';
  document.body.append(viewer);
- viewer.addEventListener('click',e=>{if(e.target.closest('#statusViewerClose')){closeCharacterStatus();return}statusViewerPaused=!statusViewerPaused;viewer.classList.toggle('paused',statusViewerPaused);if(!statusViewerPaused)renderCharacterStatus()});
+ viewer.addEventListener('click',e=>{if(e.target.closest('#statusViewerClose')){closeCharacterStatus();return}statusViewerPaused=!statusViewerPaused;viewer.classList.toggle('paused',statusViewerPaused);if(statusViewerPaused)statusViewerPausedAt=Date.now();else{statusViewerClockOffset+=Date.now()-statusViewerPausedAt;statusViewerPausedAt=0;renderCharacterStatus()}});
  $('#statusViewerClose').addEventListener('click',closeCharacterStatus);
  return viewer;
 }
 function renderCharacterStatus(){
  if(!statusViewerChar)return;
- const viewer=ensureStatusViewer(),id=statusViewerChar.id,state=statusCycleState(id),items=makeCharacterStatuses(id);
+ const viewer=ensureStatusViewer(),id=statusViewerChar.id,state=statusCycleState(id,Date.now()-statusViewerClockOffset),items=makeCharacterStatuses(id);
  viewer.classList.toggle('status-break',state.inBreak);
  $('#statusViewerName').textContent=charName(id);setCharacterAvatar($('#statusViewerAvatar'),id);setCharacterAvatar($('#statusPortrait'),id);
  const mins=Math.max(0,Math.ceil(state.remaining/60000));
@@ -161,12 +161,12 @@ function renderCharacterStatus(){
  else{const item=items[state.index];$('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;$('#statusCategory').textContent='স্ট্যাটাস '+item.number+' / ২০'}
 }
 function openCharacterStatus(){
- if(!active)return;statusViewerChar=active;statusViewerPaused=false;
+ if(!active)return;statusViewerChar=active;statusViewerPaused=false;statusViewerPausedAt=0;statusViewerClockOffset=0;
  const viewer=ensureStatusViewer();viewer.classList.remove('hidden','paused');renderCharacterStatus();
  clearInterval(statusViewerTimer);statusViewerTimer=setInterval(()=>{if(!statusViewerPaused&&statusViewerChar)renderCharacterStatus()},1000);
 }
 function closeCharacterStatus(){
- $('#characterStatusViewer')?.classList.add('hidden');clearInterval(statusViewerTimer);statusViewerTimer=null;statusViewerChar=null;statusViewerPaused=false;
+ $('#characterStatusViewer')?.classList.add('hidden');clearInterval(statusViewerTimer);statusViewerTimer=null;statusViewerChar=null;statusViewerPaused=false;statusViewerPausedAt=0;statusViewerClockOffset=0;
 }
 
 const profileCopy={
