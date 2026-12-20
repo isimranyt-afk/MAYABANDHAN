@@ -39,7 +39,7 @@ function renderCards(){
  chars.forEach(c=>{
   const b=document.createElement('button');b.className='character';b.type='button';
   const frame=document.createElement('span');frame.className='avatar-window';frame.setAttribute('role','img');frame.setAttribute('aria-label',charName(c.id));
-  frame.style.backgroundImage='url(/static/photos/profile-photos-50.webp)';frame.style.backgroundSize='1000% 500%';frame.style.backgroundPosition='0% '+(c.id*25)+'%';
+  frame.style.backgroundImage='url(/static/photos/g'+c.id+'.webp)';frame.style.backgroundSize='cover';frame.style.backgroundPosition='center';
   const details=document.createElement('span');details.className='character-details';
   const nm=document.createElement('strong');nm.className='char-name';nm.textContent=charName(c.id);
   const bio=document.createElement('small');bio.className='char-bio';bio.textContent=(bios[language]||bios.bn)[c.id]||c.bio||'';
@@ -48,10 +48,10 @@ function renderCards(){
  })
 }
 function bubble(role,text){const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d}
-function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));d.style.backgroundImage=fullPhotoSprite?'url(/static/photos/profile-photos-50.webp)':'url(/static/photos/avatars.webp)';d.style.backgroundSize=fullPhotoSprite?'1000% 500%':'500% 100%';d.style.backgroundPosition=fullPhotoSprite?(index*100/9)+'% '+(id*100/4)+'%':(id*25)+'% center';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
+function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));const safeId=Math.max(0,Math.min(4,Number(id)||0));const safeIndex=Math.max(0,Math.min(9,Number(index)||0));d.style.backgroundImage='url(/static/photos/profiles/g'+safeId+'/'+(safeIndex+1)+'.webp)';d.style.backgroundSize='cover';d.style.backgroundPosition='center';$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
 async function openChat(c){
- active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').textContent='';$('#activeAvatar').style.backgroundImage='url(/static/photos/profile-photos-50.webp)';$('#activeAvatar').style.backgroundSize='1000% 500%';$('#activeAvatar').style.backgroundPosition='0% '+(Math.max(0,Math.min(4,c.id))*25)+'%';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
- $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';
+ active=c;$('#activeName').textContent=charName(c.id);$('#activeAvatar').textContent='';$('#activeAvatar').style.backgroundImage='url(/static/photos/g'+c.id+'.webp)';$('#activeAvatar').style.backgroundSize='cover';$('#activeAvatar').style.backgroundPosition='center';$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
+ $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',tr('empty'))}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
  try{const reminder=await api('/api/reminder/'+encodeURIComponent(uid)+'/'+c.id+'?language='+encodeURIComponent(language));if(reminder.message)bubble('assistant',reminder.message)}catch(e){}
@@ -67,7 +67,7 @@ $('#composer').addEventListener('submit',async e=>{e.preventDefault();if(busy||!
 $('#clear').onclick=async()=>{if(!active||!confirm(tr('clear')))return;try{await api('/api/history/'+encodeURIComponent(uid)+'/'+active.id,{method:'DELETE'});$('#messages').innerHTML='';bubble('assistant',tr('cleared'))}catch(e){toast(e.message)}};
 function syncAppViewport(){const h=window.visualViewport?window.visualViewport.height:window.innerHeight;document.documentElement.style.setProperty('--app-height',Math.round(h)+'px')}
 syncAppViewport();window.addEventListener('resize',syncAppViewport,{passive:true});if(window.visualViewport){window.visualViewport.addEventListener('resize',syncAppViewport,{passive:true});window.visualViewport.addEventListener('scroll',syncAppViewport,{passive:true})}if(navigator.virtualKeyboard){navigator.virtualKeyboard.overlaysContent=false}
-bootAuth();if('serviceWorker'in navigator)navigator.serviceWorker.register('/static/sw.js').catch(()=>{});
+bindWallpaperLongPress();bootAuth();if('serviceWorker'in navigator)navigator.serviceWorker.register('/static/sw.js').catch(()=>{});
 
 $('#deleteAccount').onclick=async()=>{if(!confirm('সব চ্যাট, নাম ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে ফেলবে?'))return;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});localStorage.removeItem('maya_name');localStorage.removeItem('maya_uid');toast('তথ্য মুছে ফেলা হয়েছে');setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}};
 
@@ -79,7 +79,43 @@ async function loadAnnouncement(){try{const data=await api('/api/announcement');
 loadAnnouncement();setInterval(loadAnnouncement,60000);
 
 
-let installPrompt=null;
+
+// Per-character wallpaper selection, stored locally on this device.
+const wallpaperNames=['রোজ গার্ডেন','মিডনাইট পার্পল','স্টারলাইট','সাকুরা','ওশান ড্রিম','মিন্ট গ্লো'];
+let wallpaperTimer=null,wallpaperOpened=false;
+function wallpaperKey(){return 'maya_wallpaper_'+(active?active.id:'none')}
+function applyWallpaper(){
+ const id=active?active.id:'none', chosen=localStorage.getItem('maya_wallpaper_'+id)||'0';
+ const box=$('#messages'); if(box){box.dataset.wallpaper=chosen;box.classList.add('wallpaper-surface')}
+}
+function openWallpaperPicker(){
+ if(!active)return;
+ const modal=$('#wallpaperPicker');if(!modal)return;
+ modal.classList.remove('hidden');
+ const chosen=localStorage.getItem(wallpaperKey())||'0';
+ modal.querySelectorAll('[data-wallpaper]').forEach(b=>b.classList.toggle('selected',b.dataset.wallpaper===chosen));
+}
+function closeWallpaperPicker(){$('#wallpaperPicker')?.classList.add('hidden')}
+function chooseWallpaper(id){
+ if(!active)return;
+ localStorage.setItem(wallpaperKey(),String(id));applyWallpaper();closeWallpaperPicker();
+ toast('চ্যাটের ওয়ালপেপার বদলে গেছে');
+}
+function bindWallpaperLongPress(){
+ const target=$('#messages');if(!target)return;
+ const start=()=>{wallpaperOpened=false;clearTimeout(wallpaperTimer);wallpaperTimer=setTimeout(()=>{wallpaperOpened=true;openWallpaperPicker();},550)};
+ const stop=()=>clearTimeout(wallpaperTimer);
+ target.addEventListener('touchstart',start,{passive:true});
+ ['touchend','touchmove','touchcancel'].forEach(ev=>target.addEventListener(ev,stop,{passive:true}));
+ target.addEventListener('contextmenu',e=>{e.preventDefault();openWallpaperPicker()});
+ target.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')start()});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>target.addEventListener(ev,stop));
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-wallpaper]');if(b){chooseWallpaper(b.dataset.wallpaper);return}
+ if(e.target.closest('[data-wallpaper-close]'))closeWallpaperPicker();
+});
+
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const b=$('#installApp');if(b)b.classList.remove('hidden')});
 window.addEventListener('appinstalled',()=>{installPrompt=null;const b=$('#installApp');if(b)b.classList.add('hidden');toast(language==='bn'?'অ্যাপ ইনস্টল হয়েছে':language==='hi'?'ऐप इंस्टॉल हो गया':'App installed')});
 const installButton=$('#installApp');if(installButton)installButton.onclick=async()=>{if(!installPrompt){toast(language==='bn'?'ব্রাউজারের মেনু থেকে Install app বেছে নাও':language==='hi'?'ब्राउज़र मेन्यू से Install app चुनें':'Choose Install app from your browser menu');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.classList.add('hidden')};
