@@ -8,6 +8,8 @@ import android.webkit.WebViewClient;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.net.Uri;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.EditText;
@@ -26,6 +28,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private SharedPreferences prefs;
     private SpeechRecognizer speechRecognizer;
+    private ValueCallback<Uri[]> filePathCallback;
+    private static final int FILE_CHOOSER_REQUEST = 732;
     private String pendingLanguage = "bn";
     private boolean waitingForPermission = false;
     private static final int AUDIO_PERMISSION_REQUEST = 731;
@@ -43,7 +47,21 @@ public class MainActivity extends Activity {
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMixedContentMode(0);
         web.addJavascriptInterface(new VoiceBridge(), "AndroidVoice");
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                filePathCallback = callback;
+                try {
+                    Intent chooser = params.createIntent();
+                    startActivityForResult(chooser, FILE_CHOOSER_REQUEST);
+                    return true;
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    Toast.makeText(MainActivity.this, "ফাইল নির্বাচন করা যাচ্ছে না।", Toast.LENGTH_LONG).show();
+                    return false;
+                }
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !"https".equalsIgnoreCase(request.getUrl().getScheme());
@@ -122,6 +140,15 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FILE_CHOOSER_REQUEST && filePathCallback != null) {
+            Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+            filePathCallback.onReceiveValue(results);
+            filePathCallback = null;
+        }
+    }
+
     private void load(String value) {
         String url = value.trim();
         if (!url.startsWith("https://")) {
@@ -150,6 +177,7 @@ public class MainActivity extends Activity {
     }
     @Override public void onBackPressed() { if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
     @Override protected void onDestroy() {
+        if (filePathCallback != null) { filePathCallback.onReceiveValue(null); filePathCallback = null; }
         if (speechRecognizer != null) { speechRecognizer.destroy(); speechRecognizer = null; }
         if (web != null) { web.stopLoading(); web.destroy(); }
         super.onDestroy();
