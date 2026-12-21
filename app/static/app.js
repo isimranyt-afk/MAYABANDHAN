@@ -821,44 +821,15 @@ window.addEventListener('appinstalled',()=>{
  // is launched separately from the phone's home screen.
 });
 async function promptMayaInstall(){
- const button=$('#installGateButton');
- // Chrome may dispatch beforeinstallprompt shortly after the page loads.
- // Wait briefly so a fast tap still opens the native installation dialog.
- if(!installPrompt){
-  await Promise.race([
-   new Promise(resolve=>window.addEventListener('beforeinstallprompt',resolve,{once:true})),
-   new Promise(resolve=>setTimeout(resolve,3500))
-  ]);
- }
- try{
-  if(installPrompt){
-   const promptEvent=installPrompt;installPrompt=null;
-   await promptEvent.prompt();
-   const choice=await promptEvent.userChoice;
-   if(choice&&choice.outcome==='accepted'){
-    if(button){button.disabled=true;button.textContent='ইনস্টল হচ্ছে…'}
-   }else if(button){
-    button.disabled=false;button.textContent='অ্যাপ ইনস্টল করুন';
-   }
-   return;
-  }
- }catch(err){console.warn('PWA install prompt failed:',err)}
- const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
- if(standalone){
-  if(button){button.disabled=true;button.textContent='অ্যাপটি ইতিমধ্যে ইনস্টল আছে ✓'}
+ const android=/android/i.test(navigator.userAgent||'');
+ if(android){
+  toast('MAYABANDHAN APK ডাউনলোড হচ্ছে… ডাউনলোড শেষ হলে ফাইলটি খুলে Install চাপুন।');
+  window.location.href='https://github.com/isimranyt-afk/MAYABANDHAN/releases/latest/download/MAYABANDHAN-Android.apk';
   return;
  }
- // Browsers only expose the native install prompt when their installability
- // checks pass. Never redirect to Chrome's home page or another landing page.
- const ua=navigator.userAgent||'';
- const android=/android/i.test(ua);
- const ios=/iphone|ipad|ipod/i.test(ua);
- const message=android
-  ?'এই ব্রাউজারে সরাসরি ইনস্টল অপশন পাওয়া যায়নি। Chrome-এ এই অ্যাপের পেজ খুলে Install app নির্বাচন করুন।'
-  :ios
-   ?'Safari-এর Share মেনু থেকে Add to Home Screen নির্বাচন করুন।'
-   :'এই ব্রাউজারে Install অপশন পাওয়া যাচ্ছে না। সমর্থিত ব্রাউজারে অ্যাপের পেজ খুলুন।';
- toast(message);
+ const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+ if(standalone){toast('অ্যাপটি ইতিমধ্যে ইনস্টল করা আছে।');return;}
+ toast('Android ফোনে Chrome থেকে এই পেজ খুলে অ্যাপ ইনস্টল করুন।');
 }
 const installButton=$('#installApp');if(installButton)installButton.addEventListener('click',promptMayaInstall);
 const installGateButton=$('#installGateButton');if(installGateButton)installGateButton.addEventListener('click',promptMayaInstall);
