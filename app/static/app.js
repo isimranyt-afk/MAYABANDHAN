@@ -807,8 +807,6 @@ function renderInstallGate(){
 renderInstallGate();
 const gateLanguage=$('#gateLanguage');
 if(gateLanguage){gateLanguage.value=language;gateLanguage.addEventListener('change',()=>{const selected=gateLanguage.value;if(['bn','hi','en'].includes(selected)){language=selected;localStorage.maya_language=language;$('#language').value=language;renderInstallGate();applyLanguage()}else{showComingSoon(selected,'gate')}})}
-const gateContinue=$('#installGateContinue');
-if(gateContinue)gateContinue.addEventListener('click',()=>{const gate=$('#installGate');if(gate)gate.style.display='none'});
 
 window.addEventListener('beforeinstallprompt',e=>{
  e.preventDefault();installPrompt=e;
@@ -819,7 +817,8 @@ window.addEventListener('appinstalled',()=>{
  installPrompt=null;localStorage.setItem('maya_pwa_installed','yes');
  const b=$('#installGateButton');if(b){b.disabled=true;b.textContent=language==='bn'?'ইনস্টল সম্পূর্ণ হয়েছে ✓':language==='hi'?'इंस्टॉल पूरा हुआ ✓':'Installed ✓'}
  const hint=$('#installGateHint');if(hint)hint.textContent=language==='bn'?'MAYABANDHAN ইনস্টল হয়েছে। হোম স্ক্রিন থেকে অ্যাপটি খুলুন।':language==='hi'?'MAYABANDHAN इंस्टॉल हो गया है। इसे होम स्क्रीन से खोलें।':'MAYABANDHAN is installed. Open it from your home screen.';
- const gate=$('#installGate');if(gate)gate.style.display='none';
+ // Keep the browser URL on the install-only landing page. The installed app
+ // is launched separately from the phone's home screen.
 });
 async function promptMayaInstall(){
  const button=$('#installGateButton');
@@ -920,13 +919,18 @@ $('#logoutBtn').onclick=async()=>{
  localStorage.removeItem('maya_uid');location.reload();
 };
 async function bootAuth(){
- // Installation is optional: always let the web app run in a supported browser.
- // The previous gate returned before auth/init, leaving users stuck when Chrome
- // did not dispatch beforeinstallprompt (or when opened inside an in-app browser).
+ // The website URL is an install landing page only. The actual app is available
+ // exclusively when launched in its installed standalone window.
+ const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
  const gate=$('#installGate');
- const alreadyInstalled=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true||localStorage.getItem('maya_pwa_installed')==='yes';
- if(gate)gate.style.display=alreadyInstalled?'none':'';
- const shell=$('.shell');if(shell)shell.style.display='';
+ const shell=$('.shell');
+ if(!standalone){
+  if(gate)gate.style.display='flex';
+  if(shell)shell.style.display='none';
+  return;
+ }
+ if(gate)gate.style.display='none';
+ if(shell)shell.style.display='';
  const splash=$('#launchSplash');
  splash?.classList.remove('hidden');
  await new Promise(resolve=>setTimeout(resolve,900));
