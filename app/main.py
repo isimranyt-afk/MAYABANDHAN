@@ -1224,8 +1224,8 @@ except Exception as exc:
 
 def _reply_matches_language(value, language):
     value = str(value or '')
-    has_bn = bool(re.search(r'[\\u0980-\\u09ff]', value))
-    has_hi = bool(re.search(r'[\\u0900-\\u097f]', value))
+    has_bn = bool(re.search(r'[\u0980-\u09ff]', value))
+    has_hi = bool(re.search(r'[\u0900-\u097f]', value))
     has_latin = bool(re.search(r'[A-Za-z]', value))
     if language == 'en':
         return has_latin and not has_bn and not has_hi
