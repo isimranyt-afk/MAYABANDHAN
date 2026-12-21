@@ -1785,7 +1785,7 @@ def live_users(request:Request):
     rows=c.execute("""SELECT u.id,u.name,p.last_seen
       FROM users u JOIN auth_accounts a ON a.user_id=u.id
       LEFT JOIN live_presence p ON p.user_id=u.id
-      WHERE u.id<>? ORDER BY CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE LIMIT 300""",(me,now-90)).fetchall()
+      WHERE u.id<>? ORDER BY CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(me,now-90)).fetchall()
     c.commit();c.close()
     return {'users':[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90)} for r in rows]}
 
