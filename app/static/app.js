@@ -291,7 +291,7 @@ function renderCharacterStatus(){
  const art=$('#statusArtwork'),palette=statusPalettes[item.theme];
  art.style.setProperty('--status-a',palette[0]);art.style.setProperty('--status-b',palette[1]);art.style.setProperty('--status-c',palette[2]);
  $('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;
- $('#statusCategory').textContent=statusCategoryLabel;
+ $('#statusCategory').textContent=language==='bn'?'১০ মিনিট সক্রিয়':language==='hi'?'10 मिनट सक्रिय':language==='en'?'Active for 10 minutes':statusCategoryLabel;
   startStatusSound(item);
 }
 let statusReturnFocus=null;
