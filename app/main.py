@@ -58,6 +58,9 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT, mode TEXT, character_id INTEGER, adult INTEGER DEFAULT 0, created REAL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_accounts (user_id TEXT PRIMARY KEY, email TEXT UNIQUE, phone TEXT UNIQUE, password_hash TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_attempts (identity TEXT NOT NULL, attempted REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS live_presence (user_id TEXT PRIMARY KEY, last_seen REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_live_messages_pair ON live_messages(sender_id,receiver_id,id)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_auth_attempts_time ON auth_attempts(identity,attempted)')
     con.execute('CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, character_id INTEGER NOT NULL DEFAULT 0, role TEXT, content TEXT, created REAL, image_character INTEGER, image_index INTEGER, session_id TEXT NOT NULL DEFAULT "")')
     cols=[r[1] for r in con.execute('PRAGMA table_info(messages)').fetchall()]
@@ -1766,6 +1769,55 @@ def _profile_avatar_path(user_id):
     folder=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'profile_photos'
     folder.mkdir(parents=True,exist_ok=True)
     return folder,key
+
+
+class LiveMessageCreate(BaseModel):
+    receiver_id:str=Field(min_length=8,max_length=100)
+    content:str=Field(min_length=1,max_length=2000)
+
+@app.get('/api/live/users')
+def live_users(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    now=time.time()
+    c=db()
+    c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,now))
+    rows=c.execute("""SELECT u.id,u.name,p.last_seen
+      FROM users u JOIN auth_accounts a ON a.user_id=u.id
+      LEFT JOIN live_presence p ON p.user_id=u.id
+      WHERE u.id<>? ORDER BY CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(me,now-90)).fetchall()
+    c.commit();c.close()
+    return {'users':[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90)} for r in rows]}
+
+@app.get('/api/live/messages/{other_user_id}')
+def live_messages(other_user_id:str,request:Request,after:int=0):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    if other_user_id==me: raise HTTPException(400,'নিজের সঙ্গে চ্যাট করা যাবে না')
+    c=db()
+    other=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(other_user_id,)).fetchone()
+    if not other: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    rows=c.execute("""SELECT id,sender_id,receiver_id,content,created FROM live_messages
+      WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>?
+      ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after))).fetchall()
+    c.execute('UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(time.time(),other_user_id,me))
+    c.commit();c.close()
+    return {'user':{'id':other['id'],'name':other['name'] or 'বন্ধু'},'messages':[dict(r) for r in rows]}
+
+@app.post('/api/live/messages')
+def send_live_message(x:LiveMessageCreate,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    content=x.content.strip()
+    if not content: raise HTTPException(400,'মেসেজ লিখুন')
+    if x.receiver_id==me: raise HTTPException(400,'নিজেকে মেসেজ পাঠানো যাবে না')
+    c=db()
+    target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
+    if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,content,time.time()))
+    row=c.execute('SELECT id,sender_id,receiver_id,content,created FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
+    c.commit();c.close()
+    return {'message':dict(row)}
 
 @app.get('/api/profile/{user_id}')
 def get_profile(user_id:str,request:Request):
