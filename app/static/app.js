@@ -1184,15 +1184,10 @@ $('#logoutBtn').onclick=async()=>{
  localStorage.removeItem('maya_uid');location.reload();
 };
 async function bootAuth(){
- const installed=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+ // Installation is optional: always let the web app run in a supported browser.
+ // The previous gate returned before auth/init, leaving users stuck when Chrome
+ // did not dispatch beforeinstallprompt (or when opened inside an in-app browser).
  const gate=$('#installGate');
- if(!installed){
-  const shell=$('.shell');if(shell)shell.style.display='none';
-  if(gate)gate.style.display='flex';
-  const picker=$('#gateLanguage');if(picker){picker.value=language;picker.addEventListener('change',()=>{const selected=picker.value;if(!ACTIVE_LANGUAGES.includes(selected)){showComingSoon(selected,'gate');picker.value=language;return}language=selected;localStorage.maya_language=language;closeComingSoon();renderInstallGate()});}
-  renderInstallGate();
-  return;
- }
  if(gate)gate.style.display='none';
  const shell=$('.shell');if(shell)shell.style.display='';
  const splash=$('#launchSplash');
