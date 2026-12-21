@@ -461,3 +461,27 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
 .user-profile-panel{text-align:center}
 .user-avatar-choices{width:100%;box-sizing:border-box}
 @media(max-width:620px){.profile-menu-toggle{width:48px;height:48px}.user-profile-photo-preview{width:116px;height:116px}}
+
+/* Live users directory and private one-to-one messaging. */
+.live-users-fab{position:fixed;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:45;width:58px;height:58px;border:2px solid #ffc2e1;border-radius:50%;background:linear-gradient(145deg,#e85d9c,#8e42b6);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 5px 20px #0007;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.live-users-fab span{font-size:20px;line-height:20px}.live-users-fab small{font-size:10px;font-weight:800}
+.live-users-modal{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:14px;background:#080510d9;backdrop-filter:blur(7px)}
+.live-users-panel{position:relative;width:min(100%,520px);height:min(82dvh,680px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #f3b9da66;border-radius:22px;background:#21152f;box-shadow:0 18px 60px #0009}
+.live-users-head{display:flex;align-items:center;justify-content:space-between;padding:15px;border-bottom:1px solid #ffffff1c}
+.live-users-head b{display:block;color:#ffd0e8;font-size:18px}.live-users-head small{display:block;color:#cdbbd7;font-size:11px;margin-top:3px}
+.live-users-head button{width:34px;height:34px;border:0;border-radius:50%;background:#ffffff16;color:#fff;font-size:25px}
+.live-users-list{overflow:auto;padding:8px 12px;flex:1;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.live-user-row{width:100%;display:flex;align-items:center;gap:12px;padding:12px 8px;border:0;border-bottom:1px solid #ffffff12;background:transparent;color:#fff;text-align:left}
+.live-user-avatar{width:42px;height:42px;display:grid;place-items:center;border:1px solid #e9a8d0;border-radius:50%;background:#43274e;font-size:23px}
+.live-user-details{display:flex;flex:1;flex-direction:column;gap:3px}.live-user-details b{font-size:15px}.live-user-details small{font-size:11px;color:#aaa0b5}.live-user-details .is-online{color:#63e69a}.live-user-arrow{font-size:25px;color:#e8a8d1}
+.live-empty{padding:20px;text-align:center;color:#cdbbd7;font-size:13px}
+.live-chat-pane{display:flex;flex:1;min-height:0;flex-direction:column}.live-chat-pane.hidden{display:none!important}
+.live-chat-pane>header.live-chat-head{display:flex;align-items:center;gap:12px;padding:12px 15px;min-height:72px;border-bottom:1px solid #ffffff18;color:#fff}
+.live-chat-head .live-chat-avatar{flex:0 0 48px;width:48px;height:48px;font-size:25px}
+.live-chat-head #liveChatName{flex:1;min-width:0;font-size:18px;color:#fff}
+.live-chat-head .live-chat-close{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:50%;background:#ffffff16;color:#fff;font-size:28px;line-height:1}
+.live-chat-messages{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.live-message{align-self:flex-start;max-width:82%;padding:9px 12px;border-radius:14px 14px 14px 4px;background:#382645;color:#fff;overflow-wrap:anywhere;font-size:14px}.live-message.mine{align-self:flex-end;border-radius:14px 14px 4px 14px;background:#a84989}
+#liveChatForm{display:flex;gap:8px;padding:10px;border-top:1px solid #ffffff18}#liveChatInput{min-width:0;flex:1;padding:11px 13px;border:1px solid #ffffff25;border-radius:22px;background:#160d27;color:#fff;font:inherit}#liveChatForm button{width:44px;border:0;border-radius:50%;background:#d85b9b;color:#fff;font-size:20px}
+.live-chat-powered{flex:0 0 auto;padding:10px 8px calc(12px + env(safe-area-inset-bottom));text-align:center;border-top:1px solid #ffffff12;color:#cdbbd7;font-size:12px;letter-spacing:.3px}.live-chat-powered strong{color:#ff9dcc;font-weight:800}
+@media(max-width:620px){.live-users-fab{right:12px;bottom:calc(76px + env(safe-area-inset-bottom));width:54px;height:54px}.live-users-panel{height:min(84dvh,700px)}}
