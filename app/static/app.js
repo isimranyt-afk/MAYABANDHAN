@@ -406,8 +406,8 @@ function ensureStatusViewer(){
  viewer.innerHTML='<div class="status-progress" id="statusProgress"><span id="statusProgressFill"></span></div><header class="status-viewer-head"><div id="statusViewerAvatar" class="status-viewer-avatar"></div><div><b id="statusViewerName"></b><small id="statusViewerTime"></small></div><button type="button" id="statusViewerShare" aria-label="'+(language==='bn'?'শেয়ার':language==='hi'?'शेयर करें':'Share')+'" title="'+(language==='bn'?'শেয়ার':language==='hi'?'शेयर करें':'Share')+'" style="border:0;border-radius:10px;padding:8px 12px;background:#ffffff20;color:#fff;font-size:20px;margin-left:auto;margin-right:8px">↗</button><button type="button" id="statusViewerClose" aria-label="'+(language==='bn'?'বন্ধ করুন':language==='hi'?'बंद करें':'Close')+'">×</button></header><div class="status-artwork" id="statusArtwork"><div class="status-orbit status-orbit-one"></div><div class="status-orbit status-orbit-two"></div><div id="statusPortrait" class="status-portrait"></div><div class="status-art-icon" id="statusArtIcon"></div><div class="status-caption" id="statusCaption"></div><small id="statusCategory"></small></div><div class="status-hint" id="statusHint">'+statusText('hint')+'</div>';
  const engagement=document.createElement('section');engagement.id='statusEngagement';engagement.className='status-engagement';engagement.innerHTML='<div class="status-engagement-top"><button type="button" id="statusLikeButton">♡ <span id="statusLikeCount">0</span></button><div id="statusLikeNames" class="status-like-names"></div></div><div id="statusCommentsList" class="status-comments-list"></div><form id="statusCommentForm"><input id="statusCommentInput" maxlength="1000" placeholder="কমেন্ট লিখুন…" autocomplete="off"><button type="submit">➤</button></form>';
  viewer.appendChild(engagement);
- $('#statusLikeButton').addEventListener('click',async e=>{e.stopPropagation();if(!statusViewerChar?.userId)return;const key=currentPublicStatusKey();if(!key)return;try{await api(key.path+'/like',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status_text:statusSlideItems[statusSlideIndex]?.text||''})});await refreshStatusEngagement(true)}catch(err){toast(err.message)}});
- $('#statusCommentForm').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();if(!statusViewerChar?.userId)return;const input=$('#statusCommentInput'),content=input.value.trim();if(!content)return;const key=currentPublicStatusKey();if(!key)return;try{await api(key.path+'/comments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,status_text:statusSlideItems[statusSlideIndex]?.text||''})});input.value='';await refreshStatusEngagement(true)}catch(err){toast(err.message)}});
+ $('#statusLikeButton').addEventListener('click',async e=>{e.stopPropagation();if(!statusViewerChar||statusViewerChar.isOwn)return;const key=currentStatusKey();if(!key)return;try{await api(key.path+'/like',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status_text:statusSlideItems[statusSlideIndex]?.text||''})});await refreshStatusEngagement(true)}catch(err){toast(err.message)}});
+ $('#statusCommentForm').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();if(!statusViewerChar?.userId)return;const input=$('#statusCommentInput'),content=input.value.trim();if(!content)return;const key=currentStatusKey();if(!key)return;try{await api(key.path+'/comments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,status_text:statusSlideItems[statusSlideIndex]?.text||''})});input.value='';await refreshStatusEngagement(true)}catch(err){toast(err.message)}});
  document.body.append(viewer);
  viewer.querySelector('#statusViewerShare').addEventListener('click',e=>{e.stopPropagation();shareCharacterStatus()});
  viewer.addEventListener('click',e=>{
@@ -440,18 +440,19 @@ function ensureStatusViewer(){
  return viewer;
 }
 
-function currentPublicStatusKey(){
- if(!statusViewerChar?.userId)return null;
+function currentStatusKey(){
+ if(!statusViewerChar||statusViewerChar.isOwn)return null;
  const state=statusCycleState(statusViewerChar.id);
- return {key:statusViewerChar.userId+':'+state.slot+':'+statusSlideIndex,path:'/api/live/status/'+encodeURIComponent(statusViewerChar.userId)+'/'+state.slot+'/'+statusSlideIndex};
+ if(statusViewerChar.userId)return {key:'live:'+statusViewerChar.userId+':'+state.slot+':'+statusSlideIndex,path:'/api/live/status/'+encodeURIComponent(statusViewerChar.userId)+'/'+state.slot+'/'+statusSlideIndex};
+ return {key:'character:'+uid+':'+statusViewerChar.id+':'+state.slot+':'+statusSlideIndex,path:'/api/character/status/'+statusViewerChar.id+'/'+state.slot+'/'+statusSlideIndex};
 }
 async function refreshStatusEngagement(force=false){
- const key=currentPublicStatusKey(),panel=$('#statusEngagement');if(!key||!panel)return;
+ const key=currentStatusKey(),panel=$('#statusEngagement');if(!key||!panel)return;
  if(!force&&panel.dataset.statusKey!==key.key)return;
  panel.dataset.statusKey=key.key;
  try{
   const data=await api(key.path);
-  if(currentPublicStatusKey()?.key!==key.key)return;
+  if(currentStatusKey()?.key!==key.key)return;
   const button=$('#statusLikeButton');button.innerHTML=(data.liked?'♥':'♡')+' <span id="statusLikeCount">'+data.likes.length+'</span>';button.classList.toggle('liked',!!data.liked);
   $('#statusLikeNames').textContent=data.likes.length?data.likes.map(x=>x.name).join(', '):'';
   const list=$('#statusCommentsList');list.replaceChildren();
@@ -467,7 +468,7 @@ function renderCharacterStatus(){
  $('#statusViewerTime').textContent=statusText('active',Math.ceil(state.remaining/60000));
  const elapsed=statusViewerRunStartedAt?Date.now()-statusViewerRunStartedAt:0;
  const progress=$('#statusProgress');if(progress){progress.innerHTML=statusSlideItems.map((_,i)=>'<span class="status-segment"><i style="width:'+(i<statusSlideIndex?100:i===statusSlideIndex?Math.min(100,Math.max(0,elapsed/10000))*100:0)+'%"></i></span>').join('');}
- const engagement=$('#statusEngagement');if(engagement){engagement.style.display=statusViewerChar.userId?'block':'none';if(statusViewerChar.userId){const key=currentPublicStatusKey();if(key&&engagement.dataset.statusKey!==key.key){engagement.dataset.statusKey=key.key;refreshStatusEngagement(true)}}}
+ const engagement=$('#statusEngagement');if(engagement){engagement.style.display=statusViewerChar.isOwn?'none':'block';if(!statusViewerChar.isOwn){const key=currentStatusKey();if(key&&engagement.dataset.statusKey!==key.key){engagement.dataset.statusKey=key.key;refreshStatusEngagement(true)}}}
  const art=$('#statusArtwork'),palette=statusPalettes[item.theme];
  art.style.setProperty('--status-a',palette[0]);art.style.setProperty('--status-b',palette[1]);art.style.setProperty('--status-c',palette[2]);
  $('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;
@@ -479,7 +480,7 @@ function openPublicUserStatus(user){
  const statusId=statusUserId(user.id);
  clearTimeout(statusViewerTimeout);clearInterval(statusViewerTimer);
  statusReturnFocus=document.activeElement;
- statusViewerChar={id:statusId,name:user.name||'বন্ধু',userAvatar:user.userAvatar||liveAvatarFor(user.id),userId:user.isOwn?null:user.id};
+ statusViewerChar={id:statusId,name:user.name||'বন্ধু',userAvatar:user.userAvatar||liveAvatarFor(user.id),userId:user.isOwn?null:user.id,isOwn:!!user.isOwn};
  statusViewerOpenedAt=Date.now();statusSlideItems=makeCharacterStatuses(statusId);statusSlideIndex=0;statusViewerRemaining=10000;statusViewerRunStartedAt=Date.now();
  const viewer=ensureStatusViewer();viewer.classList.remove('hidden','paused');renderCharacterStatus();
  statusViewerTimer=setInterval(()=>{if(statusViewerChar)renderCharacterStatus()},100);
@@ -492,7 +493,7 @@ function openCharacterStatus(event){
  const openedCharacter=active,openedLanguage=language;
  clearTimeout(statusViewerTimeout);clearInterval(statusViewerTimer);
  statusReturnFocus=event?.currentTarget||document.activeElement;
- statusViewerChar=openedCharacter;statusViewerOpenedAt=Date.now();statusSlideItems=makeCharacterStatuses(openedCharacter.id);statusSlideIndex=0;statusViewerRemaining=10000;statusViewerRunStartedAt=Date.now();
+ statusViewerChar={...openedCharacter,userId:null,isOwn:false};statusViewerOpenedAt=Date.now();statusSlideItems=makeCharacterStatuses(openedCharacter.id);statusSlideIndex=0;statusViewerRemaining=10000;statusViewerRunStartedAt=Date.now();
  const viewer=ensureStatusViewer();viewer.classList.remove('hidden','paused');renderCharacterStatus();
  statusViewerTimer=setInterval(()=>{if(statusViewerChar)renderCharacterStatus()},100);
  statusViewerTimeout=setTimeout(()=>advanceCharacterStatus(1),statusViewerRemaining);
