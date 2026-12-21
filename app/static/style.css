@@ -502,3 +502,17 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
 .live-user-row .live-user-arrow{pointer-events:none}
 .live-users-fab{display:none}
 body:has(#homeView:not(.hidden)):has(#authView.hidden):not(:has(#chatView:not(.hidden))) .live-users-fab{display:flex}
+
+/* Public status likes and comments */
+.status-engagement{flex:0 0 auto;margin-top:10px;padding:10px 12px;border:1px solid #ffffff22;border-radius:18px;background:#1d1428;max-height:24vh;overflow:auto}
+.status-engagement[style*="display: none"]{display:none!important}
+.status-engagement-top{display:flex;align-items:center;gap:12px}
+#statusLikeButton{border:1px solid #ff8fc5;background:#ffffff12;color:#ff9bc9;border-radius:22px;padding:7px 14px;font-size:17px;font-weight:700}
+#statusLikeButton.liked{background:#e34f91;color:#fff}
+.status-like-names{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d9c5df;font-size:11px}
+.status-comments-list{display:flex;flex-direction:column;gap:5px;margin:7px 0;max-height:92px;overflow:auto}
+.status-comment{font-size:12px;color:#f4eaf7;overflow-wrap:anywhere}
+.status-comment b{color:#ffabd0}
+#statusCommentForm{display:flex;gap:7px}
+#statusCommentInput{flex:1;min-width:0;border:1px solid #ffffff28;border-radius:18px;background:#100b19;color:#fff;padding:9px 12px;font-size:13px}
+#statusCommentForm button{width:38px;border:0;border-radius:50%;background:#d94f98;color:#fff;font-size:20px}
