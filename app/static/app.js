@@ -22,7 +22,7 @@ as:{brand:'মনৰ কথা, নিজৰ ভাষাত 💗',foot:'মা�
 const names={bn:['রিয়া','প্রিয়া','অনন্যা','মেঘা','তানিয়া','সায়ন্তনী','ইশিতা','মৌসুমী','সোহিনী','তৃষা','আরফাজ','ফিরদৌস','রফিজুল','আলিম','শামিম','রিপন','শাহিন','ইমরান','ব্যঙ্গোল','আকরাম'],hi:['रिया','प्रिया','अनन्या','मेघा','तान्या','सायंतनी','इशिता','मौसुमी','सोहिनी','त्रिशा','आरफ़ाज़','फ़िरदौस','रफ़ीज़ुल','आलिम','शामिम','रिपन','शाहिन','इमरान','बेंगॉल','अकरम'],en:['Riya','Priya','Ananya','Megha','Taniya','Sayantani','Ishita','Mousumi','Sohini','Trisha','Arfaz','Firdous','Rafizul','Alim','Shamim','Ripon','Shahin','Imran','Bengol','Akram']}
 const bios={bn:['কলকাতা • বই ও গান ভালোবাসে','দিল্লি • নাচ ও আড্ডা পছন্দ','বন্ধুত্বপূর্ণ ও প্রাণবন্ত','শান্ত স্বভাবের, গল্প করতে ভালোবাসে','হাসিখুশি, গানপ্রেমী','বই ও গান পছন্দ','বন্ধুত্বপূর্ণ','গল্প করতে ভালোবাসে','হাসিখুশি','প্রাণবন্ত','পশ্চিমবঙ্গ • বন্ধুত্বপূর্ণ','পশ্চিমবঙ্গ • গানপ্রেমী','পশ্চিমবঙ্গ • গল্পপ্রিয়','পশ্চিমবঙ্গ • শান্ত স্বভাব','পশ্চিমবঙ্গ • হাসিখুশি','পশ্চিমবঙ্গ • আড্ডাপ্রিয়','পশ্চিমবঙ্গ • বইপ্রেমী','পশ্চিমবঙ্গ • প্রাণবন্ত','পশ্চিমবঙ্গ • বন্ধুত্বপূর্ণ','পশ্চিমবঙ্গ • গল্পপ্রিয়'],hi:['कोलकाता • किताबें और संगीत','दिल्ली • नृत्य और दोस्ती','मिलनसार और खुशमिज़ाज','शांत स्वभाव, बातें पसंद','हँसमुख और संगीत प्रेमी','किताबें और संगीत पसंद','मिलनसार','बातें करना पसंद','हँसमुख','खुशमिज़ाज','पश्चिम बंगाल • दोस्ताना','पश्चिम बंगाल • संगीत प्रेमी','पश्चिम बंगाल • बातचीत पसंद','पश्चिम बंगाल • शांत','पश्चिम बंगाल • खुशमिज़ाज','पश्चिम बंगाल • दोस्ताना','पश्चिम बंगाल • किताबें पसंद','पश्चिम बंगाल • मिलनसार','पश्चिम बंगाल • दोस्ताना','पश्चिम बंगाल • बातचीत पसंद'],en:['Kolkata • Loves books & music','Delhi • Loves dance & friends','Friendly and lively','Calm, loves conversations','Cheerful and loves music','Loves books and music','Friendly','Loves conversations','Cheerful','Lively','West Bengal • Friendly','West Bengal • Music lover','West Bengal • Loves chatting','West Bengal • Calm','West Bengal • Cheerful','West Bengal • Sociable','West Bengal • Book lover','West Bengal • Lively','West Bengal • Friendly','West Bengal • Loves chatting']}
 function tr(k){const w=words[language]||words.en;return w[k]??words.en[k]??words.bn[k]??k}
-function charName(id){return (names[language]||names.bn)[id]||chars.find(c=>c.id===id)?.name||' '}
+function charName(id){return (names[language]||names.en)[id]||chars.find(c=>c.id===id)?.name||' '}
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
 async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURIComponent(uid));if(!m.adult_mode){await api('/api/mode/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({adult:true})})}adultMode=true}catch(e){console.warn('Could not enable Adult Plus mode:',e)}}
 async function api(url,opts){const r=await fetch(url,{credentials:'same-origin',...(opts||{})});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
@@ -59,7 +59,7 @@ function applyLanguage(){
   bn:{eyebrow:'তোমার গল্পের ছোট্ট পৃথিবী',home:'হোম',back:'ফিরে যাও',clear:'চ্যাট মুছুন',voice:'কথা বলতে ট্যাপ করুন',profile:'স্ট্যাটাস দেখুন',wall:'চ্যাট ওয়ালপেপার',delete:'আমার সব চ্যাট ও তথ্য মুছে দাও'},
   hi:{eyebrow:'आपकी बातचीत की छोटी-सी दुनिया',home:'होम',back:'वापस',clear:'चैट मिटाएँ',voice:'बोलने के लिए टैप करें',profile:'स्टेटस देखें',wall:'चैट वॉलपेपर',delete:'मेरी सभी चैट और जानकारी मिटाएँ'},
   en:{eyebrow:'YOUR LITTLE WORLD OF CONVERSATIONS',home:'Home',back:'Back',clear:'Clear chat',voice:'Tap to speak',profile:'View status',wall:'Chat wallpaper',delete:'Delete all my chats and data'}
- }[language]||{};
+ }[language]||{eyebrow:'YOUR LITTLE WORLD OF CONVERSATIONS',home:'Home',back:'Back',clear:'Clear chat',voice:'Tap to speak',profile:'View status',wall:'Chat wallpaper',delete:'Delete all my chats and data'};
  const set=(id,key)=>{const el=$(id);if(el&&w[key])el.textContent=w[key]};
  set('#installApp','install');set('#deleteAccount','deleteAccount');const updateLabel=$('#mayaAppUpdateLabel');if(updateLabel)updateLabel.textContent=updateText('label');
  set('#wallpaperTitle','wallTitle');set('#wallpaperDesc','wallDesc');set('#wallpaperClose','wallClose');
@@ -136,7 +136,7 @@ function renderCards(){
    const nm=document.createElement('strong');nm.className='char-name';nm.textContent=charName(c.id);
    const presence=document.createElement('small');presence.className='char-presence';presence.textContent=language==='hi'?'अभी उपलब्ध':language==='en'?'Available now':'এখন উপলব্ধ';
    nameLine.append(nm,presence);
-   const bio=document.createElement('small');bio.className='char-bio';bio.textContent=(bios[language]||bios.bn)[c.id]||c.bio||'';
+   const bio=document.createElement('small');bio.className='char-bio';bio.textContent=(bios[language]||bios.en)[c.id]||c.bio||'';
    const action=document.createElement('span');action.className='char-action';action.textContent='💬 '+tr('action');
    details.append(nameLine,bio,action);b.append(frame,statusLabel,details);b.onclick=()=>openChat(c);grid.append(b)
   });
