@@ -1116,7 +1116,7 @@ SYSTEM="তুমি মায়াবন্ধন অ্যাপের এক
 
 async def ask_provider(messages, character, romantic=False, language='bn'):
     context=f"চরিত্র: {character.get('name','সঙ্গী')}। প্রোফাইল তথ্য: {json.dumps(character,ensure_ascii=False)[:7000]}" if character else ''
-    language_name={'bn':'Bengali','hi':'Hindi','en':'English'}.get(language,'Bengali')
+    language_name={'bn':'Bengali','hi':'Hindi','en':'English','ta':'Tamil','te':'Telugu','mr':'Marathi','gu':'Gujarati','kn':'Kannada','ml':'Malayalam','pa':'Punjabi','ur':'Urdu','or':'Odia','as':'Assamese'}.get(language,'Bengali')
     prompt=SYSTEM+'\n'+context+'\nIMPORTANT: Detect the language AND writing script of the latest user message. Mirror that latest message language/script whenever reasonably possible, even when it differs from the app language setting. Do not force '+language_name+' if the user is clearly using another language or Romanized script. Treat the preceding messages (up to 12 supplied turns) as active conversation context; resolve short replies and ambiguous words using that context. Reply as the selected character, naturally and specifically to what the user actually said. If meaning remains uncertain after using context, ask one short clarifying question. Never invent details about the user or the relationship.'
     if romantic:
         prompt+='\nThe user explicitly enabled the 18+ mode. Keep the conversation affectionate and gently romantic but non-explicit, consensual, respectful, and never sexual. Do not claim to be a real person.'
@@ -1326,7 +1326,17 @@ async def chat(x:Chat,request:Request):
             legacy_answer=_legacy_cached_answer('legacy_ai_cache',x.language,text)
             if legacy_answer:
                 answer=legacy_answer; provider='Legacy AI cache'
-        # Offline-only mode: do not call paid or external AI providers.
+        # For the ten additional app languages, use the configured AI provider as the
+        # language-understanding and response layer. It receives the full recent context,
+        # so existing character, safety, and conversation behavior is retained.
+        if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as') and provider!='Safety':
+            translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
+            ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
+            if ai_reply:
+                answer=ai_reply
+                provider=ai_provider or 'Multilingual AI'
+        # Keep the established offline QA and contextual fallback for Bengali, Hindi,
+        # English, and as a fallback whenever no configured AI provider is available.
         if not answer:
             answer=category_unknown_reply(text, 'en' if english_question else x.language, hist)
             provider='Romantic fallback'
