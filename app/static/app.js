@@ -62,6 +62,7 @@ function setSupportedLanguage(selected){
 
 let liveOtherUser=null,liveLastMessageId=0,livePollTimer=null;
 function liveText(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=value;return el}
+function liveAvatarFor(id){let hash=0;for(const ch of String(id))hash=(hash*31+ch.charCodeAt(0))>>>0;return USER_AVATARS[hash%USER_AVATARS.length]||'👤'}
 async function refreshLiveUsers(){
  const box=$('#liveUsersList');if(!box||$('#liveUsersModal').classList.contains('hidden'))return;
  try{
@@ -75,7 +76,7 @@ function renderLiveUsers(users){
  if(!users.length){box.appendChild(liveText('p','live-empty','এখনো অন্য কোনো রেজিস্টার্ড ইউজার নেই।'));return}
  users.forEach(user=>{
   const row=document.createElement('button');row.type='button';row.className='live-user-row';
-  const avatar=liveText('span','live-user-avatar','👤');const details=liveText('span','live-user-details','');
+  const avatar=liveText('span','live-user-avatar',liveAvatarFor(user.id));const details=liveText('span','live-user-details','');
   details.appendChild(liveText('b','',user.name));details.appendChild(liveText('small',user.online?'is-online':'',user.online?'● অনলাইন':'○ অফলাইন'));
   row.append(avatar,details,liveText('span','live-user-arrow','›'));row.onclick=()=>openLiveChat(user);box.appendChild(row);
  });
@@ -92,7 +93,7 @@ async function pollLiveMessages(){
   data.messages.forEach(m=>{renderLiveMessage(m);liveLastMessageId=Math.max(liveLastMessageId,m.id)});
  }catch(e){console.warn('Live chat refresh failed',e)}
 }
-function startLivePolling(){clearInterval(livePollTimer);refreshLiveUsers();livePollTimer=setInterval(()=>{if(liveOtherUser)pollLiveMessages();else refreshLiveUsers()},4000)}
+function startLivePolling(){clearInterval(livePollTimer);refreshLiveUsers();livePollTimer=setInterval(()=>{refreshLiveUsers();if(liveOtherUser)pollLiveMessages()},4000)}
 $('#liveUsersButton').onclick=()=>{$('#liveUsersModal').classList.remove('hidden');$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');liveOtherUser=null;startLivePolling()};
 $('#liveUsersClose').onclick=()=>{$('#liveUsersModal').classList.add('hidden');clearInterval(livePollTimer);liveOtherUser=null};
 $('#liveBackToUsers').onclick=()=>{liveOtherUser=null;$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');refreshLiveUsers()};
