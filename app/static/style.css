@@ -410,3 +410,15 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* Hide only the global top banner while the login/register screen is visible. */
 body:has(#authView:not(.hidden)) .shell > .top{display:none!important}
 
+
+/* Compact matching header controls: keep logout, share, name and language together. */
+body:not(.chat-open) .header-tools{display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:5px;max-width:none}
+body:not(.chat-open) .header-tools .edit-name{display:inline-flex;align-items:center;justify-content:center;min-height:24px;padding:4px 7px;border:1px solid #ffc0df70;border-radius:999px;background:linear-gradient(135deg,#e85d9c,#a94acb);color:#fff;box-shadow:0 3px 9px #0004;font-size:10px;font-weight:700;line-height:1.1;white-space:nowrap}
+body:not(.chat-open) .header-tools .edit-name.hidden{display:none!important}
+body:not(.chat-open) .header-tools .lang-label{display:flex;align-items:center;gap:0;font-size:0}
+body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:24px;padding:3px 5px;border:1px solid #ffc0df70;border-radius:999px;background:linear-gradient(135deg,#e85d9c,#a94acb);color:#fff;box-shadow:0 3px 9px #0004;font-size:10px;font-weight:700}
+@media(max-width:620px){
+ body:not(.chat-open) .header-tools{gap:3px;max-width:none}
+ body:not(.chat-open) .header-tools .edit-name{min-height:23px;padding:3px 5px;font-size:9px}
+ body:not(.chat-open) .header-tools .lang-label select{max-width:62px;min-height:23px;padding:3px 4px;font-size:9px}
+}
