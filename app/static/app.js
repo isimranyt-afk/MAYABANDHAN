@@ -20,9 +20,24 @@ or:{brand:'ଆପଣଙ୍କ ମନର କଥା, ନିଜ ଭାଷାରେ 
 as:{brand:'মনৰ কথা, নিজৰ ভাষাত 💗',foot:'মায়াবন্ধন এটা ভাৰ্চুৱেল AI সংগী • ব্যক্তিগত তথ্য ভাগ-বতৰা কৰোঁতে সাৱধান হওক',language:'ভাষা',home:'মুখ্যপৃষ্ঠা',privacy:'এইবোৰ AI-চালিত ভাৰ্চুৱেল চৰিত্ৰ, বাস্তৱ মানুহ নহয়।',typing:'লিখি আছে…',failed:'ক্ষমা কৰিব, এতিয়া উত্তৰ দিব পৰা নাই। আকৌ চেষ্টা কৰক।',cleared:'চাট মচি পেলোৱা হ’ল। আকৌ আৰম্ভ কৰোঁ। 💗',sub:'অনলাইন • আপোনাৰ সৈতে কথা পাতিছে',placeholder:'মনৰ কথাখিনি লিখক…',action:'কথা আৰম্ভ কৰক',empty:'নমস্কাৰ! আজি আপোনাৰ সৈতে কথা পাতি ভাল লাগিব। 💗',clear:'এই চৰিত্ৰটোৰ সৈতে হোৱা সম্পূৰ্ণ চাট মচি পেলাব নেকি?',confirm:'মচক',login:'লগইন',register:'নতুন একাউণ্ট',authName:'নাম',identifier:'মোবাইল নম্বৰ / ইমেইল',password:'পাছৱৰ্ড',create:'একাউণ্ট সৃষ্টি কৰক',logout:'লগআউট',install:'এপ ইনষ্টল কৰক',deleteAccount:'মোৰ সকলো চাট আৰু তথ্য মচি পেলাওক',wallTitle:'চাট ৱালপেপাৰ',wallDesc:'এই চৰিত্ৰৰ চাটৰ বাবে পটভূমি বাছনি কৰক',wallClose:'বন্ধ কৰক',editName:'নাম',title:'আপুনি কাৰ সৈতে কথা পাতিব বিচাৰে?',subtitle:'আপোনাৰ পছন্দৰ সংগী বাছনি কৰক'}
 };
 const names={bn:['রিয়া','প্রিয়া','অনন্যা','মেঘা','তানিয়া','সায়ন্তনী','ইশিতা','মৌসুমী','সোহিনী','তৃষা','আরফাজ','ফিরদৌস','রফিজুল','আলিম','শামিম','রিপন','শাহিন','ইমরান','ব্যঙ্গোল','আকরাম'],hi:['रिया','प्रिया','अनन्या','मेघा','तान्या','सायंतनी','इशिता','मौसुमी','सोहिनी','त्रिशा','आरफ़ाज़','फ़िरदौस','रफ़ीज़ुल','आलिम','शामिम','रिपन','शाहिन','इमरान','बेंगॉल','अकरम'],en:['Riya','Priya','Ananya','Megha','Taniya','Sayantani','Ishita','Mousumi','Sohini','Trisha','Arfaz','Firdous','Rafizul','Alim','Shamim','Ripon','Shahin','Imran','Bengol','Akram']}
+
+// Native-script fallbacks ensure character names never revert to Bengali/English
+// when the live profile/status translation service is temporarily unavailable.
+Object.assign(names,{
+ ta:['ரியா','பிரியா','அனன்யா','மேகா','தானியா','சாயந்தனி','இஷிதா','மௌசுமி','சோஹினி','திரிஷா','அர்ஃபாஸ்','ஃபிர்தௌஸ்','ரஃபிசுல்','ஆலிம்','ஷமிம்','ரிப்பன்','ஷாஹின்','இம்ரான்','பெங்கோல்','அக்ரம்'],
+ te:['రియా','ప్రియా','అనన్య','మేఘా','తానియా','సాయంతని','ఇషితా','మౌసుమి','సోహిని','త్రిషా','అర్ఫాజ్','ఫిర్దౌస్','రఫీజుల్','ఆలిమ్','షమీమ్','రిపన్','షాహిన్','ఇమ్రాన్','బెంగోల్','అక్రమ్'],
+ mr:['रिया','प्रिया','अनन्या','मेघा','तानिया','सायंतनी','इशिता','मौसुमी','सोहिनी','त्रिशा','अरफाज','फिरदौस','रफीजुल','आलिम','शमीम','रिपन','शाहिन','इम्रान','बेंगोल','अकरम'],
+ gu:['રિયા','પ્રિયા','અનન્યા','મેઘા','તાનિયા','સાયંતની','ઇશિતા','મૌસુમી','સોહિની','ત્રિશા','અરફાઝ','ફિરદૌસ','રફીઝુલ','આલિમ','શમીમ','રિપન','શાહિન','ઇમરાન','બેંગોલ','અક્રમ'],
+ kn:['ರಿಯಾ','ಪ್ರಿಯಾ','ಅನನ್ಯಾ','ಮೇಘಾ','ತಾನಿಯಾ','ಸಾಯಂತನಿ','ಇಶಿತಾ','ಮೌಸುಮಿ','ಸೋಹಿನಿ','ತ್ರಿಷಾ','ಅರ್ಫಾಜ್','ಫಿರ್ದೌಸ್','ರಫೀಜುಲ್','ಆಲಿಂ','ಶಮೀಮ್','ರಿಪನ್','ಶಾಹಿನ್','ಇಮ್ರಾನ್','ಬೆಂಗೋಲ್','ಅಕ್ರಮ್'],
+ ml:['റിയ','പ്രിയ','അനന്യ','മേഘ','താനിയ','സായന്തനി','ഇഷിത','മൗസുമി','സോഹിനി','ത്രിഷ','അർഫാസ്','ഫിർദൗസ്','റഫീസുൽ','ആലിം','ഷമീം','റിപ്പൺ','ഷാഹിൻ','ഇമ്രാൻ','ബെംഗോൾ','അക്രം'],
+ pa:['ਰਿਆ','ਪ੍ਰਿਆ','ਅਨਨਿਆ','ਮੇਘਾ','ਤਾਨੀਆ','ਸਾਇੰਤਨੀ','ਇਸ਼ਿਤਾ','ਮੌਸੁਮੀ','ਸੋਹਿਨੀ','ਤ੍ਰਿਸ਼ਾ','ਅਰਫਾਜ਼','ਫਿਰਦੌਸ','ਰਫੀਜ਼ੁਲ','ਆਲਿਮ','ਸ਼ਮੀਮ','ਰਿਪਨ','ਸ਼ਾਹਿਨ','ਇਮਰਾਨ','ਬੇਂਗੋਲ','ਅਕਰਮ'],
+ ur:['ریا','پریا','اننیا','میگھا','تانیا','ساینتنی','ایشیتا','موسومی','سوہنی','تریشا','ارفاظ','فردوس','رفیع الزول','عالم','شمیم','رپن','شاہین','عمران','بنگول','اکرم'],
+ or:['ରିୟା','ପ୍ରିୟା','ଅନନ୍ୟା','ମେଘା','ତାନିଆ','ସାୟନ୍ତନୀ','ଇଶିତା','ମୌସୁମୀ','ସୋହିନୀ','ତ୍ରିଶା','ଆରଫାଜ','ଫିରଦୌସ','ରଫିଜୁଲ','ଆଲିମ','ଶାମିମ','ରିପନ','ଶାହିନ','ଇମ୍ରାନ','ବେଙ୍ଗୋଲ','ଅକ୍ରମ'],
+ as:['ৰিয়া','প্ৰিয়া','অনন্যা','মেঘা','তানিয়া','সায়ন্তনী','ইশিতা','মৌচুমী','সোহিনী','তৃষা','আৰফাজ','ফিৰদৌস','ৰফিজুল','আলিম','শ্বামীম','ৰিপন','শ্বাহিন','ইমৰান','বেংগল','আকৰাম']
+});
 const bios={bn:['কলকাতা • বই ও গান ভালোবাসে','দিল্লি • নাচ ও আড্ডা পছন্দ','বন্ধুত্বপূর্ণ ও প্রাণবন্ত','শান্ত স্বভাবের, গল্প করতে ভালোবাসে','হাসিখুশি, গানপ্রেমী','বই ও গান পছন্দ','বন্ধুত্বপূর্ণ','গল্প করতে ভালোবাসে','হাসিখুশি','প্রাণবন্ত','পশ্চিমবঙ্গ • বন্ধুত্বপূর্ণ','পশ্চিমবঙ্গ • গানপ্রেমী','পশ্চিমবঙ্গ • গল্পপ্রিয়','পশ্চিমবঙ্গ • শান্ত স্বভাব','পশ্চিমবঙ্গ • হাসিখুশি','পশ্চিমবঙ্গ • আড্ডাপ্রিয়','পশ্চিমবঙ্গ • বইপ্রেমী','পশ্চিমবঙ্গ • প্রাণবন্ত','পশ্চিমবঙ্গ • বন্ধুত্বপূর্ণ','পশ্চিমবঙ্গ • গল্পপ্রিয়'],hi:['कोलकाता • किताबें और संगीत','दिल्ली • नृत्य और दोस्ती','मिलनसार और खुशमिज़ाज','शांत स्वभाव, बातें पसंद','हँसमुख और संगीत प्रेमी','किताबें और संगीत पसंद','मिलनसार','बातें करना पसंद','हँसमुख','खुशमिज़ाज','पश्चिम बंगाल • दोस्ताना','पश्चिम बंगाल • संगीत प्रेमी','पश्चिम बंगाल • बातचीत पसंद','पश्चिम बंगाल • शांत','पश्चिम बंगाल • खुशमिज़ाज','पश्चिम बंगाल • दोस्ताना','पश्चिम बंगाल • किताबें पसंद','पश्चिम बंगाल • मिलनसार','पश्चिम बंगाल • दोस्ताना','पश्चिम बंगाल • बातचीत पसंद'],en:['Kolkata • Loves books & music','Delhi • Loves dance & friends','Friendly and lively','Calm, loves conversations','Cheerful and loves music','Loves books and music','Friendly','Loves conversations','Cheerful','Lively','West Bengal • Friendly','West Bengal • Music lover','West Bengal • Loves chatting','West Bengal • Calm','West Bengal • Cheerful','West Bengal • Sociable','West Bengal • Book lover','West Bengal • Lively','West Bengal • Friendly','West Bengal • Loves chatting']}
 function tr(k){const w=words[language]||words.en;return w[k]??words.en[k]??words.bn[k]??k}
-function charName(id){return (names[language]||names.en)[id]||chars.find(c=>c.id===id)?.name||' '}
+function charName(id){return (names[language]||names.en)[id]||(names.en||[])[id]||' '}
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
 async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURIComponent(uid));if(!m.adult_mode){await api('/api/mode/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({adult:true})})}adultMode=true}catch(e){console.warn('Could not enable Adult Plus mode:',e)}}
 async function api(url,opts){const r=await fetch(url,{credentials:'same-origin',...(opts||{})});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
@@ -30,7 +45,7 @@ function setSupportedLanguage(selected){
  if(!['bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as'].includes(selected))return;
  language=selected;localStorage.maya_language=language;$('#language').value=language;$('#comingSoonScreen')?.classList.add('hidden');
  applyLanguage();renderCards();
- if(!['bn','hi','en'].includes(language))loadLanguageSpecificContent().catch(e=>console.warn('Selected-language profile/status translation unavailable:',e));
+ if(!['bn','hi','en'].includes(language))loadLanguageSpecificContent().then(()=>{if(language===selected){renderCards();if(active&&!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile();if(statusViewerChar)renderCharacterStatus();}}).catch(e=>console.warn('Selected-language profile/status translation unavailable:',e));
  if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}
 }
 // All 13 language choices open the character list directly; no coming-soon gate.
@@ -199,7 +214,8 @@ function startStatusSound(item){
    const voiceGender=v=>String(v.gender||v.voiceGender||'').toLowerCase();
    const voiceText=v=>(String(v.name||'')+' '+String(v.voiceURI||'')).toLowerCase();
    const maleMatched=matching.filter(v=>voiceGender(v)==='male'||maleHints.test(voiceText(v)));
-   const fallback=matching.length?matching[0]:(voices.length?voices[0]:null);
+   const fallback=matching.length?matching[0]:null;
+   // Never use an unrelated-language system voice. Let the OS resolve utterance.lang if no exact voice is installed.
    utterance.voice=maleMatched[0]||fallback||null;
    // Use the same lower-pitched male narration for every character.
    utterance.pitch=0.82;
