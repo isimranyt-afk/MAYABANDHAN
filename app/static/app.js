@@ -146,7 +146,7 @@ function renderCards(){
    const nm=document.createElement('strong');nm.className='char-name';nm.textContent=charName(c.id);
    const presence=document.createElement('small');presence.className='char-presence';presence.textContent=labels.available;
    nameLine.append(nm,presence);
-   const bio=document.createElement('small');bio.className='char-bio';bio.textContent=(bios[language]||bios.en)[c.id]||c.bio||'';
+   const bio=document.createElement('small');bio.className='char-bio';bio.textContent=(bios[language]||bios.en)[c.id]||(bios.en||[])[c.id]||'';
    const action=document.createElement('span');action.className='char-action';action.textContent='💬 '+tr('action');
    details.append(nameLine,bio,action);b.append(frame,statusLabel,details);b.onclick=()=>openChat(c);grid.append(b)
   });
@@ -270,7 +270,7 @@ function updateCharacterStatusRings(){
 }
 setInterval(updateCharacterStatusRings,10000);
 function makeCharacterStatuses(id){
- const langLines=localizedStatusLines[language]||characterStatusLines;
+ const langLines=localizedStatusLines[language]||localizedStatusLines.en;
  const lines=language==='bn'?characterStatusLines[id%2]:langLines[id%2],shift=(id*3)%30;
  return Array.from({length:30},(_,n)=>({text:lines[(n+shift)%20],icon:statusDecor[(n+id)%20],theme:(n+id)%statusPalettes.length,number:n+1}));
 }
@@ -313,7 +313,7 @@ function renderCharacterStatus(){
 let statusReturnFocus=null;
 async function openCharacterStatus(event){
  if(!active)return;
- if(!['bn','hi','en'].includes(language)&&!localizedStatusLines[language]){
+ if(!['bn','hi','en'].includes(language)&&(!localizedStatusLines[language]||localizedStatusLines[language].some(group=>!Array.isArray(group)||group.length!==20))){
   try{await loadLanguageSpecificContent()}catch(e){console.warn('Status localization unavailable:',e)}
  }
  if(statusCycleState(active.id).inBreak){toast(statusText('no'));return}
@@ -353,9 +353,9 @@ const localizedUiCopy={};
 async function loadLanguageSpecificContent(){
  const targetLanguage=language;
  if(['bn','hi','en'].includes(targetLanguage)||!uid)return;
- const cachedKey='maya_ui_i18n_v2_'+targetLanguage;
+ const cachedKey='maya_ui_i18n_v3_'+targetLanguage;
  const apply=translated=>{
-  if(!Array.isArray(translated)||translated.length!==118)return false;
+  if(!Array.isArray(translated)||translated.length!==118||translated.some(v=>typeof v!=='string'||!v.trim()))return false;
   romanticAbout[targetLanguage]=translated.slice(0,20);
   localizedStatusLines[targetLanguage]=[translated.slice(20,40),translated.slice(40,60)];
   bios[targetLanguage]=translated.slice(60,80);
@@ -367,17 +367,27 @@ async function loadLanguageSpecificContent(){
   if(language===targetLanguage)applyLanguage();
   return true;
  };
- try{const cached=localStorage.getItem(cachedKey);if(cached&&apply(JSON.parse(cached)))return}catch(e){}
+ try{const cached=localStorage.getItem(cachedKey);if(cached&&apply(JSON.parse(cached))){if(language===targetLanguage){renderCards();if(active&&!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile();if(statusViewerChar)renderCharacterStatus();}return}}catch(e){}
  const source=[...romanticAbout.en,...localizedStatusLines.en[0],...localizedStatusLines.en[1],...bios.en,'Profile','Online','Phone number','Email address','About','Copy','Copied','No status','This status will be available for {n} more minutes','Active for 10 minutes','YOUR LITTLE WORLD OF CONVERSATIONS','Home','Back','Clear chat','Tap to speak','View status','Chat wallpaper','Delete all my chats and data',...names.en];
  const translated=[];
- for(let i=0;i<source.length;i+=12){
-  const batch=await api('/api/translate-ui',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,language:targetLanguage,texts:source.slice(i,i+12)})});
+ for(let i=0;i<source.length;i+=6){
+  const texts=source.slice(i,i+6);
+  let batch;
+  try{batch=await api('/api/translate-ui',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,language:targetLanguage,texts})})}
+  catch(firstError){
+   batch={translations:[]};
+   for(const item of texts){
+    const single=await api('/api/translate-ui',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,language:targetLanguage,texts:[item]})});
+    if(!Array.isArray(single.translations)||single.translations.length!==1||!single.translations[0]?.trim())throw firstError;
+    batch.translations.push(single.translations[0]);
+   }
+  }
+  if(!Array.isArray(batch.translations)||batch.translations.length!==texts.length||batch.translations.some(v=>typeof v!=='string'||!v.trim()))throw Error('Incomplete selected-language translation');
   translated.push(...batch.translations);
  }
- if(apply(translated)){
-  try{localStorage.setItem(cachedKey,JSON.stringify(translated))}catch(e){}
-  if(language===targetLanguage){renderCards();if(active&&!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile();if(statusViewerChar)renderCharacterStatus();}
- }
+ if(!apply(translated))throw Error('Incomplete selected-language translation');
+ try{localStorage.setItem(cachedKey,JSON.stringify(translated))}catch(e){}
+ if(language===targetLanguage){renderCards();if(active&&!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile();if(statusViewerChar)renderCharacterStatus();}
 }
 const profileEmailNames=['riya','priya','ananya','megha','taniya','sayantani','ishita','mousumi','sohini','trisha','arfaz','firdous','rafizul','alim','shamim','ripon','shahin','imran','bengol','akram'];
 const profilePhoneNumbers=['48273195','731842695','091827364501','0827364519028','07391846205731','091234567805','098765432106','090123456707','097654321808','091122334409','098811223310','090099887711','097700112212','091100223313','098877665514','091234567816','098765432117','090123456718','097654321819','091122334420'];
@@ -393,7 +403,7 @@ function renderCharacterProfile(){
  $('#profileEmail').textContent=profileEmailNames[id]+'@example.invalid';
  $('#profileAboutTitle').textContent=t.about;
  $('#profileAbout').style.whiteSpace='pre-line';
- $('#profileAbout').textContent=(romanticAbout[language]||romanticAbout.en)[id]||active.bio||active.name;
+ $('#profileAbout').textContent=(romanticAbout[language]||romanticAbout.en)[id]||(romanticAbout.en||[])[id]||'';
  ['copyPhone','copyEmail','copyAbout'].forEach(id=>{$('#'+id).textContent=t.copy});
  $('#profileBack').setAttribute('aria-label',t.title);
  const photo=$('#profilePhoto');
@@ -402,7 +412,7 @@ function renderCharacterProfile(){
 }
 async function openCharacterProfile(){
  if(!active)return;
- if(!['bn','hi','en'].includes(language)&&!romanticAbout[language]){
+ if(!['bn','hi','en'].includes(language)&&(!romanticAbout[language]||romanticAbout[language].length!==20)){
   try{await loadLanguageSpecificContent()}catch(e){console.warn('Profile localization unavailable:',e)}
  }
  renderCharacterProfile();
