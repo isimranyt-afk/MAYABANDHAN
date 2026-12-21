@@ -282,14 +282,24 @@ function ensureStatusViewer(){
   if(e.target.closest('#statusViewerClose'))return;
   const box=viewer.getBoundingClientRect();if(e.clientX>=box.left+box.width/2)advanceCharacterStatus(1);else advanceCharacterStatus(-1);
  });
+ let statusPointerStart=null;
  viewer.addEventListener('pointerdown',e=>{
   if(e.target.closest('#statusViewerClose'))return;
+  statusPointerStart={x:e.clientX,y:e.clientY,id:e.pointerId};
   statusHoldTriggered=false;clearTimeout(statusHoldStart);
   statusHoldStart=setTimeout(()=>{statusHoldTriggered=true;pauseCharacterStatus()},350);
  });
- const finishStatusPress=()=>{
+ const finishStatusPress=e=>{
   clearTimeout(statusHoldStart);statusHoldStart=null;
-  if(statusHoldTriggered){suppressNextStatusClick=true;resumeCharacterStatus();statusHoldTriggered=false}
+  if(statusHoldTriggered){suppressNextStatusClick=true;resumeCharacterStatus();statusHoldTriggered=false;statusPointerStart=null;return}
+  if(statusPointerStart&&e&&e.pointerId===statusPointerStart.id){
+   const dx=e.clientX-statusPointerStart.x,dy=e.clientY-statusPointerStart.y;
+   if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25){
+    suppressNextStatusClick=true;
+    advanceCharacterStatus(dx<0?1:-1);
+   }
+  }
+  statusPointerStart=null;
  };
  viewer.addEventListener('pointerup',finishStatusPress);viewer.addEventListener('pointercancel',finishStatusPress);
  viewer.addEventListener('contextmenu',e=>{if(e.target.closest('.status-artwork,.status-hint'))e.preventDefault()});
