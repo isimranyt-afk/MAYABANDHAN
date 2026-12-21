@@ -28,20 +28,11 @@ async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURICo
 async function api(url,opts){const r=await fetch(url,{credentials:'same-origin',...(opts||{})});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
 function setSupportedLanguage(selected){
  if(!['bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as'].includes(selected))return;
- language=selected;localStorage.maya_language=language;$('#language').value=language;$('#comingSoonLanguage').value=language;
+ language=selected;localStorage.maya_language=language;$('#language').value=language;$('#comingSoonScreen')?.classList.add('hidden');
  applyLanguage();renderCards();
  if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}
 }
-function showComingSoon(selected){
- const overlay=$('#comingSoonScreen'),picker=$('#comingSoonLanguage'),name=$('#language').selectedOptions[0]?.textContent||selected;
- if(!overlay||!picker){toast(name+' — Coming Soon — Powered by Trader Imran');$('#language').value=language;return}
- picker.value=selected;$('#comingSoonTitle').textContent='Coming Soon';
- $('#comingSoonMessage').textContent=name+' language support is coming soon. Character conversations are currently available in Bengali, Hindi and English.';
- overlay.classList.remove('hidden');
-}
-$('#comingSoonClose')?.addEventListener('click',()=>{$('#comingSoonScreen').classList.add('hidden');$('#language').value=language});
-$('#comingSoonLanguage')?.addEventListener('change',e=>{const selected=e.target.value;if(['bn','hi','en'].includes(selected)){setSupportedLanguage(selected);$('#comingSoonScreen').classList.add('hidden')}else showComingSoon(selected)});
-async function init(){
+// All 13 language choices open the character list directly; no coming-soon gate.\nasync function init(){
  $('#language').value=language; applyLanguage();
  $('#language').onchange=()=>{const selected=$('#language').value;setSupportedLanguage(selected)};
  try{
@@ -130,11 +121,11 @@ function renderCards(){
    const b=document.createElement('button');b.className='character';b.type='button';
    const frame=document.createElement('span');frame.className='avatar-window';frame.setAttribute('role','img');frame.setAttribute('aria-label',charName(c.id));
    setCharacterAvatar(frame,c.id);frame.dataset.statusCharacter=String(c.id);updateCharacterStatusRings();
-   const statusLabel=document.createElement('small');statusLabel.className='avatar-status-label';statusLabel.textContent=language==='hi'?'स्टेटस':language==='en'?'Status':'স্ট্যাটাস';
+   const labels=({bn:{status:'স্ট্যাটাস',available:'এখন উপলব্ধ'},hi:{status:'स्टेटस',available:'अभी उपलब्ध'},en:{status:'Status',available:'Available now'},ta:{status:'நிலை',available:'இப்போது கிடைக்கிறது'},te:{status:'స్థితి',available:'ఇప్పుడు అందుబాటులో ఉంది'},mr:{status:'स्थिती',available:'आत्ता उपलब्ध'},gu:{status:'સ્થિતિ',available:'હમણાં ઉપલબ્ધ'},kn:{status:'ಸ್ಥಿತಿ',available:'ಈಗ ಲಭ್ಯ'},ml:{status:'നില',available:'ഇപ്പോൾ ലഭ്യമാണ്'},pa:{status:'ਸਥਿਤੀ',available:'ਹੁਣ ਉਪਲਬਧ'},ur:{status:'اسٹیٹس',available:'ابھی دستیاب'},or:{status:'ସ୍ଥିତି',available:'ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ'},as:{status:'স্থিতি',available:'এতিয়া উপলব্ধ'}})[language]||{status:'Status',available:'Available now'};const statusLabel=document.createElement('small');statusLabel.className='avatar-status-label';statusLabel.textContent=labels.status;
    const details=document.createElement('span');details.className='character-details';
    const nameLine=document.createElement('span');nameLine.className='char-name-line';
    const nm=document.createElement('strong');nm.className='char-name';nm.textContent=charName(c.id);
-   const presence=document.createElement('small');presence.className='char-presence';presence.textContent=language==='hi'?'अभी उपलब्ध':language==='en'?'Available now':'এখন উপলব্ধ';
+   const presence=document.createElement('small');presence.className='char-presence';presence.textContent=labels.available;
    nameLine.append(nm,presence);
    const bio=document.createElement('small');bio.className='char-bio';bio.textContent=(bios[language]||bios.en)[c.id]||c.bio||'';
    const action=document.createElement('span');action.className='char-action';action.textContent='💬 '+tr('action');
@@ -142,9 +133,9 @@ function renderCards(){
   });
   section.append(grid);return section;
  };
- host.append(makeSide(language==='hi'?'लड़कियाँ':language==='en'?'Girls':'মেয়েরা',girls,'girls-side'));
+ const sideNames=({bn:['মেয়েরা','ছেলেরা'],hi:['लड़कियाँ','लड़के'],en:['Girls','Boys'],ta:['பெண்கள்','ஆண்கள்'],te:['అమ్మాయిలు','అబ్బాయిలు'],mr:['मुली','मुलगे'],gu:['છોકરીઓ','છોકરાઓ'],kn:['ಹುಡುಗಿಯರು','ಹುಡುಗರು'],ml:['പെൺകുട്ടികൾ','ആൺകുട്ടികൾ'],pa:['ਕੁੜੀਆਂ','ਮੁੰਡੇ'],ur:['لڑکیاں','لڑکے'],or:['ଝିଅମାନେ','ପୁଅମାନେ'],as:['ছোৱালী','ল’ৰা']})[language]||['Girls','Boys'];host.append(makeSide(sideNames[0],girls,'girls-side'));
  const divider=document.createElement('div');divider.className='character-divider';divider.setAttribute('aria-hidden','true');host.append(divider);
- host.append(makeSide(language==='hi'?'लड़के':language==='en'?'Boys':'ছেলেরা',boys,'boys-side'));
+ host.append(makeSide(sideNames[1],boys,'boys-side'));
 }
 function bubble(role,text){const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d}
 function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));if(id>=10){d.classList.add('boy-avatar');const img=document.createElement('img');img.className='boy-avatar-art';img.alt=charName(id);img.src=boyAvatarSvg(id);d.append(img)}else{d.classList.add('girl-avatar');const img=document.createElement('img');img.className='girl-avatar-art';img.alt=charName(id);img.src=girlAvatarSvg(id);d.append(img)}$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
@@ -153,7 +144,7 @@ async function openChat(c){
  active=c;chatSessionId=(window.crypto?.randomUUID?crypto.randomUUID():('maya-'+Date.now()+'-'+Math.random().toString(36).slice(2)));
  $('#activeName').textContent=charName(c.id);$('#activeAvatar').dataset.statusCharacter=String(c.id);setCharacterAvatar($('#activeAvatar'),c.id);updateCharacterStatusRings();$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#mayaHomeUpdateLine')?.classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
- try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',language==='bn'?'হ্যালো! আজ কোথায় আছো? কী করছো? 😊':language==='hi'?'हैलो! आज कहाँ हो और क्या कर रहे हो? 😊':'Hello! Where are you today, and what are you up to? 😊')}
+ try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',({bn:'হ্যালো! আজ কোথায় আছো? কী করছো? 😊',hi:'हैलो! आज कहाँ हो और क्या कर रहे हो? 😊',en:'Hello! Where are you today, and what are you up to? 😊',ta:'வணக்கம்! இன்று எங்கே இருக்கிறீர்கள்? என்ன செய்கிறீர்கள்? 😊',te:'హలో! ఈరోజు ఎక్కడ ఉన్నారు? ఏమి చేస్తున్నారు? 😊',mr:'नमस्कार! आज कुठे आहात? काय करत आहात? 😊',gu:'નમસ્તે! આજે ક્યાં છો? શું કરી રહ્યા છો? 😊',kn:'ನಮಸ್ಕಾರ! ಇಂದು ಎಲ್ಲಿದ್ದೀರಿ? ಏನು ಮಾಡುತ್ತಿದ್ದೀರಿ? 😊',ml:'നമസ്കാരം! ഇന്ന് എവിടെയാണ്? എന്താണ് ചെയ്യുന്നത്? 😊',pa:'ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਅੱਜ ਕਿੱਥੇ ਹੋ? ਕੀ ਕਰ ਰਹੇ ਹੋ? 😊',ur:'السلام علیکم! آج کہاں ہیں؟ کیا کر رہے ہیں؟ 😊',or:'ନମସ୍କାର! ଆଜି କେଉଁଠି ଅଛନ୍ତି? କ’ଣ କରୁଛନ୍ତି? 😊',as:'নমস্কাৰ! আজি ক’ত আছা? কি কৰি আছা? 😊'})[language]||'Hello! What are you up to today? 😊')}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
  startProactiveConversation();
 }
