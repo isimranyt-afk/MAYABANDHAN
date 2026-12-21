@@ -79,8 +79,9 @@ function applyLiveLanguage(){
 }
 function liveText(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=value;return el}
 function liveAvatarFor(id){let hash=0;for(const ch of String(id))hash=(hash*31+ch.charCodeAt(0))>>>0;return USER_AVATARS[hash%USER_AVATARS.length]||'👤'}
-let liveUnreadTotal=0,liveUnreadDismissed=0;
-function updateLiveUnreadBadge(){const button=$('#liveUsersButton');if(button)button.classList.toggle('has-unread',liveUnreadTotal>liveUnreadDismissed)}
+let liveUnreadTotal=0,liveUnreadDismissed=0,liveUnreadPollTimer=null;
+function updateLiveUnreadBadge(){const button=$('#liveUsersButton');if(button)button.classList.toggle('has-unread',liveUnreadTotal>liveUnreadDismissed&&$('#liveUsersModal').classList.contains('hidden'))}
+async function refreshLiveUnread(){try{const data=await api('/api/live/users');liveUnreadTotal=Number(data.unread_total||0);if(!$('#liveUsersModal').classList.contains('hidden'))liveUnreadDismissed=liveUnreadTotal;updateLiveUnreadBadge()}catch(e){console.warn('Unread live message refresh failed',e)}}
 async function refreshLiveUsers(){
  const box=$('#liveUsersList');if(!box||$('#liveUsersModal').classList.contains('hidden'))return;
  try{
@@ -124,8 +125,8 @@ liveFab.addEventListener('pointermove',e=>{const p=liveFabPointer;if(!p||p.id!==
 function finishLiveFabDrag(e){const p=liveFabPointer;if(!p||p.id!==e.pointerId)return;liveFabPointer=null;if(p.moved){liveFabDragged=true;const r=liveFab.getBoundingClientRect();localStorage.setItem('maya_live_fab_position',JSON.stringify({x:r.left,y:r.top}));setTimeout(()=>{liveFabDragged=false},350)}}
 liveFab.addEventListener('pointerup',finishLiveFabDrag);liveFab.addEventListener('pointercancel',finishLiveFabDrag);
 restoreLiveFabPosition();window.addEventListener('resize',restoreLiveFabPosition);
-liveFab.onclick=()=>{if(liveFabDragged)return;liveUnreadDismissed=liveUnreadTotal;updateLiveUnreadBadge();$('#liveUsersModal').classList.remove('hidden');$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');liveOtherUser=null;startLivePolling()};
-$('#liveUsersClose').onclick=()=>{$('#liveUsersModal').classList.add('hidden');clearInterval(livePollTimer);liveOtherUser=null};
+liveFab.onclick=()=>{if(liveFabDragged)return;liveUnreadDismissed=liveUnreadTotal;$('#liveUsersModal').classList.remove('hidden');updateLiveUnreadBadge();$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');liveOtherUser=null;startLivePolling()};
+$('#liveUsersClose').onclick=()=>{$('#liveUsersModal').classList.add('hidden');liveUnreadDismissed=liveUnreadTotal;updateLiveUnreadBadge();clearInterval(livePollTimer);liveOtherUser=null};
 $('#liveBackToUsers').onclick=()=>{liveOtherUser=null;$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');refreshLiveUsers()};
 $('#liveChatForm').onsubmit=async e=>{e.preventDefault();const input=$('#liveChatInput'),content=input.value.trim();if(!content||!liveOtherUser)return;input.value='';try{const data=await api('/api/live/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiver_id:liveOtherUser.id,content})});renderLiveMessage(data.message);liveLastMessageId=Math.max(liveLastMessageId,data.message.id)}catch(err){input.value=content;toast(err.message)}};
 $('#liveUsersModal').addEventListener('click',e=>{if(e.target.id==='liveUsersModal'){$('#liveUsersClose').click()}});
@@ -138,6 +139,7 @@ async function init(){
   await api('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,name:displayName,character_id:chars[0]?.id??0})});
   await loadUserProfile();
   await refreshAdultMode();
+  clearInterval(liveUnreadPollTimer);refreshLiveUnread();liveUnreadPollTimer=setInterval(refreshLiveUnread,5000);
   if(!['bn','hi','en'].includes(language))await loadLanguageSpecificContent().catch(e=>console.warn('Selected-language profile/status translation unavailable:',e));
   renderCards();
  }catch(e){toast('Server connection error: '+e.message)}
