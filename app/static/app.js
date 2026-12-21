@@ -176,8 +176,7 @@ function speakReply(text,button){
  button.dataset.playing='yes';button.textContent='■';utterance.onend=utterance.onerror=()=>{button.dataset.playing='no';button.textContent='▶'};window.speechSynthesis.speak(utterance);
 }
 function bubble(role,text){
- const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');const copy=document.createElement('span');copy.className='bubble-copy';copy.textContent=text;d.append(copy);
- if(role==='assistant'&&text!==tr('typing')){const play=document.createElement('button');play.type='button';play.className='maya-speak-btn';play.textContent='▶';play.title=language==='bn'?'উত্তর শুনুন':language==='hi'?'जवाब सुनें':'Play reply';play.setAttribute('aria-label',play.title);play.addEventListener('click',()=>speakReply(text,play));d.append(play)}
+ const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;
  $('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d
 }
 function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));if(id>=10){d.classList.add('boy-avatar');const img=document.createElement('img');img.className='boy-avatar-art';img.alt=charName(id);img.src=boyAvatarSvg(id);d.append(img)}else{d.classList.add('girl-avatar');const img=document.createElement('img');img.className='girl-avatar-art';img.alt=charName(id);img.src=girlAvatarSvg(id);d.append(img)}$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
