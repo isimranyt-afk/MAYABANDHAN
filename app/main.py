@@ -1216,8 +1216,8 @@ async def translate_ui(x:TranslateUI,request:Request):
     try:
         result=json.loads(cleaned)
     except Exception:
-        match=re.search(r'\\[[\\s\\S]*\\]',cleaned)
-        try: result=json.loads(match.group(0)) if match else None
+        left=cleaned.find('['); right=cleaned.rfind(']')
+        try: result=json.loads(cleaned[left:right+1]) if left>=0 and right>left else None
         except Exception: result=None
     if not isinstance(result,list) or len(result)!=len(x.texts) or not all(isinstance(v,str) for v in result):
         raise HTTPException(502,'Translation response was incomplete')
