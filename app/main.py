@@ -72,6 +72,8 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS multilingual_qa (language TEXT NOT NULL, key TEXT NOT NULL, answer TEXT NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS multilingual_qa_rotation (language TEXT NOT NULL, key TEXT NOT NULL, last_rowid INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(language,key))')
     con.execute('CREATE INDEX IF NOT EXISTS idx_multilingual_qa_lang_key ON multilingual_qa(language,key)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_qa_key ON romantic_qa(key)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_messages_user_character_id ON messages(user_id,character_id,id DESC)')
     con.execute('CREATE TABLE IF NOT EXISTS dataset_migrations (name TEXT PRIMARY KEY, applied REAL NOT NULL)')
     seed=BASE/'multilingual_qa_2500.jsonl'
     if seed.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',('multilingual_qa_2500',)).fetchone():
@@ -849,10 +851,15 @@ def auth_logout(response:Response):
 
 @lru_cache(maxsize=1)
 def qa_keys():
-    c=db()
-    keys=tuple(r[0] for r in c.execute('SELECT DISTINCT key FROM qa').fetchall())
-    c.close()
-    return keys
+    # Compatibility helper; avoid rebuilding a huge key list on every chat turn.
+    global _QA_KEYS_CACHE
+    try:
+        return _QA_KEYS_CACHE
+    except NameError:
+        con=db()
+        _QA_KEYS_CACHE=tuple(r[0] for r in con.execute('SELECT DISTINCT key FROM qa').fetchall())
+        con.close()
+        return _QA_KEYS_CACHE
 
 def plain(text):
     for a,b in (("chh","c"),("ch","c"),("sh","s"),("bh","b"),("v","b"),("kh","k"),("gh","g"),("th","t"),("dh","d"),("ph","f"),("jh","j"),("z","j"),("w","o"),("y","i")):
@@ -867,47 +874,30 @@ def skeleton(text):
     return re.sub(r"(.)\1+",r"\1",out)
 
 def qa_answer(text):
+    """Fast offline lookup: exact/learned keys first, then indexed semantic candidates."""
     key=norm(text)
     if not key: return None
     import difflib
-    c=db()
-    learned=c.execute('SELECT qa_key FROM learned_match WHERE question=?',(key,)).fetchone()
+    con=db()
+    learned=con.execute('SELECT qa_key FROM learned_match WHERE question=?',(key,)).fetchone()
     if learned:
-        row=c.execute('SELECT answer FROM qa WHERE key=? ORDER BY random() LIMIT 1',(learned['qa_key'],)).fetchone()
+        row=con.execute('SELECT answer FROM qa WHERE key=? ORDER BY RANDOM() LIMIT 1',(learned['qa_key'],)).fetchone()
         if row:
-            c.close(); return row['answer']
-    row=c.execute('SELECT answer FROM qa WHERE key=? ORDER BY random() LIMIT 1',(key,)).fetchone()
+            con.close(); return row['answer']
+    row=con.execute('SELECT answer FROM qa WHERE key=? ORDER BY RANDOM() LIMIT 1',(key,)).fetchone()
     if row:
-        c.close()
-        return row['answer']
-    keys=qa_keys()
-    # Port of the original Telegram bot's Romanized-Bengali phonetic matcher.
-    if not re.search(r'[\u0980-\u09ff]',key) and len(key)>=3:
-        p=plain(key); sk=skeleton(p); compact=p.replace(" ",""); best=(0,None)
-        for candidate in keys:
-            if re.search(r'[a-z]',candidate) and not re.search(r'[\u0980-\u09ff]',candidate) and skeleton(plain(candidate))==sk:
-                ratio=difflib.SequenceMatcher(None,compact,plain(candidate).replace(" ","")).ratio()
-                if ratio>best[0]: best=(ratio,candidate)
-        if best[0]>=0.75:
-            row=c.execute('SELECT answer FROM qa WHERE key=? ORDER BY random() LIMIT 1',(best[1],)).fetchone()
-            if row:
-                c.close()
-                return row['answer']
-    match=difflib.get_close_matches(key,keys,n=1,cutoff=0.85 if re.search(r'[\u0980-\u09ff]',key) else 0.88)
-    if match:
-        row=c.execute('SELECT answer FROM qa WHERE key=? ORDER BY random() LIMIT 1',(match[0],)).fetchone()
-        c.close()
-        return row['answer'] if row else None
-    # Semantic candidate rescue ported from smart_hook.py.
-    features=list(_smart_features(key))[:40]
+        con.close(); return row['answer']
+    # Do not scan every saved question with SequenceMatcher on every unknown turn.
+    # The feature index narrows the search to at most 60 candidates.
+    features=list(_smart_features(key))[:24]
     if len(_smart_tokens(key))>=2 and features:
         ph=','.join('?' for _ in features)
-        df=c.execute(f'SELECT feature,n FROM qa_feature_df WHERE feature IN ({ph})',features).fetchall()
+        df=con.execute(f'SELECT feature,n FROM qa_feature_df WHERE feature IN ({ph})',features).fetchall()
         use=[r['feature'] for r in df if r['n']<=1500]
         if not use: use=[r['feature'] for r in sorted(df,key=lambda z:z['n'])[:3]]
         if use:
             ph=','.join('?' for _ in use)
-            got=c.execute(f'SELECT qa_key,count(*) AS hits FROM qa_features WHERE feature IN ({ph}) GROUP BY qa_key ORDER BY hits DESC LIMIT 60',use).fetchall()
+            got=con.execute(f'SELECT qa_key,count(*) AS hits FROM qa_features WHERE feature IN ({ph}) GROUP BY qa_key ORDER BY hits DESC LIMIT 60',use).fetchall()
             words=set(_smart_tokens(key)); scored=[]
             for item in got:
                 candidate=item['qa_key']; cw=set(_smart_tokens(candidate))
@@ -919,54 +909,35 @@ def qa_answer(text):
             if scored:
                 best=scored[0]
                 if (best[2]>=.8 and best[3]>=.75) or (best[0]>=.5 and (len(scored)==1 or best[0]-scored[1][0]>=.15)):
-                    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,best[1]))
-                    row=c.execute('SELECT answer FROM qa WHERE key=? ORDER BY random() LIMIT 1',(best[1],)).fetchone()
+                    con.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,best[1]))
+                    row=con.execute('SELECT answer FROM qa WHERE key=? ORDER BY RANDOM() LIMIT 1',(best[1],)).fetchone()
                     if row:
-                        c.commit(); c.close(); return row['answer']
-    c.close()
+                        con.commit(); con.close(); return row['answer']
+    con.close()
     return None
 
 def multilingual_qa_answer(text, language):
+    """Indexed exact lookup and answer rotation; no full-table fuzzy scan."""
     key=norm(text)
     if not key or language not in ('bn','hi','en'): return None
-    import difflib
-    c=db()
-    matched=key
-    exists=c.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? LIMIT 1',(language,key)).fetchone()
-    if not exists:
-        candidates=c.execute('SELECT DISTINCT key FROM multilingual_qa WHERE language=?',(language,)).fetchall()
-        compact=' '.join(key.split())
-        best=(0,None)
-        for item in candidates:
-            candidate=item['key']
-            ratio=difflib.SequenceMatcher(None,compact,candidate).ratio()
-            if ratio>best[0]: best=(ratio,candidate)
-        if best[0]>=0.72: matched=best[1]
-        else:
-            c.close(); return None
-    # Cycle through distinct saved answers instead of random selection, so repeated
-    # questions receive the next answer whenever multiple answers exist.
-    rows=c.execute('SELECT rowid,answer FROM multilingual_qa WHERE language=? AND key=? GROUP BY answer ORDER BY rowid',(language,matched)).fetchall()
+    con=db()
+    rows=con.execute('SELECT rowid,answer FROM multilingual_qa WHERE language=? AND key=? GROUP BY answer ORDER BY rowid',(language,key)).fetchall()
     if not rows:
-        c.close(); return None
-    state=c.execute('SELECT last_rowid FROM multilingual_qa_rotation WHERE language=? AND key=?',(language,matched)).fetchone()
+        con.close()
+        return None
+    state=con.execute('SELECT last_rowid FROM multilingual_qa_rotation WHERE language=? AND key=?',(language,key)).fetchone()
     last=state['last_rowid'] if state else 0
-    chosen=next((r for r in rows if r['rowid']>last),rows[0])
-    c.execute('INSERT INTO multilingual_qa_rotation(language,key,last_rowid) VALUES(?,?,?) ON CONFLICT(language,key) DO UPDATE SET last_rowid=excluded.last_rowid',(language,matched,chosen['rowid']))
-    c.commit(); c.close()
+    chosen=next((row for row in rows if row['rowid']>last),rows[0])
+    con.execute('INSERT INTO multilingual_qa_rotation(language,key,last_rowid) VALUES(?,?,?) ON CONFLICT(language,key) DO UPDATE SET last_rowid=excluded.last_rowid',(language,key,chosen['rowid']))
+    con.commit(); con.close()
     return chosen['answer']
 
 def romantic_answer(text):
     key=norm(text)
     if not key: return None
-    c=db()
-    row=c.execute('SELECT answer FROM romantic_qa WHERE key=? ORDER BY random() LIMIT 1',(key,)).fetchone()
-    if not row and len(key)>=5:
-        import difflib
-        keys=[r[0] for r in c.execute('SELECT DISTINCT key FROM romantic_qa').fetchall()]
-        match=difflib.get_close_matches(key,keys,n=1,cutoff=.88)
-        if match: row=c.execute('SELECT answer FROM romantic_qa WHERE key=? ORDER BY random() LIMIT 1',(match[0],)).fetchone()
-    c.close()
+    con=db()
+    row=con.execute('SELECT answer FROM romantic_qa WHERE key=? ORDER BY RANDOM() LIMIT 1',(key,)).fetchone()
+    con.close()
     return row['answer'] if row else None
 
 def profile_context(cid):
@@ -1501,6 +1472,7 @@ def setup(x:Setup,request:Request):
 
 @app.post('/api/chat')
 async def chat(x:Chat,request:Request):
+    chat_started=time.perf_counter()
     require_user(request,x.user_id)
     if x.language not in ('bn','hi','en'):
         raise HTTPException(400,'Only Bengali, Hindi, and English are currently supported')
@@ -1603,7 +1575,9 @@ async def chat(x:Chat,request:Request):
                     english_qa_hit=multilingual_qa_answer(text,x.language)
                     local=english_qa_hit or profile_local or qa_answer(match_text)
                 else:
-                    local=(multilingual_qa_answer(text,x.language) or multilingual_qa_answer(match_text,x.language)) or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
+                    saved_local=multilingual_qa_answer(text,x.language)
+                    if not saved_local and norm(match_text)!=key: saved_local=multilingual_qa_answer(match_text,x.language)
+                    local=saved_local or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
         if local:
             answer=local; provider='Original bot knowledge'
         # Unknown questions go directly to the built-in romantic conversation pool.
@@ -1640,6 +1614,7 @@ async def chat(x:Chat,request:Request):
         out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
     if provider in ('Offline fallback','Romantic fallback'): out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
     out.commit(); out.close()
+    print(f'[CHAT_LATENCY] provider={provider} ms={(time.perf_counter()-chat_started)*1000:.1f}')
     return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index}
 @app.get('/api/history/{user_id}/{character_id}')
 def history(user_id:str,character_id:int,request:Request,session_id:str=''):
