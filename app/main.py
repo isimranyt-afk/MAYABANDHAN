@@ -23,6 +23,11 @@ ALL_CHARS=CHARS
 app=FastAPI(title='মায়াবন্ধন', version='1.0.0')
 app.mount('/static',StaticFiles(directory=str(BASE/'static')),name='static')
 
+@app.get('/sw.js', include_in_schema=False)
+def service_worker():
+    # Serve the worker at the site root so it can control the PWA start URL (/).
+    return FileResponse(BASE/'static'/'sw.js', media_type='application/javascript', headers={'Service-Worker-Allowed': '/'})
+
 @app.on_event('startup')
 def configure_data_dir():
     global DB
