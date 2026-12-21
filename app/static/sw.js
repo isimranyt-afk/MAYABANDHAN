@@ -1,12 +1,12 @@
-const C='maya-v57';
-const CORE=['/','/static/style.css','/static/chat-lock.css','/static/app.js','/static/love-logo.webp','/static/logo.svg','/static/manifest.json','/static/photos/avatars.webp','/static/photos/profile-photos-50.webp','/static/avatars/maya-20-portraits.webp','/static/admin.html','/static/password.html'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>{ if(self.registration.active) self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>cs.forEach(c=>c.postMessage({type:'MAYA_UPDATE_READY'}))); })));
+const C='maya-v58';
+const CORE=['/','/static/style.css','/static/chat-lock.css','/static/app.js','/static/love-logo.webp','/static/logo.svg','/static/icon-192.png','/static/icon-512.png','/static/manifest.json','/static/photos/avatars.webp','/static/photos/profile-photos-50.webp','/static/avatars/maya-20-portraits.webp','/static/admin.html','/static/password.html'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>{if(self.registration.active)self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>cs.forEach(c=>c.postMessage({type:'MAYA_UPDATE_READY'})));})));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('maya-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return;
  const url=new URL(e.request.url);
  if(url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;
- const refreshFirst=e.request.mode==='navigate'||['/','/static/app.js','/static/style.css','/static/chat-lock.css','/static/admin.html','/static/password.html'].includes(url.pathname);
+ const refreshFirst=e.request.mode==='navigate'||['/','/static/app.js','/static/style.css','/static/chat-lock.css','/static/admin.html','/static/password.html','/static/manifest.json'].includes(url.pathname);
  if(refreshFirst){
   e.respondWith(fetch(e.request).then(response=>{
    if(response&&response.ok){const copy=response.clone();caches.open(C).then(cache=>cache.put(e.request,copy))}
