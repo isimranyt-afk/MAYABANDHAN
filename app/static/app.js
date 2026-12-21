@@ -36,7 +36,7 @@ async function init(){
  $('#language').onchange=()=>{const selected=$('#language').value;if(!['bn','hi','en'].includes(selected)){showComingSoon(selected);return}setSupportedLanguage(selected)};
  try{
   chars=await api('/api/characters');chars=chars.sort((a,b)=>a.id-b.id);
-  $('#homeView').classList.remove('hidden');
+  $('#homeView').classList.remove('hidden');$('#mayaHomeUpdateLine')?.classList.remove('hidden');
   await api('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,name:displayName,character_id:chars[0]?.id??0})});
   const profile=await api('/api/profile/'+encodeURIComponent(uid));displayName=profile.name||displayName;localStorage.maya_name=displayName;
   await refreshAdultMode();renderCards();
@@ -142,7 +142,7 @@ async function openChat(c){
  document.body.classList.add('chat-open');
  active=c;chatSessionId=(window.crypto?.randomUUID?crypto.randomUUID():('maya-'+Date.now()+'-'+Math.random().toString(36).slice(2)));
  $('#activeName').textContent=charName(c.id);$('#activeAvatar').dataset.statusCharacter=String(c.id);setCharacterAvatar($('#activeAvatar'),c.id);updateCharacterStatusRings();$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
- $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
+ $('#homeView').classList.add('hidden');$('#mayaHomeUpdateLine')?.classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',language==='bn'?'হ্যালো! আজ কোথায় আছো? কী করছো? 😊':language==='hi'?'हैलो! आज कहाँ हो और क्या कर रहे हो? 😊':'Hello! Where are you today, and what are you up to? 😊')}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
  startProactiveConversation();
@@ -388,7 +388,7 @@ if(chatHeader){
   if(active)openCharacterProfile();
  });
 }
-function goHome(){stopProactiveConversation();document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');active=null;chatSessionId=null}
+function goHome(){stopProactiveConversation();document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');$('#mayaHomeUpdateLine')?.classList.remove('hidden');active=null;chatSessionId=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
 async function sendChatText(text){
  if(busy||!active||!text)return;
@@ -679,6 +679,6 @@ async function bootAuth(){
  splash?.classList.add('hidden');
  setAuthMode('login');applyAuthLanguage();
  $('#authView').classList.remove('hidden');
- $('#homeView').classList.add('hidden');
+ $('#homeView').classList.add('hidden');$('#mayaHomeUpdateLine')?.classList.add('hidden');
  $('#logoutBtn').classList.add('hidden');
 }
