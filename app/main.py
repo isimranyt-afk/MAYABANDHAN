@@ -2595,19 +2595,29 @@ async def translate_ui(x:TranslateUI,request:Request):
     if any(len(t)>1800 for t in x.texts):
         raise HTTPException(400,'Text too long')
     payload=json.dumps(x.texts,ensure_ascii=False)
-    translated,_=await ask_provider([{'role':'user','content':payload}],None,language=x.language,translation_only=True,max_tokens=1800)
-    if not translated:
-        raise HTTPException(503,'Translation provider is unavailable')
-    cleaned=translated.strip().replace(chr(96)*3+'json','').replace(chr(96)*3,'').strip()
-    try:
-        result=json.loads(cleaned)
-    except Exception:
-        left=cleaned.find('['); right=cleaned.rfind(']')
-        try: result=json.loads(cleaned[left:right+1]) if left>=0 and right>left else None
-        except Exception: result=None
-    if not isinstance(result,list) or len(result)!=len(x.texts) or not all(isinstance(v,str) for v in result):
-        raise HTTPException(502,'Translation response was incomplete')
-    return {'translations':result}
+    translated,_=await ask_provider([{'role':'user','content':payload}],None,language=x.language,translation_only=True,max_tokens=max(1800,min(3200,500*len(x.texts))))
+    result=_parse_translation_array(translated,len(x.texts))
+    if result is not None and all(value.strip() for value in result):
+        return {'translations':result}
+    # Use the keyless translation fallback if configured AI providers are unavailable.
+    fallback=await google_translate_batch(x.texts,x.language)
+    if fallback is not None and len(fallback)==len(x.texts):
+        return {'translations':fallback}
+    # Retry individual items so one long string or malformed batch cannot break the
+    # entire language pack. If AI translation fails, try the keyless fallback per item.
+    individual=[]
+    for item in x.texts:
+        single_payload=json.dumps([item],ensure_ascii=False)
+        single_raw,_=await ask_provider([{'role':'user','content':single_payload}],None,language=x.language,translation_only=True,max_tokens=1400)
+        single_result=_parse_translation_array(single_raw,1)
+        if not single_result or not single_result[0].strip():
+            one_fallback=await google_translate_batch([item],x.language)
+            if one_fallback and one_fallback[0].strip():
+                single_result=one_fallback
+            else:
+                raise HTTPException(503,'Translation provider could not complete this language pack')
+        individual.append(single_result[0])
+    return {'translations':individual}
 
 @app.get('/api/status')
 def public_status():
