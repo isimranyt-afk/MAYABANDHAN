@@ -494,3 +494,11 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
 .live-chat-powered strong{color:#ff9dcc;font-weight:800;text-shadow:0 0 12px #e85d9c66}
 .live-users-list{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .live-chat-messages{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+/* Public per-user status shortcut in the Live Users list. */
+.live-user-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.live-user-status-open{padding:0;border:0;cursor:pointer;flex:0 0 48px}
+.live-user-chat-open{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;padding:8px 0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.live-user-row .live-user-arrow{pointer-events:none}
+.live-users-fab{display:none}
+body:has(#homeView:not(.hidden)):has(#authView.hidden):not(:has(#chatView:not(.hidden))) .live-users-fab{display:flex}
