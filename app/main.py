@@ -1272,6 +1272,11 @@ async def google_translate_batch(texts, language):
 async def translate_selected_text(text, language):
     if not str(text or '').strip():
         return text
+    # Prefer the fast keyless translation layer for every language, including
+    # Bengali/Hindi/English, so a local QA answer cannot leak another language.
+    localized=await google_translate_text(text,language)
+    if localized:
+        return localized
     payload = json.dumps([str(text)], ensure_ascii=False)
     try:
         translated, _ = await ask_provider([{'role': 'user', 'content': payload}], None, language=language, translation_only=True, max_tokens=1200)
@@ -1280,7 +1285,7 @@ async def translate_selected_text(text, language):
             return values[0]
     except Exception:
         pass
-    return await google_translate_text(text,language)
+    return None
 
 
 @app.post('/api/translate-ui')
@@ -1500,7 +1505,9 @@ async def chat(x:Chat,request:Request):
             'as':r'[\u0980-\u09FF]'
         }
         ai_providers={'Gemini','Groq','OpenRouter','SambaNova','Cohere'}
-        needs_translation=(provider not in ai_providers or x.language in ('mr','as') or not re.search(script_patterns[x.language],answer or ''))
+        # Translate/normalize every final answer to the exact app-selected language.
+        # This covers same-script pairs such as Hindi/Marathi and Bengali/Assamese too.
+        needs_translation=True
         if needs_translation:
             try:
                 localized=await translate_selected_text(answer,x.language)
@@ -1511,7 +1518,7 @@ async def chat(x:Chat,request:Request):
             else:
                 # Do not leak a Bengali/English fallback into a non-base-language chat.
                 localized_fallback={
-                    'bn':'দুঃখিত, এই মুহূর্তে উত্তরটি অনুবাদ করা যাচ্ছে না। একটু পরে আবার চেষ্টা করো。',
+                    'bn':'দুঃখিত, এই মুহূর্তে উত্তরটি অনুবাদ করা যাচ্ছে না। একটু পরে আবার চেষ্টা করো।',
                     'hi':'माफ़ कीजिए, अभी जवाब का अनुवाद नहीं हो पा रहा है। थोड़ी देर बाद फिर कोशिश करें।',
                     'en':'Sorry, the reply could not be translated right now. Please try again shortly.',
                     'ta':'மன்னிக்கவும், இப்போது பதிலளிக்க முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.',
