@@ -1156,7 +1156,7 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
             for model in os.getenv('GEMINI_MODELS','gemini-2.5-flash,gemini-2.0-flash').split(','):
                 try:
                     contents=[{'role':'user' if m['role']=='user' else 'model','parts':[{'text':m['content']}]} for m in messages[-12:]]
-                    r=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model.strip()}:generateContent',headers={'x-goog-api-key':key},json={'systemInstruction':{'parts':[{'text':prompt}]},'generationConfig':{'maxOutputTokens':max_tokens},'contents':contents})
+                    r=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model.strip()}:generateContent',headers={'x-goog-api-key':key},json={'systemInstruction':{'parts':[{'text':prompt}]},'contents':contents})
                     if r.status_code==200:
                         parts=r.json()['candidates'][0]['content']['parts']; out=''.join(x.get('text','') for x in parts).strip()
                         if out:return out,'Gemini'
