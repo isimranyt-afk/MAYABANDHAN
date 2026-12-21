@@ -51,7 +51,7 @@ function applyLanguage(){
   en:{eyebrow:'YOUR LITTLE WORLD OF CONVERSATIONS',home:'Home',back:'Back',clear:'Clear chat',voice:'Tap to speak',profile:'View status',wall:'Chat wallpaper',delete:'Delete all my chats and data'}
  }[language]||{};
  const set=(id,key)=>{const el=$(id);if(el&&w[key])el.textContent=w[key]};
- set('#installApp','install');set('#deleteAccount','deleteAccount');
+ set('#installApp','install');set('#deleteAccount','deleteAccount');const updateLabel=$('#mayaAppUpdateLabel');if(updateLabel)updateLabel.textContent=updateText('label');
  set('#wallpaperTitle','wallTitle');set('#wallpaperDesc','wallDesc');set('#wallpaperClose','wallClose');
  const wall=$('#wallpaperPicker');if(wall&&w.wallNames)wall.querySelectorAll('.wallpaper-choice').forEach((b,i)=>{b.textContent=w.wallNames[i]||b.textContent});
  const clear=$('#clear'),back=$('#backBtn'),send=$('#send'),voice=$('#voiceHold'),photo=$('#profilePhoto');
@@ -608,7 +608,7 @@ function applyAuthLanguage(){
  put('authEyebrow',language==='bn'?'তোমার গল্পের ছোট্ট পৃথিবী':language==='hi'?'आपकी बातचीत की छोटी-सी दुनिया':'YOUR LITTLE WORLD OF CONVERSATIONS');
  put('authHint',language==='bn'?'মোবাইল নম্বর অথবা ইমেইল দিয়ে অ্যাকাউন্ট তৈরি করুন বা লগইন করুন।':language==='hi'?'मोबाइल नंबर या ईमेल से अकाउंट बनाएँ या लॉगिन करें।':'Create an account or log in with your mobile number or email.');
  put('authLoginTab',w.login);put('authRegisterTab',w.register);
- put('authNameLabelText',w.authName);put('authIdentifierLabel',w.identifier);put('authPasswordLabel',w.password);put('authNote',w.authNote);
+ put('authNameLabelText',w.authName);put('authIdentifierLabel',w.identifier);put('authPasswordLabel',w.password);put('authNote',w.authNote);put('mayaAppUpdateLabel',updateText('label'));
  const input=$('#authIdentifier');if(input)input.placeholder=language==='bn'?'+91... অথবা name@example.com':language==='hi'?'+91... या name@example.com':'+91... or name@example.com';
  const sel=$('#authLanguage');if(sel)sel.value=language;
  setAuthMode(authMode);
