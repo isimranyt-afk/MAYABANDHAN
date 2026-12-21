@@ -470,7 +470,29 @@ const composerInput=$('#messageInput');
 composerInput.addEventListener('focus',()=>{document.body.classList.add('chat-keyboard-open');setTimeout(()=>{syncAppViewport();if($('#messages'))$('#messages').scrollTop=$('#messages').scrollHeight;},180)});
 composerInput.addEventListener('blur',()=>{document.body.classList.remove('chat-keyboard-open');setTimeout(syncAppViewport,180)});
 if(navigator.virtualKeyboard){try{navigator.virtualKeyboard.overlaysContent=false}catch(e){}}
-bindWallpaperLongPress();bootAuth();if('serviceWorker'in navigator)navigator.serviceWorker.register('/static/sw.js').catch(()=>{});
+bindWallpaperLongPress();bootAuth();
+let mayaUpdateRegistration=null,mayaUpdateBanner=null,mayaUpdateReloading=false;
+function showMayaUpdate(){
+ if(mayaUpdateBanner)return;
+ const box=document.createElement('div');
+ box.id='mayaUpdateBanner';
+ box.style.cssText='position:fixed;z-index:99999;left:14px;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:13px 14px;border-radius:14px;background:#241437;color:#fff;box-shadow:0 8px 30px #0006;display:flex;align-items:center;gap:12px;font:600 14px system-ui';
+ const label=document.createElement('span');label.textContent=language==='bn'?'নতুন আপডেট এসেছে':language==='hi'?'नया अपडेट उपलब्ध है':'A new update is available';label.style.flex='1';
+ const button=document.createElement('button');button.type='button';button.textContent=language==='bn'?'আপডেট':'Update';button.style.cssText='border:0;border-radius:10px;padding:10px 15px;background:#f5c5df;color:#32152e;font-weight:700';
+ button.onclick=()=>{button.disabled=true;button.textContent=language==='bn'?'আপডেট হচ্ছে…':language==='hi'?'अपडेट हो रहा है…':'Updating…';const w=mayaUpdateRegistration&&mayaUpdateRegistration.waiting;if(w)w.postMessage({type:'MAYA_SKIP_WAITING'});else if(mayaUpdateRegistration)mayaUpdateRegistration.update().catch(()=>{});};
+ box.append(label,button);document.body.appendChild(box);mayaUpdateBanner=box;
+}
+if('serviceWorker'in navigator){
+ navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='MAYA_UPDATE_READY')showMayaUpdate()});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(mayaUpdateReloading)return;mayaUpdateReloading=true;location.reload()});
+ navigator.serviceWorker.register('/static/sw.js').then(reg=>{
+  mayaUpdateRegistration=reg;
+  if(reg.waiting&&navigator.serviceWorker.controller)showMayaUpdate();
+  reg.update().catch(()=>{});
+  setInterval(()=>reg.update().catch(()=>{}),6*60*60*1000);
+  reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)showMayaUpdate()})});
+ }).catch(()=>{});
+}
 
 $('#deleteAccount').onclick=async()=>{if(!confirm(language==='bn'?'সব চ্যাট, নাম ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে ফেলবে?':language==='hi'?'क्या आप सभी चैट, नाम और सहेजी गई जानकारी हमेशा के लिए मिटाना चाहते हैं?':'Permanently delete all chats, name and saved data?'))return;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});localStorage.removeItem('maya_name');localStorage.removeItem('maya_uid');toast(language==='bn'?'তথ্য মুছে ফেলা হয়েছে':language==='hi'?'जानकारी मिटा दी गई':'Data deleted');setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}};
 
