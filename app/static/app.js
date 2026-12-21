@@ -72,15 +72,19 @@ async function init(){
   renderCards();
  }catch(e){toast('Server connection error: '+e.message)}
 }
+const USER_AVATARS=['🦊','🐼','🐯','🦁','🐸','🐵','🐨','🐻','🐰','🐱','🐶','🐺','🦄','🐙','🦋','🐬','🐧','🦉','🐝','🐢','🐳','🦚','🐥','🐹','🐮','🐷','🐲','🌻','🌸','🌈','⭐','💜','💙','💚','🧡','❤️','🌙','🍀','🍓','🍒','🍉','🍇','⚡','🔥','🎧','🎨','🚀','👑'];
+function avatarStorageKey(){return 'maya_profile_avatar_'+uid}
+function avatarForUser(){let chosen=localStorage.getItem(avatarStorageKey());if(!chosen){let hash=0;for(const ch of String(uid))hash=(hash*31+ch.charCodeAt(0))>>>0;chosen=USER_AVATARS[hash%USER_AVATARS.length];localStorage.setItem(avatarStorageKey(),chosen)}return USER_AVATARS.includes(chosen)?chosen:USER_AVATARS[0]}
+function renderUserAvatar(){const chosen=avatarForUser();['#userProfileAvatar','#userProfilePhotoPreview'].forEach(sel=>{const node=$(sel);if(node)node.textContent=chosen})}
 async function loadUserProfile(){
  const profile=await api('/api/profile/'+encodeURIComponent(uid));
  displayName=profile.name||displayName;localStorage.maya_name=displayName;
- const name=$('#userProfileName'),phone=$('#userProfilePhone'),avatar=$('#userProfileAvatar'),preview=$('#userProfilePhotoPreview');
+ const name=$('#userProfileName'),phone=$('#userProfilePhone');
  if(name)name.textContent=displayName;
  if(phone)phone.textContent=profile.phone||profile.email||'—';
- const target=profile.avatar_url||'';
- [avatar,preview].forEach(node=>{if(!node)return;node.replaceChildren();if(target){const img=document.createElement('img');img.src=target;img.alt='Profile photo';node.appendChild(img)}else node.textContent=(displayName.trim()[0]||'👤').toUpperCase()});
+ renderUserAvatar();
 }
+
 function applyLanguage(){
  document.documentElement.lang=language;
  const w=words[language]||words.en;
@@ -91,8 +95,8 @@ function applyLanguage(){
  }[language]||localizedUiCopy[language]||{eyebrow:'YOUR LITTLE WORLD OF CONVERSATIONS',home:'Home',back:'Back',clear:'Clear chat',voice:'Tap to speak',profile:'View status',wall:'Chat wallpaper',delete:'Delete all my chats and data'};
  const set=(id,key)=>{const el=$(id);if(el&&w[key])el.textContent=w[key]};
  set('#logoutBtn','logout');set('#shareApp','shareApp');const shareAppBtn=$('#shareApp');if(shareAppBtn)shareAppBtn.setAttribute('aria-label',tr('shareApp'));set('#installApp','install');set('#deleteAccount','deleteAccount');
-  const profileLabels=language==='bn'?['আমার প্রোফাইল','মোবাইল নম্বর','📷 ছবি বদলান']:language==='hi'?['मेरी प्रोफ़ाइल','मोबाइल नंबर','📷 फोटो बदलें']:['My profile','Mobile number','📷 Change photo'];
-  $('#userProfileHeading').textContent=profileLabels[0];$('#userProfilePhoneLabel').textContent=profileLabels[1];$('#userProfileUploadLabel').textContent=profileLabels[2];const updateLabel=$('#mayaAppUpdateLabel');if(updateLabel)updateLabel.textContent=updateText('label');
+  const profileLabels=language==='bn'?['আমার প্রোফাইল','মোবাইল নম্বর']:language==='hi'?['मेरी प्रोफ़ाइल','मोबाइल नंबर']:['My profile','Mobile number'];
+  $('#userProfileHeading').textContent=profileLabels[0];$('#userProfilePhoneLabel').textContent=profileLabels[1];const updateLabel=$('#mayaAppUpdateLabel');if(updateLabel)updateLabel.textContent=updateText('label');
  set('#wallpaperTitle','wallTitle');set('#wallpaperDesc','wallDesc');set('#wallpaperClose','wallClose');
  const wall=$('#wallpaperPicker');if(wall&&w.wallNames)wall.querySelectorAll('.wallpaper-choice').forEach((b,i)=>{b.textContent=w.wallNames[i]||b.textContent});
  const clear=$('#clear'),back=$('#backBtn'),send=$('#send'),voice=$('#voiceHold'),photo=$('#profilePhoto');
@@ -101,7 +105,6 @@ function applyLanguage(){
  if(send)send.setAttribute('aria-label',language==='bn'?'পাঠাও':language==='hi'?'भेजें':'Send');
  if(voice){voice.setAttribute('aria-label',voiceText('label'));voice.title=voiceText('label')}
  if(photo)photo.setAttribute('aria-label',ui.profile);
- $('#editName').textContent=tr('editName');
  $('#languageLabel').textContent=tr('language');$('.brand small').textContent=tr('brand');$('.footnote').textContent=tr('foot');
  const eyebrow=$('.eyebrow');if(eyebrow)eyebrow.textContent=ui.eyebrow;
  $('#homeTitle').textContent=tr('title');$('#homeSubtitle').textContent=tr('subtitle');$('#privacyNote').textContent=tr('privacy');const updateBtn=$('#mayaAppUpdate');if(updateBtn)updateBtn.textContent=updateText('label');
@@ -759,29 +762,18 @@ $('#mayaAppUpdate')?.addEventListener('click',showMayaUpdate);
 $('#deleteAccount').onclick=async()=>{if(!confirm(language==='bn'?'সব চ্যাট, নাম ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে ফেলবে?':language==='hi'?'क्या आप सभी चैट, नाम और सहेजी गई जानकारी हमेशा के लिए मिटाना चाहते हैं?':'Permanently delete all chats, name and saved data?'))return;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});localStorage.removeItem('maya_name');localStorage.removeItem('maya_uid');toast(language==='bn'?'তথ্য মুছে ফেলা হয়েছে':language==='hi'?'जानकारी मिटा दी गई':'Data deleted');setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}};
 
 
-$('#editName').onclick=async()=>{const prompts={bn:'তোমার নাম লিখুন',hi:'अपना नाम लिखें',en:'Enter your name'};const next=prompt(prompts[language]||prompts.bn,displayName);if(!next||!next.trim())return;try{const p=await api('/api/profile/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:next.trim()})});displayName=p.name;localStorage.maya_name=displayName;$('#userProfileName').textContent=displayName;const avatar=$('#userProfileAvatar'),preview=$('#userProfilePhotoPreview');[avatar,preview].forEach(node=>{if(node&&!node.querySelector('img'))node.textContent=(displayName.trim()[0]||'👤').toUpperCase()});toast(language==='bn'?'নাম সংরক্ষণ হয়েছে':language==='hi'?'नाम सहेज लिया गया':'Name saved')}catch(e){toast(e.message)}};
-
-$('#profileMenuToggle').onclick=()=>$('#userProfileModal').classList.remove('hidden');
+let avatarHoldTimer=null,avatarHoldTriggered=false;
+function showAvatarChoices(){const box=$('#userAvatarChoices');if(!box)return;box.replaceChildren();USER_AVATARS.forEach(emoji=>{const btn=document.createElement('button');btn.type='button';btn.className='user-avatar-choice';btn.textContent=emoji;btn.setAttribute('aria-label','Choose '+emoji);btn.onclick=()=>{localStorage.setItem(avatarStorageKey(),emoji);renderUserAvatar();box.classList.add('hidden');toast(language==='bn'?'অ্যাভাটার বদলানো হয়েছে':language==='hi'?'अवतार बदल दिया गया':'Avatar updated')};box.appendChild(btn)});box.classList.remove('hidden')}
+function openUserProfile(showChoices=false){$('#userProfileModal').classList.remove('hidden');if(showChoices)showAvatarChoices()}
+$('#profileMenuToggle').onclick=()=>{if(avatarHoldTriggered){avatarHoldTriggered=false;return}openUserProfile(false)};
+$('#profileMenuToggle').addEventListener('pointerdown',()=>{avatarHoldTriggered=false;avatarHoldTimer=setTimeout(()=>{avatarHoldTriggered=true;openUserProfile(true)},550)});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>$('#profileMenuToggle').addEventListener(ev,()=>clearTimeout(avatarHoldTimer)));
+$('#userProfilePhotoPreview').addEventListener('pointerdown',()=>{avatarHoldTriggered=false;avatarHoldTimer=setTimeout(()=>{avatarHoldTriggered=true;showAvatarChoices()},550)});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>$('#userProfilePhotoPreview').addEventListener(ev,()=>clearTimeout(avatarHoldTimer)));
+$('#userProfilePhotoPreview').onclick=()=>{if(avatarHoldTriggered){avatarHoldTriggered=false;return}showAvatarChoices()};
 $('#userProfileClose').onclick=()=>$('#userProfileModal').classList.add('hidden');
 $('#userProfileModal').addEventListener('click',e=>{if(e.target.id==='userProfileModal')e.currentTarget.classList.add('hidden')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#userProfileModal')?.classList.add('hidden')});
-$('#userProfilePhotoInput')?.addEventListener('change',async e=>{
- const file=e.target.files?.[0];if(!file)return;
- if(!file.type.startsWith('image/')){toast(language==='bn'?'একটি ছবি নির্বাচন করুন':language==='hi'?'एक फोटो चुनें':'Choose an image file');e.target.value='';return}
- if(file.size>12*1024*1024){toast(language==='bn'?'ছবিটি ১২ MB-এর কম হতে হবে':language==='hi'?'फोटो 12 MB से छोटी होनी चाहिए':'Photo must be under 12 MB');e.target.value='';return}
- try{
-  const image=await createImageBitmap(file),scale=Math.min(1,1200/Math.max(image.width,image.height));
-  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
-  const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);image.close?.();
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.86));if(!blob)throw Error('ছবি প্রস্তুত করা যায়নি');
-  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('ছবি পড়া যায়নি'));reader.readAsDataURL(blob)});
-  const result=await api('/api/profile/'+encodeURIComponent(uid)+'/avatar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data_url:dataUrl})});
-  const url=result.avatar_url+'&t='+Date.now();
-  [$('#userProfileAvatar'),$('#userProfilePhotoPreview')].forEach(node=>{node.replaceChildren();const img=document.createElement('img');img.src=url;img.alt='Profile photo';node.appendChild(img)});
-  toast(language==='bn'?'প্রোফাইল ছবি আপডেট হয়েছে':language==='hi'?'प्रोफ़ाइल फोटो अपडेट हो गई':'Profile photo updated');
- }catch(err){toast(err.message||'Photo upload failed')}
- finally{e.target.value=''}
-});
 async function loadAnnouncement(){try{const data=await api('/api/announcement');const box=$('#announcement');if(data.message){box.textContent=data.message;box.classList.remove('hidden')}else box.classList.add('hidden')}catch(e){}}
 loadAnnouncement();setInterval(loadAnnouncement,60000);
 
