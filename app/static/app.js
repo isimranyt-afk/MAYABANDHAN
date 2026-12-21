@@ -1084,6 +1084,11 @@ function renderInstallGate(){
  const list=$('#gateAboutOptions');if(list){list.replaceChildren();(aboutOptions[language]||aboutOptions.bn).forEach(([title,description],index)=>{const article=document.createElement('article');article.className='gate-about-option';const heading=document.createElement('h3');heading.textContent=(index+1)+'. '+title;const paragraph=document.createElement('p');paragraph.textContent=description;article.append(heading,paragraph);list.append(article)});}
  const btn=$('#installGateButton');if(btn){btn.hidden=false;btn.style.display='block';btn.textContent=c[2]}
 }
+renderInstallGate();
+const gateLanguage=$('#gateLanguage');
+if(gateLanguage){gateLanguage.value=language;gateLanguage.addEventListener('change',()=>{const selected=gateLanguage.value;if(['bn','hi','en'].includes(selected)){language=selected;localStorage.maya_language=language;$('#language').value=language;renderInstallGate();applyLanguage()}else{showComingSoon(selected,'gate')}})}
+const gateContinue=$('#installGateContinue');
+if(gateContinue)gateContinue.addEventListener('click',()=>{const gate=$('#installGate');if(gate)gate.style.display='none'});
 
 window.addEventListener('beforeinstallprompt',e=>{
  e.preventDefault();installPrompt=e;
@@ -1094,6 +1099,7 @@ window.addEventListener('appinstalled',()=>{
  installPrompt=null;localStorage.setItem('maya_pwa_installed','yes');
  const b=$('#installGateButton');if(b){b.disabled=true;b.textContent=language==='bn'?'ইনস্টল সম্পূর্ণ হয়েছে ✓':language==='hi'?'इंस्टॉल पूरा हुआ ✓':'Installed ✓'}
  const hint=$('#installGateHint');if(hint)hint.textContent=language==='bn'?'MAYABANDHAN ইনস্টল হয়েছে। হোম স্ক্রিন থেকে অ্যাপটি খুলুন।':language==='hi'?'MAYABANDHAN इंस्टॉल हो गया है। इसे होम स्क्रीन से खोलें।':'MAYABANDHAN is installed. Open it from your home screen.';
+ const gate=$('#installGate');if(gate)gate.style.display='none';
 });
 async function promptMayaInstall(){
  const button=$('#installGateButton');
@@ -1188,7 +1194,8 @@ async function bootAuth(){
  // The previous gate returned before auth/init, leaving users stuck when Chrome
  // did not dispatch beforeinstallprompt (or when opened inside an in-app browser).
  const gate=$('#installGate');
- if(gate)gate.style.display='none';
+ const alreadyInstalled=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true||localStorage.getItem('maya_pwa_installed')==='yes';
+ if(gate)gate.style.display=alreadyInstalled?'none':'';
  const shell=$('.shell');if(shell)shell.style.display='';
  const splash=$('#launchSplash');
  splash?.classList.remove('hidden');
