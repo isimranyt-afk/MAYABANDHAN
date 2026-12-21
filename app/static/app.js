@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s);
-let uid=localStorage.maya_uid||'';
+let installPrompt=null;\nlet uid=localStorage.maya_uid||'';
 let authMode='login';
 let chars=[],active=null,chatSessionId=null,language=localStorage.maya_language||'bn',busy=false,fullPhotoSprite=true,adultMode=false,displayName=localStorage.maya_name||'বন্ধু';
 
@@ -541,8 +541,10 @@ document.addEventListener('click',e=>{
 });
 
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const b=$('#installApp');if(b)b.classList.remove('hidden')});
-window.addEventListener('appinstalled',()=>{installPrompt=null;const b=$('#installApp');if(b)b.classList.add('hidden');toast(language==='bn'?'অ্যাপ ইনস্টল হয়েছে':language==='hi'?'ऐप इंस्टॉल हो गया':'App installed')});
-const installButton=$('#installApp');if(installButton)installButton.onclick=async()=>{if(!installPrompt){toast(language==='bn'?'ব্রাউজারের মেনু থেকে Install app বেছে নাও':language==='hi'?'ब्राउज़र मेन्यू से Install app चुनें':'Choose Install app from your browser menu');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.classList.add('hidden')};
+window.addEventListener('appinstalled',()=>{installPrompt=null;const b=$('#installApp');if(b)b.classList.add('hidden');const hint=$('#installGateHint');if(hint)hint.textContent='MAYABANDHAN is installed. Open it from your home screen to continue.';const gateButton=$('#installGateButton');if(gateButton){gateButton.textContent='App installed';gateButton.disabled=true}});
+async function promptMayaInstall(){if(!installPrompt){const hint=$('#installGateHint');if(hint)hint.textContent='Open the Chrome menu (⋮) and choose “Install app” or “Add to Home screen”.';return}const promptEvent=installPrompt;installPrompt=null;await promptEvent.prompt();await promptEvent.userChoice}
+const installButton=$('#installApp');if(installButton)installButton.onclick=promptMayaInstall;
+const installGateButton=$('#installGateButton');if(installGateButton)installGateButton.onclick=promptMayaInstall;
 
 
 function setAuthMode(mode){
