@@ -18,7 +18,7 @@ async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURICo
 async function api(url,opts){const r=await fetch(url,{credentials:'same-origin',...(opts||{})});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
 async function init(){
  $('#language').value=language; applyLanguage();
- $('#language').onchange=()=>{language=$('#language').value;localStorage.maya_language=language;applyLanguage();renderCards();if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}};
+ $('#language').onchange=()=>{const selected=$('#language').value;if(!['bn','hi','en'].includes(selected)){const label=$('#language').selectedOptions[0]?.textContent||selected;$('#language').value=language;toast(label+' — Coming Soon — Powered by Imran');return}language=selected;localStorage.maya_language=language;applyLanguage();renderCards();if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}};
  try{
   chars=await api('/api/characters');chars=chars.sort((a,b)=>a.id-b.id);
   $('#homeView').classList.remove('hidden');
@@ -606,7 +606,7 @@ async function bootAuth(){
  if(!installed){
   const shell=$('.shell');if(shell)shell.style.display='none';
   if(gate)gate.style.display='flex';
-  const picker=$('#gateLanguage');if(picker){picker.value=language;picker.addEventListener('change',()=>{language=picker.value;localStorage.maya_language=language;renderInstallGate()});}
+  const picker=$('#gateLanguage');if(picker){picker.value=language;picker.addEventListener('change',()=>{const selected=picker.value;if(!['bn','hi','en'].includes(selected)){const label=picker.selectedOptions[0]?.textContent||selected;picker.value=language;toast(label+' — Coming Soon — Powered by Imran');return}language=selected;localStorage.maya_language=language;renderInstallGate()});}
   renderInstallGate();
   return;
  }
