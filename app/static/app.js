@@ -355,7 +355,7 @@ const localizedUiCopy={};
 async function loadLanguageSpecificContent(){
  const targetLanguage=language;
  if(['bn','hi','en'].includes(targetLanguage)||!uid)return;
- const cachedKey='maya_ui_i18n_v3_'+targetLanguage;
+ const cachedKey='maya_ui_i18n_v4_'+targetLanguage;
  const apply=translated=>{
   if(!Array.isArray(translated)||translated.length!==118||translated.some(v=>typeof v!=='string'||!v.trim()))return false;
   romanticAbout[targetLanguage]=translated.slice(0,20);
