@@ -615,14 +615,21 @@ async function bootAuth(){
  const splash=$('#launchSplash');
  splash?.classList.remove('hidden');
  await new Promise(resolve=>setTimeout(resolve,7000));
- try{
-  const session=await api('/api/auth/session');
-  if(session.authenticated&&session.user_id&&!String(session.user_id).startsWith('guest_')){
-   uid=session.user_id;localStorage.maya_uid=uid;displayName=session.name||displayName;
-   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
-   splash?.classList.add('hidden');await init();return;
-  }
- }catch(e){}
+ let session=null,sessionChecked=false;
+ for(let attempt=0;attempt<3;attempt++){
+  try{session=await api('/api/auth/session');sessionChecked=true;break}
+  catch(e){if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1200*(attempt+1)))}
+ }
+ if(session?.authenticated&&session.user_id&&!String(session.user_id).startsWith('guest_')){
+  uid=session.user_id;localStorage.maya_uid=uid;displayName=session.name||displayName;
+  $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
+  splash?.classList.add('hidden');await init();return;
+ }
+ if(!sessionChecked&&localStorage.maya_uid){
+  $('#authView').classList.add('hidden');$('#homeView').classList.add('hidden');$('#logoutBtn').classList.add('hidden');
+  splash?.classList.add('hidden');toast('ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। লগইন সেশন আবার যাচাই করা হচ্ছে…');
+  setTimeout(()=>bootAuth(),5000);return;
+ }
  splash?.classList.add('hidden');
  setAuthMode('login');
  $('#authView').classList.remove('hidden');
