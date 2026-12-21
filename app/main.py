@@ -2770,7 +2770,12 @@ async def chat(x:Chat,request:Request):
         # personalized AI answers across different users.
         if not answer and provider!='Safety' and x.language in ('bn','hi','en'):
             recent_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
-            ai_reply,ai_provider=await ask_provider(recent_messages,p,romantic=bool(u['adult']),language=x.language)
+            try:
+                ai_reply,ai_provider=await ask_provider(recent_messages,p,romantic=bool(u['adult']),language=x.language)
+            except TypeError as provider_error:
+                if 'unexpected keyword argument' not in str(provider_error):
+                    raise
+                ai_reply,ai_provider=await ask_provider(recent_messages,p)
             if ai_reply:
                 answer=str(ai_reply).strip()
                 provider=ai_provider or 'AI'
