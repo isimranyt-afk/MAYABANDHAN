@@ -1300,87 +1300,9 @@ def category_unknown_reply(text, language, history):
 SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। ব্যবহারকারীর সর্বশেষ বার্তার আসল অর্থ, উদ্দেশ্য, আবেগ ও আগের কথোপকথনের প্রসঙ্গ একসঙ্গে বুঝে উত্তর দেবে; শুধু কীওয়ার্ড বা মুখস্থ প্রশ্নোত্তরের ওপর নির্ভর করবে না। বাংলা লিপি, Roman Bangla, হিন্দি দেবনাগরী, Roman Hindi এবং English—এই তিনটি ভাষা ও তাদের নিজস্ব লিপি, একই বার্তায় মেশানো ভাষা এবং প্রাসঙ্গিক Romanized input বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, উত্তর সেই নির্বাচিত ভাষায় দেবে; ব্যবহারকারীর বার্তার অর্থ ও আগের প্রসঙ্গ অগ্রাধিকার পাবে। বানানভুল, অক্ষরের মাঝে ড্যাশ/স্পেস, অতিরিক্ত স্পেস, সংক্ষিপ্ত শব্দ ও ছোট-বড় হাতের অক্ষর উপেক্ষা করে সম্ভাব্য অর্থ ধরবে। ‘হুম’, ‘ও’, ‘আচ্ছা’, ‘hmm’, ‘ok’-এর মতো ছোট উত্তর আগের প্রসঙ্গ অনুযায়ী বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, সেটিই উত্তরের ভাষা নির্ধারণ করবে; ব্যবহারকারীর বার্তার ভাষা বা লিপি দেখে নির্বাচিত ভাষা বদলাবে না। ভাষা বা অর্থ নিশ্চিত না হলে সংক্ষেপে পরিষ্কার প্রশ্ন করবে এবং কথার বিষয় হারিয়ে গেলে চরিত্রের স্বাভাবিক ভঙ্গিতে সেই বিষয়েই আলাপ ফিরিয়ে আনবে। চরিত্রের নির্ধারিত ব্যক্তিত্ব বজায় রাখবে, তবে নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। সব কথোপকথন সম্মানজনক ও নিরাপদ রাখবে; প্রাপ্তবয়স্কদের সম্পর্ক, ঘনিষ্ঠতা, সম্মতি, ব্যক্তিগত সীমা ও যৌনস্বাস্থ্য নিয়ে অশ্লীলতাহীন, তথ্যভিত্তিক ও সম্মতিপূর্ণ আলোচনা করা যাবে। যৌনভাবে স্পষ্ট/পর্নোগ্রাফিক কনটেন্ট, জবরদস্তি, অপ্রাপ্তবয়স্ক-সম্পর্কিত যৌন কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
 
 async def ask_provider(messages, character, romantic=False, language='bn', translation_only=False, max_tokens=350):
-    context=f"চরিত্র: {character.get('name','সঙ্গী')}। প্রোফাইল তথ্য: {json.dumps(character,ensure_ascii=False)[:7000]}" if character else ''
-    language_name={'bn':'Bengali','hi':'Hindi','en':'English','ta':'Tamil','te':'Telugu','mr':'Marathi','gu':'Gujarati','kn':'Kannada','ml':'Malayalam','pa':'Punjabi','ur':'Urdu','or':'Odia','as':'Assamese'}.get(language,'Bengali')
-    prompt=SYSTEM+'\n'+context+'\nIMPORTANT: The app-selected output language is '+language_name+' and MUST be used for every reply, regardless of the language or script used in the latest user message. Understand Bengali, Roman Bangla, Hindi, Roman Hindi, and English, but always write the answer in the selected app language and its normal script. If an older saved QA answer or conversation turn is in another language, translate its meaning naturally into '+language_name+' before replying; never return the old-language answer unchanged. Treat the preceding messages (up to 12 supplied turns) as active conversation context; resolve short replies and ambiguous words using that context. Reply as the selected character, naturally and specifically to what the user actually said. If meaning remains uncertain after using context, ask one short clarifying question in '+language_name+'. Never invent details about the user or the relationship.'
-    if language=='ta':
-        prompt+='\nTAMIL-ONLY OUTPUT RULE: The user selected Tamil. Every assistant reply MUST be written in natural, fluent Tamil using Tamil script (தமிழ் எழுத்து), even when the user writes in English, Bengali, Hindi, Roman Bangla, Roman Hindi, or Romanized Tamil such as Hey ma, eppadi irukka or vanakkam. Understand the meaning of Romanized Tamil and mixed-language messages, but never imitate their Latin letters. Do not answer in English or any other language. Translate any retrieved, cached, or previous answer into natural Tamil before sending. Keep names, brands, and necessary technical terms as appropriate, but the surrounding response must be Tamil. If uncertain, ask a brief clarifying question in Tamil.'
-    if language=='te':
-        prompt+='\nTELUGU-ONLY OUTPUT RULE: The user selected Telugu. Every assistant reply MUST be written in natural, fluent Telugu using Telugu script (తెలుగు లిపి), even when the user writes in English, Bengali, Hindi, Roman Bangla, Roman Hindi, or Romanized Telugu such as Hey amma, ela unnావు / hey amma ela unnav. Understand the meaning of Romanized Telugu and mixed-language messages, but never imitate their Latin letters. Do not answer in English or any other language. Translate any retrieved, cached, or previous answer into natural Telugu before sending. Keep names, brands, and necessary technical terms as appropriate, but the surrounding response must be Telugu. If uncertain, ask a brief clarifying question in Telugu.'
-    if language=='mr':
-        prompt+='\nMARATHI-ONLY OUTPUT RULE: The user selected Marathi. Every assistant reply MUST be written in natural, fluent Marathi using Devanagari script (मराठी देवनागरी लिपी), even when the user writes in English, Bengali, Hindi, Roman Bangla, Roman Hindi, or Romanized Marathi such as Hey, tu kasa ahes / kay kartoy. Understand the meaning of Romanized Marathi and mixed-language messages, but never imitate their Latin letters. Do not answer in English or any other language. Translate any retrieved, cached, or previous answer into natural Marathi before sending. Keep names, brands, and necessary technical terms as appropriate, but the surrounding response must be Marathi. If uncertain, ask a brief clarifying question in Marathi.'
-    if language=='gu':
-        prompt+='\\nGUJARATI-ONLY OUTPUT RULE: The user selected Gujarati. Every assistant reply MUST be written in natural, fluent Gujarati using Gujarati script (ગુજરાતી લિપિ), even when the user writes in English, Bengali, Hindi, Roman Bangla, Roman Hindi, or Romanized Gujarati such as kem cho, tame kem cho, or hu majama chu. Understand Romanized Gujarati and mixed-language messages, but never imitate their Latin letters. Do not answer in English or any other language. Translate any retrieved, cached, or previous answer into natural Gujarati before sending. Keep names, brands, and necessary technical terms as appropriate, but the surrounding response must be Gujarati. If uncertain, ask a brief clarifying question in Gujarati.'
-    if language=='kn':
-        prompt+='\\nKANNADA-ONLY OUTPUT RULE: The user selected Kannada. Every assistant reply MUST be written in natural, fluent Kannada using Kannada script (ಕನ್ನಡ ಲಿಪಿ), even when the user writes in English, Bengali, Hindi, Roman Bangla, Roman Hindi, or Romanized Kannada such as hegiddira, neevu hegiddiri, or chennagiddini. Understand Romanized Kannada and mixed-language messages, but never imitate their Latin letters. Do not answer in English or any other language. Translate any retrieved, cached, or previous answer into natural Kannada before sending. Keep names, brands, and necessary technical terms as appropriate, but the surrounding response must be Kannada. If uncertain, ask a brief clarifying question in Kannada.'
-    if language=='ml':
-        prompt+='\nMALAYALAM-ONLY OUTPUT RULE: The user selected Malayalam. Every assistant reply MUST be written in natural, fluent Malayalam using Malayalam script (മലയാളം ലിപി), even when the user writes in English, Bengali, Hindi, Roman Bangla, Roman Hindi, or Romanized Malayalam such as sukhamano, enikku vishakkunnu, or njan varam. Understand Romanized Malayalam, spelling variations, and mixed-language messages by their meaning and context, but never imitate Latin-letter Malayalam in the reply. Do not answer in English or any other language. Translate any retrieved, cached, saved QA, or previous answer into natural Malayalam before sending. Keep names, brands, and necessary technical terms as appropriate, but the surrounding response must be Malayalam. If uncertain, ask a brief clarifying question in Malayalam.'
-    if language=='pa':
-        prompt+='\nPUNJABI-ONLY OUTPUT RULE: The user selected Punjabi. Every assistant reply MUST be written in natural, fluent Punjabi using Gurmukhi script (ਗੁਰਮੁਖੀ ਲਿਪੀ), even when the user writes in English, Bengali, Hindi, Roman Bangla, Roman Hindi, or Romanized Punjabi such as ki haal aa, main theek haan, or tusi ki karde ho. Understand Romanized Punjabi, spelling variations, and mixed-language messages by their meaning and context, but never imitate Latin-letter Punjabi in the reply. Do not answer in English or any other language. Translate any retrieved, cached, saved QA, or previous answer into natural Punjabi before sending. Keep names, brands, and necessary technical terms as appropriate, but the surrounding response must be Punjabi. If uncertain, ask a brief clarifying question in Punjabi.'
-    if language=='bn':
-        prompt+='\nBENGALI-ONLY OUTPUT RULE: The user selected Bengali. Every assistant reply MUST be written in natural, fluent Bengali using Bengali script (বাংলা লিপি), even when the user writes in English, Hindi, Roman Bangla, Roman Hindi, or any other supported language/script. Understand Romanized Bengali such as ami tomake bhalobashi and mixed-language messages by meaning and context, but always reply in Bengali script. Translate retrieved, cached, saved QA, and previous answers into natural Bengali. If uncertain, ask a brief clarifying question in Bengali.'
-    if language=='hi':
-        prompt+='\nHINDI-ONLY OUTPUT RULE: The user selected Hindi. Every assistant reply MUST be written in natural, fluent Hindi using Devanagari script (देवनागरी लिपि), even when the user writes in English, Bengali, Roman Hindi, Roman Bangla, or any other supported language/script. Understand Romanized Hindi such as main tumse baat karna chahta hoon and mixed-language messages by meaning and context, but always reply in Devanagari Hindi. Translate retrieved, cached, saved QA, and previous answers into natural Hindi. If uncertain, ask a brief clarifying question in Hindi.'
-    if language=='en':
-        prompt+='\nENGLISH-ONLY OUTPUT RULE: The user selected English. Every assistant reply MUST be written in natural, fluent English using standard Latin script, even when the user writes in Bengali, Hindi, Roman Bangla, Roman Hindi, or any other supported language/script. Understand the meaning of all supported languages and transliterations, but always reply in English. Translate retrieved, cached, saved QA, and previous answers into natural English. If uncertain, ask a brief clarifying question in English.'
-    if language=='ur':
-        prompt+='\nURDU-ONLY OUTPUT RULE: The user selected Urdu. Every assistant reply MUST be written in natural, fluent Urdu using Urdu script (اردو رسم الخط), even when the user writes in English, Bengali, Hindi, Roman Urdu, Roman Bangla, or any other supported language/script. Understand Romanized Urdu such as aap kaise hain and mixed-language messages by meaning and context, but always reply in Urdu script. Translate retrieved, cached, saved QA, and previous answers into natural Urdu. If uncertain, ask a brief clarifying question in Urdu.'
-    if language=='or':
-        prompt+='\nODIA-ONLY OUTPUT RULE: The user selected Odia. Every assistant reply MUST be written in natural, fluent Odia using Odia script (ଓଡ଼ିଆ ଲିପି), even when the user writes in English, Bengali, Hindi, Roman Odia, or any other supported language/script. Understand Romanized Odia such as tume kemiti achha and mixed-language messages by meaning and context, but always reply in Odia script. Translate retrieved, cached, saved QA, and previous answers into natural Odia. If uncertain, ask a brief clarifying question in Odia.'
-    if language=='as':
-        prompt+='\nASSAMESE-ONLY OUTPUT RULE: The user selected Assamese. Every assistant reply MUST be written in natural, fluent Assamese using Assamese script (অসমীয়া লিপি), even when the user writes in English, Bengali, Hindi, Roman Assamese, or any other supported language/script. Understand Romanized Assamese such as tumi kene asa and mixed-language messages by meaning and context, but always reply in Assamese script. Translate retrieved, cached, saved QA, and previous answers into natural Assamese. If uncertain, ask a brief clarifying question in Assamese.'
-    if romantic:
-        prompt+='\nThe user explicitly enabled the 18+ mode. Keep the conversation affectionate and gently romantic but non-explicit, consensual, respectful, and never sexual. Do not claim to be a real person.'
-    if translation_only:
-        scripts={'ta':'Tamil script','te':'Telugu script','mr':'Devanagari script','gu':'Gujarati script','kn':'Kannada script','ml':'Malayalam script','pa':'Gurmukhi script','ur':'Urdu script','or':'Odia script','as':'Assamese script'}
-        prompt='You are a professional translator. Translate every supplied text into natural, fluent '+language_name+' using '+scripts.get(language,'its native script')+'. Preserve meaning, tone, line breaks, emoji, places, numbers, and item order. Keep proper names unchanged in meaning but transliterate their pronunciation into the selected language native script. Do not answer the content or add commentary. If supplied a JSON array, return ONLY a valid JSON array of translated strings of exactly the same length and order. Never return Bengali unless Bengali is the requested target language.'
-    # keys remain server-side; providers tried in this order
-    async with httpx.AsyncClient(timeout=30) as client:
-        key=os.getenv('GEMINI_API_KEY','').strip()
-        if key:
-            for model in os.getenv('GEMINI_MODELS','gemini-2.5-flash,gemini-2.0-flash').split(','):
-                try:
-                    contents=[{'role':'user' if m['role']=='user' else 'model','parts':[{'text':m['content']}]} for m in messages[-12:]]
-                    r=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model.strip()}:generateContent',headers={'x-goog-api-key':key},json={'systemInstruction':{'parts':[{'text':prompt}]},'contents':contents})
-                    if r.status_code==200:
-                        parts=r.json()['candidates'][0]['content']['parts']; out=''.join(x.get('text','') for x in parts).strip()
-                        if out:return out,'Gemini'
-                        print(f'[AI_PROVIDER] Gemini returned empty output for model {model.strip()}')
-                    else:
-                        print(f'[AI_PROVIDER] Gemini model {model.strip()} returned HTTP {r.status_code}')
-                except Exception as exc:
-                    print(f'[AI_PROVIDER] Gemini model {model.strip()} failed: {type(exc).__name__}')
-        providers=[('GROQ_API_KEY','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile'),'Groq'),('OPENROUTER_API_KEY','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini'),'OpenRouter'),('SAMBANOVA_API_KEY','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct'),'SambaNova')]
-        for env,url,model,label in providers:
-            k=os.getenv(env,'').strip()
-            # Keep compatibility with the legacy Render variable names already configured.
-            if not k and env=='OPENROUTER_API_KEY': k=os.getenv('OPENROUTER_KEY','').strip()
-            if not k and env=='SAMBANOVA_API_KEY': k=os.getenv('SAMBANOVA_KEY','').strip()
-            if not k: continue
-            try:
-                msgs=[{'role':'system','content':prompt}]+messages[-12:]
-                r=await client.post(url,headers={'Authorization':'Bearer '+k,'Content-Type':'application/json'},json={'model':model,'messages':msgs,'temperature':0.8,'max_tokens':max_tokens})
-                if r.status_code==200:
-                    out=r.json()['choices'][0]['message']['content'].strip()
-                    if out:return out,label
-                    print(f'[AI_PROVIDER] {label} returned empty output')
-                else:
-                    print(f'[AI_PROVIDER] {label} returned HTTP {r.status_code}')
-            except Exception as exc:
-                print(f'[AI_PROVIDER] {label} failed: {type(exc).__name__}')
-        key=os.getenv('COHERE_API_KEY',os.getenv('COHERE_KEY','')).strip()
-        if key:
-            try:
-                r=await client.post('https://api.cohere.com/v2/chat',headers={'Authorization':'Bearer '+key},json={'model':os.getenv('COHERE_MODEL','command-r-plus'),'preamble':prompt,'messages':[{'role':m['role'],'content':m['content']} for m in messages[-12:]]})
-                if r.status_code==200:
-                    out=''.join(x.get('text','') for x in r.json().get('message',{}).get('content',[])).strip()
-                    if out:return out,'Cohere'
-                    print('[AI_PROVIDER] Cohere returned empty output')
-                else:
-                    print(f'[AI_PROVIDER] Cohere returned HTTP {r.status_code}')
-            except Exception as exc:
-                print(f'[AI_PROVIDER] Cohere failed: {type(exc).__name__}')
-    return None,None
+    # MAYABANDHAN is configured for local saved Q&A and offline romantic fallback only.
+    # External AI providers and API-key based generation are intentionally disabled.
+    return None, None
 
 class Setup(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
@@ -1561,7 +1483,7 @@ async def chat(x:Chat,request:Request):
     session_id=x.session_id.strip() or 'legacy'
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 20',(x.user_id,cid)).fetchall()
-    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere')",(cid,x.language,key)).fetchone()
+    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close()
     if re.search(r'(suicide|kill myself|want to die|morte chai|bachte icche kore na|atmohotta|আত্মহত্যা|মরে যেতে চাই|বাঁচতে ইচ্ছে করে না|जीने का मन नहीं|आत्महत्या)',text,re.I):
@@ -1643,22 +1565,13 @@ async def chat(x:Chat,request:Request):
                     local=(multilingual_qa_answer(text,x.language) or multilingual_qa_answer(match_text,x.language)) or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
         if local:
             answer=local; provider='Original bot knowledge'
+        # Unknown questions go directly to the built-in romantic conversation pool.
         if not answer:
-            legacy_answer=_legacy_cached_answer('legacy_ai_cache',x.language,text)
-            if legacy_answer:
-                answer=legacy_answer; provider='Legacy AI cache'
-        # The app's saved/offline Q&A is the answer source for every language.
-        # Never generate a conversational answer through an AI provider here.
-        if not answer:
-            legacy_answer=_legacy_cached_answer('legacy_ai_cache',x.language,text)
-            if legacy_answer:
-                answer=legacy_answer; provider='Legacy AI cache'
-        if not answer:
-            answer=category_unknown_reply(text, 'en' if english_question else x.language, hist)
+            answer=romantic_unknown_reply(x.language, hist)
             provider='Romantic fallback'
         if not answer:
-            answer='I’d like to understand you better 😊 Could you tell me a little more?' if english_question else 'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
-            provider='Offline fallback'
+            answer={'bn':'তোমার সঙ্গে গল্প করতে ভালো লাগছে 😊 আজ তোমার মনের কথা কী?','hi':'तुमसे बात करके अच्छा लग रहा है 😊 आज तुम्हारे मन में क्या चल रहा है?','en':'I’m enjoying our conversation 😊 What’s on your mind today?'}.get(x.language,'bn')
+            provider='Romantic fallback'
     # Enforce the selected app language at the final boundary. Legacy Bengali
     # QA/profile/safety answers must never leak into Hindi or English chats.
     answer_text = str(answer or '')
