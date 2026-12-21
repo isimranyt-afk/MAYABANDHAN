@@ -63,7 +63,7 @@ function applyLanguage(){
  $('#editName').textContent=tr('editName');
  $('#languageLabel').textContent=tr('language');$('.brand small').textContent=tr('brand');$('.footnote').textContent=tr('foot');
  const eyebrow=$('.eyebrow');if(eyebrow)eyebrow.textContent=ui.eyebrow;
- $('#homeTitle').textContent=tr('title');$('#homeSubtitle').textContent=tr('subtitle');$('#privacyNote').textContent=tr('privacy');
+ $('#homeTitle').textContent=tr('title');$('#homeSubtitle').textContent=tr('subtitle');$('#privacyNote').textContent=tr('privacy');const updateBtn=$('#mayaAppUpdate');if(updateBtn)updateBtn.textContent=updateText('label');
  $('#messageInput').placeholder=tr('placeholder');$('#homeBtn').setAttribute('aria-label',tr('home'));
  const homeChat=$('#chatHomeBtn');if(homeChat){homeChat.setAttribute('aria-label',ui.home);homeChat.title=ui.home}
  const wallPicker=$('#wallpaperPicker');if(wallPicker)wallPicker.setAttribute('aria-label',ui.wall);
@@ -487,37 +487,42 @@ composerInput.addEventListener('focus',()=>{document.body.classList.add('chat-ke
 composerInput.addEventListener('blur',()=>{document.body.classList.remove('chat-keyboard-open');setTimeout(syncAppViewport,180)});
 if(navigator.virtualKeyboard){try{navigator.virtualKeyboard.overlaysContent=false}catch(e){}}
 bindWallpaperLongPress();bootAuth();
-let mayaUpdateRegistration=null,mayaUpdateBanner=null,mayaUpdateReloading=false;
+let mayaUpdateRegistration=null,mayaUpdateReloading=false,mayaUpdateBusy=false;
+const updateWords={
+ bn:{label:'অ্যাপ আপডেট',title:'MAYABANDHAN আপডেট',intro:'অ্যাপের নতুন সংস্করণ প্রস্তুত করা হচ্ছে।',prepare:'আপডেটের ফাইল প্রস্তুত হচ্ছে…',apply:'নতুন সংস্করণ ইনস্টল হচ্ছে…',processing:'প্রসেসিং হচ্ছে…',done:'আপডেট সম্পূর্ণ! অ্যাপ চালু হচ্ছে…',error:'আপডেট করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।',retry:'আবার চেষ্টা করুন'},
+ hi:{label:'ऐप अपडेट',title:'MAYABANDHAN अपडेट',intro:'ऐप का नया वर्ज़न तैयार किया जा रहा है।',prepare:'अपडेट फ़ाइलें तैयार हो रही हैं…',apply:'नया वर्ज़न इंस्टॉल हो रहा है…',processing:'प्रोसेसिंग हो रही है…',done:'अपडेट पूरा हुआ! ऐप खुल रहा है…',error:'अपडेट नहीं हो पाया। इंटरनेट जाँचकर फिर कोशिश करें।',retry:'फिर कोशिश करें'},
+ en:{label:'App Update',title:'MAYABANDHAN Update',intro:'Getting the latest app version ready.',prepare:'Preparing update files…',apply:'Installing the new version…',processing:'Processing…',done:'Update complete! Opening the app…',error:'Update failed. Check your internet connection and try again.',retry:'Try again'}
+};
+const updateText=k=>(updateWords[language]||updateWords.en)[k]||updateWords.en[k];
 function showMayaUpdate(){
- if(mayaUpdateBanner)return;
+ if(mayaUpdateBusy)return;
+ mayaUpdateBusy=true;
  const screen=document.createElement('div');screen.id='mayaUpdateScreen';screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');
- screen.innerHTML='<div class="update-card"><img class="update-logo" src="/static/love-logo.webp" alt=""><h2>New MAYABANDHAN update</h2><p>A newer version is ready. Update now to get the latest features.</p><button class="update-start" type="button" style="border:0;border-radius:14px;padding:14px 28px;background:#f5c5df;color:#32152e;font-size:17px;font-weight:850">Update now</button><div class="update-progress" hidden><div class="update-track"><div class="update-fill"></div></div><div class="update-percent">0%</div><p class="update-status">Preparing update…</p></div></div>';
- document.body.appendChild(screen);mayaUpdateBanner=screen;
- const button=screen.querySelector('.update-start'),progress=screen.querySelector('.update-progress');
- button.addEventListener('click',()=>{
-  button.disabled=true;button.hidden=true;progress.hidden=false;
-  const fill=screen.querySelector('.update-fill'),percent=screen.querySelector('.update-percent'),status=screen.querySelector('.update-status');
-  let value=0,activated=false;
-  const timer=setInterval(()=>{if(value<88){value=Math.min(88,value+(value<35?3:1));fill.style.width=value+'%';percent.textContent=value+'%';status.textContent=value<35?'Preparing app files…':'Applying the new version…';}},170);
-  const finish=()=>{if(activated)return;activated=true;clearInterval(timer);fill.style.width='100%';percent.textContent='100%';status.textContent='Update complete. Opening MAYABANDHAN…';setTimeout(()=>location.reload(),650)};
-  navigator.serviceWorker?.addEventListener('controllerchange',finish,{once:true});
-  const waiting=mayaUpdateRegistration&&mayaUpdateRegistration.waiting;
-  if(waiting)waiting.postMessage({type:'MAYA_SKIP_WAITING'});
-  else if(mayaUpdateRegistration)mayaUpdateRegistration.update().then(()=>{const w=mayaUpdateRegistration.waiting;if(w)w.postMessage({type:'MAYA_SKIP_WAITING'});}).catch(()=>{clearInterval(timer);status.textContent='Update could not be completed. Please check your connection and reopen the app.';button.hidden=false;button.disabled=false;button.textContent='Try update again';});
- });
+ screen.innerHTML='<div class="update-card"><img class="update-logo" src="/static/love-logo.webp" alt=""><h2></h2><p class="update-intro"></p><div class="update-progress"><div class="update-track"><div class="update-fill"></div></div><div class="update-percent">0%</div><p class="update-status"></p></div></div>';
+ document.body.appendChild(screen);
+ screen.querySelector('h2').textContent=updateText('title');screen.querySelector('.update-intro').textContent=updateText('intro');
+ const fill=screen.querySelector('.update-fill'),percent=screen.querySelector('.update-percent'),status=screen.querySelector('.update-status');
+ let value=0,activated=false;
+ status.textContent=updateText('prepare');
+ const timer=setInterval(()=>{if(value<90){value=Math.min(90,value+(value<35?3:1));fill.style.width=value+'%';percent.textContent=value+'%';status.textContent=value<35?updateText('prepare'):updateText('apply')}},150);
+ const finish=()=>{if(activated)return;activated=true;clearInterval(timer);fill.style.width='100%';percent.textContent='100%';status.textContent=updateText('processing');setTimeout(()=>{status.textContent=updateText('done');setTimeout(()=>location.reload(),900)},650)};
+ navigator.serviceWorker?.addEventListener('controllerchange',finish,{once:true});
+ (async()=>{try{
+  if(!mayaUpdateRegistration)mayaUpdateRegistration=await navigator.serviceWorker.register('/static/sw.js');
+  await mayaUpdateRegistration.update();
+  const waiting=mayaUpdateRegistration.waiting;
+  if(waiting){waiting.postMessage({type:'MAYA_SKIP_WAITING'});return}
+  const installing=mayaUpdateRegistration.installing;
+  if(installing){installing.addEventListener('statechange',()=>{if(installing.state==='installed'&&navigator.serviceWorker.controller)installing.postMessage({type:'MAYA_SKIP_WAITING'});else if(installing.state==='activated')finish()});return}
+  finish();
+ }catch(err){clearInterval(timer);status.textContent=updateText('error');percent.textContent='';const retry=document.createElement('button');retry.className='update-retry';retry.textContent=updateText('retry');retry.onclick=()=>{screen.remove();mayaUpdateBusy=false;showMayaUpdate()};screen.querySelector('.update-progress').appendChild(retry)}})();
 }
 const mayaIsStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
 if(mayaIsStandalone&&'serviceWorker'in navigator){
- navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='MAYA_UPDATE_READY'&&mayaIsStandalone)showMayaUpdate()});
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(mayaUpdateReloading)return;mayaUpdateReloading=true;location.reload()});
- navigator.serviceWorker.register('/static/sw.js').then(reg=>{
-  mayaUpdateRegistration=reg;
-  if(reg.waiting&&navigator.serviceWorker.controller)showMayaUpdate();
-  reg.update().catch(()=>{});
-  setInterval(()=>reg.update().catch(()=>{}),6*60*60*1000);
-  reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)showMayaUpdate()})});
- }).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(mayaUpdateReloading)return;mayaUpdateReloading=true;if(mayaUpdateBusy)return;location.reload()});
+ navigator.serviceWorker.register('/static/sw.js').then(reg=>{mayaUpdateRegistration=reg;reg.update().catch(()=>{});setInterval(()=>reg.update().catch(()=>{}),6*60*60*1000)}).catch(()=>{});
 }
+$('#mayaAppUpdate')?.addEventListener('click',showMayaUpdate);
 
 $('#deleteAccount').onclick=async()=>{if(!confirm(language==='bn'?'সব চ্যাট, নাম ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে ফেলবে?':language==='hi'?'क्या आप सभी चैट, नाम और सहेजी गई जानकारी हमेशा के लिए मिटाना चाहते हैं?':'Permanently delete all chats, name and saved data?'))return;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});localStorage.removeItem('maya_name');localStorage.removeItem('maya_uid');toast(language==='bn'?'তথ্য মুছে ফেলা হয়েছে':language==='hi'?'जानकारी मिटा दी गई':'Data deleted');setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}};
 
