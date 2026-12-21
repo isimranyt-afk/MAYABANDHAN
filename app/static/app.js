@@ -762,15 +762,10 @@ $('#mayaAppUpdate')?.addEventListener('click',showMayaUpdate);
 $('#deleteAccount').onclick=async()=>{if(!confirm(language==='bn'?'সব চ্যাট, নাম ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে ফেলবে?':language==='hi'?'क्या आप सभी चैट, नाम और सहेजी गई जानकारी हमेशा के लिए मिटाना चाहते हैं?':'Permanently delete all chats, name and saved data?'))return;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});localStorage.removeItem('maya_name');localStorage.removeItem('maya_uid');toast(language==='bn'?'তথ্য মুছে ফেলা হয়েছে':language==='hi'?'जानकारी मिटा दी गई':'Data deleted');setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}};
 
 
-let avatarHoldTimer=null,avatarHoldTriggered=false;
 function showAvatarChoices(){const box=$('#userAvatarChoices');if(!box)return;box.replaceChildren();USER_AVATARS.forEach(emoji=>{const btn=document.createElement('button');btn.type='button';btn.className='user-avatar-choice';btn.textContent=emoji;btn.setAttribute('aria-label','Choose '+emoji);btn.onclick=()=>{localStorage.setItem(avatarStorageKey(),emoji);renderUserAvatar();box.classList.add('hidden');toast(language==='bn'?'অ্যাভাটার বদলানো হয়েছে':language==='hi'?'अवतार बदल दिया गया':'Avatar updated')};box.appendChild(btn)});box.classList.remove('hidden')}
-function openUserProfile(showChoices=false){$('#userProfileModal').classList.remove('hidden');if(showChoices)showAvatarChoices()}
-$('#profileMenuToggle').onclick=()=>{if(avatarHoldTriggered){avatarHoldTriggered=false;return}openUserProfile(false)};
-$('#profileMenuToggle').addEventListener('pointerdown',()=>{avatarHoldTriggered=false;avatarHoldTimer=setTimeout(()=>{avatarHoldTriggered=true;openUserProfile(true)},550)});
-['pointerup','pointercancel','pointerleave'].forEach(ev=>$('#profileMenuToggle').addEventListener(ev,()=>clearTimeout(avatarHoldTimer)));
-$('#userProfilePhotoPreview').addEventListener('pointerdown',()=>{avatarHoldTriggered=false;avatarHoldTimer=setTimeout(()=>{avatarHoldTriggered=true;showAvatarChoices()},550)});
-['pointerup','pointercancel','pointerleave'].forEach(ev=>$('#userProfilePhotoPreview').addEventListener(ev,()=>clearTimeout(avatarHoldTimer)));
-$('#userProfilePhotoPreview').onclick=()=>{if(avatarHoldTriggered){avatarHoldTriggered=false;return}showAvatarChoices()};
+function openUserProfile(){$('#userProfileModal').classList.remove('hidden');$('#userAvatarChoices').classList.add('hidden')}
+$('#profileMenuToggle').onclick=openUserProfile;
+$('#userAvatarEdit').onclick=showAvatarChoices;
 $('#userProfileClose').onclick=()=>$('#userProfileModal').classList.add('hidden');
 $('#userProfileModal').addEventListener('click',e=>{if(e.target.id==='userProfileModal')e.currentTarget.classList.add('hidden')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#userProfileModal')?.classList.add('hidden')});
