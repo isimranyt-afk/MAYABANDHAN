@@ -163,7 +163,7 @@ def init_db():
             keys=[]
             for raw in p.read_text(encoding='utf-8',errors='ignore').splitlines():
                 s=unicodedata.normalize('NFC',raw.strip())
-                m=re.match(r'^\d+\s*[.।]\s*ইউজার\s*:\s*(.+),s)
+                m=re.match(r'^\d+\s*[.।]\s*ইউজার\s*:\s*(.+)$',s)
                 if m:
                     keys=[norm(re.sub(r'\(.*?\)','',x)) for x in m.group(1).split('/') if norm(x)]
                 elif s.startswith('-') and keys:
