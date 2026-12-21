@@ -106,7 +106,7 @@ function renderLiveUsers(users){
 }
 function openLiveChat(user){
  liveUnreadDismissed=liveUnreadTotal;updateLiveUnreadBadge();
- liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;const chatAvatar=$('#liveChatAvatar');chatAvatar.textContent=liveAvatarFor(user.id);chatAvatar.classList.add('has-public-status');chatAvatar.setAttribute('aria-label',liveT('status')+' — '+user.name);chatAvatar.title=liveT('status');chatAvatar.onclick=()=>openPublicUserStatus(user);$('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages().then(()=>refreshLiveUsers());
+ liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;const chatAvatar=$('#liveChatAvatar');chatAvatar.textContent=liveAvatarFor(user.id);chatAvatar.classList.add('has-public-status');chatAvatar.classList.toggle('has-character-status',!statusCycleState(statusUserId(user.id)).inBreak);chatAvatar.setAttribute('role','button');chatAvatar.setAttribute('tabindex','0');chatAvatar.setAttribute('aria-label',liveT('status')+' — '+user.name);chatAvatar.title=liveT('status');chatAvatar.onclick=()=>openPublicUserStatus(user);chatAvatar.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPublicUserStatus(user)}};$('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages().then(()=>refreshLiveUsers());
 }
 function renderLiveMessage(message){
  const box=$('#liveChatMessages');const row=liveText('div','live-message'+(message.sender_id===uid?' mine':'') ,message.content);box.appendChild(row);box.scrollTop=box.scrollHeight;
@@ -360,12 +360,13 @@ function updateCharacterStatusRings(){
  const apply=(el,id)=>{if(!el)return;const live=!statusCycleState(id).inBreak;el.classList.toggle('has-character-status',live);};
  if(active){apply($('#activeAvatar'),active.id);apply($('#profilePhoto'),active.id)}
  const ownStatusId=statusUserId(uid);apply($('#profileMenuToggle'),ownStatusId);apply($('#userProfilePhotoPreview'),ownStatusId);
+ if(liveOtherUser)apply($('#liveChatAvatar'),statusUserId(liveOtherUser.id));
  document.querySelectorAll('[data-status-character]').forEach(el=>{if(el.closest('#homeView'))el.classList.remove('has-character-status')});
 }
 setInterval(updateCharacterStatusRings,10000);
 function makeCharacterStatuses(id){
  const langLines=localizedStatusLines[language]||localizedStatusLines.en;
- const lines=language==='bn'?characterStatusLines:langLines,offset=(id*2)%lines.length;
+ const lines=language==='bn'?characterStatusLines:langLines.flat(),offset=(id*2)%lines.length;
  return Array.from({length:5},(_,n)=>({text:lines[(offset+(statusCycleState(id).index*5+n*7))%lines.length],icon:statusDecor[(n+id+statusCycleState(id).index)%20],theme:(n+id+statusCycleState(id).index)%statusPalettes.length,number:n+1}));
 }
 async function shareCharacterStatus(){
