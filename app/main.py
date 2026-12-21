@@ -1515,6 +1515,12 @@ async def get_reminder(user_id:str,character_id:int,request:Request,language:str
         target='Hindi in Devanagari' if language=='hi' else 'English'
         translated,_=await ask_provider([{'role':'user','content':f'Translate this Bengali reminder into natural {target}. Return only the translation and preserve the name and emoji:\n{line}'}],profile_context(character_id))
         if translated: line=translated
+    elif language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
+        translated,_=await ask_provider([{'role':'user','content':'Translate this reminder into the selected language. Preserve the person name and emoji. Return only the translation:\\n'+line}],None,language=language,translation_only=True,max_tokens=350)
+        if translated:
+            line=translated.strip()
+        else:
+            line={'ta':'நீண்ட நாட்களாகப் பேசவில்லை. எப்படி இருக்கிறாய்? 😊','te':'చాలా రోజులైంది మాట్లాడి. ఎలా ఉన్నావు? 😊','mr':'खूप दिवस बोलणं झालं नाही. कसा/कशी आहेस? 😊','gu':'ઘણા દિવસથી વાત થઈ નથી. કેમ છો? 😊','kn':'ಬಹಳ ದಿನಗಳಿಂದ ಮಾತನಾಡಿಲ್ಲ. ಹೇಗಿದ್ದೀಯ? 😊','ml':'കുറേ നാളായി സംസാരിച്ചിട്ട്. സുഖമാണോ? 😊','pa':'ਕਾਫ਼ੀ ਦਿਨਾਂ ਤੋਂ ਗੱਲ ਨਹੀਂ ਹੋਈ। ਕਿਵੇਂ ਹੋ? 😊','ur':'کافی دنوں سے بات نہیں ہوئی۔ آپ کیسے ہیں؟ 😊','or':'ବହୁତ ଦିନ ହେଲା କଥା ହୋଇନି। କେମିତି ଅଛନ୍ତି? 😊','as':'বহুদিন কথা পতা হোৱা নাই। কেনে আছা? 😊'}[language]
     return {'message':line}
 
 class ProfileUpdate(BaseModel):
