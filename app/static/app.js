@@ -806,6 +806,7 @@ function renderInstallGate(){
 }
 renderInstallGate();
 const gateLanguage=$('#gateLanguage');
+$('#gateHomeButton')?.addEventListener('click',()=>{const status=$('#gateInstalledStatus');if(status)status.textContent=(language==='hi'?'अपने फ़ोन की होम स्क्रीन पर MAYABANDHAN आइकन खोलें।':language==='en'?'Open the MAYABANDHAN icon on your phone home screen.':'ফোনের হোম স্ক্রিনে MAYABANDHAN আইকনে চাপ দিন।');});
 if(gateLanguage){gateLanguage.value=language;gateLanguage.addEventListener('change',()=>{const selected=gateLanguage.value;if(['bn','hi','en'].includes(selected)){language=selected;localStorage.maya_language=language;$('#language').value=language;renderInstallGate();applyLanguage()}else{showComingSoon(selected,'gate')}})}
 
 window.addEventListener('beforeinstallprompt',e=>{
@@ -815,10 +816,17 @@ window.addEventListener('beforeinstallprompt',e=>{
 });
 window.addEventListener('appinstalled',()=>{
  installPrompt=null;localStorage.setItem('maya_pwa_installed','yes');
- const b=$('#installGateButton');if(b){b.disabled=true;b.textContent=language==='bn'?'ইনস্টল সম্পূর্ণ হয়েছে ✓':language==='hi'?'इंस्टॉल पूरा हुआ ✓':'Installed ✓'}
- const hint=$('#installGateHint');if(hint)hint.textContent=language==='bn'?'MAYABANDHAN ইনস্টল হয়েছে। হোম স্ক্রিন থেকে অ্যাপটি খুলুন।':language==='hi'?'MAYABANDHAN इंस्टॉल हो गया है। इसे होम स्क्रीन से खोलें।':'MAYABANDHAN is installed. Open it from your home screen.';
- // Keep the browser URL on the install-only landing page. The installed app
- // is launched separately from the phone's home screen.
+ const messages={
+  bn:['ইনস্টল সম্পূর্ণ হয়েছে ✓','MAYABANDHAN ইনস্টল হয়ে গেছে। হোম স্ক্রিনে যান এবং অ্যাপটি খুলে ব্যবহার করুন।','হোম স্ক্রিনে যান'],
+  hi:['इंस्टॉल पूरा हो गया ✓','MAYABANDHAN इंस्टॉल हो गया है। होम स्क्रीन पर जाएँ और ऐप खोलकर इस्तेमाल करें।','होम स्क्रीन पर जाएँ'],
+  en:['Installation complete ✓','MAYABANDHAN is installed. Go to your home screen, open the app and start using it.','Go to home screen']
+ };
+ const m=messages[language]||messages.bn;
+ const b=$('#installGateButton');if(b){b.disabled=true;b.textContent=m[0]}
+ const hint=$('#installGateHint');if(hint)hint.textContent=m[1];
+ const status=$('#gateInstalledStatus');if(status){status.hidden=false;status.textContent=m[1]}
+ const home=$('#gateHomeButton');if(home){home.hidden=false;home.textContent=m[2]}
+ // Keep the browser URL on the install-only landing page.
 });
 async function promptMayaInstall(){
  const android=/android/i.test(navigator.userAgent||'');
