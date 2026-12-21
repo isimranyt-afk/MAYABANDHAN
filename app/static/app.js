@@ -98,7 +98,7 @@ function renderLiveUsers(users){
  });
 }
 function openLiveChat(user){
- liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;$('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages();
+ liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;$('#liveChatAvatar').textContent=liveAvatarFor(user.id);$('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages();
 }
 function renderLiveMessage(message){
  const box=$('#liveChatMessages');const row=liveText('div','live-message'+(message.sender_id===uid?' mine':'') ,message.content);box.appendChild(row);box.scrollTop=box.scrollHeight;
