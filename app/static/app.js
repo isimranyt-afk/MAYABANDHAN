@@ -59,6 +59,44 @@ function setSupportedLanguage(selected){
  if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}
 }
 // Bengali, Hindi, and English are active; the remaining ten choices open Coming Soon.
+
+let liveOtherUser=null,liveLastMessageId=0,livePollTimer=null;
+function liveText(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=value;return el}
+function liveAvatarFor(id){let hash=0;for(const ch of String(id))hash=(hash*31+ch.charCodeAt(0))>>>0;return USER_AVATARS[hash%USER_AVATARS.length]||'👤'}
+async function refreshLiveUsers(){
+ const box=$('#liveUsersList');if(!box||$('#liveUsersModal').classList.contains('hidden'))return;
+ try{const data=await api('/api/live/users');renderLiveUsers(data.users)}
+ catch(e){box.replaceChildren(liveText('p','live-empty',e.message||'ইউজার লোড করা যায়নি'))}
+}
+function renderLiveUsers(users){
+ const box=$('#liveUsersList');if(!box)return;box.replaceChildren();
+ if(!users.length){box.appendChild(liveText('p','live-empty','এখনো অন্য কোনো রেজিস্টার্ড ইউজার নেই।'));return}
+ users.forEach(user=>{
+  const row=document.createElement('button');row.type='button';row.className='live-user-row';
+  const avatar=liveText('span','live-user-avatar',liveAvatarFor(user.id));const details=liveText('span','live-user-details','');
+  details.appendChild(liveText('b','',user.name));details.appendChild(liveText('small',user.online?'is-online':'',user.online?'● অনলাইন':'○ অফলাইন'));
+  row.append(avatar,details,liveText('span','live-user-arrow','›'));row.onclick=()=>openLiveChat(user);box.appendChild(row);
+ });
+}
+function openLiveChat(user){
+ liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;$('#liveChatAvatar').textContent=liveAvatarFor(user.id);
+ $('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages();
+}
+function renderLiveMessage(message){
+ const box=$('#liveChatMessages');const row=liveText('div','live-message'+(message.sender_id===uid?' mine':''),message.content);box.appendChild(row);box.scrollTop=box.scrollHeight;
+}
+async function pollLiveMessages(){
+ if(!liveOtherUser||$('#liveUsersModal').classList.contains('hidden'))return;
+ try{const data=await api('/api/live/messages/'+encodeURIComponent(liveOtherUser.id)+'?after='+liveLastMessageId);
+  data.messages.forEach(m=>{renderLiveMessage(m);liveLastMessageId=Math.max(liveLastMessageId,m.id)});
+ }catch(e){console.warn('Live chat refresh failed',e)}
+}
+function startLivePolling(){clearInterval(livePollTimer);refreshLiveUsers();livePollTimer=setInterval(()=>{refreshLiveUsers();if(liveOtherUser)pollLiveMessages()},4000)}
+$('#liveUsersButton').onclick=()=>{$('#liveUsersModal').classList.remove('hidden');$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');liveOtherUser=null;startLivePolling()};
+$('#liveUsersClose').onclick=()=>{$('#liveUsersModal').classList.add('hidden');clearInterval(livePollTimer);liveOtherUser=null};
+$('#liveBackToUsers').onclick=()=>{liveOtherUser=null;$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');refreshLiveUsers()};
+$('#liveChatForm').onsubmit=async e=>{e.preventDefault();const input=$('#liveChatInput'),content=input.value.trim();if(!content||!liveOtherUser)return;input.value='';try{const data=await api('/api/live/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiver_id:liveOtherUser.id,content})});renderLiveMessage(data.message);liveLastMessageId=Math.max(liveLastMessageId,data.message.id)}catch(err){input.value=content;toast(err.message)}};
+$('#liveUsersModal').addEventListener('click',e=>{if(e.target.id==='liveUsersModal')$('#liveUsersClose').click()});
 async function init(){
  $('#language').value=language; applyLanguage();
  $('#language').onchange=()=>{const selected=$('#language').value;setSupportedLanguage(selected)};
