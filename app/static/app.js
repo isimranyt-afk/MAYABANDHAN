@@ -1121,7 +1121,7 @@ async function promptMayaInstall(){
  const android=/android/i.test(ua);
  // Android in-app browsers (including ChatGPT/social apps) cannot install PWAs.
  // Open the same site in Chrome so the browser's native install flow is available.
- const embeddedAndroid=android&&(/;\\s*wv\\)|Version\\/4\\.0|FBAN|FBAV|Instagram|Line\\//i.test(ua)||!/(Chrome|CriOS)\\/\\d+/i.test(ua));
+ const embeddedAndroid=android&&(ua.includes('; wv)')||ua.includes('Version/4.0')||['FBAN','FBAV','Instagram','Line','ChatGPT'].some(x=>ua.includes(x))||(!ua.includes('Chrome/')&&!ua.includes('CriOS/')));
  if(embeddedAndroid){
   const message=language==='bn'?'Chrome ব্রাউজারে খুলছি। সেখানে “অ্যাপ ইনস্টল করুন” চাপুন।':language==='hi'?'Chrome ब्राउज़र में खोल रहे हैं। वहाँ “Install app” दबाएँ।':'Opening Chrome. Tap “Install app” there.';
   const hint=$('#installGateHint');if(hint)hint.textContent=message;
