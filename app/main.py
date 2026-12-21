@@ -147,6 +147,28 @@ def init_db():
             con.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?) AND NOT EXISTS (SELECT 1 FROM qa WHERE key=?)',(lang,q,answer,lang,q,q))
         con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',('multilingual_qa_expansion_04',time.time()))
         con.commit()
+    # Fifth expansion: 30,000 new relationship and affection Q&A pairs (10,000 per selected language).
+    # Import each language file once; reject keys already present in either QA store.
+    expansion5_name='multilingual_qa_expansion_05_30000'
+    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(expansion5_name,)).fetchone():
+        expansion5_added={'bn':0,'hi':0,'en':0}; expansion5_seen=set()
+        for lang in ('bn','hi','en'):
+            expansion5_seed=BASE/f'multilingual_qa_expansion_05_{lang}.jsonl'
+            if not expansion5_seed.exists(): continue
+            for raw in expansion5_seed.read_text(encoding='utf-8').splitlines():
+                try:
+                    item=json.loads(raw); q=norm(item.get('q','')); answer=item.get('a','').strip()
+                    marker=(lang,q)
+                    if not q or not answer or marker in expansion5_seen: continue
+                    expansion5_seen.add(marker)
+                    if con.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? LIMIT 1',(lang,q)).fetchone(): continue
+                    if con.execute('SELECT 1 FROM qa WHERE key=? LIMIT 1',(q,)).fetchone(): continue
+                    con.execute('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',(lang,q,answer))
+                    expansion5_added[lang]+=1
+                except Exception: continue
+        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(expansion5_name,time.time()))
+        con.commit()
+        print('Imported relationship expansion 05:', expansion5_added)
     con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_key ON romantic_qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS reminder_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id,character_id))')
     con.execute('CREATE TABLE IF NOT EXISTS input_translation_cache (question TEXT PRIMARY KEY, translation TEXT NOT NULL, created REAL NOT NULL)')
