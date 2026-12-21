@@ -1477,64 +1477,41 @@ async def chat(x:Chat,request:Request):
             legacy_answer=_legacy_cached_answer('legacy_ai_cache',x.language,text)
             if legacy_answer:
                 answer=legacy_answer; provider='Legacy AI cache'
-        # For the ten additional app languages, use the configured AI provider as the
-        # language-understanding and response layer. It receives the full recent context,
-        # so existing character, safety, and conversation behavior is retained.
-        if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as') and provider!='Safety':
-            translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
-            ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
-            if ai_reply:
-                answer=ai_reply
-                provider=ai_provider or 'Multilingual AI'
-        # Keep the established offline QA and contextual fallback for Bengali, Hindi,
-        # English, and as a fallback whenever no configured AI provider is available.
+        # The app's saved/offline Q&A is the answer source for every language.
+        # Never generate a conversational answer through an AI provider here.
         if not answer:
-            answer=category_unknown_reply(text, 'en' if english_question else x.language, hist)
-            provider='Romantic fallback'
+            legacy_answer=_legacy_cached_answer('legacy_ai_cache',x.language,text)
+            if legacy_answer:
+                answer=legacy_answer; provider='Legacy AI cache'
         if not answer:
             answer=category_unknown_reply(text, 'en' if english_question else x.language, hist)
             provider='Romantic fallback'
         if not answer:
             answer='I’d like to understand you better 😊 Could you tell me a little more?' if english_question else 'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
             provider='Offline fallback'
-    if x.language in ('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as'):
-        script_patterns={
-            'bn':r'[\u0980-\u09FF]','hi':r'[\u0900-\u097F]','en':r'[A-Za-z]',
-            'ta':r'[\u0B80-\u0BFF]','te':r'[\u0C00-\u0C7F]','mr':r'[\u0900-\u097F]',
-            'gu':r'[\u0A80-\u0AFF]','kn':r'[\u0C80-\u0CFF]','ml':r'[\u0D00-\u0D7F]',
-            'pa':r'[\u0A00-\u0A7F]','ur':r'[\u0600-\u06FF]','or':r'[\u0B00-\u0B7F]',
-            'as':r'[\u0980-\u09FF]'
+    # Always render the stored/local reply in the language selected in the app.
+    # The user's input language/script does not determine the output language.
+    localized=await translate_selected_text(answer,x.language)
+    if localized:
+        answer=localized
+    else:
+        localized_fallback={
+          'bn':'দুঃখিত, এই মুহূর্তে অনুবাদ করা যাচ্ছে না। একটু পরে আবার চেষ্টা করো।',
+          'hi':'क्षमा करें, अभी अनुवाद उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर कोशिश करें।',
+          'en':'Sorry, translation is temporarily unavailable. Please try again shortly.',
+          'ta':'மன்னிக்கவும், மொழிபெயர்ப்பு இப்போது கிடைக்கவில்லை. சிறிது நேரம் கழித்து முயற்சிக்கவும்.',
+          'te':'క్షమించండి, అనువాదం ప్రస్తుతం అందుబాటులో లేదు. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.',
+          'mr':'माफ करा, भाषांतर सध्या उपलब्ध नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.',
+          'gu':'માફ કરશો, અનુવાદ હાલમાં ઉપલબ્ધ નથી. થોડી વાર પછી ફરી પ્રયાસ કરો.',
+          'kn':'ಕ್ಷಮಿಸಿ, ಅನುವಾದ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+          'ml':'ക്ഷമിക്കണം, വിവർത്തനം ഇപ്പോൾ ലഭ്യമല്ല. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.',
+          'pa':'ਮਾਫ਼ ਕਰਨਾ, ਅਨੁਵਾਦ ਇਸ ਵੇਲੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+          'ur':'معاف کیجیے، ترجمہ فی الحال دستیاب نہیں ہے۔ کچھ دیر بعد دوبارہ کوشش کریں۔',
+          'or':'ଦୁଃଖିତ, ଅନୁବାଦ ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ ନାହିଁ। ଦୟାକରି କିଛି ସମୟ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+          'as':'ক্ষমা কৰিব, অনুবাদ এতিয়া উপলব্ধ নহয়। অলপ পিছত আকৌ চেষ্টা কৰক।'
         }
-        ai_providers={'Gemini','Groq','OpenRouter','SambaNova','Cohere'}
-        # Translate/normalize every final answer to the exact app-selected language.
-        # This covers same-script pairs such as Hindi/Marathi and Bengali/Assamese too.
-        needs_translation=True
-        if needs_translation:
-            try:
-                localized=await translate_selected_text(answer,x.language)
-            except Exception:
-                localized=None
-            if localized:
-                answer=localized
-            else:
-                # Do not leak a Bengali/English fallback into a non-base-language chat.
-                localized_fallback={
-                    'bn':'দুঃখিত, এই মুহূর্তে উত্তরটি অনুবাদ করা যাচ্ছে না। একটু পরে আবার চেষ্টা করো।',
-                    'hi':'माफ़ कीजिए, अभी जवाब का अनुवाद नहीं हो पा रहा है। थोड़ी देर बाद फिर कोशिश करें।',
-                    'en':'Sorry, the reply could not be translated right now. Please try again shortly.',
-                    'ta':'மன்னிக்கவும், இப்போது பதிலளிக்க முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.',
-                    'te':'క్షమించండి, ప్రస్తుతం సమాధానం ఇవ్వలేకపోతున్నాను. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.',
-                    'mr':'माफ करा, सध्या उत्तर देता येत नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.',
-                    'gu':'માફ કરશો, અત્યારે જવાબ આપી શકતો નથી. કૃપા કરીને થોડી વાર પછી ફરી પ્રયાસ કરો.',
-                    'kn':'ಕ್ಷಮಿಸಿ, ಈಗ ಉತ್ತರಿಸಲು ಸಾಧ್ಯವಾಗುತ್ತಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-                    'ml':'ക്ഷമിക്കണം, ഇപ്പോൾ മറുപടി നൽകാൻ കഴിയുന്നില്ല. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.',
-                    'pa':'ਮਾਫ਼ ਕਰਨਾ, ਇਸ ਵੇਲੇ ਜਵਾਬ ਨਹੀਂ ਦੇ ਸਕਦਾ। ਕਿਰਪਾ ਕਰਕੇ ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
-                    'ur':'معاف کیجیے، ابھی جواب دینا ممکن نہیں۔ براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔',
-                    'or':'କ୍ଷମା କରିବେ, ଏବେ ଉତ୍ତର ଦେଇପାରୁନି। ଦୟାକରି କିଛି ସମୟ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
-                    'as':'ক্ষমা কৰিব, এতিয়া উত্তৰ দিব পৰা নাই। অনুগ্ৰহ কৰি অলপ পিছত আকৌ চেষ্টা কৰক।'
-                }
-                answer=localized_fallback[x.language]
-                provider='Localized fallback'
+        answer=localized_fallback.get(x.language,localized_fallback['bn'])
+        if provider!='Safety': provider='Localized fallback'
     out=db()
     image_index=None
     if photo_requested and provider!='Safety':
@@ -2390,12 +2367,20 @@ def delete_account(user_id:str,request:Request):
     return [v.strip() for v in value]
 
 async def translate_selected_text(text, language):
-    if language in ('bn','hi','en') or not str(text or '').strip():
+    if not str(text or '').strip():
         return text
+    # Local knowledge remains the source of every answer. Translation is only
+    # a language-rendering step; Google Translate is tried before AI translation backup.
+    localized=await google_translate_text(text,language)
+    if localized:
+        return localized
     payload=json.dumps([str(text)],ensure_ascii=False)
-    translated,_=await ask_provider([{'role':'user','content':payload}],None,language=language,translation_only=True,max_tokens=1200)
-    values=_parse_translation_array(translated,1)
-    return values[0] if values and values[0] else None
+    try:
+        translated,_=await ask_provider([{'role':'user','content':payload}],None,language=language,translation_only=True,max_tokens=1200)
+        values=_parse_translation_array(translated,1)
+        return values[0] if values and values[0] else None
+    except Exception:
+        return None
 
 @app.post('/api/translate-ui')
 async def translate_ui(x:TranslateUI,request:Request):
