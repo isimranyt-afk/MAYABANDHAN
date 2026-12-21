@@ -1442,8 +1442,9 @@ async def chat(x:Chat,request:Request):
                 match_text=legacy_question
             elif input_cached and input_cached['translation']:
                 match_text=input_cached['translation']
-            elif x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
-                # Normalize the selected-language input for the existing offline matchers.
+            elif x.language in ('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as'):
+                # Normalize Romanized and non-Bengali input for the existing offline matchers,
+                # regardless of the language currently selected in the app.
                 normalized=await google_translate_text(text,'bn')
                 if normalized:
                     match_text=normalized
