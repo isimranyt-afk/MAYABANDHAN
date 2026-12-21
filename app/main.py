@@ -1202,8 +1202,38 @@ class TranslateUI(BaseModel):
 
 
 def _parse_translation_array(raw, expected):
-    cleaned=str(raw or '').strip()
-    cleaned=re.sub(r'^\`\`\`(?:json)?\s*|\s*\`\`\`
+    cleaned = str(raw or '').strip()
+    fence = chr(96) * 3
+    if cleaned.startswith(fence):
+        cleaned = cleaned[len(fence):].strip()
+        if cleaned.lower().startswith('json'):
+            cleaned = cleaned[4:].strip()
+    if cleaned.endswith(fence):
+        cleaned = cleaned[:-len(fence)].strip()
+    try:
+        value = json.loads(cleaned)
+    except Exception:
+        left = cleaned.find('[')
+        right = cleaned.rfind(']')
+        try:
+            value = json.loads(cleaned[left:right + 1]) if left >= 0 and right > left else None
+        except Exception:
+            value = None
+    if not isinstance(value, list) or len(value) != expected or not all(isinstance(v, str) for v in value):
+        return None
+    return [v.strip() for v in value]
+
+
+async def translate_selected_text(text, language):
+    if language in ('bn', 'hi', 'en') or not str(text or '').strip():
+        return text
+    payload = json.dumps([str(text)], ensure_ascii=False)
+    translated, _ = await ask_provider([{'role': 'user', 'content': payload}], None, language=language, translation_only=True, max_tokens=1200)
+    values = _parse_translation_array(translated, 1)
+    return values[0] if values and values[0] else None
+
+
+@app.post('/api/translate-ui')
 async def translate_ui(x:TranslateUI,request:Request):
     require_user(request,x.user_id)
     if x.language not in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
