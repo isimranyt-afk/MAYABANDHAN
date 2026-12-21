@@ -1236,13 +1236,51 @@ def _parse_translation_array(raw, expected):
     return [v.strip() for v in value]
 
 
+async def google_translate_text(text, language, source='auto'):
+    # Keyless translation fallback keeps selected-language replies and profile/status
+    # content available when configured AI providers are rate-limited or unavailable.
+    value=str(text or '').strip()
+    if not value or language not in ('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as'):
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=18, headers={'User-Agent':'Mozilla/5.0'}) as client:
+            response=await client.get(
+                'https://translate.googleapis.com/translate_a/single',
+                params={'client':'gtx','sl':source,'tl':language,'dt':'t','q':value}
+            )
+            response.raise_for_status()
+            payload=response.json()
+            segments=payload[0] if isinstance(payload,list) and payload else []
+            translated=''.join(part[0] for part in segments if isinstance(part,list) and part and isinstance(part[0],str)).strip()
+            return translated or None
+    except Exception as exc:
+        print(f'[TRANSLATION_FALLBACK] Google Translate failed: {type(exc).__name__}')
+        return None
+
+
+async def google_translate_batch(texts, language):
+    semaphore=asyncio.Semaphore(4)
+    async def one(value):
+        async with semaphore:
+            return await google_translate_text(value,language)
+    results=await asyncio.gather(*(one(value) for value in texts),return_exceptions=True)
+    if any(not isinstance(value,str) or not value.strip() for value in results):
+        return None
+    return [value.strip() for value in results]
+
+
 async def translate_selected_text(text, language):
-    if language in ('bn', 'hi', 'en') or not str(text or '').strip():
+    if not str(text or '').strip():
         return text
     payload = json.dumps([str(text)], ensure_ascii=False)
-    translated, _ = await ask_provider([{'role': 'user', 'content': payload}], None, language=language, translation_only=True, max_tokens=1200)
-    values = _parse_translation_array(translated, 1)
-    return values[0] if values and values[0] else None
+    try:
+        translated, _ = await ask_provider([{'role': 'user', 'content': payload}], None, language=language, translation_only=True, max_tokens=1200)
+        values = _parse_translation_array(translated, 1)
+        if values and values[0]:
+            return values[0]
+    except Exception:
+        pass
+    return await google_translate_text(text,language)
 
 
 @app.post('/api/translate-ui')
@@ -1257,6 +1295,10 @@ async def translate_ui(x:TranslateUI,request:Request):
     result=_parse_translation_array(translated,len(x.texts))
     if result is not None and all(value.strip() for value in result):
         return {'translations':result}
+    # Use the keyless fallback when configured AI providers are unavailable.
+    fallback=await google_translate_batch(x.texts,x.language)
+    if fallback is not None:
+        return {'translations':fallback}
     # Some providers truncate or wrap a longer JSON batch. Retry each item separately
     # so one long profile description cannot cancel the whole language pack.
     individual=[]
@@ -1395,6 +1437,11 @@ async def chat(x:Chat,request:Request):
                 match_text=legacy_question
             elif input_cached and input_cached['translation']:
                 match_text=input_cached['translation']
+            elif x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
+                # Normalize the selected-language input for the existing offline matchers.
+                normalized=await google_translate_text(text,'bn')
+                if normalized:
+                    match_text=normalized
             # Latin-script input may be English, Romanized Bengali, or Romanized Hindi,
             # regardless of the UI language. Translate only for intent matching; keep
             # the reply in the user's selected language.
@@ -1444,8 +1491,9 @@ async def chat(x:Chat,request:Request):
         if not answer:
             answer='I’d like to understand you better 😊 Could you tell me a little more?' if english_question else 'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
             provider='Offline fallback'
-    if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
+    if x.language in ('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as'):
         script_patterns={
+            'bn':r'[\u0980-\u09FF]','hi':r'[\u0900-\u097F]','en':r'[A-Za-z]',
             'ta':r'[\u0B80-\u0BFF]','te':r'[\u0C00-\u0C7F]','mr':r'[\u0900-\u097F]',
             'gu':r'[\u0A80-\u0AFF]','kn':r'[\u0C80-\u0CFF]','ml':r'[\u0D00-\u0D7F]',
             'pa':r'[\u0A00-\u0A7F]','ur':r'[\u0600-\u06FF]','or':r'[\u0B00-\u0B7F]',
@@ -1463,6 +1511,9 @@ async def chat(x:Chat,request:Request):
             else:
                 # Do not leak a Bengali/English fallback into a non-base-language chat.
                 localized_fallback={
+                    'bn':'দুঃখিত, এই মুহূর্তে উত্তরটি অনুবাদ করা যাচ্ছে না। একটু পরে আবার চেষ্টা করো。',
+                    'hi':'माफ़ कीजिए, अभी जवाब का अनुवाद नहीं हो पा रहा है। थोड़ी देर बाद फिर कोशिश करें।',
+                    'en':'Sorry, the reply could not be translated right now. Please try again shortly.',
                     'ta':'மன்னிக்கவும், இப்போது பதிலளிக்க முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.',
                     'te':'క్షమించండి, ప్రస్తుతం సమాధానం ఇవ్వలేకపోతున్నాను. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.',
                     'mr':'माफ करा, सध्या उत्तर देता येत नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.',
