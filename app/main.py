@@ -760,10 +760,13 @@ def _auth_identifier(value):
     return 'phone',phone
 
 def _auth_issue(response,uid):
-    exp=int(time.time())+365*24*60*60
+    # Keep the login cookie for the browser's 400-day persistent-cookie limit.
+    # The session endpoint renews it on each successful app launch.
+    lifetime=400*24*60*60
+    exp=int(time.time())+lifetime
     body=uid+'.'+str(exp)
     sig=hmac.new(_auth_secret(),body.encode(),hashlib.sha256).hexdigest()
-    response.set_cookie('maya_session',body+'.'+sig,max_age=365*24*60*60,httponly=True,secure=True,samesite='lax',path='/')
+    response.set_cookie('maya_session',body+'.'+sig,max_age=lifetime,httponly=True,secure=True,samesite='lax',path='/')
 
 def _auth_session(request):
     raw=request.cookies.get('maya_session','')
@@ -832,7 +835,10 @@ def auth_session(request:Request,response:Response):
     uid=_auth_session(request)
     if not uid: return {'authenticated':False}
     c=db(); row=c.execute('SELECT name FROM users WHERE id=?',(uid,)).fetchone(); c.close()
-    return {'authenticated':bool(row),'user_id':uid,'name':row['name'] if row else 'বন্ধু'}
+    if not row: return {'authenticated':False}
+    # Sliding renewal means normal app updates/relaunches do not sign users out.
+    _auth_issue(response,uid)
+    return {'authenticated':True,'user_id':uid,'name':row['name'] or 'বন্ধু'}
 
 @app.post('/api/auth/guest')
 def auth_guest(response:Response):
