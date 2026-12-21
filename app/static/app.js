@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s);
-let installPrompt=null;\nlet uid=localStorage.maya_uid||'';
+let installPrompt=null;
+let uid=localStorage.maya_uid||'';
 let authMode='login';
 let chars=[],active=null,chatSessionId=null,language=localStorage.maya_language||'bn',busy=false,fullPhotoSprite=true,adultMode=false,displayName=localStorage.maya_name||'বন্ধু';
 
@@ -475,18 +476,20 @@ let mayaUpdateRegistration=null,mayaUpdateBanner=null,mayaUpdateReloading=false;
 function showMayaUpdate(){
  if(mayaUpdateBanner)return;
  const screen=document.createElement('div');screen.id='mayaUpdateScreen';screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');
- screen.innerHTML='<div class="update-card"><img class="update-logo" src="/static/love-logo.webp" alt=""><h2>Updating MAYABANDHAN</h2><p>Your app is getting the latest improvements. Please wait.</p><div class="update-track"><div class="update-fill"></div></div><div class="update-percent">0%</div><p class="update-status">Preparing update…</p></div>';
+ screen.innerHTML='<div class="update-card"><img class="update-logo" src="/static/love-logo.webp" alt=""><h2>New MAYABANDHAN update</h2><p>A newer version is ready. Update now to continue with the latest experience.</p><button class="update-start" type="button" style="border:0;border-radius:14px;padding:14px 28px;background:#f5c5df;color:#32152e;font-size:17px;font-weight:850">Update now</button><div class="update-progress" hidden><div class="update-track"><div class="update-fill"></div></div><div class="update-percent">0%</div><p class="update-status">Preparing update…</p></div></div>';
  document.body.appendChild(screen);mayaUpdateBanner=screen;
- const fill=screen.querySelector('.update-fill'),percent=screen.querySelector('.update-percent'),status=screen.querySelector('.update-status');
- let value=0,activated=false;
- const timer=setInterval(()=>{
-  if(value<88){value=Math.min(88,value+(value<35?3:1));fill.style.width=value+'%';percent.textContent=value+'%';status.textContent=value<35?'Preparing app files…':'Applying the new version…';}
- },170);
- const finish=()=>{if(activated)return;activated=true;clearInterval(timer);fill.style.width='100%';percent.textContent='100%';status.textContent='Update complete. Opening MAYABANDHAN…';setTimeout(()=>location.reload(),650)};
- navigator.serviceWorker?.addEventListener('controllerchange',finish,{once:true});
- const waiting=mayaUpdateRegistration&&mayaUpdateRegistration.waiting;
- if(waiting)waiting.postMessage({type:'MAYA_SKIP_WAITING'});
- else if(mayaUpdateRegistration)mayaUpdateRegistration.update().then(()=>{const w=mayaUpdateRegistration.waiting;if(w)w.postMessage({type:'MAYA_SKIP_WAITING'});}).catch(()=>{clearInterval(timer);status.textContent='Update could not be completed. Please check your connection and reopen the app.';});
+ const button=screen.querySelector('.update-start'),progress=screen.querySelector('.update-progress');
+ button.addEventListener('click',()=>{
+  button.disabled=true;button.hidden=true;progress.hidden=false;
+  const fill=screen.querySelector('.update-fill'),percent=screen.querySelector('.update-percent'),status=screen.querySelector('.update-status');
+  let value=0,activated=false;
+  const timer=setInterval(()=>{if(value<88){value=Math.min(88,value+(value<35?3:1));fill.style.width=value+'%';percent.textContent=value+'%';status.textContent=value<35?'Preparing app files…':'Applying the new version…';}},170);
+  const finish=()=>{if(activated)return;activated=true;clearInterval(timer);fill.style.width='100%';percent.textContent='100%';status.textContent='Update complete. Opening MAYABANDHAN…';setTimeout(()=>location.reload(),650)};
+  navigator.serviceWorker?.addEventListener('controllerchange',finish,{once:true});
+  const waiting=mayaUpdateRegistration&&mayaUpdateRegistration.waiting;
+  if(waiting)waiting.postMessage({type:'MAYA_SKIP_WAITING'});
+  else if(mayaUpdateRegistration)mayaUpdateRegistration.update().then(()=>{const w=mayaUpdateRegistration.waiting;if(w)w.postMessage({type:'MAYA_SKIP_WAITING'});}).catch(()=>{clearInterval(timer);status.textContent='Update could not be completed. Please check your connection and reopen the app.';button.hidden=false;button.disabled=false;button.textContent='Try update again';});
+ });
 }
 if('serviceWorker'in navigator){
  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='MAYA_UPDATE_READY')showMayaUpdate()});
