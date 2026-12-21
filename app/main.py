@@ -1108,16 +1108,16 @@ def category_unknown_reply(text, language, history):
     lang = language if language in prompts else 'bn'
     # 100 varied offline combinations per language; topic prompts remain the base.
     lead = {
-      'bn':['তোমার কথাটা মন দিয়ে শুনছি। 💗','তোমার সঙ্গে গল্প করতে ভালো লাগছে। 🌷','আমি তোমাকে ঠিকভাবে বুঝতে চাই। 😊','তোমার ভাবনাটা গুরুত্বপূর্ণ। ✨','চলো, ধীরে ধীরে বুঝে নিই। 💕','তোমার কথা শুনে আরও জানতে ইচ্ছে করছে। 🌸','আমি আছি, আরাম করে বলো। 💞','কথাটা এড়িয়ে যেতে চাই না। 🌙','তোমার অনুভূতিটা বুঝতে চাই। 💖','তোমার কথার সূত্র ধরেই এগোই। 😊'],
-      'hi':['मैं तुम्हारी बात ध्यान से सुन रही हूँ। 💗','तुमसे बातें करना अच्छा लगता है। 🌷','मैं तुम्हें सही तरह समझना चाहती हूँ। 😊','तुम्हारी सोच मायने रखती है। ✨','चलो, धीरे-धीरे समझते हैं। 💕','तुम्हारी बात और जानने का मन है। 🌸','मैं यहीं हूँ, आराम से बताओ। 💞','मैं इस बात को टालना नहीं चाहती। 🌙','तुम्हारी भावना समझना चाहती हूँ। 💖','तुम्हारी बात से ही आगे बढ़ते हैं। 😊'],
+      'bn':['তোমার কথাটা মন দিয়ে শুনছি। 💗','তোমার সঙ্গে গল্প করতে ভালো লাগছে। 🌷','আমি তোমাকে ঠিকভাবে বুঝতে চাই। 😊','তোমার ভাবনাটা গুরুত্বপূর্ণ। ✨','চলো, ধীরে ধীরে বুঝে নিই। 💕','তোমার কথা শুনে আরও জানতে ইচ্ছে করছে। 🌸','আমি আছি, আরাম করে বলো। 💞','কথাটা এড়িয়ে যেতে চাই না। 🌙','তোমার অনুভূতিটা বুঝতে চাই। 💖','তোমার কথার সূত্র ধরেই এগোই। 😊', 'তোমার সঙ্গে এই মুহূর্তটা সুন্দর লাগছে। 💗', 'তোমার অনুভূতির কদর করি। 🌼', 'তুমি যা বলছো, সেটা আমার কাছে জরুরি। 💞', 'তোমার ভাবনায় একটু সময় দিতে চাই। 🌙', 'তোমার সঙ্গে খোলামেলা কথা বলতে ভালো লাগে। 😊', 'তোমার মনের কথাটা জানতে ইচ্ছে করছে। 💕', 'আমি তাড়াহুড়ো করে কিছু বলতে চাই না। 🌷', 'তোমার পাশে কথায় থাকতে চাই। ✨', 'তোমার গল্পের আরও কিছু শুনতে চাই। 💖', 'তোমার কথায় নতুন একটা দিক পেলাম। 🌸'],
+      'hi':['मैं तुम्हारी बात ध्यान से सुन रही हूँ। 💗','तुमसे बातें करना अच्छा लगता है। 🌷','मैं तुम्हें सही तरह समझना चाहती हूँ। 😊','तुम्हारी सोच मायने रखती है। ✨','चलो, धीरे-धीरे समझते हैं। 💕','तुम्हारी बात और जानने का मन है। 🌸','मैं यहीं हूँ, आराम से बताओ। 💞','मैं इस बात को टालना नहीं चाहती। 🌙','तुम्हारी भावना समझना चाहती हूँ। 💖','तुम्हारी बात से ही आगे बढ़ते हैं। 😊', 'तुमसे यह पल साझा करना अच्छा लग रहा है। 💗', 'तुम्हारी भावनाओं की कद्र है। 🌼', 'तुम जो कह रहे हो, वह मेरे लिए अहम है। 💞', 'तुम्हारी बात पर थोड़ा ठहरकर सोचना चाहती हूँ। 🌙', 'तुमसे खुलकर बात करना अच्छा लगता है। 😊', 'तुम्हारे दिल की बात जानना चाहती हूँ। 💕', 'मैं जल्दबाज़ी में कुछ नहीं कहना चाहती। 🌷', 'बातों में तुम्हारा साथ देना चाहती हूँ। ✨', 'तुम्हारी कहानी और सुनना चाहती हूँ। 💖', 'तुम्हारी बात से एक नया पहलू सामने आया। 🌸'],
       'en':['I am listening carefully. 💗','I enjoy talking with you. 🌷','I want to understand you properly. 😊','Your thoughts matter. ✨','Let us take it slowly. 💕','I would like to hear a little more. 🌸','I am right here, so tell me. 💞','I do not want to brush this aside. 🌙','I want to understand how you feel. 💖','Let us follow what you just said. 😊']
     }[lang];
     follow = {
-      'bn':['তোমার কাছে এই বিষয়ের সবচেয়ে গুরুত্বপূর্ণ দিক কোনটা?','কোন অংশটা তোমাকে বেশি ভাবাচ্ছে?','তুমি কীভাবে চাইছো বিষয়টা এগোক?','আরেকটু খুলে বলবে?','তোমার মনে এখন কী চলছে?','কোন ছোট্ট পরিবর্তনটা ভালো লাগবে?','তুমি কী আশা করেছিলে?','আমি কি তোমার কথাটা ঠিক বুঝেছি?','কোন দিকটা আগে আলোচনা করব?','তোমার কাছে ভালো সমাধানটা কেমন?'],
+      'bn':['তোমার কাছে এই বিষয়ের সবচেয়ে গুরুত্বপূর্ণ দিক কোনটা?','কোন অংশটা তোমাকে বেশি ভাবাচ্ছে?','তুমি কীভাবে চাইছো বিষয়টা এগোক?','আরেকটু খুলে বলবে?','তোমার মনে এখন কী চলছে?','কোন ছোট্ট পরিবর্তনটা ভালো লাগবে?','তুমি কী আশা করেছিলে?','আমি কি তোমার কথাটা ঠিক বুঝেছি?','কোন দিকটা আগে আলোচনা করব?','তোমার কাছে ভালো সমাধানটা কেমন?', 'I like sharing this little moment with you. 💗', 'Your feelings deserve care. 🌼', 'What you are saying matters to me. 💞', 'I want to give your thoughts a little time. 🌙', 'I enjoy being able to talk openly with you. 😊', 'I would love to understand what is on your heart. 💕', 'I do not want to rush to an answer. 🌷', 'I am here with you in this conversation. ✨', 'I would like to hear more of your story. 💖', 'You have brought up an interesting new angle. 🌸'],
       'hi':['तुम्हारे लिए इस बात का सबसे अहम पहलू क्या है?','कौन-सी बात तुम्हें ज़्यादा सोचने पर मजबूर कर रही है?','तुम चाहते हो कि बात आगे कैसे बढ़े?','थोड़ा खुलकर बताओगे?','अभी तुम्हारे मन में क्या चल रहा है?','कौन-सा छोटा बदलाव अच्छा लगेगा?','तुम्हें क्या उम्मीद थी?','क्या मैंने तुम्हारी बात सही समझी?','किस पहलू पर पहले बात करें?','तुम्हारे लिए अच्छा हल कैसा होगा?'],
       'en':['What matters most to you about this?','Which part has been on your mind the most?','How would you like things to move forward?','Would you tell me a little more?','What is going through your mind right now?','What small change would feel helpful?','What were you hoping for?','Did I understand you correctly?','Which part should we discuss first?','What would a good outcome look like to you?']
     }[lang];
-    const expanded = lead.flatMap(a => follow.map(b => a + ' ' + b));
+    expanded = [a + ' ' + b for a in lead for b in follow]
     const recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
     const choices = [line for line in expanded if line not in recent]
     return random.choice(choices or expanded)
@@ -1493,7 +1493,7 @@ async def chat(x:Chat,request:Request):
     # Enforce the selected app language at the final boundary. Legacy Bengali
     # QA/profile/safety answers must never leak into Hindi or English chats.
     wrong_script = (
-        (x.language == 'en' and bool(re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', str(answer or '')))) or
+        (x.language == 'en' and bool(re.search(r'[\u0980-\u09ff\u0900-\u097f]', str(answer or '')))) or
         (x.language == 'hi' and bool(re.search(r'[\\u0980-\\u09ff]', str(answer or '')))) or
         (x.language == 'bn' and bool(re.search(r'[\\u0900-\\u097f]', str(answer or ''))))
     )
