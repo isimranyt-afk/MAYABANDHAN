@@ -992,17 +992,24 @@ function showMayaUpdate(){
  })();
 }
 const mayaIsStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
-if(mayaIsStandalone&&'serviceWorker'in navigator){
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(mayaUpdateReloading)return;mayaUpdateReloading=true;if(mayaUpdateBusy)return;location.reload()});
+// Register the service worker in the browser too: Chrome requires it before it
+// dispatches beforeinstallprompt. Previously this was incorrectly limited to
+// already-installed standalone windows, so the Install button could never prompt.
+if('serviceWorker' in navigator){
+ if(mayaIsStandalone){
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(mayaUpdateReloading)return;mayaUpdateReloading=true;if(mayaUpdateBusy)return;location.reload()});
+ }
  navigator.serviceWorker.register('/static/sw.js').then(reg=>{
-  watchMayaServiceWorker(reg);
-  if(!mayaUpdateCooldownActive())setMayaUpdateAvailable(true);
+  if(mayaIsStandalone){
+   watchMayaServiceWorker(reg);
+   if(!mayaUpdateCooldownActive())setMayaUpdateAvailable(true);
+  }
   reg.update().catch(()=>{});
-  setInterval(()=>{
+  if(mayaIsStandalone)setInterval(()=>{
    reg.update().catch(()=>{});
    if(!mayaUpdateCooldownActive())setMayaUpdateAvailable(true);
   },60*60*1000);
- }).catch(()=>{});
+ }).catch(err=>console.warn('MAYABANDHAN service worker registration failed:',err));
 }
 $('#mayaAppUpdate')?.addEventListener('click',showMayaUpdate);
 
