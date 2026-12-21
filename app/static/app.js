@@ -472,7 +472,7 @@ function renderCharacterStatus(){
  const engagement=$('#statusEngagement');if(engagement){engagement.style.display=statusViewerChar.isOwn?'none':'block';if(!statusViewerChar.isOwn){const key=currentStatusKey();if(key&&engagement.dataset.statusKey!==key.key){engagement.dataset.statusKey=key.key;refreshStatusEngagement(true)}}}
  const art=$('#statusArtwork'),palette=statusPalettes[item.theme];
  art.style.setProperty('--status-a',palette[0]);art.style.setProperty('--status-b',palette[1]);art.style.setProperty('--status-c',palette[2]);
- $('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;
+ $('#statusArtIcon').textContent=item.icon;const caption=$('#statusCaption');if(caption.dataset.statusItem!==String(statusSlideIndex)){caption.dataset.statusItem=String(statusSlideIndex);caption.textContent=item.text;caption.style.animation='none';void caption.offsetWidth;caption.style.animation='statusSlideIn .48s cubic-bezier(.2,.75,.25,1) both'}
  $('#statusCategory').textContent=language==='bn'?'১০ মিনিট সক্রিয়':language==='hi'?'10 मिनट सक्रिय':language==='en'?'Active for 10 minutes':statusCategoryLabel;
   startStatusSound(item);
 }
