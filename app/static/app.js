@@ -136,9 +136,11 @@ function boyAvatarSvg(id){
 }
 function avatarPhotoStyle(el,id){
  const n=Math.max(0,Math.min(19,Number(id)||0)),col=n%5,row=Math.floor(n/5);
- el.replaceChildren();el.style.setProperty('background-image',"url('/static/avatars/maya-20-portraits.webp')",'important');
- el.style.backgroundSize='500% 400%';el.style.backgroundPosition=(col*25)+'% '+(row*(100/3))+'%';
- el.style.backgroundRepeat='no-repeat';el.style.backgroundColor='#eee';
+ el.replaceChildren();
+ el.style.position='relative';el.style.overflow='hidden';
+ const sprite=document.createElement('span');sprite.className='avatar-sprite';sprite.setAttribute('aria-hidden','true');
+ sprite.style.cssText="position:absolute;inset:0;display:block;width:100%;height:100%;background-image:url('/static/avatars/maya-20-portraits.webp')!important;background-size:500% 400%;background-position:"+((col*25)+'% '+(row*(100/3))+'%')+";background-repeat:no-repeat;pointer-events:none";
+ el.append(sprite);
 }
 function setCharacterAvatar(el,id){
  el.classList.remove('boy-avatar','girl-avatar');el.classList.add(id>=10?'boy-avatar':'girl-avatar');avatarPhotoStyle(el,id);
