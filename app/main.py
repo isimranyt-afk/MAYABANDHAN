@@ -1212,8 +1212,16 @@ async def translate_ui(x:TranslateUI,request:Request):
     translated,_=await ask_provider([{'role':'user','content':payload}],None,language=x.language,translation_only=True,max_tokens=1800)
     if not translated:
         raise HTTPException(503,'Translation provider is unavailable')
-    cleaned=re.sub(r'^\s*```(?:json)?\s*|\s*```\s*
-    return {'ok': True, 'app': 'Mayabandhan'}
+    cleaned=translated.strip().replace(chr(96)*3+'json','').replace(chr(96)*3,'').strip()
+    try:
+        result=json.loads(cleaned)
+    except Exception:
+        match=re.search(r'\\[[\\s\\S]*\\]',cleaned)
+        try: result=json.loads(match.group(0)) if match else None
+        except Exception: result=None
+    if not isinstance(result,list) or len(result)!=len(x.texts) or not all(isinstance(v,str) for v in result):
+        raise HTTPException(502,'Translation response was incomplete')
+    return {'translations':result}
 
 @app.get('/api/status')
 def public_status():
