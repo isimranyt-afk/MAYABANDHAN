@@ -2285,7 +2285,6 @@ def delete_account(user_id:str,request:Request):
     c.execute('DELETE FROM reminder_state WHERE user_id=?',(user_id,))
     c.commit(); c.close()
     return {'ok':True,'deleted':True}
-, '', cleaned, flags=re.I)
     try:
         value=json.loads(cleaned)
     except Exception:
