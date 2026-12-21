@@ -96,7 +96,7 @@ function renderLiveUsers(users){
  if(!users.length){box.appendChild(liveText('p','live-empty',liveT('empty')));return}
  users.forEach(user=>{
   const row=document.createElement('div');row.className='live-user-row';
-  const avatar=document.createElement('button');avatar.type='button';avatar.className='live-user-avatar live-user-status-open';avatar.textContent=liveAvatarFor(user.id);avatar.setAttribute('aria-label',(language==='bn'?'স্ট্যাটাস দেখুন':language==='hi'?'स्टेटस देखें':'View status')+' — '+user.name);avatar.onclick=()=>openPublicUserStatus(user);
+  const avatar=document.createElement('button');avatar.type='button';avatar.className='live-user-avatar live-user-status-open has-public-status';avatar.textContent=liveAvatarFor(user.id);avatar.setAttribute('aria-label',(language==='bn'?'স্ট্যাটাস দেখুন':language==='hi'?'स्टेटस देखें':'View status')+' — '+user.name);avatar.onclick=()=>openPublicUserStatus(user);
   const details=document.createElement('button');details.type='button';details.className='live-user-details live-user-chat-open';
   details.appendChild(liveText('b','',user.name));details.appendChild(liveText('small',user.online?'is-online':'',user.online?liveT('online'):liveT('offline')));details.onclick=()=>openLiveChat(user);
   if(user.unread_count>0){const dot=liveText('span','live-unread-dot','');dot.setAttribute('aria-label',language==='hi'?'नया संदेश':language==='en'?'Unread message':'নতুন মেসেজ');avatar.appendChild(dot)}
@@ -106,7 +106,7 @@ function renderLiveUsers(users){
 }
 function openLiveChat(user){
  liveUnreadDismissed=liveUnreadTotal;updateLiveUnreadBadge();
- liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;$('#liveChatAvatar').textContent=liveAvatarFor(user.id);$('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages().then(()=>refreshLiveUsers());
+ liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;const chatAvatar=$('#liveChatAvatar');chatAvatar.textContent=liveAvatarFor(user.id);chatAvatar.classList.add('has-public-status');chatAvatar.setAttribute('aria-label',liveT('status')+' — '+user.name);chatAvatar.title=liveT('status');chatAvatar.onclick=()=>openPublicUserStatus(user);$('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages().then(()=>refreshLiveUsers());
 }
 function renderLiveMessage(message){
  const box=$('#liveChatMessages');const row=liveText('div','live-message'+(message.sender_id===uid?' mine':'') ,message.content);box.appendChild(row);box.scrollTop=box.scrollHeight;
@@ -467,7 +467,7 @@ function renderCharacterStatus(){
  if(statusViewerChar.userAvatar){for(const node of [$('#statusViewerAvatar'),$('#statusPortrait')]){node.replaceChildren();node.textContent=statusViewerChar.userAvatar;node.style.display='grid';node.style.placeItems='center';node.style.fontSize=node.id==='statusPortrait'?'76px':'30px';node.style.background='linear-gradient(145deg,#56305e,#281a39)'}}else{setCharacterAvatar($('#statusViewerAvatar'),id);setCharacterAvatar($('#statusPortrait'),id)}
  $('#statusViewerTime').textContent=statusText('active',Math.ceil(state.remaining/60000));
  const elapsed=statusViewerRunStartedAt?Date.now()-statusViewerRunStartedAt:0;
- const progress=$('#statusProgress');if(progress){progress.innerHTML=statusSlideItems.map((_,i)=>'<span class="status-segment"><i style="width:'+(i<statusSlideIndex?100:i===statusSlideIndex?Math.min(100,Math.max(0,elapsed/10000))*100:0)+'%"></i></span>').join('');}
+ const progress=$('#statusProgress');if(progress){progress.innerHTML=statusSlideItems.map((_,i)=>'<span class="status-segment"><i style="width:'+(i<statusSlideIndex?100:i===statusSlideIndex?(statusViewerRemaining<=0?100:Math.min(100,Math.max(0,elapsed/10000))*100):0)+'%"></i></span>').join('');}
  const engagement=$('#statusEngagement');if(engagement){engagement.style.display=statusViewerChar.userId?'block':'none';if(statusViewerChar.userId){const key=currentPublicStatusKey();if(key&&engagement.dataset.statusKey!==key.key){engagement.dataset.statusKey=key.key;refreshStatusEngagement(true)}}}
  const art=$('#statusArtwork'),palette=statusPalettes[item.theme];
  art.style.setProperty('--status-a',palette[0]);art.style.setProperty('--status-b',palette[1]);art.style.setProperty('--status-c',palette[2]);
@@ -485,7 +485,7 @@ function openPublicUserStatus(user){
  const viewer=ensureStatusViewer();viewer.classList.remove('hidden','paused');renderCharacterStatus();
  statusViewerTimer=setInterval(()=>{if(statusViewerChar)renderCharacterStatus()},100);
  statusViewerTimeout=setTimeout(()=>advanceCharacterStatus(1),statusViewerRemaining);
- if(!['bn','hi','en'].includes(language))loadLanguageSpecificContent().then(()=>{if(statusViewerChar?.userId===user.id)renderCharacterStatus()}).catch(e=>console.warn('User status localization unavailable:',e));
+ if(!['bn','hi','en'].includes(language)){const openedId=statusId,openedLanguage=language;loadLanguageSpecificContent().then(()=>{if(statusViewerChar?.id===openedId&&language===openedLanguage)renderCharacterStatus()}).catch(e=>console.warn('User status localization unavailable:',e));}
 }
 function openCharacterStatus(event){
  if(!active)return;
@@ -505,7 +505,7 @@ function openCharacterStatus(event){
 function advanceCharacterStatus(direction){
  if(!statusViewerChar)return;
  const next=statusSlideIndex+direction;if(next<0)return;
- if(next>=statusSlideItems.length){closeCharacterStatus();return}
+ if(next>=statusSlideItems.length){statusViewerRemaining=0;statusViewerRunStartedAt=Date.now()-10000;renderCharacterStatus();return}
  clearTimeout(statusViewerTimeout);statusSlideIndex=next;statusViewerRemaining=10000;statusViewerRunStartedAt=Date.now();$('#characterStatusViewer')?.classList.remove('paused');renderCharacterStatus();statusViewerTimeout=setTimeout(()=>advanceCharacterStatus(1),10000);
 }
 function pauseCharacterStatus(){
