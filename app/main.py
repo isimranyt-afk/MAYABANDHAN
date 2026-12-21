@@ -195,6 +195,27 @@ def init_db():
         con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(expansion5_love_name,time.time()))
         con.commit()
         print('Imported direct love Q&A:', expansion5_love_added)
+    # Sixth expansion: 30,000 additional unique language-specific relationship Q&A pairs.
+    expansion6_name='multilingual_qa_expansion_06_30000'
+    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(expansion6_name,)).fetchone():
+        expansion6_added={'bn':0,'hi':0,'en':0}; expansion6_seen=set()
+        for lang in ('bn','hi','en'):
+            expansion6_seed=BASE/f'multilingual_qa_expansion_06_{lang}.jsonl'
+            if not expansion6_seed.exists(): continue
+            for raw in expansion6_seed.read_text(encoding='utf-8').splitlines():
+                try:
+                    item=json.loads(raw); q=norm(item.get('q','')); answer=item.get('a','').strip()
+                    marker=(lang,q)
+                    if not q or not answer or marker in expansion6_seen: continue
+                    expansion6_seen.add(marker)
+                    if con.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? LIMIT 1',(lang,q)).fetchone(): continue
+                    if con.execute('SELECT 1 FROM qa WHERE key=? LIMIT 1',(q,)).fetchone(): continue
+                    con.execute('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',(lang,q,answer))
+                    expansion6_added[lang]+=1
+                except Exception: continue
+        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(expansion6_name,time.time()))
+        con.commit()
+        print('Imported relationship expansion 06:', expansion6_added)
     con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_key ON romantic_qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS reminder_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id,character_id))')
     con.execute('CREATE TABLE IF NOT EXISTS input_translation_cache (question TEXT PRIMARY KEY, translation TEXT NOT NULL, created REAL NOT NULL)')
