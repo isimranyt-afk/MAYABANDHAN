@@ -1,0 +1,29 @@
+{
+  "batch": 4,
+  "combined_ordinal_start": 30001,
+  "combined_ordinal_end": 46833,
+  "source": "list_extra.txt",
+  "source_ordinal_start": 3749,
+  "source_ordinal_end": 20581,
+  "source_block_count": 16833,
+  "language_classification": {
+    "bn": 16087,
+    "hi": 241,
+    "en": 247,
+    "unsure": 258
+  },
+  "method": "Question-field language audit. Bengali and Devanagari scripts were recognized directly; Roman-script questions were classified using Bengali, Hindi, and English lexical/grammatical markers. Mixed prompts were assigned by dominant language; ambiguous prompts were marked unsure.",
+  "sample_unsure_ids": [312701, 312706, 312715, 312716, 312717, 312718, 312719, 312720],
+  "sample_hi_ids": [500001, 500003, 500006, 500012, 500015, 500018, 500020],
+  "sample_en_ids": [500002, 500004, 500007, 500010, 500013, 500016, 500019],
+  "translation_status": {
+    "bn": "Bengali source answers are to remain unchanged.",
+    "hi": "Hindi translations of Bengali answers are not generated in this audit.",
+    "en": "English translations of Bengali answers are not generated in this audit.",
+    "unsure": "Kept separate for manual review."
+  },
+  "trans_multi_exact_key_matches": 0,
+  "original_files_modified": false,
+  "status": "classification audit completed; translation/output-file generation and app import remain incomplete",
+  "important_note": "This checkpoint records actual classification counts for the final 16,833 blocks. It does not claim that translated hi_list.json/en_list.json or categorized app data have been created or imported."
+}
