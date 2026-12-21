@@ -1824,8 +1824,12 @@ def send_live_message(x:LiveMessageCreate,request:Request):
     return {'message':dict(row)}
 
 
+class LiveStatusLikeCreate(BaseModel):
+    status_text:str=Field(default='',max_length=1000)
+
 class LiveStatusCommentCreate(BaseModel):
     content:str=Field(min_length=1,max_length=1000)
+    status_text:str=Field(default='',max_length=1000)
 
 def _live_status_user(c,owner_id,me):
     if owner_id==me: raise HTTPException(400,'নিজের স্ট্যাটাসে প্রতিক্রিয়া জানানো যাবে না')
@@ -1849,7 +1853,7 @@ def get_live_status_engagement(owner_id:str,slot:int,status_index:int,request:Re
       'comments':[{'id':x['id'],'user_id':x['user_id'],'name':x['name'] or 'বন্ধু','content':x['content'],'created':x['created']} for x in comments]}
 
 @app.post('/api/live/status/{owner_id}/{slot}/{status_index}/like')
-def toggle_live_status_like(owner_id:str,slot:int,status_index:int,request:Request):
+def toggle_live_status_like(owner_id:str,slot:int,status_index:int,x:LiveStatusLikeCreate,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     if slot<0 or status_index<0 or status_index>4: raise HTTPException(400,'ভুল স্ট্যাটাস')
@@ -1861,7 +1865,7 @@ def toggle_live_status_like(owner_id:str,slot:int,status_index:int,request:Reque
         c.execute('INSERT INTO live_status_likes(owner_id,slot,status_index,user_id,created) VALUES(?,?,?,?,?)',(owner_id,slot,status_index,me,time.time()));liked=True
         sender=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
         status_name=c.execute('SELECT name FROM users WHERE id=?',(owner_id,)).fetchone()
-        content=f"❤️ {sender['name'] or 'একজন ইউজার'} আপনার স্ট্যাটাসে লাইক দিয়েছেন: “স্ট্যাটাস {status_index+1}”"
+        content=f"❤️ {sender['name'] or 'একজন ইউজার'} আপনার স্ট্যাটাসে লাইক দিয়েছেন (স্ট্যাটাস {status_index+1}): “{x.status_text.strip() or 'রোমান্টিক স্ট্যাটাস'}”"
         c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,owner_id,content,time.time()))
     c.commit();c.close()
     return {'liked':liked}
@@ -1876,7 +1880,7 @@ def add_live_status_comment(owner_id:str,slot:int,status_index:int,x:LiveStatusC
     c=db();_live_status_user(c,owner_id,me)
     sender=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
     c.execute('INSERT INTO live_status_comments(owner_id,slot,status_index,user_id,content,created) VALUES(?,?,?,?,?,?)',(owner_id,slot,status_index,me,content,time.time()))
-    message=f"💬 {sender['name'] or 'একজন ইউজার'} আপনার স্ট্যাটাসে কমেন্ট করেছেন (স্ট্যাটাস {status_index+1}): “{content}”"
+    message=f"💬 {sender['name'] or 'একজন ইউজার'} আপনার স্ট্যাটাসে কমেন্ট করেছেন (স্ট্যাটাস {status_index+1}): “{x.status_text.strip() or 'রোমান্টিক স্ট্যাটাস'}” — কমেন্ট: “{content}”"
     c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,owner_id,message,time.time()))
     c.commit();c.close()
     return {'ok':True}
