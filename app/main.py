@@ -508,6 +508,29 @@ def init_db():
                 con.commit()
                 print('Imported',conversation_file,conversation_added)
 
+    # Sixth expansion: another 30,000 language-specific relationship Q&A pairs, one answer per question.
+    # Additive-only import; exact normalized duplicates already in either QA table are skipped.
+    expansion6_name='multilingual_qa_expansion_06_30000'
+    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(expansion6_name,)).fetchone():
+        expansion6_added={'bn':0,'hi':0,'en':0}; expansion6_seen=set()
+        for lang in ('bn','hi','en'):
+            seed=BASE/f'multilingual_qa_expansion_06_{lang}.jsonl'
+            if not seed.exists(): continue
+            for raw in seed.read_text(encoding='utf-8').splitlines():
+                try:
+                    item=json.loads(raw); q=norm(item.get('q','')); answer=item.get('a','').strip()
+                    marker=(lang,q)
+                    if not q or not answer or marker in expansion6_seen: continue
+                    expansion6_seen.add(marker)
+                    if con.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? LIMIT 1',(lang,q)).fetchone(): continue
+                    if con.execute('SELECT 1 FROM qa WHERE key=? LIMIT 1',(q,)).fetchone(): continue
+                    con.execute('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',(lang,q,answer))
+                    expansion6_added[lang]+=1
+                except Exception: continue
+        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(expansion6_name,time.time()))
+        con.commit()
+        print('Imported relationship expansion 06:', expansion6_added)
+
     # Sixteenth expansion: 10,000 fresh boyfriend-girlfriend conversations in five language/script styles.
     for part in range(1,11):
         conversation_file=f'multilingual_conversation_expansion_10000_v10_part{part}.jsonl'
