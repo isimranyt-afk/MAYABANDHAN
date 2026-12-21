@@ -311,7 +311,7 @@ function renderCharacterStatus(){
   startStatusSound(item);
 }
 let statusReturnFocus=null;
-async function openCharacterStatus(event){
+async async function openCharacterStatus(event){
  if(!active)return;
  if(!['bn','hi','en'].includes(language)&&!localizedStatusLines[language]){
   try{await loadLanguageSpecificContent()}catch(e){console.warn('Status localization unavailable:',e)}
@@ -353,7 +353,7 @@ const localizedUiCopy={};
 async function loadLanguageSpecificContent(){
  const targetLanguage=language;
  if(['bn','hi','en'].includes(targetLanguage)||!uid)return;
- const cachedKey='maya_ui_i18n_'+targetLanguage;
+ const cachedKey='maya_ui_i18n_v2_'+targetLanguage;
  const apply=translated=>{
   if(!Array.isArray(translated)||translated.length!==118)return false;
   romanticAbout[targetLanguage]=translated.slice(0,20);
@@ -400,7 +400,7 @@ function renderCharacterProfile(){
  photo.className='profile-photo';photo.dataset.statusCharacter=String(active.id);setCharacterAvatar(photo,active.id);updateCharacterStatusRings();
  photo.style.cursor='pointer';photo.setAttribute('role','button');photo.setAttribute('tabindex','0');photo.setAttribute('aria-label','স্ট্যাটাস দেখুন');
 }
-async function openCharacterProfile(){
+async async function openCharacterProfile(){
  if(!active)return;
  if(!['bn','hi','en'].includes(language)&&!romanticAbout[language]){
   try{await loadLanguageSpecificContent()}catch(e){console.warn('Profile localization unavailable:',e)}
