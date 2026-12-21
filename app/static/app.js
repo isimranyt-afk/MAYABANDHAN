@@ -32,7 +32,8 @@ function setSupportedLanguage(selected){
  applyLanguage();renderCards();
  if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}
 }
-// All 13 language choices open the character list directly; no coming-soon gate.\nasync function init(){
+// All 13 language choices open the character list directly; no coming-soon gate.
+async function init(){
  $('#language').value=language; applyLanguage();
  $('#language').onchange=()=>{const selected=$('#language').value;setSupportedLanguage(selected)};
  try{
