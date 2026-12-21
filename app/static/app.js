@@ -138,9 +138,15 @@ function avatarPhotoStyle(el,id){
  const n=Math.max(0,Math.min(19,Number(id)||0)),col=n%5,row=Math.floor(n/5);
  el.replaceChildren();
  el.style.position='relative';el.style.overflow='hidden';
- const sprite=document.createElement('span');sprite.className='avatar-sprite';sprite.setAttribute('aria-hidden','true');
- sprite.style.cssText="position:absolute;inset:0;display:block;width:100%;height:100%;background-image:url('/static/avatars/maya-20-portraits.webp')!important;background-size:500% 400%;background-position:"+((col*25)+'% '+(row*(100/3))+'%')+";background-repeat:no-repeat;pointer-events:none";
- el.append(sprite);
+ const portrait=document.createElement('img');
+ portrait.className='avatar-sprite';
+ portrait.alt='';
+ portrait.setAttribute('aria-hidden','true');
+ portrait.decoding='async';
+ portrait.loading='eager';
+ portrait.src='/static/avatars/maya-20-portraits.webp?v=2';
+ portrait.style.cssText='position:absolute!important;display:block!important;max-width:none!important;max-height:none!important;width:500%!important;height:400%!important;left:'+(-col*100)+'%!important;top:'+(-row*100)+'%!important;object-fit:fill!important;border:0!important;border-radius:0!important;pointer-events:none!important';
+ el.append(portrait);
 }
 function setCharacterAvatar(el,id){
  el.classList.remove('boy-avatar','girl-avatar');el.classList.add(id>=10?'boy-avatar':'girl-avatar');avatarPhotoStyle(el,id);
