@@ -477,9 +477,9 @@ function showMayaUpdate(){
  const box=document.createElement('div');
  box.id='mayaUpdateBanner';
  box.style.cssText='position:fixed;z-index:99999;left:14px;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:13px 14px;border-radius:14px;background:#241437;color:#fff;box-shadow:0 8px 30px #0006;display:flex;align-items:center;gap:12px;font:600 14px system-ui';
- const label=document.createElement('span');label.textContent=language==='bn'?'নতুন আপডেট এসেছে':language==='hi'?'नया अपडेट उपलब्ध है':'A new update is available';label.style.flex='1';
- const button=document.createElement('button');button.type='button';button.textContent=language==='bn'?'আপডেট':'Update';button.style.cssText='border:0;border-radius:10px;padding:10px 15px;background:#f5c5df;color:#32152e;font-weight:700';
- button.onclick=()=>{button.disabled=true;button.textContent=language==='bn'?'আপডেট হচ্ছে…':language==='hi'?'अपडेट हो रहा है…':'Updating…';const w=mayaUpdateRegistration&&mayaUpdateRegistration.waiting;if(w)w.postMessage({type:'MAYA_SKIP_WAITING'});else if(mayaUpdateRegistration)mayaUpdateRegistration.update().catch(()=>{});};
+ const label=document.createElement('span');label.textContent='A new update is available';label.style.flex='1';
+ const button=document.createElement('button');button.type='button';button.textContent='Update';button.style.cssText='border:0;border-radius:10px;padding:10px 15px;background:#f5c5df;color:#32152e;font-weight:700';
+ button.onclick=()=>{button.disabled=true;button.textContent='Updating…';const w=mayaUpdateRegistration&&mayaUpdateRegistration.waiting;if(w)w.postMessage({type:'MAYA_SKIP_WAITING'});else if(mayaUpdateRegistration)mayaUpdateRegistration.update().catch(()=>{});};
  box.append(label,button);document.body.appendChild(box);mayaUpdateBanner=box;
 }
 if('serviceWorker'in navigator){
