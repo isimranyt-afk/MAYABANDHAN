@@ -41,7 +41,7 @@ const bios={bn:['কলকাতা • বই ও গান ভালোবা�
 function tr(k){const w=words[language]||words.en;return w[k]??words.en[k]??words.bn[k]??k}
 function charName(id){return (names[language]||names.en)[id]||(names.en||[])[id]||' '}
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
-async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURIComponent(uid));if(!m.adult_mode){await api('/api/mode/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({adult:true})})}adultMode=true}catch(e){console.warn('Could not enable Adult Plus mode:',e)}}
+async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURIComponent(uid));adultMode=!!m.adult_mode}catch(e){adultMode=false;console.warn('Could not read adult-mode setting:',e)}}
 async function api(url,opts){const r=await fetch(url,{credentials:'same-origin',...(opts||{})});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
 function showComingSoon(selected,source='app'){
  const screen=$('#comingSoonScreen');if(!screen)return;
@@ -1209,7 +1209,7 @@ async function bootAuth(){
  const shell=$('.shell');if(shell)shell.style.display='';
  const splash=$('#launchSplash');
  splash?.classList.remove('hidden');
- await new Promise(resolve=>setTimeout(resolve,7000));
+ await new Promise(resolve=>setTimeout(resolve,900));
  let session=null,sessionChecked=false;
  for(let attempt=0;attempt<3;attempt++){
   try{session=await api('/api/auth/session');sessionChecked=true;break}
