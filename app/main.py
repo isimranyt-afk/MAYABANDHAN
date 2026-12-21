@@ -1616,6 +1616,12 @@ def public_status():
             'admin_password_set':admin_password_configured(),
             'persistent_storage':bool(os.path.ismount('/srv/data'))}
 
+@app.head('/', include_in_schema=False)
+def home_head(): return Response(status_code=200)
+
+@app.get('/favicon.ico', include_in_schema=False)
+def favicon(): return FileResponse(BASE/'static'/'icon-192.png', media_type='image/png')
+
 @app.get('/')
 def home(): return FileResponse(BASE/'static'/'index.html')
 @app.get('/api/characters')
