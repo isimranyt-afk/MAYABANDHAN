@@ -336,7 +336,7 @@ async function loadLanguageSpecificContent(){
  if(['bn','hi','en'].includes(targetLanguage)||!uid)return;
  const cachedKey='maya_ui_i18n_'+targetLanguage;
  const apply=translated=>{
-  if(!Array.isArray(translated)||translated.length!==98)return false;
+  if(!Array.isArray(translated)||translated.length!==118)return false;
   romanticAbout[targetLanguage]=translated.slice(0,20);
   localizedStatusLines[targetLanguage]=[translated.slice(20,40),translated.slice(40,60)];
   bios[targetLanguage]=translated.slice(60,80);
@@ -344,11 +344,12 @@ async function loadLanguageSpecificContent(){
   statusMessages[targetLanguage]={no:translated[87],active:translated[88],hint:'Powered by Trader Imran'};
   if(language===targetLanguage)statusCategoryLabel=translated[89];
   localizedUiCopy[targetLanguage]={eyebrow:translated[90],home:translated[91],back:translated[92],clear:translated[93],voice:translated[94],profile:translated[95],wall:translated[96],delete:translated[97]};
+  names[targetLanguage]=translated.slice(98,118);
   if(language===targetLanguage)applyLanguage();
   return true;
  };
  try{const cached=localStorage.getItem(cachedKey);if(cached&&apply(JSON.parse(cached)))return}catch(e){}
- const source=[...romanticAbout.en,...localizedStatusLines.en[0],...localizedStatusLines.en[1],...bios.en,'Profile','Online','Phone number','Email address','About','Copy','Copied','No status','This status will be available for {n} more minutes','Active for 10 minutes','YOUR LITTLE WORLD OF CONVERSATIONS','Home','Back','Clear chat','Tap to speak','View status','Chat wallpaper','Delete all my chats and data'];
+ const source=[...romanticAbout.en,...localizedStatusLines.en[0],...localizedStatusLines.en[1],...bios.en,'Profile','Online','Phone number','Email address','About','Copy','Copied','No status','This status will be available for {n} more minutes','Active for 10 minutes','YOUR LITTLE WORLD OF CONVERSATIONS','Home','Back','Clear chat','Tap to speak','View status','Chat wallpaper','Delete all my chats and data',...names.en];
  const translated=[];
  for(let i=0;i<source.length;i+=12){
   const batch=await api('/api/translate-ui',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,language:targetLanguage,texts:source.slice(i,i+12)})});
