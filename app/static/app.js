@@ -102,37 +102,14 @@ function applyLanguage(){
 }
 function boyAvatarEmoji(id){return ['👨🏻','👨🏼','👨🏽','👨🏾','👨🏿','👨🏻‍🦱','👨🏼‍🦱','👨🏽‍🦱','👨🏾‍🦱','👨🏿‍🦱'][Math.max(0,Math.min(9,id-10))]||'👨🏻'}
 function girlAvatarSvg(id){
- const skins=['#f2c6a8','#e7b58e','#d99b72','#f0c4a4','#c98763','#efc3a0','#dba17b','#f3c9ad','#bd805f','#e5b18f'];
- const hairs=['#241a25','#39251e','#171923','#5a3028','#2a2020','#6b3828','#211c2c','#4a2a22','#28202b','#6a4932'];
- const shirts=['#e879a8','#b47bd5','#e6a35d','#6ca8bd','#d87986','#8e8ad5','#d28cae','#6caa8a','#bd83c6','#d79a65'];
- const skin=skins[id%10],hair=hairs[id%10],shirt=shirts[id%10];
- const styles=[
-  '<path d="M24 43 Q18 9 50 8 Q82 9 76 43 L72 77 L28 77Z"/>',
-  '<path d="M22 48 Q15 7 50 8 Q85 7 78 48 L83 88 L17 88Z"/>',
-  '<path d="M23 43 Q20 10 50 9 Q80 10 77 43 L69 74 L31 74Z"/>',
-  '<path d="M20 50 Q12 8 50 8 Q88 8 80 50 L86 86 L14 86Z"/>',
-  '<path d="M24 42 Q17 7 50 8 Q83 7 76 42 L78 82 L22 82Z"/>'
- ];
- const hairShape=styles[id%styles.length];
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="'+shirts[(id+2)%10]+'"/><stop offset="1" stop-color="'+shirts[id%10]+'"/></linearGradient></defs><rect width="100" height="100" rx="18" fill="url(#bg)"/><path d="M12 100 Q15 70 50 70 Q85 70 88 100" fill="'+shirt+'"/><rect x="43" y="62" width="14" height="17" rx="6" fill="'+skin+'"/><path d="M23 46 Q18 10 50 9 Q82 10 77 46 L73 72 Q68 84 50 84 Q32 84 27 72Z" fill="'+hair+'"/><ellipse cx="50" cy="49" rx="23" ry="28" fill="'+skin+'"/><path d="M27 43 Q24 12 51 11 Q78 12 74 44 Q63 30 48 30 Q37 38 27 43" fill="'+hair+'"/><circle cx="41" cy="51" r="2" fill="#38252a"/><circle cx="59" cy="51" r="2" fill="#38252a"/><path d="M44 63 Q50 67 56 63" fill="none" stroke="#9b5261" stroke-width="2" stroke-linecap="round"/><path d="M31 42 Q40 29 48 31" fill="none" stroke="'+hair+'" stroke-width="7" stroke-linecap="round"/><path d="M52 31 Q65 29 71 42" fill="none" stroke="'+hair+'" stroke-width="7" stroke-linecap="round"/></svg>';
- return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ const portraits=[10,14,17,21,25,32,37,44,51,59];
+ const n=Math.max(0,Math.min(9,Number(id)||0));
+ return 'https://randomuser.me/api/portraits/women/'+portraits[n]+'.jpg';
 }
 function boyAvatarSvg(id){
- const n=Math.max(0,Math.min(9,id-10));
- const skins=['#f2c6a8','#e7b58e','#d99b72','#f0c4a4','#c98763','#efc3a0','#dba17b','#f3c9ad','#bd805f','#e5b18f'];
- const hairs=['#241a25','#39251e','#171923','#5a3028','#2a2020','#6b3828','#211c2c','#4a2a22','#28202b','#6a4932'];
- const shirts=['#5b8fc9','#6685b8','#4e9b91','#8a79bd','#477d9e','#b17a54','#557dba','#478b83','#8266a5','#a16b55'];
- const skin=skins[n],hair=hairs[n],shirt=shirts[n];
- const cuts=[
-  'M26 43 Q23 13 50 12 Q77 12 74 43 L68 35 Q52 28 31 39Z',
-  'M23 43 Q18 8 51 9 Q84 10 78 44 L69 34 Q51 25 29 39Z',
-  'M25 40 Q27 12 50 11 Q73 12 75 40 L67 33 Q50 29 33 36Z',
-  'M22 44 Q15 9 50 8 Q85 9 78 44 L70 32 Q52 26 29 39Z',
-  'M25 42 Q21 15 50 12 Q79 14 75 42 L67 34 Q48 28 32 38Z'
- ];
- const beard=n%3===1||n%3===2?'<path d="M30 61 Q34 82 50 82 Q66 82 70 61 Q62 72 50 70 Q38 72 30 61Z" fill="'+hair+'" opacity=".88"/>':'';
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="'+shirts[(n+3)%10]+'"/><stop offset="1" stop-color="'+shirt+'"/></linearGradient></defs><rect width="100" height="100" rx="18" fill="url(#bg)"/><path d="M12 100 Q15 70 50 70 Q85 70 88 100" fill="'+shirt+'"/><rect x="43" y="62" width="14" height="17" rx="6" fill="'+skin+'"/><path d="M25 46 Q22 18 50 15 Q78 18 75 46 L72 70 Q66 82 50 82 Q34 82 28 70Z" fill="'+skin+'"/><path d="'+cuts[n%cuts.length]+'" fill="'+hair+'"/><circle cx="41" cy="51" r="2" fill="#38252a"/><circle cx="59" cy="51" r="2" fill="#38252a"/><path d="M44 63 Q50 66 56 63" fill="none" stroke="#9b5261" stroke-width="2" stroke-linecap="round"/>'+beard+'<path d="M30 44 Q38 39 46 42 M54 42 Q62 39 70 44" fill="none" stroke="'+hair+'" stroke-width="3" stroke-linecap="round"/></svg>';
- return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ const portraits=[11,15,18,22,26,33,38,45,52,60];
+ const n=Math.max(0,Math.min(9,(Number(id)||10)-10));
+ return 'https://randomuser.me/api/portraits/men/'+portraits[n]+'.jpg';
 }
 function setCharacterAvatar(el,id){
  el.classList.remove('boy-avatar','girl-avatar');el.replaceChildren();el.style.backgroundImage='none';el.style.backgroundPosition='center';el.style.backgroundSize='cover';
