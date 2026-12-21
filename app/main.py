@@ -23,11 +23,6 @@ ALL_CHARS=CHARS
 app=FastAPI(title='মায়াবন্ধন', version='1.0.0')
 app.mount('/static',StaticFiles(directory=str(BASE/'static')),name='static')
 
-@app.get('/sw.js', include_in_schema=False)
-def service_worker():
-    # Serve the worker at the site root so it can control the PWA start URL (/).
-    return FileResponse(BASE/'static'/'sw.js', media_type='application/javascript', headers={'Service-Worker-Allowed': '/'})
-
 @app.on_event('startup')
 def configure_data_dir():
     global DB
@@ -80,13 +75,6 @@ def init_db():
     con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_qa_key ON romantic_qa(key)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_messages_user_character_id ON messages(user_id,character_id,id DESC)')
     con.execute('CREATE TABLE IF NOT EXISTS dataset_migrations (name TEXT PRIMARY KEY, applied REAL NOT NULL)')
-    # Older frontend builds silently switched every account into 18+ mode.
-    # There is no verified opt-in record, so reset those auto-enabled flags once.
-    adult_mode_fix='adult_mode_auto_enable_reset_v1'
-    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(adult_mode_fix,)).fetchone():
-        con.execute("UPDATE users SET adult=0,mode='friend' WHERE adult<>0")
-        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(adult_mode_fix,time.time()))
-        con.commit()
     seed=BASE/'multilingual_qa_2500.jsonl'
     if seed.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',('multilingual_qa_2500',)).fetchone():
         batch=[]
@@ -159,75 +147,6 @@ def init_db():
             con.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?) AND NOT EXISTS (SELECT 1 FROM qa WHERE key=?)',(lang,q,answer,lang,q,q))
         con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',('multilingual_qa_expansion_04',time.time()))
         con.commit()
-    # Fifth expansion: 30,000 new relationship and affection Q&A pairs (10,000 per selected language).
-    # Import each language file once; reject keys already present in either QA store.
-    expansion5_name='multilingual_qa_expansion_05_30000'
-    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(expansion5_name,)).fetchone():
-        expansion5_added={'bn':0,'hi':0,'en':0}; expansion5_seen=set()
-        for lang in ('bn','hi','en'):
-            expansion5_seed=BASE/f'multilingual_qa_expansion_05_{lang}.jsonl'
-            if not expansion5_seed.exists(): continue
-            for raw in expansion5_seed.read_text(encoding='utf-8').splitlines():
-                try:
-                    item=json.loads(raw); q=norm(item.get('q','')); answer=item.get('a','').strip()
-                    marker=(lang,q)
-                    if not q or not answer or marker in expansion5_seen: continue
-                    expansion5_seen.add(marker)
-                    if con.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? LIMIT 1',(lang,q)).fetchone(): continue
-                    if con.execute('SELECT 1 FROM qa WHERE key=? LIMIT 1',(q,)).fetchone(): continue
-                    con.execute('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',(lang,q,answer))
-                    expansion5_added[lang]+=1
-                except Exception: continue
-        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(expansion5_name,time.time()))
-        con.commit()
-        print('Imported relationship expansion 05:', expansion5_added)
-    # Direct declarations such as "I love you" are included in the last ten rows of each language pack.
-    # This follow-up migration also works if expansion 05 was already imported on an earlier deploy.
-    expansion5_love_name='multilingual_qa_expansion_05_direct_love'
-    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(expansion5_love_name,)).fetchone():
-        expansion5_love_added={'bn':0,'hi':0,'en':0}; expansion5_love_seen=set()
-        for lang in ('bn','hi','en'):
-            expansion5_love_seed=BASE/f'multilingual_qa_expansion_05_{lang}.jsonl'
-            if not expansion5_love_seed.exists(): continue
-            try:
-                lines=expansion5_love_seed.read_text(encoding='utf-8').splitlines()[-10:]
-            except Exception:
-                lines=[]
-            for raw in lines:
-                try:
-                    item=json.loads(raw); q=norm(item.get('q','')); answer=item.get('a','').strip()
-                    marker=(lang,q)
-                    if not q or not answer or marker in expansion5_love_seen: continue
-                    expansion5_love_seen.add(marker)
-                    if con.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? LIMIT 1',(lang,q)).fetchone(): continue
-                    if con.execute('SELECT 1 FROM qa WHERE key=? LIMIT 1',(q,)).fetchone(): continue
-                    con.execute('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',(lang,q,answer))
-                    expansion5_love_added[lang]+=1
-                except Exception: continue
-        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(expansion5_love_name,time.time()))
-        con.commit()
-        print('Imported direct love Q&A:', expansion5_love_added)
-    # Sixth expansion: 30,000 additional unique language-specific relationship Q&A pairs.
-    expansion6_name='multilingual_qa_expansion_06_30000'
-    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(expansion6_name,)).fetchone():
-        expansion6_added={'bn':0,'hi':0,'en':0}; expansion6_seen=set()
-        for lang in ('bn','hi','en'):
-            expansion6_seed=BASE/f'multilingual_qa_expansion_06_{lang}.jsonl'
-            if not expansion6_seed.exists(): continue
-            for raw in expansion6_seed.read_text(encoding='utf-8').splitlines():
-                try:
-                    item=json.loads(raw); q=norm(item.get('q','')); answer=item.get('a','').strip()
-                    marker=(lang,q)
-                    if not q or not answer or marker in expansion6_seen: continue
-                    expansion6_seen.add(marker)
-                    if con.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? LIMIT 1',(lang,q)).fetchone(): continue
-                    if con.execute('SELECT 1 FROM qa WHERE key=? LIMIT 1',(q,)).fetchone(): continue
-                    con.execute('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',(lang,q,answer))
-                    expansion6_added[lang]+=1
-                except Exception: continue
-        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(expansion6_name,time.time()))
-        con.commit()
-        print('Imported relationship expansion 06:', expansion6_added)
     con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_key ON romantic_qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS reminder_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id,character_id))')
     con.execute('CREATE TABLE IF NOT EXISTS input_translation_cache (question TEXT PRIMARY KEY, translation TEXT NOT NULL, created REAL NOT NULL)')
@@ -235,9 +154,8 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS admin_auth (id INTEGER PRIMARY KEY CHECK(id=1), password_hash TEXT NOT NULL, updated REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS admin_drafts (id INTEGER PRIMARY KEY AUTOINCREMENT, unknown_id INTEGER, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created REAL NOT NULL)')
-    # Import bundled Q&A files once, even when older rows already exist.
-    legacy_seed_name='legacy_list_files_v4'
-    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(legacy_seed_name,)).fetchone():
+    count=con.execute('SELECT count(*) FROM qa').fetchone()[0]
+    if count==0:
         for fn in ('list.txt','list_extra.txt'):
             p=BASE/fn
             if not p.exists(): continue
@@ -250,12 +168,11 @@ def init_db():
                 elif s.startswith('-') and keys:
                     ans=s.lstrip('-').strip()
                     if ans:
-                        con.executemany('INSERT INTO qa(key,answer) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM qa WHERE key=? AND answer=?)',[(k,ans,k,ans) for k in keys])
-        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(legacy_seed_name,time.time()))
+                        con.executemany('INSERT INTO qa(key,answer) VALUES(?,?)',[(k,ans) for k in keys])
         con.commit()
     # Third expansion: Bengali, Romanized Bengali, Romanized Hindi, and English prompts.
     # Import once and skip exact duplicates already present in either QA table.
-    expansion3_name='multilingual_qa_expansion_03_parts_v2'
+    expansion3_name='multilingual_qa_expansion_03'
     if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(expansion3_name,)).fetchone():
         expansion3_seen=set(); expansion3_added=0
         for part in range(1,9):
@@ -542,76 +459,6 @@ def init_db():
             con.commit()
             print('Imported',conversation_file,conversation_added)
 
-
-
-    # Nineteenth expansion: 30,000 new romantic relationship Q&A records.
-    # Exactly 10,000 Bengali, 10,000 Hindi, and 10,000 English entries; one answer per question.
-    # Import is additive and skips normalized duplicates already present in either QA table.
-    for romance_lang in ('bn','hi','en'):
-        for part in range(1,11):
-            conversation_file=f'multilingual_conversation_expansion_10000_v13_{romance_lang}_part{part}.jsonl'
-            migration_key=f'multilingual_conversation_expansion_10000_v13_{romance_lang}_part{part}'
-            conversation_seed=BASE/conversation_file
-            if conversation_seed.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(migration_key,)).fetchone():
-                conversation_seen=set(); conversation_added=0
-                for raw in conversation_seed.read_text(encoding='utf-8').splitlines():
-                    try:
-                        item=json.loads(raw); q=norm(item.get('q','')); lang=item.get('l'); answer=item.get('a','').strip()
-                        marker=(lang,q)
-                        if not q or lang != romance_lang or not answer or marker in conversation_seen: continue
-                        conversation_seen.add(marker)
-                        cur=con.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?) AND NOT EXISTS (SELECT 1 FROM qa WHERE key=?)',(lang,q,answer,lang,q,q))
-                        conversation_added+=cur.rowcount
-                    except Exception: continue
-                con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(migration_key,time.time()))
-                con.commit()
-                print('Imported',conversation_file,conversation_added)
-
-    # Sixth expansion: another 30,000 language-specific relationship Q&A pairs, one answer per question.
-    # Additive-only import; exact normalized duplicates already in either QA table are skipped.
-    expansion6_name='multilingual_qa_expansion_06_30000'
-    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(expansion6_name,)).fetchone():
-        expansion6_added={'bn':0,'hi':0,'en':0}; expansion6_seen=set()
-        for lang in ('bn','hi','en'):
-            seed=BASE/f'multilingual_qa_expansion_06_{lang}.jsonl'
-            if not seed.exists(): continue
-            for raw in seed.read_text(encoding='utf-8').splitlines():
-                try:
-                    item=json.loads(raw); q=norm(item.get('q','')); answer=item.get('a','').strip()
-                    marker=(lang,q)
-                    if not q or not answer or marker in expansion6_seen: continue
-                    expansion6_seen.add(marker)
-                    if con.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? LIMIT 1',(lang,q)).fetchone(): continue
-                    if con.execute('SELECT 1 FROM qa WHERE key=? LIMIT 1',(q,)).fetchone(): continue
-                    con.execute('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',(lang,q,answer))
-                    expansion6_added[lang]+=1
-                except Exception: continue
-        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(expansion6_name,time.time()))
-        con.commit()
-        print('Imported relationship expansion 06:', expansion6_added)
-
-    # Seventh expansion: 30,000 additional language-specific conversation Q&A pairs (10,000 per language).
-    # Each record contains one answer; normalized duplicates already in either QA table are skipped.
-    expansion7_name='multilingual_qa_expansion_07_30000'
-    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(expansion7_name,)).fetchone():
-        expansion7_added={'bn':0,'hi':0,'en':0}; expansion7_seen=set()
-        for lang in ('bn','hi','en'):
-            seed=BASE/f'multilingual_qa_expansion_07_{lang}.jsonl'
-            if not seed.exists(): continue
-            for raw in seed.read_text(encoding='utf-8').splitlines():
-                try:
-                    item=json.loads(raw); q=norm(item.get('q','')); answer=item.get('a','').strip()
-                    marker=(lang,q)
-                    if not q or not answer or marker in expansion7_seen: continue
-                    expansion7_seen.add(marker)
-                    if con.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? LIMIT 1',(lang,q)).fetchone(): continue
-                    if con.execute('SELECT 1 FROM qa WHERE key=? LIMIT 1',(q,)).fetchone(): continue
-                    con.execute('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',(lang,q,answer))
-                    expansion7_added[lang]+=1
-                except Exception: continue
-        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(expansion7_name,time.time()))
-        con.commit()
-        print('Imported relationship expansion 07:', expansion7_added)
 
     # Sixteenth expansion: 10,000 fresh boyfriend-girlfriend conversations in five language/script styles.
     for part in range(1,11):
@@ -1004,13 +851,15 @@ def auth_logout(response:Response):
 
 @lru_cache(maxsize=1)
 def qa_keys():
-    # The cache is invalidated after admin imports/approvals; always rebuild from DB
-    # after cache_clear() so newly learned questions become searchable immediately.
-    con=db()
+    # Compatibility helper; avoid rebuilding a huge key list on every chat turn.
+    global _QA_KEYS_CACHE
     try:
-        return tuple(r[0] for r in con.execute('SELECT DISTINCT key FROM qa').fetchall())
-    finally:
+        return _QA_KEYS_CACHE
+    except NameError:
+        con=db()
+        _QA_KEYS_CACHE=tuple(r[0] for r in con.execute('SELECT DISTINCT key FROM qa').fetchall())
         con.close()
+        return _QA_KEYS_CACHE
 
 def plain(text):
     for a,b in (("chh","c"),("ch","c"),("sh","s"),("bh","b"),("v","b"),("kh","k"),("gh","g"),("th","t"),("dh","d"),("ph","f"),("jh","j"),("z","j"),("w","o"),("y","i")):
@@ -1617,15 +1466,16 @@ def public_status():
            'romantic_prompts':c.execute('SELECT count(*) FROM romantic_qa').fetchone()[0],
            'characters':len(ALL_CHARS)}
     c.close()
+    providers={
+      'Gemini':bool(os.getenv('GEMINI_API_KEY','').strip()),
+      'Groq':bool(os.getenv('GROQ_API_KEY','').strip()),
+      'OpenRouter':bool((os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()),
+      'SambaNova':bool((os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()),
+      'Cohere':bool((os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip())}
     return {'ok':True,**stats,'profile_photos':50,
             'admin_password_set':admin_password_configured(),
-            'persistent_storage':bool(os.path.ismount('/srv/data'))}
-
-@app.head('/', include_in_schema=False)
-def home_head(): return Response(status_code=200)
-
-@app.get('/favicon.ico', include_in_schema=False)
-def favicon(): return FileResponse(BASE/'static'/'icon-192.png', media_type='image/png')
+            'persistent_storage':bool(os.path.ismount('/srv/data')),
+            'ai_providers_configured':providers}
 
 @app.get('/')
 def home(): return FileResponse(BASE/'static'/'index.html')
@@ -2188,6 +2038,37 @@ def reject_admin_draft(draft_id:int,request:Request,x_admin_key:Optional[str]=He
     if not cur.rowcount: raise HTTPException(404,'Draft not found')
     return {'ok':True}
 
+@app.post('/api/admin/providers/test')
+async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    async def probe(name,key,kind,url,model):
+        if not key: return {'provider':name,'configured':False,'ok':False,'status':'missing_key'}
+        try:
+            async with httpx.AsyncClient(timeout=18) as client:
+                if kind=='gemini':
+                    r=await client.post(url.format(model=model),headers={'x-goog-api-key':key},json={'contents':[{'role':'user','parts':[{'text':'Reply with the single word OK.'}]}],'generationConfig':{'maxOutputTokens':8}})
+                    out=''.join(p.get('text','') for p in r.json().get('candidates',[{}])[0].get('content',{}).get('parts',[])).strip() if r.status_code==200 else ''
+                elif kind=='cohere':
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8})
+                    out=''.join(p.get('text','') for p in r.json().get('message',{}).get('content',[])).strip() if r.status_code==200 else ''
+                else:
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8,'temperature':0})
+                    out=r.json().get('choices',[{}])[0].get('message',{}).get('content','').strip() if r.status_code==200 else ''
+                return {'provider':name,'configured':True,'ok':bool(out),'status':'ok' if out else 'http_'+str(r.status_code)}
+        except Exception as e:
+            return {'provider':name,'configured':True,'ok':False,'status':type(e).__name__}
+    gem=os.getenv('GEMINI_API_KEY','').strip(); groq=os.getenv('GROQ_API_KEY','').strip()
+    router=(os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()
+    samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
+    cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
+    jobs=[
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
+      probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
+      probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
+      probe('Cohere',cohere,'cohere','https://api.cohere.com/v2/chat',os.getenv('COHERE_MODEL','command-r-plus'))]
+    results=await asyncio.gather(*jobs)
+    return {'results':results,'working':sum(1 for x in results if x['ok']),'configured':sum(1 for x in results if x['configured'])}
 
 @app.delete('/api/admin/unknown/{item_id}')
 def reject_unknown(item_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
@@ -2541,6 +2422,37 @@ def reject_admin_draft(draft_id:int,request:Request,x_admin_key:Optional[str]=He
     if not cur.rowcount: raise HTTPException(404,'Draft not found')
     return {'ok':True}
 
+@app.post('/api/admin/providers/test')
+async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    async def probe(name,key,kind,url,model):
+        if not key: return {'provider':name,'configured':False,'ok':False,'status':'missing_key'}
+        try:
+            async with httpx.AsyncClient(timeout=18) as client:
+                if kind=='gemini':
+                    r=await client.post(url.format(model=model),headers={'x-goog-api-key':key},json={'contents':[{'role':'user','parts':[{'text':'Reply with the single word OK.'}]}],'generationConfig':{'maxOutputTokens':8}})
+                    out=''.join(p.get('text','') for p in r.json().get('candidates',[{}])[0].get('content',{}).get('parts',[])).strip() if r.status_code==200 else ''
+                elif kind=='cohere':
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8})
+                    out=''.join(p.get('text','') for p in r.json().get('message',{}).get('content',[])).strip() if r.status_code==200 else ''
+                else:
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8,'temperature':0})
+                    out=r.json().get('choices',[{}])[0].get('message',{}).get('content','').strip() if r.status_code==200 else ''
+                return {'provider':name,'configured':True,'ok':bool(out),'status':'ok' if out else 'http_'+str(r.status_code)}
+        except Exception as e:
+            return {'provider':name,'configured':True,'ok':False,'status':type(e).__name__}
+    gem=os.getenv('GEMINI_API_KEY','').strip(); groq=os.getenv('GROQ_API_KEY','').strip()
+    router=(os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()
+    samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
+    cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
+    jobs=[
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
+      probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
+      probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
+      probe('Cohere',cohere,'cohere','https://api.cohere.com/v2/chat',os.getenv('COHERE_MODEL','command-r-plus'))]
+    results=await asyncio.gather(*jobs)
+    return {'results':results,'working':sum(1 for x in results if x['ok']),'configured':sum(1 for x in results if x['configured'])}
 
 @app.delete('/api/admin/unknown/{item_id}')
 def reject_unknown(item_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
@@ -2595,29 +2507,19 @@ async def translate_ui(x:TranslateUI,request:Request):
     if any(len(t)>1800 for t in x.texts):
         raise HTTPException(400,'Text too long')
     payload=json.dumps(x.texts,ensure_ascii=False)
-    translated,_=await ask_provider([{'role':'user','content':payload}],None,language=x.language,translation_only=True,max_tokens=max(1800,min(3200,500*len(x.texts))))
-    result=_parse_translation_array(translated,len(x.texts))
-    if result is not None and all(value.strip() for value in result):
-        return {'translations':result}
-    # Use the keyless translation fallback if configured AI providers are unavailable.
-    fallback=await google_translate_batch(x.texts,x.language)
-    if fallback is not None and len(fallback)==len(x.texts):
-        return {'translations':fallback}
-    # Retry individual items so one long string or malformed batch cannot break the
-    # entire language pack. If AI translation fails, try the keyless fallback per item.
-    individual=[]
-    for item in x.texts:
-        single_payload=json.dumps([item],ensure_ascii=False)
-        single_raw,_=await ask_provider([{'role':'user','content':single_payload}],None,language=x.language,translation_only=True,max_tokens=1400)
-        single_result=_parse_translation_array(single_raw,1)
-        if not single_result or not single_result[0].strip():
-            one_fallback=await google_translate_batch([item],x.language)
-            if one_fallback and one_fallback[0].strip():
-                single_result=one_fallback
-            else:
-                raise HTTPException(503,'Translation provider could not complete this language pack')
-        individual.append(single_result[0])
-    return {'translations':individual}
+    translated,_=await ask_provider([{'role':'user','content':payload}],None,language=x.language,translation_only=True,max_tokens=1800)
+    if not translated:
+        raise HTTPException(503,'Translation provider is unavailable')
+    cleaned=translated.strip().replace(chr(96)*3+'json','').replace(chr(96)*3,'').strip()
+    try:
+        result=json.loads(cleaned)
+    except Exception:
+        left=cleaned.find('['); right=cleaned.rfind(']')
+        try: result=json.loads(cleaned[left:right+1]) if left>=0 and right>left else None
+        except Exception: result=None
+    if not isinstance(result,list) or len(result)!=len(x.texts) or not all(isinstance(v,str) for v in result):
+        raise HTTPException(502,'Translation response was incomplete')
+    return {'translations':result}
 
 @app.get('/api/status')
 def public_status():
@@ -2628,9 +2530,16 @@ def public_status():
            'romantic_prompts':c.execute('SELECT count(*) FROM romantic_qa').fetchone()[0],
            'characters':len(ALL_CHARS)}
     c.close()
+    providers={
+      'Gemini':bool(os.getenv('GEMINI_API_KEY','').strip()),
+      'Groq':bool(os.getenv('GROQ_API_KEY','').strip()),
+      'OpenRouter':bool((os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()),
+      'SambaNova':bool((os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()),
+      'Cohere':bool((os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip())}
     return {'ok':True,**stats,'profile_photos':50,
             'admin_password_set':admin_password_configured(),
-            'persistent_storage':bool(os.path.ismount('/srv/data'))}
+            'persistent_storage':bool(os.path.ismount('/srv/data')),
+            'ai_providers_configured':providers}
 
 @app.get('/')
 def home(): return FileResponse(BASE/'static'/'index.html')
@@ -2670,7 +2579,7 @@ async def chat(x:Chat,request:Request):
     session_id=x.session_id.strip() or 'legacy'
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 20',(x.user_id,cid)).fetchall()
-    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
+    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close()
     if re.search(r'(suicide|kill myself|want to die|morte chai|bachte icche kore na|atmohotta|আত্মহত্যা|মরে যেতে চাই|বাঁচতে ইচ্ছে করে না|जीने का मन नहीं|आत्महत्या)',text,re.I):
@@ -2775,21 +2684,8 @@ async def chat(x:Chat,request:Request):
             if ai_reply:
                 answer=ai_reply
                 provider=ai_provider or 'Multilingual AI'
-        # Use the configured AI provider for unfamiliar Bengali, Hindi, and English
-        # messages too. Keep the recent character-specific context, but never reuse
-        # personalized AI answers across different users.
-        if not answer and provider!='Safety' and x.language in ('bn','hi','en'):
-            recent_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
-            try:
-                ai_reply,ai_provider=await ask_provider(recent_messages,p,romantic=bool(u['adult']),language=x.language)
-            except TypeError as provider_error:
-                if 'unexpected keyword argument' not in str(provider_error):
-                    raise
-                ai_reply,ai_provider=await ask_provider(recent_messages,p)
-            if ai_reply:
-                answer=str(ai_reply).strip()
-                provider=ai_provider or 'AI'
-        # Keep the contextual offline fallback whenever no configured AI provider is available.
+        # Keep the established offline QA and contextual fallback for Bengali, Hindi,
+        # English, and as a fallback whenever no configured AI provider is available.
         if not answer:
             answer=category_unknown_reply(text, 'en' if english_question else x.language, hist)
             provider='Romantic fallback'
@@ -3213,6 +3109,37 @@ def reject_admin_draft(draft_id:int,request:Request,x_admin_key:Optional[str]=He
     if not cur.rowcount: raise HTTPException(404,'Draft not found')
     return {'ok':True}
 
+@app.post('/api/admin/providers/test')
+async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    async def probe(name,key,kind,url,model):
+        if not key: return {'provider':name,'configured':False,'ok':False,'status':'missing_key'}
+        try:
+            async with httpx.AsyncClient(timeout=18) as client:
+                if kind=='gemini':
+                    r=await client.post(url.format(model=model),headers={'x-goog-api-key':key},json={'contents':[{'role':'user','parts':[{'text':'Reply with the single word OK.'}]}],'generationConfig':{'maxOutputTokens':8}})
+                    out=''.join(p.get('text','') for p in r.json().get('candidates',[{}])[0].get('content',{}).get('parts',[])).strip() if r.status_code==200 else ''
+                elif kind=='cohere':
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8})
+                    out=''.join(p.get('text','') for p in r.json().get('message',{}).get('content',[])).strip() if r.status_code==200 else ''
+                else:
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8,'temperature':0})
+                    out=r.json().get('choices',[{}])[0].get('message',{}).get('content','').strip() if r.status_code==200 else ''
+                return {'provider':name,'configured':True,'ok':bool(out),'status':'ok' if out else 'http_'+str(r.status_code)}
+        except Exception as e:
+            return {'provider':name,'configured':True,'ok':False,'status':type(e).__name__}
+    gem=os.getenv('GEMINI_API_KEY','').strip(); groq=os.getenv('GROQ_API_KEY','').strip()
+    router=(os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()
+    samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
+    cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
+    jobs=[
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
+      probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
+      probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
+      probe('Cohere',cohere,'cohere','https://api.cohere.com/v2/chat',os.getenv('COHERE_MODEL','command-r-plus'))]
+    results=await asyncio.gather(*jobs)
+    return {'results':results,'working':sum(1 for x in results if x['ok']),'configured':sum(1 for x in results if x['configured'])}
 
 @app.delete('/api/admin/unknown/{item_id}')
 def reject_unknown(item_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
@@ -3566,6 +3493,37 @@ def reject_admin_draft(draft_id:int,request:Request,x_admin_key:Optional[str]=He
     if not cur.rowcount: raise HTTPException(404,'Draft not found')
     return {'ok':True}
 
+@app.post('/api/admin/providers/test')
+async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    async def probe(name,key,kind,url,model):
+        if not key: return {'provider':name,'configured':False,'ok':False,'status':'missing_key'}
+        try:
+            async with httpx.AsyncClient(timeout=18) as client:
+                if kind=='gemini':
+                    r=await client.post(url.format(model=model),headers={'x-goog-api-key':key},json={'contents':[{'role':'user','parts':[{'text':'Reply with the single word OK.'}]}],'generationConfig':{'maxOutputTokens':8}})
+                    out=''.join(p.get('text','') for p in r.json().get('candidates',[{}])[0].get('content',{}).get('parts',[])).strip() if r.status_code==200 else ''
+                elif kind=='cohere':
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8})
+                    out=''.join(p.get('text','') for p in r.json().get('message',{}).get('content',[])).strip() if r.status_code==200 else ''
+                else:
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8,'temperature':0})
+                    out=r.json().get('choices',[{}])[0].get('message',{}).get('content','').strip() if r.status_code==200 else ''
+                return {'provider':name,'configured':True,'ok':bool(out),'status':'ok' if out else 'http_'+str(r.status_code)}
+        except Exception as e:
+            return {'provider':name,'configured':True,'ok':False,'status':type(e).__name__}
+    gem=os.getenv('GEMINI_API_KEY','').strip(); groq=os.getenv('GROQ_API_KEY','').strip()
+    router=(os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()
+    samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
+    cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
+    jobs=[
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
+      probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
+      probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
+      probe('Cohere',cohere,'cohere','https://api.cohere.com/v2/chat',os.getenv('COHERE_MODEL','command-r-plus'))]
+    results=await asyncio.gather(*jobs)
+    return {'results':results,'working':sum(1 for x in results if x['ok']),'configured':sum(1 for x in results if x['configured'])}
 
 @app.delete('/api/admin/unknown/{item_id}')
 def reject_unknown(item_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
@@ -3586,27 +3544,3 @@ def delete_account(user_id:str,request:Request):
     c.execute('DELETE FROM reminder_state WHERE user_id=?',(user_id,))
     c.commit(); c.close()
     return {'ok':True,'deleted':True}
-
-@app.get('/health', include_in_schema=False)
-def health_check():
-    return {'ok':True,'status':'healthy'}
-
-def _deduplicate_registered_routes():
-    # This module accumulated repeated route blocks during iterative migrations.
-    # Starlette dispatches the first matching route, so retain the latest handler
-    # for each path/method pair and prevent stale implementations shadowing fixes.
-    seen=set()
-    kept=[]
-    for route in reversed(app.router.routes):
-        methods=getattr(route,'methods',None)
-        if methods is None:
-            kept.append(route)
-            continue
-        key=(getattr(route,'path',None),tuple(sorted(methods)))
-        if key in seen:
-            continue
-        seen.add(key)
-        kept.append(route)
-    app.router.routes=list(reversed(kept))
-
-_deduplicate_registered_routes()

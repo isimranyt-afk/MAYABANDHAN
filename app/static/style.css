@@ -64,6 +64,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .top{padding-top:4px}
   .chat-view{max-width:none;width:100%;margin:8px 0 0;border-radius:18px;height:calc(var(--app-height,100dvh) - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
   .composer{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  #installApp{display:none!important}
 }
 @media(max-width:620px){
   .top{gap:8px;align-items:center}
@@ -405,6 +406,3 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
 /* Large centred Tedar Imran watermark over every chat wallpaper. */
 .messages::after{content:"Powered by Trader Imran";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,620px);display:block;text-align:center;padding:0;border:0;border-radius:0;background:transparent;color:rgba(255,220,239,.78);font:800 clamp(6.25px,1.75vw,11px)/1.25 Arial,Helvetica,sans-serif;letter-spacing:.4px;text-shadow:0 3px 18px #000b,-1px -1px 0 #321b35,1px 1px 0 #321b35;pointer-events:none;z-index:0}
-
-/* Keep the Android PWA install action beside the language selector. */
-.install-app-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:7px 10px;border:1px solid #f0b9dc;border-radius:11px;background:linear-gradient(100deg,#ffd0e7,#e8a9d5);color:#35152f;font:inherit;font-size:12px;font-weight:850;white-space:nowrap;box-shadow:0 3px 12px #e99bcd25}.install-app-button:active{transform:scale(.97)}.install-app-button:disabled{opacity:.7}

@@ -3,7 +3,6 @@ WORKDIR /srv
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
-RUN python -m py_compile app/main.py
 RUN mkdir -p /srv/data /srv/seed
 ENV PORT=8080
 ENV DATA_DIR=/srv/data
