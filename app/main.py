@@ -262,6 +262,7 @@ def init_db():
         ('multilingual_conversation_expansion_10000_part2.jsonl','multilingual_conversation_expansion_10000_part2'),
         ('multilingual_conversation_expansion_10000_part3.jsonl','multilingual_conversation_expansion_10000_part3'),
         ('multilingual_conversation_expansion_10000_part4.jsonl','multilingual_conversation_expansion_10000_part4'),
+        ('multilingual_conversation_expansion_10000_part5.jsonl','multilingual_conversation_expansion_10000_part5'),
     ):
         conversation_seed=BASE/conversation_file
         if conversation_seed.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(migration_key,)).fetchone():
@@ -806,6 +807,66 @@ def romantic_unknown_reply(language, history):
     recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
     choices = [line for line in pool if line not in recent]
     return random.choice(choices or pool)
+def category_unknown_reply(text, language, history):
+    # Route unfamiliar messages back into the most likely conversation topic.
+    raw = unicodedata.normalize('NFC', str(text or '')).lower()
+    groups = [
+        ('relationship', r'(love|lover|relationship|romance|crush|girlfriend|boyfriend|breakup|partner|prem|bhalobasha|valobasha|বিশ্বাস|ভালোবাস|প্রেম|সম্পর্ক|বিচ্ছেদ|प्यार|मोहब्बत|रिश्ता|ब्रेकअप|साथी)'),
+        ('consent', r'(consent|boundary|intimacy|sexual health|contraception|condom|sti|std|ghonisht|shommoti|jouno|gorbhonirodh|সম্মতি|সীমা|ঘনিষ্ঠ|যৌনস্বাস্থ্য|গর্ভনিরোধ|सहमति|सीमा|करीबी|यौन स्वास्थ्य|गर्भनिरोध)'),
+        ('mood', r'(sad|upset|lonely|stress|anxious|worried|angry|mon kharap|eka|chinta|koshto|দুঃখ|মন খারাপ|একাক|চিন্তা|রাগ|उदास|परेशान|अकेला|चिंता|गुस्सा)'),
+        ('family', r'(family|mother|father|brother|sister|ma|baba|poribar|পরিবার|মা|বাবা|ভাই|বোন|परिवार|माँ|पिता|भाई|बहन)'),
+        ('study_work', r'(study|exam|school|college|office|job|work|porashona|chakri|পড়াশোনা|পরীক্ষা|চাকরি|काम|पढ़ाई|परीक्षा|नौकरी)'),
+        ('health', r'(health|doctor|pain|sleep|ghum|shorir|osustho|স্বাস্থ্য|ডাক্তার|ব্যথা|ঘুম|অসুস্থ|सेहत|डॉक्टर|दर्द|नींद)'),
+        ('hobby', r'(music|song|gaan|movie|book|hobby|game|গান|সিনেমা|বই|শখ|খেলা|गाना|संगीत|फ़िल्म|किताब|शौक)'),
+        ('travel', r'(travel|tour|trip|ghurte|ভ্রমণ|ঘুরতে|যাত্রা|यात्रा|घूमने|सफ़र)'),
+        ('food', r'(food|eat|khabar|ranna|খাবার|খাওয়া|রান্না|खाना|भोजन)'),
+        ('privacy', r'(privacy|private|password|photo|picture|gopon|গোপন|পাসওয়ার্ড|ছবি|निजता|पासवर्ड|तस्वीर)')
+    ]
+    category = next((name for name, pattern in groups if re.search(pattern, raw, re.I)), 'open')
+    prompts = {
+      'bn': {
+        'relationship': ['তুমি সম্পর্কের কোন দিকটা নিয়ে কথা বলতে চাইছো—ভালোবাসা, বিশ্বাস, নাকি ভুল বোঝাবুঝি?','ঘটনাটা একটু খুলে বলবে? তোমার কাছে সবচেয়ে গুরুত্বপূর্ণ বিষয়টা কী?'],
+        'consent': ['তুমি কি সম্মতি, ব্যক্তিগত সীমা, নাকি যৌনস্বাস্থ্য—কোন দিকটা জানতে চাইছো?','কোন বিষয়টিতে তুমি স্বচ্ছন্দ নও, বা কী নিয়ে পরিষ্কার ধারণা চাইছো?'],
+        'mood': ['আজ মনটা এমন লাগার পেছনে কোনো ঘটনা আছে, নাকি অনেক কিছু জমে আছে?','এখন কোন বিষয়টা তোমাকে সবচেয়ে বেশি কষ্ট দিচ্ছে?'],
+        'family': ['পরিবারের কার সঙ্গে বা কোন বিষয়টি নিয়ে কথা বলতে চাইছো?','ঘটনাটা একটু বলবে? তুমি কীভাবে চাইছো বিষয়টা মিটুক?'],
+        'study_work': ['পড়াশোনা বা কাজের কোন অংশটা এখন সবচেয়ে কঠিন লাগছে?','তোমার লক্ষ্যটা কী, আর কোথায় আটকে যাচ্ছো?'],
+        'health': ['স্বাস্থ্য নিয়ে ঠিক কী জানতে বা বুঝতে চাইছো?','কী অসুবিধা হচ্ছে, আর কতদিন ধরে?'],
+        'hobby': ['কোন গান, সিনেমা, বই বা শখের কথা বলতে চাইছো?','তোমার পছন্দের জিনিসটা কী, আর কেন ভালো লাগে?'],
+        'travel': ['কোথায় যেতে চাইছো—কোনো নির্দিষ্ট জায়গা ভেবেছো?','ভ্রমণটা কবে, আর কী ধরনের জায়গা পছন্দ?'],
+        'food': ['কী ধরনের খাবার বা রান্না নিয়ে কথা বলতে চাইছো?','ঝাল, মিষ্টি, নাকি ঘরোয়া খাবার—কোনটা বেশি পছন্দ?'],
+        'privacy': ['গোপনীয়তা বা নিরাপত্তার কোন বিষয়টা নিয়ে চিন্তা হচ্ছে?','কেউ কি তোমার ব্যক্তিগত তথ্য বা ছবি শেয়ার করতে চাপ দিচ্ছে?'],
+        'open': ['তোমার কথাটা পুরোপুরি ধরতে পারিনি—একটু অন্যভাবে বলবে?','তুমি কোন বিষয়টা নিয়ে কথা বলতে চাইছো? আমি সেই দিক থেকেই এগোবো।']},
+      'hi': {
+        'relationship': ['तुम रिश्ते के किस पहलू पर बात करना चाहते हो—प्यार, भरोसा या गलतफ़हमी?','इस रिश्ते में क्या हुआ, थोड़ा विस्तार से बताओगे?'],
+        'consent': ['तुम सहमति, निजी सीमाओं या यौन स्वास्थ्य में से किस बारे में जानना चाहते हो?','किस बात में सहजता या स्पष्ट जानकारी चाहिए?'],
+        'mood': ['आज ऐसा महसूस होने की कोई खास वजह है या बहुत कुछ जमा हो गया है?','इस समय कौन-सी बात तुम्हें सबसे ज़्यादा परेशान कर रही है?'],
+        'family': ['परिवार में किस व्यक्ति या किस मुद्दे पर बात करना चाहते हो?','क्या हुआ था, और तुम चाहते हो कि बात कैसे सुलझे?'],
+        'study_work': ['पढ़ाई या काम का कौन-सा हिस्सा सबसे मुश्किल लग रहा है?','तुम्हारा लक्ष्य क्या है और कहाँ रुकावट आ रही है?'],
+        'health': ['सेहत के बारे में क्या समझना या पूछना चाहते हो?','क्या परेशानी है और कब से है?'],
+        'hobby': ['किस गाने, फ़िल्म, किताब या शौक की बात करना चाहते हो?','तुम्हें क्या पसंद है और क्यों?'],
+        'travel': ['कहाँ जाना चाहते हो—कोई जगह सोची है?','यात्रा कब की है और कैसी जगह पसंद है?'],
+        'food': ['किस तरह के खाने या पकाने की बात करना चाहते हो?','तीखा, मीठा या घर का खाना—क्या पसंद है?'],
+        'privacy': ['निजता या सुरक्षा की किस बात की चिंता है?','क्या कोई निजी जानकारी या तस्वीर साझा करने का दबाव दे रहा है?'],
+        'open': ['मैं तुम्हारी बात पूरी तरह समझ नहीं पाया/पाई—थोड़ा अलग तरीके से बताओगे?','तुम किस विषय पर बात करना चाहते हो? मैं उसी दिशा में आगे बढ़ूँगा/बढ़ूँगी।']},
+      'en': {
+        'relationship': ['Which part of the relationship would you like to talk about—love, trust, or a misunderstanding?','Could you tell me a little more about what happened?'],
+        'consent': ['Are you asking about consent, personal boundaries, or sexual health?','What would you like to understand about comfort, limits, or mutual agreement?'],
+        'mood': ['Did something happen today, or have several things been building up?','What feels hardest for you at the moment?'],
+        'family': ['Which family member or issue would you like to talk about?','What happened, and how would you like things to work out?'],
+        'study_work': ['Which part of studying or work feels most difficult right now?','What is your goal, and where are you getting stuck?'],
+        'health': ['What would you like to understand about your health?','What symptoms or discomfort are you experiencing, and for how long?'],
+        'hobby': ['Would you like to talk about music, films, books, or another hobby?','What do you enjoy, and what do you like most about it?'],
+        'travel': ['Where are you thinking of going? Have you picked a destination?','When is the trip, and what kind of places do you enjoy?'],
+        'food': ['What kind of food or cooking would you like to talk about?','Do you prefer spicy food, sweet food, or home cooking?'],
+        'privacy': ['What privacy or safety concern is on your mind?','Is anyone pressuring you to share private information or photos?'],
+        'open': ['I may have missed your meaning—could you phrase it another way?','What topic would you like to explore? I can follow your lead.']}
+    }
+    lang = language if language in prompts else 'bn'
+    pool = prompts[lang].get(category, prompts[lang]['open'])
+    recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
+    choices = [line for line in pool if line not in recent]
+    return random.choice(choices or pool)
+
 
 SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। সব কথোপকথন সম্মানজনক ও নিরাপদ রাখবে; ১৮+ মোড চালু থাকলে হালকা, অযৌন ও সম্মতিপূর্ণ রোমান্টিক আলাপ করা যাবে। বাংলা, Romanized Bengali, হিন্দি বা ইংরেজিতে ব্যবহারকারীর ভাষা অনুসরণ করবে। নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। যৌন স্পষ্ট কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
 
@@ -1023,10 +1084,10 @@ async def chat(x:Chat,request:Request):
                 answer=legacy_answer; provider='Legacy AI cache'
         # Offline-only mode: do not call paid or external AI providers.
         if not answer:
-            answer=romantic_unknown_reply('en' if english_question else 'bn',hist)
+            answer=category_unknown_reply(text, 'en' if english_question else x.language, hist)
             provider='Romantic fallback'
         if not answer:
-            answer=romantic_unknown_reply('en' if english_question else 'bn',hist)
+            answer=category_unknown_reply(text, 'en' if english_question else x.language, hist)
             provider='Romantic fallback'
         if not answer:
             answer='I’d like to understand you better 😊 Could you tell me a little more?' if english_question else 'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
