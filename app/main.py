@@ -1468,16 +1468,9 @@ def public_status():
            'romantic_prompts':c.execute('SELECT count(*) FROM romantic_qa').fetchone()[0],
            'characters':len(ALL_CHARS)}
     c.close()
-    providers={
-      'Gemini':bool(os.getenv('GEMINI_API_KEY','').strip()),
-      'Groq':bool(os.getenv('GROQ_API_KEY','').strip()),
-      'OpenRouter':bool((os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()),
-      'SambaNova':bool((os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()),
-      'Cohere':bool((os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip())}
     return {'ok':True,**stats,'profile_photos':50,
             'admin_password_set':admin_password_configured(),
-            'persistent_storage':bool(os.path.ismount('/srv/data')),
-            'ai_providers_configured':providers}
+            'persistent_storage':bool(os.path.ismount('/srv/data'))}
 
 @app.get('/')
 def home(): return FileResponse(BASE/'static'/'index.html')
