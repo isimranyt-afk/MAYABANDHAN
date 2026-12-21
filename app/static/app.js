@@ -311,18 +311,20 @@ function renderCharacterStatus(){
   startStatusSound(item);
 }
 let statusReturnFocus=null;
-async function openCharacterStatus(event){
+function openCharacterStatus(event){
  if(!active)return;
- if(!['bn','hi','en'].includes(language)&&(!localizedStatusLines[language]||localizedStatusLines[language].some(group=>!Array.isArray(group)||group.length!==20))){
-  try{await loadLanguageSpecificContent()}catch(e){console.warn('Status localization unavailable:',e)}
- }
  if(statusCycleState(active.id).inBreak){toast(statusText('no'));return}
+ const openedCharacter=active,openedLanguage=language;
  clearTimeout(statusViewerTimeout);clearInterval(statusViewerTimer);
  statusReturnFocus=event?.currentTarget||document.activeElement;
- statusViewerChar=active;statusViewerOpenedAt=Date.now();statusViewerRemaining=10000;statusViewerRunStartedAt=Date.now();
+ statusViewerChar=openedCharacter;statusViewerOpenedAt=Date.now();statusViewerRemaining=10000;statusViewerRunStartedAt=Date.now();
  const viewer=ensureStatusViewer();viewer.classList.remove('hidden','paused');renderCharacterStatus();
  statusViewerTimer=setInterval(()=>{if(statusViewerChar)renderCharacterStatus()},100);
  statusViewerTimeout=setTimeout(closeCharacterStatus,statusViewerRemaining);
+ // Never hold the status viewer closed while a language pack is being fetched.
+ if(!['bn','hi','en'].includes(openedLanguage)&&(!localizedStatusLines[openedLanguage]||localizedStatusLines[openedLanguage].some(group=>!Array.isArray(group)||group.length!==20))){
+  loadLanguageSpecificContent().then(()=>{if(statusViewerChar?.id===openedCharacter.id&&language===openedLanguage)renderCharacterStatus()}).catch(e=>console.warn('Status localization unavailable:',e));
+ }
 }
 function pauseCharacterStatus(){
  if(!statusViewerChar||!statusViewerRunStartedAt)return;
@@ -410,29 +412,52 @@ function renderCharacterProfile(){
  photo.className='profile-photo';photo.dataset.statusCharacter=String(active.id);setCharacterAvatar(photo,active.id);updateCharacterStatusRings();
  photo.style.cursor='pointer';photo.setAttribute('role','button');photo.setAttribute('tabindex','0');photo.setAttribute('aria-label','স্ট্যাটাস দেখুন');
 }
-async function openCharacterProfile(){
+function openCharacterProfile(){
  if(!active)return;
- if(!['bn','hi','en'].includes(language)&&(!romanticAbout[language]||romanticAbout[language].length!==20)){
-  try{await loadLanguageSpecificContent()}catch(e){console.warn('Profile localization unavailable:',e)}
- }
+ const openedLanguage=language;
  renderCharacterProfile();
  $('#characterProfile').classList.remove('hidden');
+ // Open the profile immediately; translation must never block its controls.
+ if(!['bn','hi','en'].includes(openedLanguage)&&(!romanticAbout[openedLanguage]||romanticAbout[openedLanguage].length!==20)){
+  loadLanguageSpecificContent().then(()=>{if(active&&language===openedLanguage&&!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}).catch(e=>console.warn('Profile localization unavailable:',e));
+ }
 }
 async function copyProfileText(value){
+ const t=profileCopy[language]||profileCopy.en;
+ let copied=false;
  try{
-  if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);
-  else{
-   const field=document.createElement('textarea');field.value=value;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();document.execCommand('copy');field.remove();
+  if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){
+   await navigator.clipboard.writeText(String(value??''));
+   copied=true;
   }
-  const t=profileCopy[language]||profileCopy.en;toast(t.copied);
-  return true;
- }catch(e){toast((profileCopy[language]||profileCopy.en).copied);return false}
+ }catch(e){}
+ if(!copied){
+  let field=null;
+  try{
+   field=document.createElement('textarea');
+   field.value=String(value??'');field.readOnly=true;
+   field.setAttribute('aria-hidden','true');
+   field.style.position='fixed';field.style.left='-10000px';field.style.top='0';field.style.opacity='0.01';field.style.fontSize='16px';
+   document.body.appendChild(field);field.focus({preventScroll:true});field.select();field.setSelectionRange(0,field.value.length);
+   copied=!!document.execCommand('copy');
+  }catch(e){copied=false}
+  finally{field?.remove()}
+ }
+ toast(copied?t.copied:(language==='bn'?'কপি করা যায়নি':language==='hi'?'कॉपी नहीं हो पाया':'Could not copy'));
+ return copied;
 }
-$('#copyPhone').addEventListener('click',()=>{
+$('#copyPhone').addEventListener('click',e=>{
+ e.preventDefault();e.stopPropagation();
  if(active)copyProfileText(profilePhoneNumbers[Math.max(0,Math.min(19,active.id))]);
 });
-$('#copyEmail').addEventListener('click',()=>{if(active)copyProfileText(profileEmailNames[Math.max(0,Math.min(19,active.id))]+'@example.invalid')});
-$('#copyAbout').addEventListener('click',()=>{if(active)copyProfileText((romanticAbout[language]||romanticAbout.en)[Math.max(0,Math.min(19,active.id))]||active.bio||active.name)});
+$('#copyEmail').addEventListener('click',e=>{
+ e.preventDefault();e.stopPropagation();
+ if(active)copyProfileText(profileEmailNames[Math.max(0,Math.min(19,active.id))]+'@example.invalid');
+});
+$('#copyAbout').addEventListener('click',e=>{
+ e.preventDefault();e.stopPropagation();
+ if(active){const id=Math.max(0,Math.min(19,active.id));copyProfileText((romanticAbout[language]||romanticAbout.en)[id]||(romanticAbout.en||[])[id]||'')}
+});
 $('#profilePhoto').addEventListener('click',e=>{e.stopPropagation();openCharacterStatus(e)});
 $('#profilePhoto').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openCharacterStatus(e)}});
 function closeCharacterProfile(){$('#characterProfile')?.classList.add('hidden')}
@@ -443,8 +468,13 @@ $('#activeAvatar').setAttribute('aria-label','স্ট্যাটাস দে
 $('#activeAvatar').addEventListener('click',e=>{e.stopPropagation();openCharacterStatus(e)});
 $('#activeAvatar').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openCharacterStatus(e)}});
 $('#head-copy');
-$('#activeName').parentElement.style.cursor='pointer';
-$('#activeName').parentElement.addEventListener('click',openCharacterProfile);
+const profileTrigger=$('#activeName').parentElement;
+profileTrigger.style.cursor='pointer';
+profileTrigger.setAttribute('role','button');
+profileTrigger.setAttribute('tabindex','0');
+profileTrigger.setAttribute('aria-label',(profileCopy[language]||profileCopy.en).title);
+profileTrigger.addEventListener('click',e=>{e.stopPropagation();openCharacterProfile()});
+profileTrigger.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openCharacterProfile()}});
 $('#profileBack').addEventListener('click',closeCharacterProfile);
 $('#characterProfile').addEventListener('click',e=>{if(e.target.classList.contains('profile-backdrop'))closeCharacterProfile()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCharacterProfile()});
@@ -452,7 +482,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCharacterProfil
 const chatHeader=$('#chatView .chat-head');
 if(chatHeader){
  chatHeader.addEventListener('click',e=>{
-  if(e.target.closest('button'))return;
+  if(e.target.closest('button,.active-avatar,.head-copy'))return;
   if(active)openCharacterProfile();
  });
 }
