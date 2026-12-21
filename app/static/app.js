@@ -311,7 +311,7 @@ function renderCharacterStatus(){
   startStatusSound(item);
 }
 let statusReturnFocus=null;
-async async function openCharacterStatus(event){
+async function openCharacterStatus(event){
  if(!active)return;
  if(!['bn','hi','en'].includes(language)&&!localizedStatusLines[language]){
   try{await loadLanguageSpecificContent()}catch(e){console.warn('Status localization unavailable:',e)}
@@ -400,7 +400,7 @@ function renderCharacterProfile(){
  photo.className='profile-photo';photo.dataset.statusCharacter=String(active.id);setCharacterAvatar(photo,active.id);updateCharacterStatusRings();
  photo.style.cursor='pointer';photo.setAttribute('role','button');photo.setAttribute('tabindex','0');photo.setAttribute('aria-label','স্ট্যাটাস দেখুন');
 }
-async async function openCharacterProfile(){
+async function openCharacterProfile(){
  if(!active)return;
  if(!['bn','hi','en'].includes(language)&&!romanticAbout[language]){
   try{await loadLanguageSpecificContent()}catch(e){console.warn('Profile localization unavailable:',e)}
@@ -727,15 +727,44 @@ function renderInstallGate(){
  const btn=$('#installGateButton');if(btn){btn.hidden=false;btn.style.display='block';btn.textContent=c[2]}
 }
 
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const b=$('#installApp');if(b)b.classList.remove('hidden')});
-window.addEventListener('appinstalled',()=>{installPrompt=null;localStorage.setItem('maya_pwa_installed','yes');renderInstallGate();});
+window.addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault();installPrompt=e;
+ const b=$('#installApp');if(b)b.classList.remove('hidden');
+ const gate=$('#installGateButton');if(gate){gate.disabled=false;gate.setAttribute('aria-disabled','false')}
+});
+window.addEventListener('appinstalled',()=>{
+ installPrompt=null;localStorage.setItem('maya_pwa_installed','yes');
+ const b=$('#installGateButton');if(b){b.disabled=true;b.textContent=language==='bn'?'ইনস্টল সম্পূর্ণ হয়েছে ✓':language==='hi'?'इंस्टॉल पूरा हुआ ✓':'Installed ✓'}
+ const hint=$('#installGateHint');if(hint)hint.textContent=language==='bn'?'MAYABANDHAN ইনস্টল হয়েছে। হোম স্ক্রিন থেকে অ্যাপটি খুলুন।':language==='hi'?'MAYABANDHAN इंस्टॉल हो गया है। इसे होम स्क्रीन से खोलें।':'MAYABANDHAN is installed. Open it from your home screen.';
+});
 async function promptMayaInstall(){
- if(installPrompt){const p=installPrompt;installPrompt=null;await p.prompt();await p.userChoice;return}
- const message=language==='bn'?'Chrome-এর ⋮ মেনু খুলে “অ্যাপ ইনস্টল করুন” অথবা “হোম স্ক্রিনে যোগ করুন” চাপুন।':language==='hi'?'Chrome के ⋮ मेनू में “Install app” या “Add to Home screen” चुनें।':'Open Chrome ⋮ menu and choose “Install app” or “Add to Home screen”.';
- const hint=$('#installGateHint');if(hint)hint.textContent=message;toast(message);
+ const button=$('#installGateButton');
+ try{
+  if(installPrompt){
+   const promptEvent=installPrompt;installPrompt=null;
+   await promptEvent.prompt();
+   const choice=await promptEvent.userChoice;
+   if(choice&&choice.outcome==='accepted'){
+    const hint=$('#installGateHint');if(hint)hint.textContent=language==='bn'?'ইনস্টলেশন শুরু হয়েছে। সম্পূর্ণ হলে হোম স্ক্রিনে MAYABANDHAN পাবেন।':language==='hi'?'इंस्टॉलेशन शुरू हो गया है। पूरा होने पर होम स्क्रीन पर MAYABANDHAN मिलेगा।':'Installation started. MAYABANDHAN will appear on your home screen when complete.';
+   }else{
+    const hint=$('#installGateHint');if(hint)hint.textContent=language==='bn'?'ইনস্টল বাতিল হয়েছে। আবার ইনস্টল বাটনে চাপুন।':language==='hi'?'इंस्टॉलेशन रद्द हुआ। फिर से इंस्टॉल बटन दबाएँ।':'Installation was dismissed. Tap Install again when ready.';
+   }
+   return;
+  }
+ }catch(err){console.warn('PWA install prompt failed:',err)}
+ const ua=navigator.userAgent||'';
+ const ios=/iphone|ipad|ipod/i.test(ua);
+ const android=/android/i.test(ua);
+ const message=ios
+  ?(language==='bn'?'Safari-এর Share বোতাম চাপুন, তারপর “Add to Home Screen” বেছে নিন।':language==='hi'?'Safari में Share दबाएँ, फिर “Add to Home Screen” चुनें।':'In Safari, tap Share, then choose “Add to Home Screen”.')
+  :android
+   ?(language==='bn'?'Chrome-এর ⋮ মেনু খুলে “অ্যাপ ইনস্টল করুন” বা “হোম স্ক্রিনে যোগ করুন” চাপুন।':language==='hi'?'Chrome के ⋮ मेनू में “Install app” या “Add to Home screen” चुनें।':'Open Chrome ⋮ and choose “Install app” or “Add to Home screen”.')
+   :(language==='bn'?'ব্রাউজারের ঠিকানা বারের Install আইকন অথবা মেনু থেকে Install MAYABANDHAN বেছে নিন।':language==='hi'?'ब्राउज़र के एड्रेस बार में Install आइकन या मेनू से MAYABANDHAN इंस्टॉल करें।':'Use the browser address-bar Install icon or browser menu to install MAYABANDHAN.');
+ const hint=$('#installGateHint');if(hint)hint.textContent=message;
+ toast(message);
 }
-const installButton=$('#installApp');if(installButton)installButton.onclick=promptMayaInstall;
-const installGateButton=$('#installGateButton');if(installGateButton)installGateButton.onclick=promptMayaInstall;
+const installButton=$('#installApp');if(installButton)installButton.addEventListener('click',promptMayaInstall);
+const installGateButton=$('#installGateButton');if(installGateButton)installGateButton.addEventListener('click',promptMayaInstall);
 
 
 const authLocales={
