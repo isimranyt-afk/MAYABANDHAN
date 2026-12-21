@@ -602,6 +602,18 @@ const installButton=$('#installApp');if(installButton)installButton.onclick=prom
 const installGateButton=$('#installGateButton');if(installGateButton)installGateButton.onclick=promptMayaInstall;
 
 
+function applyAuthLanguage(){
+ const w=words[language]||words.bn;
+ const put=(id,value)=>{const el=$('#'+id);if(el)el.textContent=value};
+ put('authEyebrow',language==='bn'?'তোমার গল্পের ছোট্ট পৃথিবী':language==='hi'?'आपकी बातचीत की छोटी-सी दुनिया':'YOUR LITTLE WORLD OF CONVERSATIONS');
+ put('authHint',language==='bn'?'মোবাইল নম্বর অথবা ইমেইল দিয়ে অ্যাকাউন্ট তৈরি করুন বা লগইন করুন।':language==='hi'?'मोबाइल नंबर या ईमेल से अकाउंट बनाएँ या लॉगिन करें।':'Create an account or log in with your mobile number or email.');
+ put('authLoginTab',w.login);put('authRegisterTab',w.register);
+ put('authNameLabelText',w.authName);put('authIdentifierLabel',w.identifier);put('authPasswordLabel',w.password);put('authNote',w.authNote);
+ const input=$('#authIdentifier');if(input)input.placeholder=language==='bn'?'+91... অথবা name@example.com':language==='hi'?'+91... या name@example.com':'+91... or name@example.com';
+ const sel=$('#authLanguage');if(sel)sel.value=language;
+ setAuthMode(authMode);
+}
+$('#authLanguage')?.addEventListener('change',e=>{language=e.target.value;localStorage.maya_language=language;applyAuthLanguage()});
 function setAuthMode(mode){
  authMode=mode;
  const reg=mode==='register';
@@ -609,7 +621,7 @@ function setAuthMode(mode){
  $('#authName').required=reg;
  $('#authPassword').minLength=reg?8:1;
  $('#authPassword').autocomplete=reg?'new-password':'current-password';
- $('#authSubmit').textContent=reg?'অ্যাকাউন্ট তৈরি করুন':'লগইন';
+ $('#authSubmit').textContent=reg?tr('create'):tr('login');
  $('#authLoginTab').classList.toggle('selected',!reg);
  $('#authRegisterTab').classList.toggle('selected',reg);
  $('#authError').textContent='';
@@ -619,7 +631,7 @@ $('#authRegisterTab').onclick=()=>setAuthMode('register');
 $('#authForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const submit=$('#authSubmit');
- submit.disabled=true;submit.textContent='একটু অপেক্ষা করো…';
+ submit.disabled=true;submit.textContent=language==='bn'?'একটু অপেক্ষা করো…':language==='hi'?'कृपया प्रतीक्षा करें…':'Please wait…';
  const identifier=$('#authIdentifier').value.trim(),password=$('#authPassword').value;
  const body=authMode==='register'?{identifier,password,name:$('#authName').value.trim()}:{identifier,password};
  try{
@@ -665,7 +677,7 @@ async function bootAuth(){
   setTimeout(()=>bootAuth(),5000);return;
  }
  splash?.classList.add('hidden');
- setAuthMode('login');
+ setAuthMode('login');applyAuthLanguage();
  $('#authView').classList.remove('hidden');
  $('#homeView').classList.add('hidden');
  $('#logoutBtn').classList.add('hidden');
