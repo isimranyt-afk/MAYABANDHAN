@@ -287,6 +287,28 @@ def init_db():
             con.commit()
             print('Imported',conversation_file,conversation_added)
 
+
+    # Eighth expansion: 10,000 new contextual multilingual conversation examples.
+    # Each part is imported once; normalized duplicate keys already in either QA table are skipped.
+    for part in range(1,11):
+        conversation_file=f'multilingual_conversation_expansion_10000_v2_part{part}.jsonl'
+        migration_key=f'multilingual_conversation_expansion_10000_v2_part{part}'
+        conversation_seed=BASE/conversation_file
+        if conversation_seed.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(migration_key,)).fetchone():
+            conversation_seen=set(); conversation_added=0
+            for raw in conversation_seed.read_text(encoding='utf-8').splitlines():
+                try:
+                    item=json.loads(raw); q=norm(item.get('q','')); lang=item.get('l'); answer=item.get('a','').strip()
+                    marker=(lang,q)
+                    if not q or lang not in ('bn','hi','en') or not answer or marker in conversation_seen: continue
+                    conversation_seen.add(marker)
+                    cur=con.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?) AND NOT EXISTS (SELECT 1 FROM qa WHERE key=?)',(lang,q,answer,lang,q,q))
+                    conversation_added+=cur.rowcount
+                except Exception: continue
+            con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(migration_key,time.time()))
+            con.commit()
+            print('Imported',conversation_file,conversation_added)
+
     if con.execute('SELECT count(*) FROM romantic_qa').fetchone()[0]==0:
         rp=BASE/'romantic100.txt.gz'
         if rp.exists():
