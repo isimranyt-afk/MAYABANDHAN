@@ -349,8 +349,8 @@ async function loadLanguageSpecificContent(){
  try{const cached=localStorage.getItem(cachedKey);if(cached&&apply(JSON.parse(cached)))return}catch(e){}
  const source=[...romanticAbout.en,...localizedStatusLines.en[0],...localizedStatusLines.en[1],...bios.en,'Profile','Online','Phone number','Email address','About','Copy','Copied','No status','This status will be available for {n} more minutes','Active for 10 minutes','YOUR LITTLE WORLD OF CONVERSATIONS','Home','Back','Clear chat','Tap to speak','View status','Chat wallpaper','Delete all my chats and data'];
  const translated=[];
- for(let i=0;i<source.length;i+=10){
-  const batch=await api('/api/translate-ui',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,language,texts:source.slice(i,i+10)})});
+ for(let i=0;i<source.length;i+=12){
+  const batch=await api('/api/translate-ui',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,language,texts:source.slice(i,i+12)})});
   translated.push(...batch.translations);
  }
  if(apply(translated)){
