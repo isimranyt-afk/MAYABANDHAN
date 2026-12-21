@@ -694,9 +694,11 @@ def _install_curated_chat_pack():
             for question in (native,roman):
                 key=norm(question)
                 if key:
-                    cur=c.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?)',(lang,key,answer,lang,key))
-                    added+=cur.rowcount
-    c.execute("INSERT OR REPLACE INTO dataset_migrations(name,applied) VALUES(?,?)",('curated_40_questions_bn_hi_en_v1',time.time()))
+                    # Replace any older answer for these exact curated keys so this pack wins.
+                    c.execute('DELETE FROM multilingual_qa WHERE language=? AND key=?',(lang,key))
+                    c.execute('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',(lang,key,answer))
+                    added+=1
+    c.execute("INSERT OR REPLACE INTO dataset_migrations(name,applied) VALUES(?,?)",('curated_40_questions_bn_hi_en_v2',time.time()))
     c.commit(); c.close()
     print('[CURATED_QA] imported',added,'question keys')
 _install_curated_chat_pack()
