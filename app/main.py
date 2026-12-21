@@ -80,6 +80,13 @@ def init_db():
     con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_qa_key ON romantic_qa(key)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_messages_user_character_id ON messages(user_id,character_id,id DESC)')
     con.execute('CREATE TABLE IF NOT EXISTS dataset_migrations (name TEXT PRIMARY KEY, applied REAL NOT NULL)')
+    # Older frontend builds silently switched every account into 18+ mode.
+    # There is no verified opt-in record, so reset those auto-enabled flags once.
+    adult_mode_fix='adult_mode_auto_enable_reset_v1'
+    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(adult_mode_fix,)).fetchone():
+        con.execute("UPDATE users SET adult=0,mode='friend' WHERE adult<>0")
+        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(adult_mode_fix,time.time()))
+        con.commit()
     seed=BASE/'multilingual_qa_2500.jsonl'
     if seed.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',('multilingual_qa_2500',)).fetchone():
         batch=[]
