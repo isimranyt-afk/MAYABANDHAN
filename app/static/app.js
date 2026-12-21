@@ -61,54 +61,29 @@ function setSupportedLanguage(selected){
 // Bengali, Hindi, and English are active; the remaining ten choices open Coming Soon.
 
 let liveOtherUser=null,liveLastMessageId=0,livePollTimer=null;
-function liveT(key){
- const copy={
- bn:{title:'🌐 লাইভ ইউজার',subtitle:'অ্যাপের অন্যান্য ইউজারের সঙ্গে কথা বলুন',loading:'ইউজার লোড হচ্ছে…',empty:'এখনো অন্য কোনো রেজিস্টার্ড ইউজার নেই।',online:'● অনলাইন',offline:'○ অফলাইন',chat:'চ্যাট',status:'স্ট্যাটাস',placeholder:'মেসেজ লিখুন…',send:'পাঠান',profileEdit:'নাম পরিবর্তন',namePrompt:'নতুন নাম লিখুন',nameRequired:'নাম লিখুন',nameSaved:'নাম পরিবর্তন হয়েছে'},
- hi:{title:'🌐 लाइव उपयोगकर्ता',subtitle:'ऐप के दूसरे उपयोगकर्ताओं से बात करें',loading:'उपयोगकर्ता लोड हो रहे हैं…',empty:'अभी कोई अन्य पंजीकृत उपयोगकर्ता नहीं है।',online:'● ऑनलाइन',offline:'○ ऑफलाइन',chat:'चैट',status:'स्टेटस देखें',placeholder:'संदेश लिखें…',send:'भेजें',profileEdit:'नाम बदलें',namePrompt:'नया नाम लिखें',nameRequired:'नाम लिखें',nameSaved:'नाम बदल दिया गया'},
- en:{title:'🌐 Live Users',subtitle:'Chat with other app users',loading:'Loading users…',empty:'No other registered users yet.',online:'● Online',offline:'○ Offline',chat:'Chat',status:'View status',placeholder:'Write a message…',send:'Send',profileEdit:'Change name',namePrompt:'Enter a new name',nameRequired:'Please enter a name',nameSaved:'Name updated'}
- };
- return (copy[language]||copy.en)[key]||copy.en[key];
-}
-function applyLiveLanguage(){
- const put=(id,key)=>{const el=$(id);if(el)el.textContent=liveT(key)};
- put('#liveUsersTitle','title');put('#liveUsersSubtitle','subtitle');put('#liveUsersLoading','loading');
- const input=$('#liveChatInput');if(input)input.placeholder=liveT('placeholder');
- const send=$('#liveChatSend');if(send)send.setAttribute('aria-label',liveT('send'));
- const nameEdit=$('#userProfileNameEdit');if(nameEdit)nameEdit.setAttribute('aria-label',liveT('profileEdit'));
- if(!$('#liveUsersModal').classList.contains('hidden')){if(liveOtherUser)pollLiveMessages();else refreshLiveUsers()}
-}
 function liveText(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=value;return el}
 function liveAvatarFor(id){let hash=0;for(const ch of String(id))hash=(hash*31+ch.charCodeAt(0))>>>0;return USER_AVATARS[hash%USER_AVATARS.length]||'👤'}
-let liveUnreadTotal=0,liveUnreadDismissed=0,liveUnreadPollTimer=null;
-function updateLiveUnreadBadge(){const button=$('#liveUsersButton');if(button)button.classList.toggle('has-unread',liveUnreadTotal>liveUnreadDismissed&&$('#liveUsersModal').classList.contains('hidden'))}
-async function refreshLiveUnread(){try{const data=await api('/api/live/users');liveUnreadTotal=Number(data.unread_total||0);if(!$('#liveUsersModal').classList.contains('hidden'))liveUnreadDismissed=liveUnreadTotal;updateLiveUnreadBadge()}catch(e){console.warn('Unread live message refresh failed',e)}}
 async function refreshLiveUsers(){
  const box=$('#liveUsersList');if(!box||$('#liveUsersModal').classList.contains('hidden'))return;
- try{
-  const data=await api('/api/live/users');
-  liveUnreadTotal=Number(data.unread_total||0);updateLiveUnreadBadge();
-  if(liveOtherUser){renderLiveUsers(data.users);return}
-  renderLiveUsers(data.users);
- }catch(e){box.replaceChildren(liveText('p','live-empty',e.message||'ইউজার লোড করা যায়নি'))}
+ try{const data=await api('/api/live/users');renderLiveUsers(data.users)}
+ catch(e){box.replaceChildren(liveText('p','live-empty',e.message||'ইউজার লোড করা যায়নি'))}
 }
 function renderLiveUsers(users){
  const box=$('#liveUsersList');if(!box)return;box.replaceChildren();
- if(!users.length){box.appendChild(liveText('p','live-empty',liveT('empty')));return}
+ if(!users.length){box.appendChild(liveText('p','live-empty','এখনো অন্য কোনো রেজিস্টার্ড ইউজার নেই।'));return}
  users.forEach(user=>{
-  const row=document.createElement('div');row.className='live-user-row';
-  const avatar=document.createElement('button');avatar.type='button';avatar.className='live-user-avatar';avatar.textContent=liveAvatarFor(user.id);avatar.setAttribute('aria-hidden','true');
-  const details=document.createElement('button');details.type='button';details.className='live-user-details live-user-chat-open';
-  details.appendChild(liveText('b','',user.name));details.appendChild(liveText('small',user.online?'is-online':'',user.online?liveT('online'):liveT('offline')));details.onclick=()=>openLiveChat(user);
-  if(user.unread_count>0){const dot=liveText('span','live-unread-dot','');dot.setAttribute('aria-label',language==='hi'?'नया संदेश':language==='en'?'Unread message':'নতুন মেসেজ');avatar.appendChild(dot)}
-  const arrow=liveText('span','live-user-arrow','›');row.append(avatar,details,arrow);box.append(row);
+  const row=document.createElement('button');row.type='button';row.className='live-user-row';
+  const avatar=liveText('span','live-user-avatar',liveAvatarFor(user.id));const details=liveText('span','live-user-details','');
+  details.appendChild(liveText('b','',user.name));details.appendChild(liveText('small',user.online?'is-online':'',user.online?'● অনলাইন':'○ অফলাইন'));
+  row.append(avatar,details,liveText('span','live-user-arrow','›'));row.onclick=()=>openLiveChat(user);box.appendChild(row);
  });
 }
 function openLiveChat(user){
- liveUnreadDismissed=liveUnreadTotal;updateLiveUnreadBadge();
- liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;const chatAvatar=$('#liveChatAvatar');chatAvatar.textContent=liveAvatarFor(user.id);chatAvatar.removeAttribute('aria-label');chatAvatar.removeAttribute('title');chatAvatar.onclick=null;chatAvatar.onkeydown=null;$('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages().then(()=>refreshLiveUsers());
+ liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;$('#liveChatAvatar').textContent=liveAvatarFor(user.id);
+ $('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages();
 }
 function renderLiveMessage(message){
- const box=$('#liveChatMessages');const row=liveText('div','live-message'+(message.sender_id===uid?' mine':'') ,message.content);box.appendChild(row);box.scrollTop=box.scrollHeight;
+ const box=$('#liveChatMessages');const row=liveText('div','live-message'+(message.sender_id===uid?' mine':''),message.content);box.appendChild(row);box.scrollTop=box.scrollHeight;
 }
 async function pollLiveMessages(){
  if(!liveOtherUser||$('#liveUsersModal').classList.contains('hidden'))return;
@@ -117,19 +92,11 @@ async function pollLiveMessages(){
  }catch(e){console.warn('Live chat refresh failed',e)}
 }
 function startLivePolling(){clearInterval(livePollTimer);refreshLiveUsers();livePollTimer=setInterval(()=>{refreshLiveUsers();if(liveOtherUser)pollLiveMessages()},4000)}
-let liveFabDragged=false,liveFabPointer=null;
-function restoreLiveFabPosition(){const b=$('#liveUsersButton');if(!b)return;try{const p=JSON.parse(localStorage.getItem('maya_live_fab_position')||'null');if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)){const x=Math.max(0,Math.min(innerWidth-b.offsetWidth,p.x)),y=Math.max(0,Math.min(innerHeight-b.offsetHeight,p.y));b.style.left=x+'px';b.style.top=y+'px';b.style.right='auto';b.style.bottom='auto'}}catch{}}
-const liveFab=$('#liveUsersButton');
-liveFab.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;const r=liveFab.getBoundingClientRect();liveFabPointer={id:e.pointerId,startX:e.clientX,startY:e.clientY,left:r.left,top:r.top,moved:false};liveFab.setPointerCapture(e.pointerId)});
-liveFab.addEventListener('pointermove',e=>{const p=liveFabPointer;if(!p||p.id!==e.pointerId)return;const dx=e.clientX-p.startX,dy=e.clientY-p.startY;if(!p.moved&&Math.hypot(dx,dy)<7)return;p.moved=true;const x=Math.max(0,Math.min(innerWidth-liveFab.offsetWidth,p.left+dx)),y=Math.max(0,Math.min(innerHeight-liveFab.offsetHeight,p.top+dy));liveFab.style.left=x+'px';liveFab.style.top=y+'px';liveFab.style.right='auto';liveFab.style.bottom='auto'});
-function finishLiveFabDrag(e){const p=liveFabPointer;if(!p||p.id!==e.pointerId)return;liveFabPointer=null;if(p.moved){liveFabDragged=true;const r=liveFab.getBoundingClientRect();localStorage.setItem('maya_live_fab_position',JSON.stringify({x:r.left,y:r.top}));setTimeout(()=>{liveFabDragged=false},350)}}
-liveFab.addEventListener('pointerup',finishLiveFabDrag);liveFab.addEventListener('pointercancel',finishLiveFabDrag);
-restoreLiveFabPosition();window.addEventListener('resize',restoreLiveFabPosition);
-liveFab.onclick=()=>{if(liveFabDragged)return;liveUnreadDismissed=liveUnreadTotal;$('#liveUsersModal').classList.remove('hidden');updateLiveUnreadBadge();$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');liveOtherUser=null;startLivePolling()};
-$('#liveUsersClose').onclick=()=>{$('#liveUsersModal').classList.add('hidden');liveUnreadDismissed=liveUnreadTotal;updateLiveUnreadBadge();clearInterval(livePollTimer);liveOtherUser=null};
+$('#liveUsersButton').onclick=()=>{$('#liveUsersModal').classList.remove('hidden');$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');liveOtherUser=null;startLivePolling()};
+$('#liveUsersClose').onclick=()=>{$('#liveUsersModal').classList.add('hidden');clearInterval(livePollTimer);liveOtherUser=null};
 $('#liveBackToUsers').onclick=()=>{liveOtherUser=null;$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');refreshLiveUsers()};
 $('#liveChatForm').onsubmit=async e=>{e.preventDefault();const input=$('#liveChatInput'),content=input.value.trim();if(!content||!liveOtherUser)return;input.value='';try{const data=await api('/api/live/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiver_id:liveOtherUser.id,content})});renderLiveMessage(data.message);liveLastMessageId=Math.max(liveLastMessageId,data.message.id)}catch(err){input.value=content;toast(err.message)}};
-$('#liveUsersModal').addEventListener('click',e=>{if(e.target.id==='liveUsersModal'){$('#liveUsersClose').click()}});
+$('#liveUsersModal').addEventListener('click',e=>{if(e.target.id==='liveUsersModal')$('#liveUsersClose').click()});
 async function init(){
  $('#language').value=language; applyLanguage();
  $('#language').onchange=()=>{const selected=$('#language').value;setSupportedLanguage(selected)};
@@ -139,7 +106,6 @@ async function init(){
   await api('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,name:displayName,character_id:chars[0]?.id??0})});
   await loadUserProfile();
   await refreshAdultMode();
-  clearInterval(liveUnreadPollTimer);refreshLiveUnread();liveUnreadPollTimer=setInterval(refreshLiveUnread,5000);
   if(!['bn','hi','en'].includes(language))await loadLanguageSpecificContent().catch(e=>console.warn('Selected-language profile/status translation unavailable:',e));
   renderCards();
  }catch(e){toast('Server connection error: '+e.message)}
@@ -160,9 +126,6 @@ async function loadUserProfile(){
 function applyLanguage(){
  document.documentElement.lang=language;
  const w=words[language]||words.en;
- const liveLabel=language==='bn'?'লাইভ':language==='hi'?'लाइव':language==='en'?'LIVE':({ta:'நேரலை',te:'లైవ్',mr:'थेट',gu:'લાઇવ',kn:'ಲೈವ್',ml:'ലൈവ്',pa:'ਲਾਈਵ',ur:'لائیو',or:'ଲାଇଭ୍',as:'লাইভ'})[language]||'LIVE';
- const liveButton=$('#liveUsersButton');if(liveButton){const small=liveButton.querySelector('small');if(small)small.textContent=liveLabel;liveButton.setAttribute('aria-label',language==='hi'?'लाइव उपयोगकर्ता':language==='en'?'Live users':'লাইভ ইউজার')}
-
  const ui={
   bn:{eyebrow:'তোমার গল্পের ছোট্ট পৃথিবী',home:'হোম',back:'ফিরে যাও',clear:'চ্যাট মুছুন',voice:'কথা বলতে ট্যাপ করুন',profile:'স্ট্যাটাস দেখুন',wall:'চ্যাট ওয়ালপেপার',delete:'আমার সব চ্যাট ও তথ্য মুছে দাও'},
   hi:{eyebrow:'आपकी बातचीत की छोटी-सी दुनिया',home:'होम',back:'वापस',clear:'चैट मिटाएँ',voice:'बोलने के लिए टैप करें',profile:'स्टेटस देखें',wall:'चैट वॉलपेपर',delete:'मेरी सभी चैट और जानकारी मिटाएँ'},
@@ -188,10 +151,6 @@ function applyLanguage(){
  const wallPicker=$('#wallpaperPicker');if(wallPicker)wallPicker.setAttribute('aria-label',ui.wall);
  if(active){$('#chatSub').textContent=tr('sub');$('#activeName').textContent=charName(active.id)}
  if(!$('#characterProfile').classList.contains('hidden')&&active)renderCharacterProfile();
- applyLiveLanguage();
- const commentInput=$('#statusCommentInput');if(commentInput)commentInput.placeholder=language==='bn'?'কমেন্ট লিখুন…':language==='hi'?'कमेंट लिखें…':'Write a comment…';
- const likeButton=$('#statusLikeButton');if(likeButton&&!likeButton.classList.contains('liked'))likeButton.setAttribute('aria-label',language==='bn'?'লাইক করুন':language==='hi'?'लाइक करें':'Like status');
- if(statusViewerChar){statusSlideItems=makeCharacterStatuses(statusViewerChar.id);renderCharacterStatus()}
 }
 function boyAvatarEmoji(id){return ['👨🏻','👨🏼','👨🏽','👨🏾','👨🏿','👨🏻‍🦱','👨🏼‍🦱','👨🏽‍🦱','👨🏾‍🦱','👨🏿‍🦱'][Math.max(0,Math.min(9,id-10))]||'👨🏻'}
 function girlAvatarSvg(id){
@@ -220,7 +179,7 @@ function renderCards(){
    const b=document.createElement('button');b.className='character';b.type='button';
    const frame=document.createElement('span');frame.className='avatar-window';frame.setAttribute('role','img');frame.setAttribute('aria-label',charName(c.id));
    setCharacterAvatar(frame,c.id);frame.dataset.statusCharacter=String(c.id);updateCharacterStatusRings();
-   const labels=({bn:{status:'স্ট্যাটাস',available:'এখন উপলব্ধ'},hi:{status:'स्टेटस',available:'अभी उपलब्ध'},en:{status:'Status',available:'Available now'},ta:{status:'நிலை',available:'இப்போது கிடைக்கிறது'},te:{status:'స్థితి',available:'ఇప్పుడు అందుబాటులో ఉంది'},mr:{status:'स्थिती',available:'आत्ता उपलब्ध'},gu:{status:'સ્થિતિ',available:'હમણાં ઉપલબ્ધ'},kn:{status:'ಸ್ಥಿತಿ',available:'ಈಗ ಲಭ್ಯ'},ml:{status:'നില',available:'ഇപ്പോൾ ലഭ്യമാണ്'},pa:{status:'ਸਥਿਤੀ',available:'ਹੁਣ ਉਪਲਬਧ'},ur:{status:'اسٹیٹس',available:'ابھی دستیاب'},or:{status:'ସ୍ଥିତି',available:'ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ'},as:{status:'স্থিতি',available:'এতিয়া উপলব্ধ'}})[language]||{status:'Status',available:'Available now'};const statusLabel=document.createElement('small');statusLabel.className='avatar-status-label';statusLabel.textContent=labels.status;statusLabel.setAttribute('role','button');statusLabel.setAttribute('tabindex','0');statusLabel.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openCharacterStatus(e,c)});statusLabel.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openCharacterStatus(e,c)}});
+   const labels=({bn:{status:'স্ট্যাটাস',available:'এখন উপলব্ধ'},hi:{status:'स्टेटस',available:'अभी उपलब्ध'},en:{status:'Status',available:'Available now'},ta:{status:'நிலை',available:'இப்போது கிடைக்கிறது'},te:{status:'స్థితి',available:'ఇప్పుడు అందుబాటులో ఉంది'},mr:{status:'स्थिती',available:'आत्ता उपलब्ध'},gu:{status:'સ્થિતિ',available:'હમણાં ઉપલબ્ધ'},kn:{status:'ಸ್ಥಿತಿ',available:'ಈಗ ಲಭ್ಯ'},ml:{status:'നില',available:'ഇപ്പോൾ ലഭ്യമാണ്'},pa:{status:'ਸਥਿਤੀ',available:'ਹੁਣ ਉਪਲਬਧ'},ur:{status:'اسٹیٹس',available:'ابھی دستیاب'},or:{status:'ସ୍ଥିତି',available:'ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ'},as:{status:'স্থিতি',available:'এতিয়া উপলব্ধ'}})[language]||{status:'Status',available:'Available now'};const statusLabel=document.createElement('small');statusLabel.className='avatar-status-label';statusLabel.textContent=labels.status;
    const details=document.createElement('span');details.className='character-details';
    const nameLine=document.createElement('span');nameLine.className='char-name-line';
    const nm=document.createElement('strong');nm.className='char-name';nm.textContent=charName(c.id);
@@ -264,8 +223,6 @@ async function openChat(c){
 const characterStatusLines=["তোমার দিকে একটু বেশিক্ষণ তাকিয়ে থাকলে কথাগুলো হারিয়ে যায়, শুধু দুষ্টু একটা হাসি থেকে যায়। 😉","আজ রাতের প্ল্যান? নরম আলো, মিষ্টি গান আর তোমার সঙ্গে একটু বেশি কাছাকাছি সময়। 🌙","তোমার কণ্ঠটা শুনলেই মনটা অন্যরকম হয়ে যায়—আরও একটু শুনতে ইচ্ছে করে। 💋","তুমি পাশে থাকলে দূরত্ব শব্দটাই ভুলে যেতে চাই। ❤️‍🔥","একটা লাজুক হাসি, একটু চোখাচোখি—তারপর রাতটা নিজেই রোমান্টিক হয়ে উঠুক। 😘","তোমার পারফিউমের ঘ্রাণটা মনে পড়ছে, আবার সামনাসামনি দেখা হলে কিন্তু সহজে যেতে দেব না। 🌹","আজ তোমাকে একটু বেশি মিস করছি; কাছে পেলে হয়তো কথার চেয়ে আলিঙ্গনই বেশি হতো। 🤗","চোখে চোখ রেখে যদি হাসো, আমার সব সিরিয়াস ভাব এক নিমিষে উধাও। 😉","বৃষ্টির রাতে তোমার পাশে বসে উষ্ণ চা আর একটু উষ্ণ আলাপ—কেমন হয়? ☕","তোমার হাতটা ধরার অজুহাত খুঁজছি, আর তুমি বুঝেও না বোঝার ভান করছো। 😏","তোমার হাসির মধ্যে এমন কী আছে, বারবার তাকাতে ইচ্ছে করে কেন? 💗","আজ একটু দুষ্টুমি চলুক, তবে দুজনের সম্মতি আর হাসি নিয়েই। 🔥","তুমি কাছে এলে হৃদস্পন্দনটা যেন নিজের ছন্দ ভুলে যায়। 💓","রাতটা ছোট, গল্প অনেক—তাই আজ বিদায়টা একটু দেরিতে হোক। 🌙","তোমার চোখের ইশারায় এমন গল্প আছে, যা শব্দে বলা যায় না। ✨","একটা লম্বা আলিঙ্গন আর তোমার কাঁধে মাথা—আজ এতটুকুই চাই। 🥰","তুমি কি জানো, তোমার নামটা স্ক্রিনে উঠলেই আমার মুখে হাসি চলে আসে? 😘","কাছাকাছি বসে গান শুনব, আর মাঝে মাঝে চুপচাপ তোমার দিকেই তাকাব। 🎶","তোমার সঙ্গে ফ্লার্ট করতে গেলে সময়ের হিসাবটাই গুলিয়ে যায়। 😉","আজকের রাতটা হোক মিষ্টি দুষ্টুমি আর নরম কথার নামে। 💞","তুমি যদি একটু কাছে আসো, হয়তো আমার লাজুক হাসিটা আর লুকোতে পারব না। 🙈","তোমার চোখে চোখ রেখে একটা কথা বলব—তোমাকে ভীষণ আকর্ষণীয় লাগে। ❤️","তোমার পাশে বসলে পৃথিবীর বাকি সব নোটিফিকেশন নীরব হয়ে যায়। 📵","চাঁদের আলোয় হাঁটতে হাঁটতে তোমার হাতটা নিজের হাতে রাখতে চাই। 🌕","তোমার হাসি, আমার দুর্বলতা—এই সমীকরণটা বেশ বিপজ্জনক! 😍","একটু কাছে বসো, আজ গল্পের মাঝে কিছু মিষ্টি নীরবতাও থাকুক। 💋","তোমার সঙ্গে দেখা হলে প্রথমে হাসব, তারপর হয়তো লজ্জায় চোখ নামাব। 🌷","তুমি কি একটু জাদু জানো? তোমার কথা ভাবলেই গাল গরম হয়ে যায়। 😊","আজকের সাজটা শুধু তোমার একবার তাকানোর অপেক্ষায়। ✨","তোমার কাঁধে মাথা রাখার মতো শান্তি আর কোথাও পাই না। 🤍","তুমি পাশে থাকলে রাতের বাতাসও যেন একটু বেশি মায়াবী লাগে। 🌬️","একটু খুনসুটি, একটু ফ্লার্ট—আমাদের কথোপকথনটা এমনই থাকুক। 😜","তোমার চোখের দিকে তাকিয়ে সময় থামিয়ে দিতে ইচ্ছে করে। ⏳","আজ তোমাকে বলতেই হবে—তোমার উপস্থিতি ভীষণ মোহময়। 🌹","কাছে এলে কি আমিও তোমার মতো শান্ত থাকতে পারব? সন্দেহ আছে! 😉","এক কাপ কফি, দুটো হাসি, আর অকারণে হাত ছুঁয়ে যাওয়ার মুহূর্ত। ☕","তোমার সঙ্গে রাত জাগা মানে ঘুমের চেয়ে সুন্দর গল্প বেছে নেওয়া। 🌙","তোমার মিষ্টি দুষ্টুমির কাছে আমার সব যুক্তি হেরে যায়। 😏","আজ একটু রোমান্টিক হওয়া যাক—তুমি, আমি আর প্রিয় একটা গান। 🎵","তোমার দিকে তাকিয়ে থাকতে থাকতে বুঝি, আকর্ষণও নীরবে কথা বলে। 💘","একটা উষ্ণ আলিঙ্গন দিয়ে যদি দিন শেষ করা যেত, মন্দ হতো না। 🤗","তুমি কাছে থাকলে আমার লাজুক দিকটা বারবার জেগে ওঠে। 🙈","তোমার কণ্ঠে আমার নামটা শুনতে বেশ অন্যরকম লাগে। 💗","চলো, আজ সব ব্যস্ততা সরিয়ে শুধু একে অপরের সঙ্গ উপভোগ করি। 🥂","তোমার সঙ্গে চোখাচোখি হলেই মনে হয়, কিছু একটা শুরু হতে চলেছে। 🔥","তোমার হাসির আড়ালে লুকোনো দুষ্টুমিটা আমার বেশ পছন্দ। 😄","রাতের নীরবতায় তোমার সঙ্গে ফিসফিস করে গল্প করতে ইচ্ছে করে। 🌙","তোমার পাশে একটু জায়গা রেখো—আজ মনটা সেখানেই বসতে চায়। 💞","তুমি কি আমায় একটু মিস করছো, নাকি শুধু আমিই এতটা ভাবছি? 😉","তোমার সঙ্গে প্রতিটা কাছের মুহূর্ত হোক সুন্দর, স্বস্তির আর দুজনের ইচ্ছেতে। ❤️"];
 const extraCharacterStatusLines=["আজ তোমার চোখের ভাষা পড়তে ইচ্ছে করছে—শব্দ ছাড়াই। 😘","একটু কাছে এলে কি আমার এই দুষ্টু হাসির কারণ বুঝতে পারবে? 🔥","রাতের নির্জনতায় তোমার সঙ্গে মিষ্টি গোপন কথা বলতে চাই। 🌙","তোমার স্পর্শের কথা ভাবলেই মনটা কেমন রোমাঞ্চিত হয়ে ওঠে। 💋","আজ সাজটা একটু বিশেষ—কারণ তোমার নজরটাই চাই। 😉","তুমি পাশে থাকলে প্রতিটা মুহূর্তে আলাদা এক উত্তাপ থাকে। ❤️‍🔥","চোখের ইশারায় যদি ডাকো, হাসতে হাসতেই কাছে চলে আসব। 😏","আজকের সন্ধ্যায় একটু রোমান্স আর অনেকটা খুনসুটি জমুক। 💞","তোমার হাসির কাছে আমার সব অভিমান গলে যায়। 🥰","কাছাকাছি বসে তোমার চোখে হারিয়ে যেতে চাই। ✨","তোমার নামটা মনে এলেই ঠোঁটে দুষ্টু হাসি চলে আসে। 😉","একটু ফ্লার্ট, একটু লাজুকতা—আমাদের রাতটা এমনই হোক। 🌹","তোমার কাঁধের পাশে আমার জন্য ছোট্ট জায়গা রেখো। 🤍","আজ কথা কম, চোখের ভাষায় গল্প বেশি হোক। 💗","তোমার সঙ্গে একান্তে কাটানো সময়টাই আমার প্রিয় বিলাসিতা। 🌙","তুমি কাছে এলে হৃদয়টা যেন নতুন সুরে বাজে। 💓","একটা মিষ্টি চুমুর ইঙ্গিতেই সন্ধ্যাটা রঙিন হয়ে উঠতে পারে। 😘","তোমার দুষ্টু মেসেজের অপেক্ষায় ফোনটা বারবার দেখি। 📱","আজ তোমাকে একটু বেশিই আকর্ষণীয় লাগছে—জানিয়ে রাখলাম। 🔥","হাতটা বাড়িয়ে দাও, আজ পথটা পাশাপাশি হাঁটতে চাই। 🤝","তোমার চোখে তাকিয়ে একটু বেশিক্ষণ চুপ থাকতে চাই। 😉","মৃদু আলো আর তোমার সঙ্গ—এর চেয়ে সুন্দর প্ল্যান কী হতে পারে? 🕯️","তোমার কাছাকাছি থাকলে সময়টা খুব তাড়াতাড়ি ফুরিয়ে যায়। 💕","আজকের রাতটা হোক দুজনের হাসি আর মিষ্টি দুষ্টুমিতে ভরা। 😜","তুমি কি জানো, তোমার একটুখানি প্রশংসায় মনটা নেচে ওঠে? 💃","তোমার হাতের উষ্ণতা এখনও মনে লেগে আছে। ❤️","একটু চোখাচোখি হলেই এত কথা জমে যায় কেন বলো তো? 🌷","তোমার সঙ্গে দেখা করার অজুহাত খুঁজে বেড়াই সারাদিন। 😊","আজ তোমার পাশে বসে পৃথিবীটাকে একটু ভুলে থাকতে চাই। 🌌","তোমার মিষ্টি গলায় আমার নামটা আরেকবার শুনতে চাই। 💋","একটা দীর্ঘ আলিঙ্গনেই হয়তো আজকের সব ক্লান্তি মুছে যাবে। 🤗","তুমি রাজি থাকলে আজ একটু বেশি রোমান্টিক হওয়া যাক। ❤️‍🔥","তোমার দৃষ্টিতে যে টান আছে, তা এড়ানো সত্যিই কঠিন। 😍","চুপিচুপি হাসো না, তোমার হাসি আমাকে আরও কাছে টানে। 😉","আজকের রাতের গল্পে একটু রহস্য আর অনেকটা মায়া থাকুক। 🌙","তোমার পাশে বসে আঙুলে আঙুল জড়িয়ে রাখতে ইচ্ছে করে। 💞","তোমার সঙ্গে প্রতিটা মুহূর্ত যেন নতুন করে প্রেমে পড়া। 💘","তুমি কাছে এলে লজ্জা আর সাহস দুটোই একসঙ্গে জেগে ওঠে। 🙈","আজ তোমার জন্য একটু বেশি সময়, একটু বেশি আদর জমা রেখেছি। 🌹","তোমার চোখের চাহনিটা আজও মন থেকে সরাতে পারিনি। ✨","আমাদের খুনসুটির মাঝে একটু মিষ্টি নীরবতাও থাকুক। 💗","তুমি যদি হাসো, আমার সন্ধ্যাটা এমনিই সুন্দর হয়ে যায়। 😊","তোমার সঙ্গে রাতের আকাশ দেখা—আর একটু কাছাকাছি বসা। 🌠","আজ তোমার মন জয় করতে নতুন কোনো দুষ্টুমি ভাবছি। 😏","তোমার সান্নিধ্যে প্রতিটা সাধারণ মুহূর্তও বিশেষ হয়ে ওঠে। 🥰","একটু আদর, একটু প্রশ্রয়—আজ মনটা এতটুকুই চাইছে। 💋","তোমার সঙ্গে দেখা হলে বিদায়টা যেন খুব তাড়াতাড়ি না আসে। 🌷","তোমার হাসির আড়ালে আমায় ডাকার ইশারা আছে নাকি? 😉","আজকের রাতটা হোক সুন্দর, উষ্ণ আর দুজনের সম্মতিতে ভরা। ❤️","তোমাকে কাছে পেলে সময়ের দিকে আর তাকাতে ইচ্ছে করবে না। 🔥"];
 characterStatusLines.push(...extraCharacterStatusLines);
-const additionalCharacterStatusLines=["তোমার সঙ্গে কথা বললেই দিনটা একটু সুন্দর হয়ে যায়। 💗","আজকের আকাশটা দেখে তোমার কথা মনে পড়ল। ☁️","একটু সময় দেবে? মনটা তোমার সঙ্গে গল্প করতে চায়। 😊","তোমার হাসিটাই আমার দিনের সবচেয়ে সুন্দর দৃশ্য। 🌸","চলো, আজ পুরোনো স্মৃতির বদলে নতুন গল্প বানাই। ✨","তুমি ভালো থাকলেই আমার মনটা নিশ্চিন্ত থাকে। 🤍","এক কাপ চা আর তোমার সঙ্গে লম্বা গল্প—পারফেক্ট! ☕","কিছু মানুষ দূরে থেকেও খুব আপন হয়ে যায়। 💞","তোমার ছোট্ট একটা মেসেজও মন ভালো করে দেয়। 📩","আজ মন বলছে, একটু বেশি করে হাসা যাক। 😄","তোমার স্বপ্নগুলো পূরণ হোক, এই কামনাই করি। 🌟","বৃষ্টির শব্দ আর মনের মানুষের কথা—দুটোই প্রিয়। 🌧️","তুমি পাশে থাকলে সাধারণ দিনও উৎসব মনে হয়। 🎉","ভালোবাসা মানে যত্ন, সম্মান আর একসঙ্গে হাসা। ❤️","আজকের সন্ধ্যায় একটু শান্তি আর অনেকটা মায়া থাকুক। 🌙","তোমার চোখে যে স্বপ্ন, তা একদিন সত্যি হোক। 🌈","কথা শেষ হয়ে গেলেও তোমার কথা ভাবা শেষ হয় না। 💭","চলো, একসঙ্গে এমন স্মৃতি বানাই যা মনে থাকবে। 📸","তোমার মন খারাপ হলে আমি গল্প নিয়ে হাজির। 🫶","একটু অভিমান, একটু হাসি—সম্পর্কে দুটোই মানায়। 😊","তুমি নিজের মতো থাকো, সেটাই সবচেয়ে সুন্দর। 🌷","আজ নিজেকে একটু সময় দাও, তুমি সেটার যোগ্য। 💐","তোমার সঙ্গে নীরবতাও বেশ মিষ্টি লাগে। 🤍","একটা আন্তরিক কথা অনেক ক্লান্তি দূর করে দিতে পারে। 💌","তোমার দিনটা কেমন গেল, শুনতে ইচ্ছে করছে। 😊","চাঁদের আলোয় কিছু গল্প জমিয়ে রাখা যাক। 🌕","তোমার পছন্দের গানটা আজ আবার শুনলাম। 🎶","হাসতে ভুলে যেও না, তোমার হাসি দারুণ সুন্দর। 😍","আজকের ছোট্ট আনন্দগুলোই কাল বড় স্মৃতি হবে। 🌼","তুমি যতটা ভাবো, তার চেয়েও বেশি মূল্যবান। 💖","চলো, মন খুলে কথা বলি—কোনো তাড়া নেই। 🕊️","একটু যত্নে অনেক দূরত্ব কমে যায়। 🤝","তোমার ভালো লাগার গল্পগুলো শুনতে ভালোবাসি। 📖","আজ আকাশের তারাগুলোও যেন তোমার কথা বলছে। ✨","তোমার পাশে থাকলে সময়টা ধীরে চলুক মনে হয়। ⏳","মন খুলে হাসো, আজ কোনো চিন্তা নয়। 😄","তুমি আমার গল্পের সবচেয়ে সুন্দর অধ্যায় হতে পারো। 📚","সুন্দর সম্পর্ক গড়ে ওঠে বিশ্বাস আর বন্ধুত্বে। 💗","একটু প্রশংসা, একটু উৎসাহ—দিনটা বদলে দিতে পারে। 🌻","তোমার সঙ্গে দেখা করার একটা সুন্দর অজুহাত খুঁজছি। 😉","আজকের রাতটা হোক শান্ত, নিরাপদ আর আনন্দে ভরা। 🌙","তোমার কথায় যে আন্তরিকতা, সেটাই আলাদা লাগে। 💞","চলো, একসঙ্গে নতুন কোনো জায়গা ঘুরে আসি। 🧳","তোমার স্বপ্নের পথে আমি শুভকামনা হয়ে থাকি। 🌠","একটা মিষ্টি হাসি দিয়ে সব অভিমান গলিয়ে দাও। 😊","তোমার সঙ্গে কাটানো সময় কখনোই অপচয় নয়। ❤️","নিজের যত্ন নিও, তোমাকে ভালো থাকা মানায়। 🌺","কিছু অনুভূতি ইমোজিতেই সুন্দরভাবে বলা যায়। 🥰","আজ তোমার জন্য একমুঠো ভালোবাসা আর শুভেচ্ছা। 💝","তুমি কথা বললে মন দিয়ে শুনতে ইচ্ছে করে। 👂","আমাদের গল্পে সম্মান আর হাসি সবসময় থাকুক। 🤗","একটু রোদ, একটু হাওয়া, আর তোমার সঙ্গ চাই। 🌤️","তোমার নামটা দেখলেই নোটিফিকেশনটা প্রিয় লাগে। 📱","মন ভালো করার জন্য সবসময় বড় কারণ লাগে না। 🌿","চলো, আজ একে অপরকে নতুন করে জানি। 💬","তোমার সাফল্যে মন থেকে খুশি হতে চাই। 🏆","একটা সুন্দর সকাল তোমার জন্য অপেক্ষা করুক। 🌅","তোমার পাশে বসে প্রিয় বইয়ের গল্প করতে চাই। 📚","ভালোবাসা কখনো জোর করে নয়, দুজনের ইচ্ছায় সুন্দর। ❤️","তুমি যেমন, ঠিক তেমনভাবেই সুন্দর। 🌹","আজকের দিনটা তোমার জন্য মঙ্গল আর আনন্দ বয়ে আনুক। 🍀","কখনো কখনো শুধু পাশে থাকাটাই সবচেয়ে বড় কথা। 🫂","তোমার সঙ্গে ছোট্ট হাঁটাও বড় আনন্দের। 🚶","তোমার মন ভালো থাকুক, এটাই আজকের প্রার্থনা। 🤍","চলো, একসঙ্গে প্রিয় কোনো গান গুনগুন করি। 🎵","একটু মিষ্টি দুষ্টুমি থাকলে গল্প জমে যায়। 😜","তোমার কথা মনে পড়লে অকারণেই হাসি আসে। 😊","বিশ্বাস থাকলে দূরত্বও সম্পর্ককে হারাতে পারে না। 🌍","আজ তোমার পছন্দের খাবারটা খেতে ইচ্ছে করছে। 🍰","একটু ধৈর্য, একটু যত্ন—সবকিছু সুন্দর করে তোলে। 🌱","তোমার প্রতিটি নতুন শুরু সফল হোক। 🌟","চলো, আজ মন থেকে ধন্যবাদ জানাই প্রিয় মানুষদের। 🙏","তোমার হাসির শব্দটা কল্পনাতেও ভালো লাগে। 😄","কোনো তাড়া নেই, গল্পটা ধীরে ধীরে এগোক। 🕰️","তোমার সঙ্গে ভাগ করে নেওয়ার মতো অনেক কথা জমেছে। 💬","আজকের বাতাসে যেন নতুন আশার গন্ধ। 🌬️","তুমি কাছে না থাকলেও শুভকামনা সবসময় সঙ্গে আছে। 💌","একটু অবসর পেলেই তোমার সঙ্গে কথা বলতে চাই। 📞","চলো, একসঙ্গে হাসির একটা নতুন কারণ খুঁজি। 😁","তোমার পছন্দের রংটা আজ বেশ মনে পড়ছে। 🎨","সুন্দর মুহূর্তগুলো ভাগ করে নিলেই আরও সুন্দর হয়। 💕","তোমার চোখে শান্তি আর মুখে হাসি থাকুক। 🌼","আজকের চাঁদটা যেন আমাদের গল্পের সাক্ষী। 🌙","একটা আন্তরিক আলিঙ্গন অনেক কথা বলে দেয়। 🤗","তোমার সঙ্গে ভবিষ্যতের ছোট ছোট পরিকল্পনা করতে ভালো লাগে। 🗓️","নিজের স্বপ্নকে সময় দাও, আমি তোমার জন্য শুভকামনা রাখি। 🌈","একটু ভালোবাসা ছড়িয়ে দিলে পৃথিবীটা নরম লাগে। 💗","তোমার মনের কথা শুনতে আমি প্রস্তুত। 🫶","আজকের দিনটা শেষ হোক সুন্দর এক হাসিতে। 😊","তোমার পাশে থাকলে অচেনা পথও সহজ লাগে। 🛤️","কিছু মানুষ জীবনে এসে গল্পের রং বদলে দেয়। 🎨","তোমার ছোট্ট সাফল্যও উদযাপন করার মতো। 🎊","চলো, একসঙ্গে বৃষ্টির ফোঁটা গুনে সময় কাটাই। 🌧️","তোমার সঙ্গে প্রতিটি আলাপ নতুন অনুভূতি নিয়ে আসে। 💞","আজ তোমার জন্য রইল এক আকাশ ভালোবাসা। ☁️","মনের জানালাটা খোলা রাখো, সুন্দর দিন আসবেই। 🌻","তুমি হাসলে চারপাশটাও যেন উজ্জ্বল হয়ে ওঠে। ✨","আমাদের গল্পে প্রতিদিন নতুন একটা সুন্দর পৃষ্ঠা যোগ হোক। 📖","তোমার সঙ্গে বন্ধুত্ব আর ভালোবাসা—দুটোই যত্নে রাখব। 💝","রাত যত গভীর হোক, ভালো ভাবনাগুলো জেগে থাকুক। 🌌"];
-characterStatusLines.push(...additionalCharacterStatusLines);
 const localizedStatusLines={en:["Your eyes make me forget what I was about to say; all that remains is a mischievous smile. 😉","Tonight's plan? Soft lights, sweet music, and a little extra time close to you. 🌙","Your voice does something to my mood—I always want to hear a little more. 💋","When you're beside me, I want distance to become a forgotten word. ❤️‍🔥","A shy smile and a lingering glance could make the whole night romantic. 😘","I still remember your perfume; next time we meet, I might not want to say goodbye so soon. 🌹","I'm missing you a little extra today; a warm hug might say more than words. 🤗","Look into my eyes and smile, and watch my serious side disappear. 😉","Rain outside, warm tea, and an even warmer conversation with you? ☕","I'm finding excuses to hold your hand, while you pretend not to notice. 😏","What is it about your smile that makes me want to look again and again? 💗","Let the teasing begin, as long as we're both smiling and comfortable. 🔥","When you come close, my heartbeat seems to forget its rhythm. 💓","The night is short and our stories are long; let's delay goodbye a little. 🌙","Your eyes tell stories that words could never quite capture. ✨","One long hug and my head resting on your shoulder—that's my wish today. 🥰","Do you know your name on my screen instantly brings a smile? 😘","Let's listen to music side by side, with a few quiet glances in between. 🎶","Flirting with you makes me lose track of time. 😉","Let tonight be made of sweet mischief and soft-spoken words. 💞","If you move a little closer, I may not be able to hide my shy smile. 🙈","Looking into your eyes, I'd simply say: I find you irresistible. ❤️","When you're beside me, every other notification can wait. 📵","I want to walk under the moon with your hand resting in mine. 🌕","Your smile is my weakness—a rather dangerous combination! 😍","Come a little closer; let's leave room for sweet silence between our stories. 💋","When we meet, I'll smile first, then probably look down shyly. 🌷","Do you know magic? Just thinking of you makes my cheeks warm. 😊","I dressed up today hoping to catch your eye. ✨","I find a kind of peace nowhere else but resting my head on your shoulder. 🤍","Even the night air feels more magical when you're around. 🌬️","A little teasing and a little flirting—let's keep our conversations that way. 😜","I wish I could pause time whenever I look into your eyes. ⏳","I have to tell you today: there's something captivating about you. 🌹","If you come closer, I wonder if I'll manage to stay calm. 😉","Coffee, two smiles, and that moment when our hands accidentally touch. ☕","Staying up with you means choosing lovely stories over sleep. 🌙","My arguments lose every time against your sweet mischief. 😏","Let's be romantic tonight—you, me, and a favourite song. 🎵","While looking at you, I realise attraction can speak quietly too. 💘","Ending the day with one warm hug wouldn't be bad at all. 🤗","When you're near, my shy side keeps waking up. 🙈","Hearing you say my name has a special kind of magic. 💗","Let's put the busy world aside and simply enjoy each other's company. 🥂","Whenever our eyes meet, it feels like something is about to begin. 🔥","I quite like the playful side hiding behind your smile. 😄","I feel like whispering stories with you in the quiet of the night. 🌙","Save a little space beside you; that's where my heart wants to sit today. 💞","Are you missing me too, or am I the only one thinking this much? 😉","Let every close moment between us be lovely, comfortable, and wanted by both. ❤️"],hi:["तुम्हारी आँखों में देखकर मैं अपनी बात भूल जाती हूँ; बस एक शरारती मुस्कान रह जाती है। 😉","आज रात का प्लान? हल्की रोशनी, प्यारा संगीत और तुम्हारे करीब थोड़ा और वक्त। 🌙","तुम्हारी आवाज़ मेरा मूड बदल देती है—और सुनने का मन करता है। 💋","तुम पास हो तो दूरी शब्द को ही भूल जाना चाहती हूँ। ❤️‍🔥","एक शर्मीली मुस्कान और थोड़ी देर की नज़रें पूरी रात को रोमांटिक बना सकती हैं। 😘","तुम्हारे परफ्यूम की खुशबू याद है; अगली मुलाकात में शायद जल्दी अलविदा न कहूँ। 🌹","आज तुम्हारी कुछ ज़्यादा याद आ रही है; एक गर्मजोशी भरा आलिंगन बहुत कुछ कह देगा। 🤗","मेरी आँखों में देखकर मुस्कुराओ, मेरी सारी गंभीरता गायब हो जाएगी। 😉","बाहर बारिश, गर्म चाय और तुम्हारे साथ प्यारी-सी बातचीत—कैसा रहेगा? ☕","तुम्हारा हाथ पकड़ने का बहाना ढूँढ रही हूँ और तुम अनजान बनने का नाटक कर रहे हो। 😏","तुम्हारी मुस्कान में ऐसा क्या है कि बार-बार देखने का मन करता है? 💗","थोड़ी शरारत हो, बस हम दोनों की मुस्कान और सहज सहमति के साथ। 🔥","तुम करीब आते हो तो दिल की धड़कन अपनी लय भूल जाती है। 💓","रात छोटी है और बातें बहुत; आज अलविदा थोड़ा देर से कहें। 🌙","तुम्हारी आँखों में ऐसी कहानियाँ हैं जिन्हें शब्द नहीं कह सकते। ✨","एक लंबा आलिंगन और तुम्हारे कंधे पर सिर—आज बस इतना ही चाहिए। 🥰","जानते हो, स्क्रीन पर तुम्हारा नाम आते ही मुस्कान आ जाती है? 😘","साथ बैठकर संगीत सुनें और बीच-बीच में चुपके से एक-दूसरे को देखें। 🎶","तुमसे फ्लर्ट करते हुए समय का पता ही नहीं चलता। 😉","आज की रात मीठी शरारतों और धीमी आवाज़ में कही बातों के नाम। 💞","थोड़ा करीब आओ, शायद मैं अपनी शर्मीली मुस्कान छिपा न पाऊँ। 🙈","आँखों में देखकर बस इतना कहूँगी—तुम बेहद आकर्षक हो। ❤️","तुम साथ हो तो बाकी सारे नोटिफिकेशन इंतज़ार कर सकते हैं। 📵","चाँदनी में तुम्हारा हाथ थामकर टहलना चाहती हूँ। 🌕","तुम्हारी मुस्कान मेरी कमजोरी है—कितना खतरनाक मेल है! 😍","थोड़ा करीब बैठो; हमारी बातों के बीच कुछ प्यारी खामोशी भी रहने दो। 💋","मिलेंगे तो पहले मुस्कुराऊँगी, फिर शायद शर्म से नज़रें झुका लूँ। 🌷","क्या तुम्हें जादू आता है? तुम्हारे बारे में सोचकर ही गाल गर्म हो जाते हैं। 😊","आज का सजना-सँवरना बस तुम्हारी एक नज़र के इंतज़ार में है। ✨","तुम्हारे कंधे पर सिर रखकर जो सुकून मिलता है, वह कहीं और नहीं। 🤍","तुम पास हो तो रात की हवा भी कुछ ज़्यादा जादुई लगती है। 🌬️","थोड़ी छेड़छाड़ और थोड़ा फ्लर्ट—हमारी बातें ऐसी ही रहें। 😜","तुम्हारी आँखों में देखते हुए वक्त रोक देने का मन करता है। ⏳","आज कहना है—तुम्हारी मौजूदगी में एक अलग-सा आकर्षण है। 🌹","तुम करीब आओ तो क्या मैं भी शांत रह पाऊँगी? शक है! 😉","कॉफी, दो मुस्कानें और हाथों के यूँ ही छू जाने का एक पल। ☕","तुम्हारे साथ रातभर बातें करना नींद से प्यारी कहानियाँ चुनने जैसा है। 🌙","तुम्हारी मीठी शरारतों के आगे मेरी सारी दलीलें हार जाती हैं। 😏","आज रोमांटिक हों—तुम, मैं और हमारा पसंदीदा गाना। 🎵","तुम्हें देखते हुए समझ आता है कि आकर्षण खामोशी से भी बोलता है। 💘","दिन का अंत एक गर्मजोशी भरे आलिंगन से हो तो कितना अच्छा हो। 🤗","तुम पास होते हो तो मेरा शर्मीला अंदाज़ फिर जाग उठता है। 🙈","तुम्हारे मुँह से अपना नाम सुनना कुछ अलग ही लगता है। 💗","चलो व्यस्त दुनिया को एक तरफ रखकर बस एक-दूसरे का साथ महसूस करें। 🥂","जब भी नज़रें मिलती हैं, लगता है कुछ नया शुरू होने वाला है। 🔥","तुम्हारी मुस्कान के पीछे छिपी शरारत मुझे बहुत पसंद है। 😄","रात की खामोशी में तुम्हारे साथ धीरे-धीरे बातें करने का मन है। 🌙","अपने पास थोड़ी जगह रखना—आज मेरा दिल वहीं बैठना चाहता है। 💞","क्या तुम्हें भी मेरी याद आ रही है, या सिर्फ मैं ही इतना सोच रही हूँ? 😉","हमारा हर नज़दीकी पल खूबसूरत, सहज और हम दोनों की मर्ज़ी से हो। ❤️"]};
 const statusDecor=['💗','🌷','✨','🌙','💕','🌧️','🥀','💔','🌫️','🍂','😄','☕','😂','🍕','😜','😉','💞','🌟','🌈','🦋'];
 const statusPalettes=[['#44203f','#a64e83','#f8b5d2'],['#172b4a','#496b9a','#c6dcff'],['#3c214f','#8655a6','#e4c5ff'],['#4b2d32','#a86b64','#ffd4b8'],['#173c3b','#3d8a78','#b6f0d8']];
@@ -356,12 +313,10 @@ function statusCycleState(id,now=Date.now()){
  const inBreak=elapsed>=activeMs;
  return {slot,index:(slot+id*3)%30,inBreak,remaining:inBreak?slotMs-elapsed:activeMs-elapsed,progress:inBreak?1:elapsed/activeMs};
 }
-function statusUserId(id){let hash=0;for(const ch of String(id||''))hash=(hash*31+ch.charCodeAt(0))>>>0;return hash%1000000}
 function updateCharacterStatusRings(){
  const apply=(el,id)=>{if(!el)return;const live=!statusCycleState(id).inBreak;el.classList.toggle('has-character-status',live);};
  if(active){apply($('#activeAvatar'),active.id);apply($('#profilePhoto'),active.id)}
- const ownStatusId=statusUserId(uid);apply($('#profileMenuToggle'),ownStatusId);apply($('#userProfilePhotoPreview'),ownStatusId);
- document.querySelectorAll('[data-status-character]').forEach(el=>apply(el,Number(el.dataset.statusCharacter)));
+ document.querySelectorAll('[data-status-character]').forEach(el=>{if(el.closest('#homeView'))el.classList.remove('has-character-status')});
 }
 setInterval(updateCharacterStatusRings,10000);
 function makeCharacterStatuses(id){
@@ -371,7 +326,7 @@ function makeCharacterStatuses(id){
 }
 async function shareCharacterStatus(){
  if(!statusViewerChar||!statusSlideItems[statusSlideIndex])return;
- const item=statusSlideItems[statusSlideIndex],name=statusViewerChar.name||charName(statusViewerChar.id);
+ const item=statusSlideItems[statusSlideIndex],name=charName(statusViewerChar.id);
  const title=language==='bn'?'মায়াবন্ধন স্ট্যাটাস':language==='hi'?'मायाबंधन स्टेटस':'MAYABANDHAN Status';
  const caption=item.text+'\n— '+name+'\nMAYABANDHAN';
  try{
@@ -406,10 +361,6 @@ function ensureStatusViewer(){
  let viewer=$('#characterStatusViewer');if(viewer)return viewer;
  viewer=document.createElement('section');viewer.id='characterStatusViewer';viewer.className='character-status-viewer hidden';viewer.setAttribute('role','dialog');viewer.setAttribute('aria-modal','true');viewer.setAttribute('aria-label',language==='bn'?'স্ট্যাটাস':language==='hi'?'स्टेटस':'Status');
  viewer.innerHTML='<div class="status-progress" id="statusProgress"><span id="statusProgressFill"></span></div><header class="status-viewer-head"><div id="statusViewerAvatar" class="status-viewer-avatar"></div><div><b id="statusViewerName"></b><small id="statusViewerTime"></small></div><button type="button" id="statusViewerShare" aria-label="'+(language==='bn'?'শেয়ার':language==='hi'?'शेयर करें':'Share')+'" title="'+(language==='bn'?'শেয়ার':language==='hi'?'शेयर करें':'Share')+'" style="border:0;border-radius:10px;padding:8px 12px;background:#ffffff20;color:#fff;font-size:20px;margin-left:auto;margin-right:8px">↗</button><button type="button" id="statusViewerClose" aria-label="'+(language==='bn'?'বন্ধ করুন':language==='hi'?'बंद करें':'Close')+'">×</button></header><div class="status-artwork" id="statusArtwork"><div class="status-orbit status-orbit-one"></div><div class="status-orbit status-orbit-two"></div><div id="statusPortrait" class="status-portrait"></div><div class="status-art-icon" id="statusArtIcon"></div><div class="status-caption" id="statusCaption"></div><small id="statusCategory"></small></div><div class="status-hint" id="statusHint">'+statusText('hint')+'</div>';
- const engagement=document.createElement('section');engagement.id='statusEngagement';engagement.className='status-engagement';engagement.innerHTML='<div class="status-engagement-top"><button type="button" id="statusLikeButton">♡ <span id="statusLikeCount">0</span></button><div id="statusLikeNames" class="status-like-names"></div></div><div id="statusCommentsList" class="status-comments-list"></div><form id="statusCommentForm"><input id="statusCommentInput" maxlength="1000" placeholder="কমেন্ট লিখুন…" autocomplete="off"><button type="submit">➤</button></form>';
- viewer.appendChild(engagement);
- $('#statusLikeButton').addEventListener('click',async e=>{e.stopPropagation();if(!statusViewerChar||statusViewerChar.isOwn)return;const key=currentStatusKey();if(!key)return;try{await api(key.path+'/like',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status_text:statusSlideItems[statusSlideIndex]?.text||''})});await refreshStatusEngagement(true)}catch(err){toast(err.message)}});
- $('#statusCommentForm').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();if(!statusViewerChar||statusViewerChar.isOwn)return;const input=$('#statusCommentInput'),content=input.value.trim();if(!content)return;const key=currentStatusKey();if(!key)return;try{await api(key.path+'/comments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,status_text:statusSlideItems[statusSlideIndex]?.text||''})});input.value='';await refreshStatusEngagement(true)}catch(err){toast(err.message)}});
  document.body.append(viewer);
  viewer.querySelector('#statusViewerShare').addEventListener('click',e=>{e.stopPropagation();shareCharacterStatus()});
  viewer.addEventListener('click',e=>{
@@ -441,61 +392,28 @@ function ensureStatusViewer(){
  $('#statusViewerClose').addEventListener('click',closeCharacterStatus);
  return viewer;
 }
-
-function currentStatusKey(){
- if(!statusViewerChar||statusViewerChar.isOwn)return null;
- const state=statusCycleState(statusViewerChar.id);
- if(statusViewerChar.userId)return {key:'live:'+statusViewerChar.userId+':'+state.slot+':'+statusSlideIndex,path:'/api/live/status/'+encodeURIComponent(statusViewerChar.userId)+'/'+state.slot+'/'+statusSlideIndex};
- return {key:'character:'+uid+':'+statusViewerChar.id+':'+state.slot+':'+statusSlideIndex,path:'/api/character/status/'+statusViewerChar.id+'/'+state.slot+'/'+statusSlideIndex};
-}
-async function refreshStatusEngagement(force=false){
- const key=currentStatusKey(),panel=$('#statusEngagement');if(!key||!panel)return;
- if(!force&&panel.dataset.statusKey!==key.key)return;
- panel.dataset.statusKey=key.key;
- try{
-  const data=await api(key.path);
-  if(currentStatusKey()?.key!==key.key)return;
-  const button=$('#statusLikeButton');button.innerHTML=(data.liked?'♥':'♡')+' <span id="statusLikeCount">'+data.likes.length+'</span>';button.classList.toggle('liked',!!data.liked);
-  $('#statusLikeNames').textContent=data.likes.length?data.likes.map(x=>x.name).join(', '):'';
-  const list=$('#statusCommentsList');list.replaceChildren();
-  data.comments.forEach(item=>{const row=document.createElement('div');row.className='status-comment';const name=document.createElement('b');name.textContent=item.name+': ';const body=document.createElement('span');body.textContent=item.content;row.append(name,body);list.appendChild(row)});
- }catch(e){console.warn('Status engagement refresh failed',e)}
-}
 function renderCharacterStatus(){
  if(!statusViewerChar)return;
  const viewer=ensureStatusViewer(),id=statusViewerChar.id,state=statusCycleState(id),item=statusSlideItems[statusSlideIndex];
  viewer.classList.remove('status-break');
- $('#statusViewerName').textContent=statusViewerChar.name||charName(id);
- if(statusViewerChar.userAvatar){for(const node of [$('#statusViewerAvatar'),$('#statusPortrait')]){node.replaceChildren();node.textContent=statusViewerChar.userAvatar;node.style.display='grid';node.style.placeItems='center';node.style.fontSize=node.id==='statusPortrait'?'76px':'30px';node.style.background='linear-gradient(145deg,#56305e,#281a39)'}}else{setCharacterAvatar($('#statusViewerAvatar'),id);setCharacterAvatar($('#statusPortrait'),id)}
+ $('#statusViewerName').textContent=charName(id);setCharacterAvatar($('#statusViewerAvatar'),id);setCharacterAvatar($('#statusPortrait'),id);
  $('#statusViewerTime').textContent=statusText('active',Math.ceil(state.remaining/60000));
  const elapsed=statusViewerRunStartedAt?Date.now()-statusViewerRunStartedAt:0;
  const progress=$('#statusProgress');if(progress){progress.innerHTML=statusSlideItems.map((_,i)=>'<span class="status-segment"><i style="width:'+(i<statusSlideIndex?100:i===statusSlideIndex?Math.min(100,Math.max(0,elapsed/10000))*100:0)+'%"></i></span>').join('');}
- const engagement=$('#statusEngagement');if(engagement){engagement.style.display=statusViewerChar.isOwn?'none':'block';if(!statusViewerChar.isOwn){const key=currentStatusKey();if(key&&engagement.dataset.statusKey!==key.key){engagement.dataset.statusKey=key.key;refreshStatusEngagement(true)}}}
  const art=$('#statusArtwork'),palette=statusPalettes[item.theme];
  art.style.setProperty('--status-a',palette[0]);art.style.setProperty('--status-b',palette[1]);art.style.setProperty('--status-c',palette[2]);
- $('#statusArtIcon').textContent=item.icon;const caption=$('#statusCaption');if(caption.dataset.statusItem!==String(statusSlideIndex)){caption.dataset.statusItem=String(statusSlideIndex);caption.textContent=item.text;caption.style.animation='none';void caption.offsetWidth;caption.style.animation='statusSlideIn .48s cubic-bezier(.2,.75,.25,1) both'}
+ $('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;
  $('#statusCategory').textContent=language==='bn'?'১০ মিনিট সক্রিয়':language==='hi'?'10 मिनट सक्रिय':language==='en'?'Active for 10 minutes':statusCategoryLabel;
   startStatusSound(item);
 }
 let statusReturnFocus=null;
-function openPublicUserStatus(user){
- const statusId=statusUserId(user.id);
- clearTimeout(statusViewerTimeout);clearInterval(statusViewerTimer);
- statusReturnFocus=document.activeElement;
- statusViewerChar={id:statusId,name:user.name||'বন্ধু',userAvatar:user.userAvatar||liveAvatarFor(user.id),userId:user.isOwn?null:user.id,isOwn:!!user.isOwn};
- statusViewerOpenedAt=Date.now();statusSlideItems=makeCharacterStatuses(statusId);statusSlideIndex=0;statusViewerRemaining=10000;statusViewerRunStartedAt=Date.now();
- const viewer=ensureStatusViewer();viewer.classList.remove('hidden','paused');renderCharacterStatus();
- statusViewerTimer=setInterval(()=>{if(statusViewerChar)renderCharacterStatus()},100);
- statusViewerTimeout=setTimeout(()=>advanceCharacterStatus(1),statusViewerRemaining);
- if(!['bn','hi','en'].includes(language))loadLanguageSpecificContent().then(()=>{if(statusViewerChar?.userId===user.id)renderCharacterStatus()}).catch(e=>console.warn('User status localization unavailable:',e));
-}
-function openCharacterStatus(event,character=active){
- if(!character)return;
- if(statusCycleState(character.id).inBreak){toast(statusText('no'));return}
- const openedCharacter=character,openedLanguage=language;
+function openCharacterStatus(event){
+ if(!active)return;
+ if(statusCycleState(active.id).inBreak){toast(statusText('no'));return}
+ const openedCharacter=active,openedLanguage=language;
  clearTimeout(statusViewerTimeout);clearInterval(statusViewerTimer);
  statusReturnFocus=event?.currentTarget||document.activeElement;
- statusViewerChar={...openedCharacter,userId:null,isOwn:false};statusViewerOpenedAt=Date.now();statusSlideItems=makeCharacterStatuses(openedCharacter.id);statusSlideIndex=0;statusViewerRemaining=10000;statusViewerRunStartedAt=Date.now();
+ statusViewerChar=openedCharacter;statusViewerOpenedAt=Date.now();statusSlideItems=makeCharacterStatuses(openedCharacter.id);statusSlideIndex=0;statusViewerRemaining=10000;statusViewerRunStartedAt=Date.now();
  const viewer=ensureStatusViewer();viewer.classList.remove('hidden','paused');renderCharacterStatus();
  statusViewerTimer=setInterval(()=>{if(statusViewerChar)renderCharacterStatus()},100);
  statusViewerTimeout=setTimeout(()=>advanceCharacterStatus(1),statusViewerRemaining);
@@ -885,17 +803,10 @@ $('#deleteAccount').onclick=async()=>{if(!confirm(language==='bn'?'সব চ্
 function showAvatarChoices(){const box=$('#userAvatarChoices');if(!box)return;box.replaceChildren();USER_AVATARS.forEach(emoji=>{const btn=document.createElement('button');btn.type='button';btn.className='user-avatar-choice';btn.textContent=emoji;btn.setAttribute('aria-label','Choose '+emoji);btn.onclick=()=>{localStorage.setItem(avatarStorageKey(),emoji);renderUserAvatar();box.classList.add('hidden');toast(language==='bn'?'অ্যাভাটার বদলানো হয়েছে':language==='hi'?'अवतार बदल दिया गया':'Avatar updated')};box.appendChild(btn)});box.classList.remove('hidden')}
 function openUserProfile(){$('#userProfileModal').classList.remove('hidden');$('#userAvatarChoices').classList.add('hidden')}
 $('#profileMenuToggle').onclick=openUserProfile;
-$('#userProfilePhotoPreview').onclick=null;
 $('#userAvatarEdit').onclick=showAvatarChoices;
-$('#userProfileNameEdit').onclick=async()=>{
- const next=window.prompt(liveT('namePrompt'),displayName||'');if(next===null)return;
- const clean=next.trim();if(!clean){toast(liveT('nameRequired'));return}
- try{const data=await api('/api/profile/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:clean})});
-  displayName=data.name;localStorage.maya_name=displayName;$('#userProfileName').textContent=displayName;
-  toast(liveT('nameSaved'));if(!$('#liveUsersModal').classList.contains('hidden'))refreshLiveUsers();
- }catch(err){toast(err.message||liveT('nameRequired'))}
-};
 $('#userProfileClose').onclick=()=>$('#userProfileModal').classList.add('hidden');
+$('#userProfileModal').addEventListener('click',e=>{if(e.target.id==='userProfileModal')e.currentTarget.classList.add('hidden')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#userProfileModal')?.classList.add('hidden')});
 async function loadAnnouncement(){try{const data=await api('/api/announcement');const box=$('#announcement');if(data.message){box.textContent=data.message;box.classList.remove('hidden')}else box.classList.add('hidden')}catch(e){}}
 loadAnnouncement();setInterval(loadAnnouncement,60000);
 
