@@ -31,9 +31,12 @@ def configure_data_dir():
     init_db()
 
 def norm(s):
-    s=unicodedata.normalize('NFC',s.lower())
+    s=unicodedata.normalize('NFC',str(s or '').lower())
     s=re.sub(r"[?!.,;:।'\"()…*~\-_/\\]+",' ',s)
-    return ' '.join(s.split())
+    s=' '.join(s.split())
+    # Join letter-by-letter Romanized input such as "T-U-M-I" -> "tumi".
+    s=re.sub(r'(?<!\\S)(?:[a-z]\\s+){2,}[a-z](?!\\S)',lambda m:re.sub(r'\\s+','',m.group(0)),s)
+    return s
 
 def _smart_tokens(text):
     return [w for w in re.split(r"[\s.,!?;:'\"()\[\]{}\-_/\\|<>*+=~@#$%^&\u0964\u0965]+", (text or "").lower()) if w]
@@ -251,6 +254,28 @@ def init_db():
         con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(conversation_name,time.time()))
         con.commit()
         print('Imported multilingual conversation expansion:',conversation_added)
+
+    # Seventh expansion: 10,000 additional multilingual conversation examples.
+    # Bengali script, Roman Bangla, Hindi script, Roman Hindi, and English.
+    for conversation_file, migration_key in (
+        ('multilingual_conversation_expansion_10000_part1.jsonl','multilingual_conversation_expansion_10000_part1'),
+        ('multilingual_conversation_expansion_10000_part2.jsonl','multilingual_conversation_expansion_10000_part2'),
+    ):
+        conversation_seed=BASE/conversation_file
+        if conversation_seed.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(migration_key,)).fetchone():
+            conversation_seen=set(); conversation_added=0
+            for raw in conversation_seed.read_text(encoding='utf-8').splitlines():
+                try:
+                    item=json.loads(raw); q=norm(item.get('q','')); lang=item.get('l'); answer=item.get('a','').strip()
+                    marker=(lang,q)
+                    if not q or lang not in ('bn','hi','en') or not answer or marker in conversation_seen: continue
+                    conversation_seen.add(marker)
+                    cur=con.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?) AND NOT EXISTS (SELECT 1 FROM qa WHERE key=?)',(lang,q,answer,lang,q,q))
+                    conversation_added+=cur.rowcount
+                except Exception: continue
+            con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(migration_key,time.time()))
+            con.commit()
+            print('Imported',conversation_file,conversation_added)
 
     if con.execute('SELECT count(*) FROM romantic_qa').fetchone()[0]==0:
         rp=BASE/'romantic100.txt.gz'
