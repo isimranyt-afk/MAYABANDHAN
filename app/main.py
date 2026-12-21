@@ -263,6 +263,7 @@ def init_db():
         ('multilingual_conversation_expansion_10000_part3.jsonl','multilingual_conversation_expansion_10000_part3'),
         ('multilingual_conversation_expansion_10000_part4.jsonl','multilingual_conversation_expansion_10000_part4'),
         ('multilingual_conversation_expansion_10000_part5.jsonl','multilingual_conversation_expansion_10000_part5'),
+        ('multilingual_conversation_expansion_10000_part6.jsonl','multilingual_conversation_expansion_10000_part6'),
     ):
         conversation_seed=BASE/conversation_file
         if conversation_seed.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(migration_key,)).fetchone():
