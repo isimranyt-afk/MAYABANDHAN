@@ -174,7 +174,7 @@ def init_db():
         con.commit()
     # Third expansion: Bengali, Romanized Bengali, Romanized Hindi, and English prompts.
     # Import once and skip exact duplicates already present in either QA table.
-    expansion3_name='multilingual_qa_expansion_03'
+    expansion3_name='multilingual_qa_expansion_03_parts_v2'
     if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(expansion3_name,)).fetchone():
         expansion3_seen=set(); expansion3_added=0
         for part in range(1,9):
