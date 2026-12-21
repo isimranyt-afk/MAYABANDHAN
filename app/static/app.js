@@ -824,7 +824,7 @@ async function promptMayaInstall(){
  const android=/android/i.test(navigator.userAgent||'');
  if(android){
   toast('MAYABANDHAN APK ডাউনলোড হচ্ছে… ডাউনলোড শেষ হলে ফাইলটি খুলে Install চাপুন।');
-  window.location.href='https://github.com/isimranyt-afk/MAYABANDHAN/releases/latest/download/MAYABANDHAN-Android.apk';
+  window.location.assign('https://github.com/isimranyt-afk/MAYABANDHAN/releases/download/android-build-7/MAYABANDHAN-Android.apk');
   return;
  }
  const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
