@@ -164,7 +164,16 @@ def init_db():
             keys=[]
             for raw in p.read_text(encoding='utf-8',errors='ignore').splitlines():
                 s=unicodedata.normalize('NFC',raw.strip())
-                m=re.match(r'^\d+\s*[.।]\s*ইউজার\s*:\s*(.+)
+                m=re.match(r'^\d+\s*[.।]\s*ইউজার\s*:\s*(.+)$',s)
+                if m:
+                    keys=[norm(re.sub(r'\(.*?\)','',x)) for x in m.group(1).split('/') if norm(x)]
+                elif s.startswith('-') and keys:
+                    ans=s.lstrip('-').strip()
+                    if ans:
+                        for k in keys:
+                            con.execute('INSERT INTO qa(key,answer) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM qa WHERE key=? AND answer=?)',(k,ans,k,ans))
+        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(legacy_seed_name,time.time()))
+        con.commit()
     # Third expansion: Bengali, Romanized Bengali, Romanized Hindi, and English prompts.
     # Import once and skip exact duplicates already present in either QA table.
     expansion3_name='multilingual_qa_expansion_03'
