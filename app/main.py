@@ -1444,19 +1444,8 @@ async def chat(x:Chat,request:Request):
                 match_text=legacy_question
             elif input_cached and input_cached['translation']:
                 match_text=input_cached['translation']
-            elif x.language in ('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as'):
-                # Normalize Romanized and non-Bengali input for the existing offline matchers,
-                # regardless of the language currently selected in the app.
-                normalized=await google_translate_text(text,'bn')
-                if normalized:
-                    match_text=normalized
-            # Understand questions in any supported script. This is input normalization
-            # for matching the existing offline Q&A only; it never creates the answer.
-            if not english_question and not re.search(r'[\u0980-\u09ff]',text) and not (input_cached and input_cached['translation']):
-                normalized=await google_translate_text(text,'bn')
-                if normalized and re.search(r'[\u0980-\u09ff]',normalized):
-                    match_text=normalized
-                    cache_db=db(); cache_db.execute('INSERT OR REPLACE INTO input_translation_cache(question,translation,created) VALUES(?,?,?)',(key,norm(normalized),time.time())); cache_db.commit(); cache_db.close()
+            # Offline-only matching: no network translation call, so replies stay fast.
+            # Keep saved legacy Romanized aliases and the selected-language Q&A index.
             photo_requested=photo_request_intent(match_text)
             if photo_requested:
                 local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
@@ -1490,29 +1479,8 @@ async def chat(x:Chat,request:Request):
         if not answer:
             answer='I’d like to understand you better 😊 Could you tell me a little more?' if english_question else 'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
             provider='Offline fallback'
-    # Always render the stored/local reply in the language selected in the app.
-    # The user's input language/script does not determine the output language.
-    localized=await translate_selected_text(answer,x.language)
-    if localized:
-        answer=localized
-    else:
-        localized_fallback={
-          'bn':'দুঃখিত, এই মুহূর্তে অনুবাদ করা যাচ্ছে না। একটু পরে আবার চেষ্টা করো।',
-          'hi':'क्षमा करें, अभी अनुवाद उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर कोशिश करें।',
-          'en':'Sorry, translation is temporarily unavailable. Please try again shortly.',
-          'ta':'மன்னிக்கவும், மொழிபெயர்ப்பு இப்போது கிடைக்கவில்லை. சிறிது நேரம் கழித்து முயற்சிக்கவும்.',
-          'te':'క్షమించండి, అనువాదం ప్రస్తుతం అందుబాటులో లేదు. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.',
-          'mr':'माफ करा, भाषांतर सध्या उपलब्ध नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.',
-          'gu':'માફ કરશો, અનુવાદ હાલમાં ઉપલબ્ધ નથી. થોડી વાર પછી ફરી પ્રયાસ કરો.',
-          'kn':'ಕ್ಷಮಿಸಿ, ಅನುವಾದ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-          'ml':'ക്ഷമിക്കണം, വിവർത്തനം ഇപ്പോൾ ലഭ്യമല്ല. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.',
-          'pa':'ਮਾਫ਼ ਕਰਨਾ, ਅਨੁਵਾਦ ਇਸ ਵੇਲੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
-          'ur':'معاف کیجیے، ترجمہ فی الحال دستیاب نہیں ہے۔ کچھ دیر بعد دوبارہ کوشش کریں۔',
-          'or':'ଦୁଃଖିତ, ଅନୁବାଦ ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ ନାହିଁ। ଦୟାକରି କିଛି ସମୟ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
-          'as':'ক্ষমা কৰিব, অনুবাদ এতিয়া উপলব্ধ নহয়। অলপ পিছত আকৌ চেষ্টা কৰক।'
-        }
-        answer=localized_fallback.get(x.language,localized_fallback['bn'])
-        if provider!='Safety': provider='Localized fallback'
+    # Answers and fallback lines are stored in the selected language already.
+    # Do not call external translators; this avoids slow timeouts and translator errors.
     out=db()
     image_index=None
     if photo_requested and provider!='Safety':
