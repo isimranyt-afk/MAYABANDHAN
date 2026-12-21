@@ -1796,15 +1796,8 @@ def upload_profile_avatar(user_id:str,x:ProfileAvatarUpload,request:Request):
         raise HTTPException(400,'সঠিক ছবি আপলোড করুন')
     if len(raw)>2_500_000:
         raise HTTPException(413,'ছবির সাইজ ২.৫ MB-এর মধ্যে রাখুন')
-    if header=='data:image/jpeg;base64':
-        ext='jpg'; valid=raw.startswith(b'\xff\xd8\xff')
-    elif header=='data:image/png;base64':
-        ext='png'; valid=raw.startswith(b'\x89PNG\r\n\x1a\n')
-    elif header=='data:image/webp;base64':
-        ext='webp'; valid=raw.startswith(b'RIFF') and raw[8:12]==b'WEBP'
-    else:
-        raise HTTPException(400,'শুধু JPG, PNG অথবা WebP ছবি ব্যবহার করুন')
-    if not valid: raise HTTPException(400,'ছবির ফাইলটি সঠিক নয়')
+    if header!='data:image/jpeg;base64' or not raw.startswith(b'\xff\xd8\xff'):
+        raise HTTPException(400,'ছবিটি JPEG ফরম্যাটে পাঠানো যায়নি')
     folder,key=_profile_avatar_path(user_id)
     for old_ext in ('jpg','png','webp'):
         old=folder/(key+'.'+old_ext)
