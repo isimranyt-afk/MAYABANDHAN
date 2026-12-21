@@ -91,10 +91,11 @@ function renderLiveUsers(users){
  const box=$('#liveUsersList');if(!box)return;box.replaceChildren();
  if(!users.length){box.appendChild(liveText('p','live-empty',liveT('empty')));return}
  users.forEach(user=>{
-  const row=document.createElement('button');row.type='button';row.className='live-user-row';
-  const avatar=liveText('span','live-user-avatar',liveAvatarFor(user.id));const details=liveText('span','live-user-details','');
-  details.appendChild(liveText('b','',user.name));details.appendChild(liveText('small',user.online?'is-online':'',user.online?liveT('online'):liveT('offline')));
-  row.append(avatar,details,liveText('span','live-user-arrow','›'));row.onclick=()=>openLiveChat(user);box.appendChild(row);
+  const row=document.createElement('div');row.className='live-user-row';
+  const avatar=document.createElement('button');avatar.type='button';avatar.className='live-user-avatar live-user-status-open';avatar.textContent=liveAvatarFor(user.id);avatar.setAttribute('aria-label',(language==='bn'?'স্ট্যাটাস দেখুন':language==='hi'?'स्टेटस देखें':'View status')+' — '+user.name);avatar.onclick=()=>openPublicUserStatus(user);
+  const details=document.createElement('button');details.type='button';details.className='live-user-details live-user-chat-open';
+  details.appendChild(liveText('b','',user.name));details.appendChild(liveText('small',user.online?'is-online':'',user.online?liveT('online'):liveT('offline')));details.onclick=()=>openLiveChat(user);
+  const arrow=liveText('span','live-user-arrow','›');row.append(avatar,details,arrow);box.appendChild(row);
  });
 }
 function openLiveChat(user){
@@ -356,7 +357,7 @@ function makeCharacterStatuses(id){
 }
 async function shareCharacterStatus(){
  if(!statusViewerChar||!statusSlideItems[statusSlideIndex])return;
- const item=statusSlideItems[statusSlideIndex],name=charName(statusViewerChar.id);
+ const item=statusSlideItems[statusSlideIndex],name=statusViewerChar.name||charName(statusViewerChar.id);
  const title=language==='bn'?'মায়াবন্ধন স্ট্যাটাস':language==='hi'?'मायाबंधन स्टेटस':'MAYABANDHAN Status';
  const caption=item.text+'\n— '+name+'\nMAYABANDHAN';
  try{
@@ -426,7 +427,8 @@ function renderCharacterStatus(){
  if(!statusViewerChar)return;
  const viewer=ensureStatusViewer(),id=statusViewerChar.id,state=statusCycleState(id),item=statusSlideItems[statusSlideIndex];
  viewer.classList.remove('status-break');
- $('#statusViewerName').textContent=charName(id);setCharacterAvatar($('#statusViewerAvatar'),id);setCharacterAvatar($('#statusPortrait'),id);
+ $('#statusViewerName').textContent=statusViewerChar.name||charName(id);
+ if(statusViewerChar.userAvatar){for(const node of [$('#statusViewerAvatar'),$('#statusPortrait')]){node.replaceChildren();node.textContent=statusViewerChar.userAvatar;node.style.display='grid';node.style.placeItems='center';node.style.fontSize=node.id==='statusPortrait'?'76px':'30px';node.style.background='linear-gradient(145deg,#56305e,#281a39)'}}else{setCharacterAvatar($('#statusViewerAvatar'),id);setCharacterAvatar($('#statusPortrait'),id)}
  $('#statusViewerTime').textContent=statusText('active',Math.ceil(state.remaining/60000));
  const elapsed=statusViewerRunStartedAt?Date.now()-statusViewerRunStartedAt:0;
  const progress=$('#statusProgress');if(progress){progress.innerHTML=statusSlideItems.map((_,i)=>'<span class="status-segment"><i style="width:'+(i<statusSlideIndex?100:i===statusSlideIndex?Math.min(100,Math.max(0,elapsed/10000))*100:0)+'%"></i></span>').join('');}
@@ -437,6 +439,18 @@ function renderCharacterStatus(){
   startStatusSound(item);
 }
 let statusReturnFocus=null;
+function openPublicUserStatus(user){
+ const raw=String(user.id||'');let hash=0;for(const ch of raw)hash=(hash*31+ch.charCodeAt(0))>>>0;
+ const statusId=hash%1000000;
+ clearTimeout(statusViewerTimeout);clearInterval(statusViewerTimer);
+ statusReturnFocus=document.activeElement;
+ statusViewerChar={id:statusId,name:user.name||'বন্ধু',userAvatar:liveAvatarFor(user.id),userId:user.id};
+ statusViewerOpenedAt=Date.now();statusSlideItems=makeCharacterStatuses(statusId);statusSlideIndex=0;statusViewerRemaining=10000;statusViewerRunStartedAt=Date.now();
+ const viewer=ensureStatusViewer();viewer.classList.remove('hidden','paused');renderCharacterStatus();
+ statusViewerTimer=setInterval(()=>{if(statusViewerChar)renderCharacterStatus()},100);
+ statusViewerTimeout=setTimeout(()=>advanceCharacterStatus(1),statusViewerRemaining);
+ if(!['bn','hi','en'].includes(language))loadLanguageSpecificContent().then(()=>{if(statusViewerChar?.userId===user.id)renderCharacterStatus()}).catch(e=>console.warn('User status localization unavailable:',e));
+}
 function openCharacterStatus(event){
  if(!active)return;
  if(statusCycleState(active.id).inBreak){toast(statusText('no'));return}
