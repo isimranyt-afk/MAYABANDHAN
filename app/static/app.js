@@ -822,38 +822,42 @@ window.addEventListener('appinstalled',()=>{
 });
 async function promptMayaInstall(){
  const button=$('#installGateButton');
+ // Chrome may dispatch beforeinstallprompt shortly after the page loads.
+ // Wait briefly so a fast tap still opens the native installation dialog.
+ if(!installPrompt){
+  await Promise.race([
+   new Promise(resolve=>window.addEventListener('beforeinstallprompt',resolve,{once:true})),
+   new Promise(resolve=>setTimeout(resolve,3500))
+  ]);
+ }
  try{
   if(installPrompt){
    const promptEvent=installPrompt;installPrompt=null;
    await promptEvent.prompt();
    const choice=await promptEvent.userChoice;
    if(choice&&choice.outcome==='accepted'){
-    const hint=$('#installGateHint');if(hint)hint.textContent=language==='bn'?'ইনস্টলেশন শুরু হয়েছে। সম্পূর্ণ হলে হোম স্ক্রিনে MAYABANDHAN পাবেন।':language==='hi'?'इंस्टॉलेशन शुरू हो गया है। पूरा होने पर होम स्क्रीन पर MAYABANDHAN मिलेगा।':'Installation started. MAYABANDHAN will appear on your home screen when complete.';
-   }else{
-    const hint=$('#installGateHint');if(hint)hint.textContent=language==='bn'?'ইনস্টল বাতিল হয়েছে। আবার ইনস্টল বাটনে চাপুন।':language==='hi'?'इंस्टॉलेशन रद्द हुआ। फिर से इंस्टॉल बटन दबाएँ।':'Installation was dismissed. Tap Install again when ready.';
+    if(button){button.disabled=true;button.textContent='ইনস্টল হচ্ছে…'}
+   }else if(button){
+    button.disabled=false;button.textContent='অ্যাপ ইনস্টল করুন';
    }
    return;
   }
  }catch(err){console.warn('PWA install prompt failed:',err)}
- const ua=navigator.userAgent||'';
- const ios=/iphone|ipad|ipod/i.test(ua);
- const android=/android/i.test(ua);
- // Android in-app browsers (including ChatGPT/social apps) cannot install PWAs.
- // Open the same site in Chrome so the browser's native install flow is available.
- const embeddedAndroid=android&&(ua.includes('; wv)')||ua.includes('Version/4.0')||['FBAN','FBAV','Instagram','Line','ChatGPT'].some(x=>ua.includes(x))||(!ua.includes('Chrome/')&&!ua.includes('CriOS/')));
- if(embeddedAndroid){
-  const message=language==='bn'?'Chrome ব্রাউজারে খুলছি। সেখানে “অ্যাপ ইনস্টল করুন” চাপুন।':language==='hi'?'Chrome ब्राउज़र में खोल रहे हैं। वहाँ “Install app” दबाएँ।':'Opening Chrome. Tap “Install app” there.';
-  const hint=$('#installGateHint');if(hint)hint.textContent=message;
-  toast(message);
-  window.location.href='intent://mayabandhan.onrender.com/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fmayabandhan.onrender.com%2F;end';
+ const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+ if(standalone){
+  if(button){button.disabled=true;button.textContent='অ্যাপটি ইতিমধ্যে ইনস্টল আছে ✓'}
   return;
  }
- const message=ios
-  ?(language==='bn'?'Safari-এর Share বোতাম চাপুন, তারপর “Add to Home Screen” বেছে নিন।':language==='hi'?'Safari में Share दबाएँ, फिर “Add to Home Screen” चुनें।':'In Safari, tap Share, then choose “Add to Home Screen”.')
-  :android
-   ?(language==='bn'?'Chrome-এর ⋮ মেনু খুলে “অ্যাপ ইনস্টল করুন” বা “হোম স্ক্রিনে যোগ করুন” চাপুন।':language==='hi'?'Chrome के ⋮ मेनू में “Install app” या “Add to Home screen” चुनें।':'Open Chrome ⋮ and choose “Install app” or “Add to Home screen”.')
-   :(language==='bn'?'ব্রাউজারের ঠিকানা বারের Install আইকন অথবা মেনু থেকে Install MAYABANDHAN বেছে নিন।':language==='hi'?'ब्राउज़र के एड्रेस बार में Install आइकन या मेनू से MAYABANDHAN इंस्टॉल करें।':'Use the browser address-bar Install icon or browser menu to install MAYABANDHAN.');
- const hint=$('#installGateHint');if(hint)hint.textContent=message;
+ // Browsers only expose the native install prompt when their installability
+ // checks pass. Never redirect to Chrome's home page or another landing page.
+ const ua=navigator.userAgent||'';
+ const android=/android/i.test(ua);
+ const ios=/iphone|ipad|ipod/i.test(ua);
+ const message=android
+  ?'এই ব্রাউজারে সরাসরি ইনস্টল অপশন পাওয়া যায়নি। Chrome-এ এই অ্যাপের পেজ খুলে Install app নির্বাচন করুন।'
+  :ios
+   ?'Safari-এর Share মেনু থেকে Add to Home Screen নির্বাচন করুন।'
+   :'এই ব্রাউজারে Install অপশন পাওয়া যাচ্ছে না। সমর্থিত ব্রাউজারে অ্যাপের পেজ খুলুন।';
  toast(message);
 }
 const installButton=$('#installApp');if(installButton)installButton.addEventListener('click',promptMayaInstall);
