@@ -94,7 +94,15 @@ async function pollLiveMessages(){
  }catch(e){console.warn('Live chat refresh failed',e)}
 }
 function startLivePolling(){clearInterval(livePollTimer);refreshLiveUsers();livePollTimer=setInterval(()=>{refreshLiveUsers();if(liveOtherUser)pollLiveMessages()},4000)}
-$('#liveUsersButton').onclick=()=>{$('#liveUsersModal').classList.remove('hidden');$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');liveOtherUser=null;startLivePolling()};
+let liveFabDragged=false,liveFabPointer=null;
+function restoreLiveFabPosition(){const b=$('#liveUsersButton');if(!b)return;try{const p=JSON.parse(localStorage.getItem('maya_live_fab_position')||'null');if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)){const x=Math.max(0,Math.min(innerWidth-b.offsetWidth,p.x)),y=Math.max(0,Math.min(innerHeight-b.offsetHeight,p.y));b.style.left=x+'px';b.style.top=y+'px';b.style.right='auto';b.style.bottom='auto'}}catch{}}
+const liveFab=$('#liveUsersButton');
+liveFab.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;const r=liveFab.getBoundingClientRect();liveFabPointer={id:e.pointerId,startX:e.clientX,startY:e.clientY,left:r.left,top:r.top,moved:false};liveFab.setPointerCapture(e.pointerId)});
+liveFab.addEventListener('pointermove',e=>{const p=liveFabPointer;if(!p||p.id!==e.pointerId)return;const dx=e.clientX-p.startX,dy=e.clientY-p.startY;if(!p.moved&&Math.hypot(dx,dy)<7)return;p.moved=true;const x=Math.max(0,Math.min(innerWidth-liveFab.offsetWidth,p.left+dx)),y=Math.max(0,Math.min(innerHeight-liveFab.offsetHeight,p.top+dy));liveFab.style.left=x+'px';liveFab.style.top=y+'px';liveFab.style.right='auto';liveFab.style.bottom='auto'});
+function finishLiveFabDrag(e){const p=liveFabPointer;if(!p||p.id!==e.pointerId)return;liveFabPointer=null;if(p.moved){liveFabDragged=true;const r=liveFab.getBoundingClientRect();localStorage.setItem('maya_live_fab_position',JSON.stringify({x:r.left,y:r.top}));setTimeout(()=>{liveFabDragged=false},350)}}
+liveFab.addEventListener('pointerup',finishLiveFabDrag);liveFab.addEventListener('pointercancel',finishLiveFabDrag);
+restoreLiveFabPosition();window.addEventListener('resize',restoreLiveFabPosition);
+liveFab.onclick=()=>{if(liveFabDragged)return;$('#liveUsersModal').classList.remove('hidden');$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');liveOtherUser=null;startLivePolling()};
 $('#liveUsersClose').onclick=()=>{$('#liveUsersModal').classList.add('hidden');clearInterval(livePollTimer);liveOtherUser=null};
 $('#liveBackToUsers').onclick=()=>{liveOtherUser=null;$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');refreshLiveUsers()};
 $('#liveChatForm').onsubmit=async e=>{e.preventDefault();const input=$('#liveChatInput'),content=input.value.trim();if(!content||!liveOtherUser)return;input.value='';try{const data=await api('/api/live/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiver_id:liveOtherUser.id,content})});renderLiveMessage(data.message);liveLastMessageId=Math.max(liveLastMessageId,data.message.id)}catch(err){input.value=content;toast(err.message)}};
@@ -128,6 +136,9 @@ async function loadUserProfile(){
 function applyLanguage(){
  document.documentElement.lang=language;
  const w=words[language]||words.en;
+ const liveLabel=language==='bn'?'লাইভ':language==='hi'?'लाइव':language==='en'?'LIVE':({ta:'நேரலை',te:'లైవ్',mr:'थेट',gu:'લાઇવ',kn:'ಲೈವ್',ml:'ലൈവ്',pa:'ਲਾਈਵ',ur:'لائیو',or:'ଲାଇଭ୍',as:'লাইভ'})[language]||'LIVE';
+ const liveButton=$('#liveUsersButton');if(liveButton){const small=liveButton.querySelector('small');if(small)small.textContent=liveLabel;liveButton.setAttribute('aria-label',language==='hi'?'लाइव उपयोगकर्ता':language==='en'?'Live users':'লাইভ ইউজার')}
+
  const ui={
   bn:{eyebrow:'তোমার গল্পের ছোট্ট পৃথিবী',home:'হোম',back:'ফিরে যাও',clear:'চ্যাট মুছুন',voice:'কথা বলতে ট্যাপ করুন',profile:'স্ট্যাটাস দেখুন',wall:'চ্যাট ওয়ালপেপার',delete:'আমার সব চ্যাট ও তথ্য মুছে দাও'},
   hi:{eyebrow:'आपकी बातचीत की छोटी-सी दुनिया',home:'होम',back:'वापस',clear:'चैट मिटाएँ',voice:'बोलने के लिए टैप करें',profile:'स्टेटस देखें',wall:'चैट वॉलपेपर',delete:'मेरी सभी चैट और जानकारी मिटाएँ'},
