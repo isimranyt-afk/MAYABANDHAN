@@ -997,15 +997,13 @@ def auth_logout(response:Response):
 
 @lru_cache(maxsize=1)
 def qa_keys():
-    # Compatibility helper; avoid rebuilding a huge key list on every chat turn.
-    global _QA_KEYS_CACHE
+    # The cache is invalidated after admin imports/approvals; always rebuild from DB
+    # after cache_clear() so newly learned questions become searchable immediately.
+    con=db()
     try:
-        return _QA_KEYS_CACHE
-    except NameError:
-        con=db()
-        _QA_KEYS_CACHE=tuple(r[0] for r in con.execute('SELECT DISTINCT key FROM qa').fetchall())
+        return tuple(r[0] for r in con.execute('SELECT DISTINCT key FROM qa').fetchall())
+    finally:
         con.close()
-        return _QA_KEYS_CACHE
 
 def plain(text):
     for a,b in (("chh","c"),("ch","c"),("sh","s"),("bh","b"),("v","b"),("kh","k"),("gh","g"),("th","t"),("dh","d"),("ph","f"),("jh","j"),("z","j"),("w","o"),("y","i")):
@@ -2655,7 +2653,7 @@ async def chat(x:Chat,request:Request):
     session_id=x.session_id.strip() or 'legacy'
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 20',(x.user_id,cid)).fetchall()
-    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere')",(cid,x.language,key)).fetchone()
+    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close()
     if re.search(r'(suicide|kill myself|want to die|morte chai|bachte icche kore na|atmohotta|আত্মহত্যা|মরে যেতে চাই|বাঁচতে ইচ্ছে করে না|जीने का मन नहीं|आत्महत्या)',text,re.I):
@@ -2760,8 +2758,16 @@ async def chat(x:Chat,request:Request):
             if ai_reply:
                 answer=ai_reply
                 provider=ai_provider or 'Multilingual AI'
-        # Keep the established offline QA and contextual fallback for Bengali, Hindi,
-        # English, and as a fallback whenever no configured AI provider is available.
+        # Use the configured AI provider for unfamiliar Bengali, Hindi, and English
+        # messages too. Keep the recent character-specific context, but never reuse
+        # personalized AI answers across different users.
+        if not answer and provider!='Safety' and x.language in ('bn','hi','en'):
+            recent_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
+            ai_reply,ai_provider=await ask_provider(recent_messages,p,romantic=bool(u['adult']),language=x.language)
+            if ai_reply:
+                answer=str(ai_reply).strip()
+                provider=ai_provider or 'AI'
+        # Keep the contextual offline fallback whenever no configured AI provider is available.
         if not answer:
             answer=category_unknown_reply(text, 'en' if english_question else x.language, hist)
             provider='Romantic fallback'
@@ -3558,3 +3564,27 @@ def delete_account(user_id:str,request:Request):
     c.execute('DELETE FROM reminder_state WHERE user_id=?',(user_id,))
     c.commit(); c.close()
     return {'ok':True,'deleted':True}
+
+@app.get('/health', include_in_schema=False)
+def health_check():
+    return {'ok':True,'status':'healthy'}
+
+def _deduplicate_registered_routes():
+    # This module accumulated repeated route blocks during iterative migrations.
+    # Starlette dispatches the first matching route, so retain the latest handler
+    # for each path/method pair and prevent stale implementations shadowing fixes.
+    seen=set()
+    kept=[]
+    for route in reversed(app.router.routes):
+        methods=getattr(route,'methods',None)
+        if methods is None:
+            kept.append(route)
+            continue
+        key=(getattr(route,'path',None),tuple(sorted(methods)))
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append(route)
+    app.router.routes=list(reversed(kept))
+
+_deduplicate_registered_routes()
