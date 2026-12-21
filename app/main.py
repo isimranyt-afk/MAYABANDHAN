@@ -1160,7 +1160,11 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
                     if r.status_code==200:
                         parts=r.json()['candidates'][0]['content']['parts']; out=''.join(x.get('text','') for x in parts).strip()
                         if out:return out,'Gemini'
-                except Exception: pass
+                        print(f'[AI_PROVIDER] Gemini returned empty output for model {model.strip()}')
+                    else:
+                        print(f'[AI_PROVIDER] Gemini model {model.strip()} returned HTTP {r.status_code}')
+                except Exception as exc:
+                    print(f'[AI_PROVIDER] Gemini model {model.strip()} failed: {type(exc).__name__}')
         providers=[('GROQ_API_KEY','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile'),'Groq'),('OPENROUTER_API_KEY','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini'),'OpenRouter'),('SAMBANOVA_API_KEY','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct'),'SambaNova')]
         for env,url,model,label in providers:
             k=os.getenv(env,'').strip()
@@ -1174,7 +1178,11 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
                 if r.status_code==200:
                     out=r.json()['choices'][0]['message']['content'].strip()
                     if out:return out,label
-            except Exception: pass
+                    print(f'[AI_PROVIDER] {label} returned empty output')
+                else:
+                    print(f'[AI_PROVIDER] {label} returned HTTP {r.status_code}')
+            except Exception as exc:
+                print(f'[AI_PROVIDER] {label} failed: {type(exc).__name__}')
         key=os.getenv('COHERE_API_KEY',os.getenv('COHERE_KEY','')).strip()
         if key:
             try:
@@ -1182,7 +1190,11 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
                 if r.status_code==200:
                     out=''.join(x.get('text','') for x in r.json().get('message',{}).get('content',[])).strip()
                     if out:return out,'Cohere'
-            except Exception: pass
+                    print('[AI_PROVIDER] Cohere returned empty output')
+                else:
+                    print(f'[AI_PROVIDER] Cohere returned HTTP {r.status_code}')
+            except Exception as exc:
+                print(f'[AI_PROVIDER] Cohere failed: {type(exc).__name__}')
     return None,None
 
 class Setup(BaseModel):
