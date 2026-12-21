@@ -220,11 +220,8 @@ function renderCards(){
   list.forEach(c=>{
    const b=document.createElement('button');b.className='character';b.type='button';
    const frame=document.createElement('span');frame.className='avatar-window';frame.setAttribute('role','img');frame.setAttribute('aria-label',charName(c.id));
-   setCharacterAvatar(frame,c.id);frame.dataset.statusCharacter=String(c.id);
-   const openStatus=e=>{e.preventDefault();e.stopPropagation();openCharacterStatus(e,c)};
-   frame.setAttribute('role','button');frame.setAttribute('tabindex','0');frame.setAttribute('aria-label',charName(c.id)+' — '+(language==='bn'?'স্ট্যাটাস দেখুন':language==='hi'?'स्टेटस देखें':'View status'));
-   frame.style.cursor='pointer';frame.addEventListener('click',openStatus);frame.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){openStatus(e)}});
-   const labels=({bn:{status:'স্ট্যাটাস',available:'এখন উপলব্ধ'},hi:{status:'स्टेटस',available:'अभी उपलब्ध'},en:{status:'Status',available:'Available now'},ta:{status:'நிலை',available:'இப்போது கிடைக்கிறது'},te:{status:'స్థితి',available:'ఇప్పుడు అందుబాటులో ఉంది'},mr:{status:'स्थिती',available:'आत्ता उपलब्ध'},gu:{status:'સ્થિતિ',available:'હમણાં ઉપલબ્ધ'},kn:{status:'ಸ್ಥಿತಿ',available:'ಈಗ ಲಭ್ಯ'},ml:{status:'നില',available:'ഇപ്പോൾ ലഭ്യമാണ്'},pa:{status:'ਸਥਿਤੀ',available:'ਹੁਣ ਉਪਲਬਧ'},ur:{status:'اسٹیٹس',available:'ابھی دستیاب'},or:{status:'ସ୍ଥିତି',available:'ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ'},as:{status:'স্থিতি',available:'এতিয়া উপলব্ধ'}})[language]||{status:'Status',available:'Available now'};const statusLabel=document.createElement('small');statusLabel.className='avatar-status-label';statusLabel.textContent=labels.status;statusLabel.setAttribute('role','button');statusLabel.setAttribute('tabindex','0');statusLabel.addEventListener('click',openStatus);statusLabel.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){openStatus(e)}});
+   setCharacterAvatar(frame,c.id);frame.dataset.statusCharacter=String(c.id);updateCharacterStatusRings();
+   const labels=({bn:{status:'স্ট্যাটাস',available:'এখন উপলব্ধ'},hi:{status:'स्टेटस',available:'अभी उपलब्ध'},en:{status:'Status',available:'Available now'},ta:{status:'நிலை',available:'இப்போது கிடைக்கிறது'},te:{status:'స్థితి',available:'ఇప్పుడు అందుబాటులో ఉంది'},mr:{status:'स्थिती',available:'आत्ता उपलब्ध'},gu:{status:'સ્થિતિ',available:'હમણાં ઉપલબ્ધ'},kn:{status:'ಸ್ಥಿತಿ',available:'ಈಗ ಲಭ್ಯ'},ml:{status:'നില',available:'ഇപ്പോൾ ലഭ്യമാണ്'},pa:{status:'ਸਥਿਤੀ',available:'ਹੁਣ ਉਪਲਬਧ'},ur:{status:'اسٹیٹس',available:'ابھی دستیاب'},or:{status:'ସ୍ଥିତି',available:'ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ'},as:{status:'স্থিতি',available:'এতিয়া উপলব্ধ'}})[language]||{status:'Status',available:'Available now'};const statusLabel=document.createElement('small');statusLabel.className='avatar-status-label';statusLabel.textContent=labels.status;
    const details=document.createElement('span');details.className='character-details';
    const nameLine=document.createElement('span');nameLine.className='char-name-line';
    const nm=document.createElement('strong');nm.className='char-name';nm.textContent=charName(c.id);
@@ -354,9 +351,9 @@ function startStatusSound(item){
 }
 let statusViewerTimer=null,statusViewerTimeout=null,statusViewerChar=null,statusViewerOpenedAt=0,statusViewerRemaining=10000,statusViewerRunStartedAt=0,statusHoldStart=null,statusHoldTriggered=false,suppressNextStatusClick=false,statusSlideIndex=0,statusSlideItems=[];
 function statusCycleState(id,now=Date.now()){
- // Keep every character and user status available continuously; rotate the status set every 10 minutes.
- const slotMs=10*60*1000,elapsed=now%slotMs,slot=Math.floor(now/slotMs);
- return {slot,index:(slot+id*3)%30,inBreak:false,remaining:slotMs-elapsed,progress:elapsed/slotMs};
+ const slotMs=15*60*1000,activeMs=10*60*1000,slot=Math.floor(now/slotMs),elapsed=now%slotMs;
+ const inBreak=elapsed>=activeMs;
+ return {slot,index:(slot+id*3)%30,inBreak,remaining:inBreak?slotMs-elapsed:activeMs-elapsed,progress:inBreak?1:elapsed/activeMs};
 }
 function statusUserId(id){let hash=0;for(const ch of String(id||''))hash=(hash*31+ch.charCodeAt(0))>>>0;return hash%1000000}
 function updateCharacterStatusRings(){
@@ -364,7 +361,7 @@ function updateCharacterStatusRings(){
  if(active){apply($('#activeAvatar'),active.id);apply($('#profilePhoto'),active.id)}
  const ownStatusId=statusUserId(uid);apply($('#profileMenuToggle'),ownStatusId);apply($('#userProfilePhotoPreview'),ownStatusId);
  if(liveOtherUser)apply($('#liveChatAvatar'),statusUserId(liveOtherUser.id));
- document.querySelectorAll('[data-status-character]').forEach(el=>apply(el,Number(el.dataset.statusCharacter)));
+ document.querySelectorAll('[data-status-character]').forEach(el=>{if(el.closest('#homeView'))el.classList.remove('has-character-status')});
 }
 setInterval(updateCharacterStatusRings,10000);
 function makeCharacterStatuses(id){
@@ -491,9 +488,10 @@ function openPublicUserStatus(user){
  statusViewerTimeout=setTimeout(()=>advanceCharacterStatus(1),statusViewerRemaining);
  if(!['bn','hi','en'].includes(language)){const openedId=statusId,openedLanguage=language;loadLanguageSpecificContent().then(()=>{if(statusViewerChar?.id===openedId&&language===openedLanguage)renderCharacterStatus()}).catch(e=>console.warn('User status localization unavailable:',e));}
 }
-function openCharacterStatus(event,character=active){
- if(!character)return;
- const openedCharacter=character,openedLanguage=language;
+function openCharacterStatus(event){
+ if(!active)return;
+ if(statusCycleState(active.id).inBreak){toast(statusText('no'));return}
+ const openedCharacter=active,openedLanguage=language;
  clearTimeout(statusViewerTimeout);clearInterval(statusViewerTimer);
  statusReturnFocus=event?.currentTarget||document.activeElement;
  statusViewerChar=openedCharacter;statusViewerOpenedAt=Date.now();statusSlideItems=makeCharacterStatuses(openedCharacter.id);statusSlideIndex=0;statusViewerRemaining=10000;statusViewerRunStartedAt=Date.now();
