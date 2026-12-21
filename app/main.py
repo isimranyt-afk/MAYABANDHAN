@@ -60,6 +60,8 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS auth_attempts (identity TEXT NOT NULL, attempted REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_presence (user_id TEXT PRIMARY KEY, last_seen REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL)')
+    con.execute('CREATE TABLE IF NOT EXISTS user_statuses (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, content TEXT NOT NULL, icon TEXT NOT NULL DEFAULT \'💗\', theme INTEGER NOT NULL DEFAULT 0, created REAL NOT NULL, expires REAL NOT NULL)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_user_statuses_active ON user_statuses(user_id,expires,id)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_live_messages_pair ON live_messages(sender_id,receiver_id,id)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_auth_attempts_time ON auth_attempts(identity,attempted)')
     con.execute('CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, character_id INTEGER NOT NULL DEFAULT 0, role TEXT, content TEXT, created REAL, image_character INTEGER, image_index INTEGER, session_id TEXT NOT NULL DEFAULT "")')
@@ -1775,6 +1777,11 @@ class LiveMessageCreate(BaseModel):
     receiver_id:str=Field(min_length=8,max_length=100)
     content:str=Field(min_length=1,max_length=2000)
 
+class UserStatusCreate(BaseModel):
+    content:str=Field(min_length=1,max_length=500)
+    icon:str=Field(default='💗',min_length=1,max_length=16)
+    theme:int=Field(default=0,ge=0,le=4)
+
 @app.get('/api/live/users')
 def live_users(request:Request):
     me=_auth_session(request)
@@ -1782,12 +1789,13 @@ def live_users(request:Request):
     now=time.time()
     c=db()
     c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,now))
-    rows=c.execute("""SELECT u.id,u.name,p.last_seen
+    rows=c.execute("""SELECT u.id,u.name,p.last_seen,
+      EXISTS(SELECT 1 FROM user_statuses s WHERE s.user_id=u.id AND s.expires>?) AS has_status
       FROM users u JOIN auth_accounts a ON a.user_id=u.id
       LEFT JOIN live_presence p ON p.user_id=u.id
-      WHERE u.id<>? ORDER BY CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(me,now-90)).fetchall()
+      WHERE u.id<>? ORDER BY CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,now-90)).fetchall()
     c.commit();c.close()
-    return {'users':[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90)} for r in rows]}
+    return {'users':[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status'])} for r in rows]}
 
 @app.get('/api/live/messages/{other_user_id}')
 def live_messages(other_user_id:str,request:Request,after:int=0):
@@ -1818,6 +1826,37 @@ def send_live_message(x:LiveMessageCreate,request:Request):
     row=c.execute('SELECT id,sender_id,receiver_id,content,created FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
     c.commit();c.close()
     return {'message':dict(row)}
+
+
+@app.get('/api/live/status/{user_id}')
+def get_live_status(user_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db()
+    target=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone()
+    if not target:
+        c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    now=time.time()
+    rows=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC LIMIT 20',(user_id,now)).fetchall()
+    c.close()
+    return {'user':{'id':target['id'],'name':target['name'] or 'বন্ধু'},'statuses':[dict(r) for r in rows]}
+
+@app.post('/api/live/status')
+def create_live_status(x:UserStatusCreate,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    content=' '.join(x.content.split()).strip()
+    if not content: raise HTTPException(400,'স্ট্যাটাস লিখুন')
+    now=time.time()
+    c=db()
+    c.execute('DELETE FROM user_statuses WHERE expires<=?',(now,))
+    count=c.execute('SELECT count(*) FROM user_statuses WHERE user_id=? AND expires>?',(me,now)).fetchone()[0]
+    if count>=20:
+        c.close(); raise HTTPException(409,'একসঙ্গে সর্বোচ্চ ২০টি স্ট্যাটাস রাখা যাবে')
+    cur=c.execute('INSERT INTO user_statuses(user_id,content,icon,theme,created,expires) VALUES(?,?,?,?,?,?)',(me,content,x.icon,x.theme,now,now+86400))
+    row=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE id=?',(cur.lastrowid,)).fetchone()
+    c.commit();c.close()
+    return {'ok':True,'status':dict(row),'count':count+1}
 
 @app.get('/api/profile/{user_id}')
 def get_profile(user_id:str,request:Request):
