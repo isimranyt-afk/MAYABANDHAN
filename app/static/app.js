@@ -343,6 +343,7 @@ async function loadLanguageSpecificContent(){
   statusMessages[language]={no:translated[87],active:translated[88],hint:'Powered by Trader Imran'};
   statusCategoryLabel=translated[89];
   localizedUiCopy[language]={eyebrow:translated[90],home:translated[91],back:translated[92],clear:translated[93],voice:translated[94],profile:translated[95],wall:translated[96],delete:translated[97]};
+  applyLanguage();
   return true;
  };
  try{const cached=localStorage.getItem(cachedKey);if(cached&&apply(JSON.parse(cached)))return}catch(e){}
