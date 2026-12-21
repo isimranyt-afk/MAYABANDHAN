@@ -481,3 +481,6 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
 /* Keep the existing Live button size; allow finger/mouse dragging anywhere. */
 .live-users-fab{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .live-users-fab:active{cursor:grabbing}
+
+/* Profile name edit pencil; keep all existing profile dimensions unchanged. */
+.user-profile-name-row{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;margin:5px 0 15px}.user-profile-name-row .user-profile-name{margin:0;min-width:0}.user-profile-name-edit{flex:0 0 auto;width:29px;height:29px;display:grid;place-items:center;border:1px solid #f3b9da;border-radius:50%;background:linear-gradient(135deg,#e85d9c,#a94acb);color:#fff;font-size:16px;font-weight:800;cursor:pointer}
