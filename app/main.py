@@ -1786,12 +1786,14 @@ def live_users(request:Request):
     now=time.time()
     c=db()
     c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,now))
-    rows=c.execute("""SELECT u.id,u.name,p.last_seen
+    rows=c.execute("""SELECT u.id,u.name,p.last_seen,
+      (SELECT COUNT(*) FROM live_messages m WHERE m.sender_id=u.id AND m.receiver_id=? AND m.read_at IS NULL) AS unread_count
       FROM users u JOIN auth_accounts a ON a.user_id=u.id
       LEFT JOIN live_presence p ON p.user_id=u.id
-      WHERE u.id<>? ORDER BY CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(me,now-90)).fetchall()
+      WHERE u.id<>? ORDER BY CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(me,me,now-90)).fetchall()
+    unread_total=sum(int(r['unread_count'] or 0) for r in rows)
     c.commit();c.close()
-    return {'users':[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90)} for r in rows]}
+    return {'unread_total':unread_total,'users':[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'unread_count':int(r['unread_count'] or 0)} for r in rows]}
 
 @app.get('/api/live/messages/{other_user_id}')
 def live_messages(other_user_id:str,request:Request,after:int=0):
