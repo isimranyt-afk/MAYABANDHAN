@@ -2,7 +2,9 @@ const $=s=>document.querySelector(s);
 let installPrompt=null;
 let uid=localStorage.maya_uid||'';
 let authMode='login';
-let chars=[],active=null,chatSessionId=null,language=localStorage.maya_language||'bn',busy=false,fullPhotoSprite=true,adultMode=false,displayName=localStorage.maya_name||'বন্ধু';
+const ACTIVE_LANGUAGES=['bn','hi','en'];
+const COMING_SOON_LANGUAGES={ta:'தமிழ்',te:'తెలుగు',mr:'मराठी',gu:'ગુજરાતી',kn:'ಕನ್ನಡ',ml:'മലയാളം',pa:'ਪੰਜਾਬੀ',ur:'اردو',or:'ଓଡ଼ିଆ',as:'অসমীয়া'};
+let chars=[],active=null,chatSessionId=null,language=ACTIVE_LANGUAGES.includes(localStorage.maya_language)?localStorage.maya_language:'bn',busy=false,fullPhotoSprite=true,adultMode=false,displayName=localStorage.maya_name||'বন্ধু';
 
 const words={
 bn:{authTitle:'Love Is Everything',login:'লগইন',register:'নতুন অ্যাকাউন্ট',authHintRegister:'প্রথমবার ব্যবহার করলে নতুন অ্যাকাউন্ট তৈরি করুন। পরে একই মোবাইল নম্বর/ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করবেন।',authHintLogin:'আগে অ্যাকাউন্ট তৈরি করে থাকলে মোবাইল নম্বর/ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।',authName:'নাম',identifier:'মোবাইল নম্বর / ইমেইল',password:'পাসওয়ার্ড',create:'অ্যাকাউন্ট তৈরি করুন',authNote:'একই পাসওয়ার্ড দিয়ে মোবাইল নম্বর অথবা ইমেইল ব্যবহার করে লগইন করা যাবে।',logout:'লগআউট',install:'অ্যাপ ইনস্টল',adult:'১৮+ মোড',deleteAccount:'আমার সব চ্যাট ও তথ্য মুছে দাও',wallTitle:'চ্যাটের ওয়ালপেপার',wallDesc:'এই চরিত্রের চ্যাটের জন্য পছন্দের ব্যাকগ্রাউন্ড বেছে নাও।',wallClose:'বন্ধ করো',wallNames:['রোজ গার্ডেন','হার্টবিট','লাভ লেটার','মুনলাইট লাভ','পিঙ্ক রোমান্স','সাকুরা লাভ','ড্রিমি হার্টস','রোজ পেটাল','স্টারলাইট লাভ','ইটারনাল লাভ'],clearLabel:'চ্যাট মুছুন',backLabel:'ফিরে যাও',sendLabel:'পাঠাও',editName:'নাম',title:'কার সঙ্গে গল্প করবে?',subtitle:'তোমার পছন্দের সঙ্গীকে বেছে নাও',action:'চ্যাট শুরু করো',empty:'হ্যালো! আজ তোমার সঙ্গে গল্প করতে ভালো লাগবে। 💗',placeholder:'মনের কথা লিখো…',typing:'লিখছি…',failed:'দুঃখিত, এখন উত্তর দিতে পারছি না। একটু পরে আবার চেষ্টা করো।',clear:'এই চরিত্রের সঙ্গে তোমার পুরো চ্যাট মুছে ফেলবে?',cleared:'চ্যাট মুছে ফেলা হয়েছে। আবার গল্প শুরু করি। 💗',sub:'অনলাইন • তোমার সঙ্গে গল্প করছে',home:'হোম',privacy:'এরা AI-চালিত ভার্চুয়াল চরিত্র, বাস্তব মানুষ নয়।',language:'ভাষা',about:'পরিচয়',confirm:'মুছে ফেলো',brand:'মনের কথা, নিজের ভাষায় 💗',foot:'মায়াবন্ধন একটি ভার্চুয়াল সঙ্গী • ব্যক্তিগত তথ্য শেয়ারে সতর্ক থাকো',inshallah:'ইনশাআল্লাহ'},
@@ -41,14 +43,22 @@ function charName(id){return (names[language]||names.en)[id]||(names.en||[])[id]
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
 async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURIComponent(uid));if(!m.adult_mode){await api('/api/mode/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({adult:true})})}adultMode=true}catch(e){console.warn('Could not enable Adult Plus mode:',e)}}
 async function api(url,opts){const r=await fetch(url,{credentials:'same-origin',...(opts||{})});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
+function showComingSoon(selected,source='app'){
+ const screen=$('#comingSoonScreen');if(!screen)return;
+ const label=$('#comingSoonLanguage');if(label)label.textContent=COMING_SOON_LANGUAGES[selected]||selected;
+ const heading=$('#comingSoonHeading');if(heading)heading.textContent='Coming Soon';
+ const detail=$('#comingSoonDetail');if(detail)detail.textContent=language==='bn'?'এই ভাষাটি MAYABANDHAN-এ শিগগিরই যোগ করা হবে। আপাতত বাংলা, হিন্দি ও ইংরেজি ব্যবহার করতে পারো।':language==='hi'?'यह भाषा जल्द ही MAYABANDHAN में उपलब्ध होगी। फिलहाल हिंदी, বাংলা और English का उपयोग करें।':'This language will be added to MAYABANDHAN soon. For now, use Bengali, Hindi, or English.';
+ const back=$('#comingSoonBack');if(back)back.textContent=language==='bn'?'ফিরে যাও':language==='hi'?'वापस जाएँ':'Go back';
+ screen.dataset.source=source;screen.classList.remove('hidden');screen.setAttribute('aria-hidden','false');
+}
+function closeComingSoon(){const screen=$('#comingSoonScreen');if(!screen)return;screen.classList.add('hidden');screen.setAttribute('aria-hidden','true');['#language','#authLanguage','#gateLanguage'].forEach(id=>{const el=$(id);if(el)el.value=language})}
+$('#comingSoonBack')?.addEventListener('click',closeComingSoon);
 function setSupportedLanguage(selected){
- if(!['bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as'].includes(selected))return;
- language=selected;localStorage.maya_language=language;$('#language').value=language;$('#comingSoonScreen')?.classList.add('hidden');
- applyLanguage();renderCards();
- if(!['bn','hi','en'].includes(language))loadLanguageSpecificContent().then(()=>{if(language===selected){renderCards();if(active&&!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile();if(statusViewerChar)renderCharacterStatus();}}).catch(e=>console.warn('Selected-language profile/status translation unavailable:',e));
+ if(!ACTIVE_LANGUAGES.includes(selected)){showComingSoon(selected,'app');return}
+ language=selected;localStorage.maya_language=language;$('#language').value=language;closeComingSoon();applyLanguage();renderCards();
  if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}
 }
-// All 13 language choices open the character list directly; no coming-soon gate.
+// Bengali, Hindi, and English are active; the remaining ten choices open Coming Soon.
 async function init(){
  $('#language').value=language; applyLanguage();
  $('#language').onchange=()=>{const selected=$('#language').value;setSupportedLanguage(selected)};
@@ -156,7 +166,20 @@ function renderCards(){
  const divider=document.createElement('div');divider.className='character-divider';divider.setAttribute('aria-hidden','true');host.append(divider);
  host.append(makeSide(sideNames[1],boys,'boys-side'));
 }
-function bubble(role,text){const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d}
+function speakReply(text,button){
+ if(!('speechSynthesis'in window)||!window.SpeechSynthesisUtterance){toast(language==='bn'?'এই ডিভাইসে ভয়েস চালু নেই':language==='hi'?'इस डिवाइस पर आवाज़ उपलब्ध नहीं है':'Voice is not available on this device');return}
+ if(window.speechSynthesis.speaking&&button.dataset.playing==='yes'){window.speechSynthesis.cancel();button.dataset.playing='no';button.textContent='▶';return}
+ window.speechSynthesis.cancel();document.querySelectorAll('.maya-speak-btn').forEach(b=>{b.dataset.playing='no';b.textContent='▶'});
+ const utterance=new SpeechSynthesisUtterance(text);utterance.lang=language==='bn'?'bn-BD':language==='hi'?'hi-IN':'en-IN';
+ const prefix=language==='bn'?'bn':language==='hi'?'hi':'en';const matching=window.speechSynthesis.getVoices().filter(v=>String(v.lang||'').toLowerCase().startsWith(prefix));
+ const female=matching.find(v=>/female|woman|zira|samantha|heera|priya|veena/i.test(v.name||''));if(female)utterance.voice=female;else if(matching.length)utterance.voice=matching[0];
+ button.dataset.playing='yes';button.textContent='■';utterance.onend=utterance.onerror=()=>{button.dataset.playing='no';button.textContent='▶'};window.speechSynthesis.speak(utterance);
+}
+function bubble(role,text){
+ const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');const copy=document.createElement('span');copy.className='bubble-copy';copy.textContent=text;d.append(copy);
+ if(role==='assistant'&&text!==tr('typing')){const play=document.createElement('button');play.type='button';play.className='maya-speak-btn';play.textContent='▶';play.title=language==='bn'?'উত্তর শুনুন':language==='hi'?'जवाब सुनें':'Play reply';play.setAttribute('aria-label',play.title);play.addEventListener('click',()=>speakReply(text,play));d.append(play)}
+ $('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d
+}
 function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));if(id>=10){d.classList.add('boy-avatar');const img=document.createElement('img');img.className='boy-avatar-art';img.alt=charName(id);img.src=boyAvatarSvg(id);d.append(img)}else{d.classList.add('girl-avatar');const img=document.createElement('img');img.className='girl-avatar-art';img.alt=charName(id);img.src=girlAvatarSvg(id);d.append(img)}$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
 async function openChat(c){
  document.body.classList.add('chat-open');
@@ -832,7 +855,7 @@ function applyAuthLanguage(){
  const sel=$('#authLanguage');if(sel)sel.value=language;
  setAuthMode(authMode);
 }
-$('#authLanguage')?.addEventListener('change',e=>{language=e.target.value;localStorage.maya_language=language;applyAuthLanguage()});
+$('#authLanguage')?.addEventListener('change',e=>{const selected=e.target.value;if(!ACTIVE_LANGUAGES.includes(selected)){showComingSoon(selected,'auth');e.target.value=language;return}language=selected;localStorage.maya_language=language;closeComingSoon();applyAuthLanguage()});
 function setAuthMode(mode){
  authMode=mode;
  const reg=mode==='register';
@@ -871,7 +894,7 @@ async function bootAuth(){
  if(!installed){
   const shell=$('.shell');if(shell)shell.style.display='none';
   if(gate)gate.style.display='flex';
-  const picker=$('#gateLanguage');if(picker){picker.value=language;picker.addEventListener('change',()=>{language=picker.value;localStorage.maya_language=language;renderInstallGate()});}
+  const picker=$('#gateLanguage');if(picker){picker.value=language;picker.addEventListener('change',()=>{const selected=picker.value;if(!ACTIVE_LANGUAGES.includes(selected)){showComingSoon(selected,'gate');picker.value=language;return}language=selected;localStorage.maya_language=language;closeComingSoon();renderInstallGate()});}
   renderInstallGate();
   return;
  }
