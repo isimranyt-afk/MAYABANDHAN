@@ -127,9 +127,9 @@ async function openChat(c){
  active=c;chatSessionId=(window.crypto?.randomUUID?crypto.randomUUID():('maya-'+Date.now()+'-'+Math.random().toString(36).slice(2)));
  $('#activeName').textContent=charName(c.id);$('#activeAvatar').dataset.statusCharacter=String(c.id);setCharacterAvatar($('#activeAvatar'),c.id);updateCharacterStatusRings();$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
- try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id+'?session_id='+encodeURIComponent(chatSessionId));if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',language==='bn'?'হ্যালো! আজ কোথায় আছো? কী করছো? 😊':language==='hi'?'हैलो! आज कहाँ हो और क्या कर रहे हो? 😊':'Hello! Where are you today, and what are you up to? 😊')}
+ try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)});else bubble('assistant',language==='bn'?'হ্যালো! আজ কোথায় আছো? কী করছো? 😊':language==='hi'?'हैलो! आज कहाँ हो और क्या कर रहे हो? 😊':'Hello! Where are you today, and what are you up to? 😊')}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
- // A fresh chat session starts with a clean context; saved prior messages remain in storage.
+ startProactiveConversation();
 }
 
 /* One fixed status per character for each 10-minute active window, followed by a 5-minute break. */
@@ -372,7 +372,7 @@ if(chatHeader){
   if(active)openCharacterProfile();
  });
 }
-function goHome(){document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');active=null;chatSessionId=null}
+function goHome(){stopProactiveConversation();document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');active=null;chatSessionId=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
 async function sendChatText(text){
  if(busy||!active||!text)return;
@@ -381,6 +381,20 @@ async function sendChatText(text){
  try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,session_id:chatSessionId,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0);await refreshAdultMode()}
  catch(err){typing.remove();bubble('assistant',tr('failed'));toast(err.message)}
  finally{busy=false;$('#send').disabled=false;$('#voiceHold').disabled=false}
+}
+let proactiveTimer=null,proactiveBusy=false;
+function stopProactiveConversation(){if(proactiveTimer){clearInterval(proactiveTimer);proactiveTimer=null}proactiveBusy=false}
+function startProactiveConversation(){
+ stopProactiveConversation();
+ proactiveTimer=setInterval(async()=>{
+  if(!active||busy||proactiveBusy||document.hidden)return;
+  proactiveBusy=true;
+  try{
+   const r=await api('/api/proactive',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language})});
+   if(r.message&&active){bubble('assistant',r.message)}
+  }catch(e){}
+  finally{proactiveBusy=false}
+ },30000);
 }
 $('#composer').addEventListener('submit',async e=>{e.preventDefault();await sendChatText($('#messageInput').value.trim())});
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
