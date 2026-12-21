@@ -538,10 +538,10 @@ def _auth_identifier(value):
     return 'phone',phone
 
 def _auth_issue(response,uid):
-    exp=int(time.time())+30*24*60*60
+    exp=int(time.time())+365*24*60*60
     body=uid+'.'+str(exp)
     sig=hmac.new(_auth_secret(),body.encode(),hashlib.sha256).hexdigest()
-    response.set_cookie('maya_session',body+'.'+sig,max_age=30*24*60*60,httponly=True,secure=True,samesite='lax',path='/')
+    response.set_cookie('maya_session',body+'.'+sig,max_age=365*24*60*60,httponly=True,secure=True,samesite='lax',path='/')
 
 def _auth_session(request):
     raw=request.cookies.get('maya_session','')
@@ -602,7 +602,9 @@ def auth_login(x:AuthLogin,response:Response):
     return {'ok':True,'user_id':row['user_id'],'name':row['name'] or 'বন্ধু'}
 
 @app.get('/api/auth/session')
-def auth_session(request:Request):
+def auth_session(request:Request,response:Response):
+    response.headers['Cache-Control']='no-store, no-cache, must-revalidate, max-age=0'
+    response.headers['Pragma']='no-cache'
     uid=_auth_session(request)
     if not uid: return {'authenticated':False}
     c=db(); row=c.execute('SELECT name FROM users WHERE id=?',(uid,)).fetchone(); c.close()
