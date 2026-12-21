@@ -96,17 +96,16 @@ function renderLiveUsers(users){
  if(!users.length){box.appendChild(liveText('p','live-empty',liveT('empty')));return}
  users.forEach(user=>{
   const row=document.createElement('div');row.className='live-user-row';
-  const avatar=document.createElement('button');avatar.type='button';avatar.className='live-user-avatar live-user-status-open';avatar.textContent=liveAvatarFor(user.id);avatar.setAttribute('aria-label',(language==='bn'?'স্ট্যাটাস দেখুন':language==='hi'?'स्टेटस देखें':'View status')+' — '+user.name);avatar.onclick=()=>openPublicUserStatus(user);
+  const avatar=document.createElement('button');avatar.type='button';avatar.className='live-user-avatar';avatar.textContent=liveAvatarFor(user.id);avatar.setAttribute('aria-hidden','true');
   const details=document.createElement('button');details.type='button';details.className='live-user-details live-user-chat-open';
   details.appendChild(liveText('b','',user.name));details.appendChild(liveText('small',user.online?'is-online':'',user.online?liveT('online'):liveT('offline')));details.onclick=()=>openLiveChat(user);
   if(user.unread_count>0){const dot=liveText('span','live-unread-dot','');dot.setAttribute('aria-label',language==='hi'?'नया संदेश':language==='en'?'Unread message':'নতুন মেসেজ');avatar.appendChild(dot)}
-  const statusButton=liveText('button','live-user-status-action',liveT('status'));statusButton.type='button';statusButton.setAttribute('aria-label',liveT('status')+' — '+user.name);statusButton.onclick=e=>{e.stopPropagation();openPublicUserStatus(user)};
-  const arrow=liveText('span','live-user-arrow','›');row.append(avatar,details,statusButton,arrow);box.append(row);
+  const arrow=liveText('span','live-user-arrow','›');row.append(avatar,details,arrow);box.append(row);
  });
 }
 function openLiveChat(user){
  liveUnreadDismissed=liveUnreadTotal;updateLiveUnreadBadge();
- liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;const chatAvatar=$('#liveChatAvatar');chatAvatar.textContent=liveAvatarFor(user.id);chatAvatar.setAttribute('aria-label',liveT('status')+' — '+user.name);chatAvatar.title=liveT('status');chatAvatar.onclick=()=>openPublicUserStatus(user);chatAvatar.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPublicUserStatus(user)}};$('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages().then(()=>refreshLiveUsers());
+ liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;const chatAvatar=$('#liveChatAvatar');chatAvatar.textContent=liveAvatarFor(user.id);chatAvatar.removeAttribute('aria-label');chatAvatar.removeAttribute('title');chatAvatar.onclick=null;chatAvatar.onkeydown=null;$('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages().then(()=>refreshLiveUsers());
 }
 function renderLiveMessage(message){
  const box=$('#liveChatMessages');const row=liveText('div','live-message'+(message.sender_id===uid?' mine':'') ,message.content);box.appendChild(row);box.scrollTop=box.scrollHeight;
@@ -886,7 +885,7 @@ $('#deleteAccount').onclick=async()=>{if(!confirm(language==='bn'?'সব চ্
 function showAvatarChoices(){const box=$('#userAvatarChoices');if(!box)return;box.replaceChildren();USER_AVATARS.forEach(emoji=>{const btn=document.createElement('button');btn.type='button';btn.className='user-avatar-choice';btn.textContent=emoji;btn.setAttribute('aria-label','Choose '+emoji);btn.onclick=()=>{localStorage.setItem(avatarStorageKey(),emoji);renderUserAvatar();box.classList.add('hidden');toast(language==='bn'?'অ্যাভাটার বদলানো হয়েছে':language==='hi'?'अवतार बदल दिया गया':'Avatar updated')};box.appendChild(btn)});box.classList.remove('hidden')}
 function openUserProfile(){$('#userProfileModal').classList.remove('hidden');$('#userAvatarChoices').classList.add('hidden')}
 $('#profileMenuToggle').onclick=openUserProfile;
-$('#userProfilePhotoPreview').onclick=()=>{const modal=$('#userProfileModal');modal.classList.add('hidden');openPublicUserStatus({id:uid,name:displayName||'বন্ধু',userAvatar:avatarForUser(),isOwn:true})};
+$('#userProfilePhotoPreview').onclick=null;
 $('#userAvatarEdit').onclick=showAvatarChoices;
 $('#userProfileNameEdit').onclick=async()=>{
  const next=window.prompt(liveT('namePrompt'),displayName||'');if(next===null)return;
