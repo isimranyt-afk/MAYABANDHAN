@@ -456,7 +456,7 @@ function sendVoiceTranscript(){
  voiceStopRequested=false;if(voiceRestartTimer){clearTimeout(voiceRestartTimer);voiceRestartTimer=null}
  const heard=voiceTranscript.trim();voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));
  if(!heard){if(!voiceError)toast(voiceText('empty'));return}
- sendChatText(language==='en'?heard:romanizeVoiceTranscript(heard));
+ sendChatText(['bn','hi'].includes(language)?romanizeVoiceTranscript(heard):heard);
 }
 function finishVoiceCapture(){
  if(!voiceRecording)return;
@@ -470,7 +470,7 @@ function startVoiceCapture(){
  voiceRecording=true;voiceStopRequested=false;voiceTranscript='';voiceError=false;voiceButton.classList.add('recording');voiceButton.setAttribute('aria-label',voiceText('listening'));
  const begin=()=>{
   if(!voiceRecording)return;
-  voiceRecognition=new SpeechRecognition();voiceRecognition.lang=language==='bn'?'bn-BD':language==='hi'?'hi-IN':'en-IN';voiceRecognition.continuous=true;voiceRecognition.interimResults=true;
+  voiceRecognition=new SpeechRecognition();voiceRecognition.lang=({bn:'bn-BD',hi:'hi-IN',en:'en-IN',ta:'ta-IN',te:'te-IN',mr:'mr-IN',gu:'gu-IN',kn:'kn-IN',ml:'ml-IN',pa:'pa-IN',ur:'ur-IN',or:'or-IN',as:'as-IN'})[language]||'en-IN';voiceRecognition.continuous=true;voiceRecognition.interimResults=true;
   voiceRecognition.onresult=event=>{for(let n=event.resultIndex;n<event.results.length;n++){const phrase=event.results[n][0]?.transcript?.trim();if(phrase&&event.results[n].isFinal)voiceTranscript+=(voiceTranscript?' ':'')+phrase}};
   voiceRecognition.onerror=event=>{if(event.error==='aborted'&&voiceStopRequested)return;voiceError=true;voiceRecording=false;voiceStopRequested=false;if(voiceRestartTimer){clearTimeout(voiceRestartTimer);voiceRestartTimer=null}voiceButton.classList.remove('recording');voiceButton.setAttribute('aria-label',voiceText('label'));toast(event.error==='not-allowed'||event.error==='service-not-allowed'?voiceText('permission'):voiceText('empty'))};
   voiceRecognition.onend=()=>{if(voiceRecording&&!voiceError){voiceRestartTimer=setTimeout(()=>{voiceRestartTimer=null;if(voiceRecording)begin()},180);return}if(voiceStopRequested)sendVoiceTranscript()};
