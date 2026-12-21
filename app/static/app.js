@@ -999,7 +999,7 @@ if('serviceWorker' in navigator){
  if(mayaIsStandalone){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(mayaUpdateReloading)return;mayaUpdateReloading=true;if(mayaUpdateBusy)return;location.reload()});
  }
- navigator.serviceWorker.register('/static/sw.js').then(reg=>{
+ navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(reg=>{
   if(mayaIsStandalone){
    watchMayaServiceWorker(reg);
    if(!mayaUpdateCooldownActive())setMayaUpdateAvailable(true);
