@@ -474,13 +474,19 @@ bindWallpaperLongPress();bootAuth();
 let mayaUpdateRegistration=null,mayaUpdateBanner=null,mayaUpdateReloading=false;
 function showMayaUpdate(){
  if(mayaUpdateBanner)return;
- const box=document.createElement('div');
- box.id='mayaUpdateBanner';
- box.style.cssText='position:fixed;z-index:99999;left:14px;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:13px 14px;border-radius:14px;background:#241437;color:#fff;box-shadow:0 8px 30px #0006;display:flex;align-items:center;gap:12px;font:600 14px system-ui';
- const label=document.createElement('span');label.textContent='A new update is available';label.style.flex='1';
- const button=document.createElement('button');button.type='button';button.textContent='Update';button.style.cssText='border:0;border-radius:10px;padding:10px 15px;background:#f5c5df;color:#32152e;font-weight:700';
- button.onclick=()=>{button.disabled=true;button.textContent='Updating…';const w=mayaUpdateRegistration&&mayaUpdateRegistration.waiting;if(w)w.postMessage({type:'MAYA_SKIP_WAITING'});else if(mayaUpdateRegistration)mayaUpdateRegistration.update().catch(()=>{});};
- box.append(label,button);document.body.appendChild(box);mayaUpdateBanner=box;
+ const screen=document.createElement('div');screen.id='mayaUpdateScreen';screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');
+ screen.innerHTML='<div class="update-card"><img class="update-logo" src="/static/love-logo.webp" alt=""><h2>Updating MAYABANDHAN</h2><p>Your app is getting the latest improvements. Please wait.</p><div class="update-track"><div class="update-fill"></div></div><div class="update-percent">0%</div><p class="update-status">Preparing update…</p></div>';
+ document.body.appendChild(screen);mayaUpdateBanner=screen;
+ const fill=screen.querySelector('.update-fill'),percent=screen.querySelector('.update-percent'),status=screen.querySelector('.update-status');
+ let value=0,activated=false;
+ const timer=setInterval(()=>{
+  if(value<88){value=Math.min(88,value+(value<35?3:1));fill.style.width=value+'%';percent.textContent=value+'%';status.textContent=value<35?'Preparing app files…':'Applying the new version…';}
+ },170);
+ const finish=()=>{if(activated)return;activated=true;clearInterval(timer);fill.style.width='100%';percent.textContent='100%';status.textContent='Update complete. Opening MAYABANDHAN…';setTimeout(()=>location.reload(),650)};
+ navigator.serviceWorker?.addEventListener('controllerchange',finish,{once:true});
+ const waiting=mayaUpdateRegistration&&mayaUpdateRegistration.waiting;
+ if(waiting)waiting.postMessage({type:'MAYA_SKIP_WAITING'});
+ else if(mayaUpdateRegistration)mayaUpdateRegistration.update().then(()=>{const w=mayaUpdateRegistration.waiting;if(w)w.postMessage({type:'MAYA_SKIP_WAITING'});}).catch(()=>{clearInterval(timer);status.textContent='Update could not be completed. Please check your connection and reopen the app.';});
 }
 if('serviceWorker'in navigator){
  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='MAYA_UPDATE_READY')showMayaUpdate()});
@@ -540,7 +546,17 @@ document.addEventListener('click',e=>{
  if(e.target.closest('[data-wallpaper-close]'))closeWallpaperPicker();
 });
 
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const b=$('#installApp');if(b)b.classList.remove('hidden')});
+function renderInstallGate(){
+ const copy={
+  bn:{tag:'একটি ছোট্ট জগৎ, অনেকটা ভালোবাসা।',label:'ভাষা বেছে নিন',install:'অ্যাপ ইনস্টল করুন',hint:'ইনস্টল করার পর হোম স্ক্রিন থেকে MAYABANDHAN খুলে লগইন করুন।',about:'অ্যাপ সম্পর্কে',body:'MAYABANDHAN হলো নিজের ভাষায় মনের কথা বলার একটি AI-চালিত কথোপকথনের জগৎ। এখানে আলাদা আলাদা ভার্চুয়াল চরিত্রের সঙ্গে গল্প, বন্ধুত্বপূর্ণ আড্ডা এবং দৈনন্দিন অনুভূতি ভাগ করে নিতে পারবেন। বাংলা, হিন্দি ও ইংরেজিতে কথা বলুন—আপনার ভাষা ও কথার অর্থ বুঝে উত্তর দেওয়ার জন্যই তৈরি। এটি বিনোদন ও কথোপকথনের ভার্চুয়াল অভিজ্ঞতা; চরিত্রগুলো বাস্তব মানুষ নয়।'},
+  hi:{tag:'एक छोटी-सी दुनिया, ढेर सारा अपनापन।',label:'अपनी भाषा चुनें',install:'ऐप इंस्टॉल करें',hint:'इंस्टॉल करने के बाद होम स्क्रीन से MAYABANDHAN खोलें और लॉगिन करें।',about:'ऐप के बारे में',body:'MAYABANDHAN अपनी भाषा में दिल की बात कहने की AI-संचालित बातचीत की दुनिया है। यहाँ आप अलग-अलग वर्चुअल किरदारों से बातें कर सकते हैं, दोस्ताना बातचीत कर सकते हैं और रोज़मर्रा के एहसास साझा कर सकते हैं। বাংলা, हिन्दी और English में बात करें—यह आपकी भाषा और मतलब समझकर जवाब देने के लिए बनाया गया है। यह मनोरंजन और बातचीत का वर्चुअल अनुभव है; किरदार असली लोग नहीं हैं।'},
+  en:{tag:'A little world. A lot of heart.',label:'Choose your language',install:'Install the app',hint:'After installing, open MAYABANDHAN from your home screen and log in.',about:'About the app',body:'MAYABANDHAN is an AI-powered conversation space where you can speak your mind in your own language. Chat with a variety of virtual characters, enjoy friendly conversations, and share everyday thoughts and feelings. Speak in Bengali, Hindi, or English—the experience is designed to understand your language and the meaning behind your words. This is a virtual entertainment and conversation experience; its characters are not real people.'}
+ };
+ const c=copy[language]||copy.bn;
+ const put=(id,value)=>{const el=$('#'+id);if(el)el.textContent=value};
+ put('gateTagline',c.tag);put('gateLanguageLabel',c.label);put('gateInstallText',c.install);put('installGateHint',c.hint);put('gateAboutTitle',c.about);put('gateAboutText',c.body);
+}
+\nwindow.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const b=$('#installApp');if(b)b.classList.remove('hidden')});
 window.addEventListener('appinstalled',()=>{installPrompt=null;const b=$('#installApp');if(b)b.classList.add('hidden');const hint=$('#installGateHint');if(hint)hint.textContent='MAYABANDHAN is installed. Open it from your home screen to continue.';const gateButton=$('#installGateButton');if(gateButton){gateButton.textContent='App installed';gateButton.disabled=true}});
 async function promptMayaInstall(){if(!installPrompt){const hint=$('#installGateHint');if(hint)hint.textContent='Open the Chrome menu (⋮) and choose “Install app” or “Add to Home screen”.';return}const promptEvent=installPrompt;installPrompt=null;await promptEvent.prompt();await promptEvent.userChoice}
 const installButton=$('#installApp');if(installButton)installButton.onclick=promptMayaInstall;
@@ -580,6 +596,17 @@ $('#logoutBtn').onclick=async()=>{
  localStorage.removeItem('maya_uid');location.reload();
 };
 async function bootAuth(){
+ const installed=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+ const gate=$('#installGate');
+ if(!installed){
+  const shell=$('.shell');if(shell)shell.style.display='none';
+  if(gate)gate.style.display='flex';
+  const picker=$('#gateLanguage');if(picker){picker.value=language;picker.addEventListener('change',()=>{language=picker.value;localStorage.maya_language=language;renderInstallGate()});}
+  renderInstallGate();
+  return;
+ }
+ if(gate)gate.style.display='none';
+ const shell=$('.shell');if(shell)shell.style.display='';
  const splash=$('#launchSplash');
  splash?.classList.remove('hidden');
  await new Promise(resolve=>setTimeout(resolve,7000));
