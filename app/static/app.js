@@ -923,16 +923,9 @@ $('#logoutBtn').onclick=async()=>{
  localStorage.removeItem('maya_uid');location.reload();
 };
 async function bootAuth(){
- // The website URL is an install landing page only. The actual app is available
- // exclusively when launched in its installed standalone window.
- const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+ // Open the full MAYABANDHAN app directly in Chrome and in installed mode.
  const gate=$('#installGate');
  const shell=$('.shell');
- if(!standalone){
-  if(gate)gate.style.display='flex';
-  if(shell)shell.style.display='none';
-  return;
- }
  if(gate)gate.style.display='none';
  if(shell)shell.style.display='';
  const splash=$('#launchSplash');
