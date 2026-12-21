@@ -1502,10 +1502,14 @@ async def chat(x:Chat,request:Request):
             provider='Offline fallback'
     # Enforce the selected app language at the final boundary. Legacy Bengali
     # QA/profile/safety answers must never leak into Hindi or English chats.
+    answer_text = str(answer or '')
+    has_bn = bool(re.search(r'[\u0980-\u09ff]', answer_text))
+    has_hi = bool(re.search(r'[\u0900-\u097f]', answer_text))
+    has_latin = bool(re.search(r'[A-Za-z]', answer_text))
     wrong_script = (
-        (x.language == 'en' and bool(re.search(r'[\u0980-\u09ff\u0900-\u097f]', str(answer or '')))) or
-        (x.language == 'hi' and bool(re.search(r'[\\u0980-\\u09ff]', str(answer or '')))) or
-        (x.language == 'bn' and bool(re.search(r'[\\u0900-\\u097f]', str(answer or ''))))
+        (x.language == 'en' and (has_bn or has_hi)) or
+        (x.language == 'hi' and (has_bn or (has_latin and not has_hi))) or
+        (x.language == 'bn' and (has_hi or (has_latin and not has_bn)))
     )
     if wrong_script:
         answer = romantic_unknown_reply(x.language, hist)
