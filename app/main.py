@@ -154,21 +154,23 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS admin_auth (id INTEGER PRIMARY KEY CHECK(id=1), password_hash TEXT NOT NULL, updated REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS admin_drafts (id INTEGER PRIMARY KEY AUTOINCREMENT, unknown_id INTEGER, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created REAL NOT NULL)')
-    count=con.execute('SELECT count(*) FROM qa').fetchone()[0]
-    if count==0:
+    # Import bundled Q&A files once, even when older rows already exist.
+    legacy_seed_name='legacy_list_files_v3'
+    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(legacy_seed_name,)).fetchone():
         for fn in ('list.txt','list_extra.txt'):
             p=BASE/fn
             if not p.exists(): continue
             keys=[]
             for raw in p.read_text(encoding='utf-8',errors='ignore').splitlines():
                 s=unicodedata.normalize('NFC',raw.strip())
-                m=re.match(r'^\d+\s*[.।]\s*ইউজার\s*:\s*(.+)$',s)
+                m=re.match(r'^\\d+\\s*[.।]\\s*ইউজার\\s*:\\s*(.+)$',s)
                 if m:
-                    keys=[norm(re.sub(r'\(.*?\)','',x)) for x in m.group(1).split('/') if norm(x)]
+                    keys=[norm(re.sub(r'\\(.*?\\)','',x)) for x in m.group(1).split('/') if norm(x)]
                 elif s.startswith('-') and keys:
                     ans=s.lstrip('-').strip()
                     if ans:
-                        con.executemany('INSERT INTO qa(key,answer) VALUES(?,?)',[(k,ans) for k in keys])
+                        con.executemany('INSERT INTO qa(key,answer) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM qa WHERE key=? AND answer=?)',[(k,ans,k,ans) for k in keys])
+        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(legacy_seed_name,time.time()))
         con.commit()
     # Third expansion: Bengali, Romanized Bengali, Romanized Hindi, and English prompts.
     # Import once and skip exact duplicates already present in either QA table.
