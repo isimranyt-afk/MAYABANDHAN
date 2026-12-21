@@ -450,3 +450,14 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
 .user-avatar-choices{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-height:190px;overflow:auto;margin-top:14px;padding:10px;border:1px solid #f3b9da55;border-radius:14px;background:#160d27}
 .user-avatar-choice{aspect-ratio:1;border:1px solid #ffffff24;border-radius:12px;background:#ffffff12;color:#fff;font-size:25px;cursor:pointer}
 .user-avatar-choice:active{transform:scale(.92)}
+
+
+/* Avatar picker: slightly larger, precisely centred, pencil-triggered. */
+.profile-menu-toggle{width:52px;height:52px;display:grid;place-items:center}
+.profile-menu-toggle .user-profile-avatar{display:grid;place-items:center;width:100%;height:100%;text-align:center;line-height:1}
+.user-profile-avatar-wrap{position:relative;width:100%;justify-content:center;align-items:center;margin:0 auto 14px}
+.user-profile-photo-preview{width:116px;height:116px;margin:0 auto;display:grid;place-items:center;text-align:center;line-height:1;font-size:54px}
+.user-avatar-edit{position:absolute;right:calc(50% - 68px);bottom:0;width:36px;height:36px;display:grid;place-items:center;border:2px solid #f3b9da;border-radius:50%;background:linear-gradient(135deg,#e85d9c,#a94acb);color:#fff;font-size:20px;font-weight:900;box-shadow:0 4px 12px #0006;cursor:pointer}
+.user-profile-panel{text-align:center}
+.user-avatar-choices{width:100%;box-sizing:border-box}
+@media(max-width:620px){.profile-menu-toggle{width:48px;height:48px}.user-profile-photo-preview{width:116px;height:116px}}
