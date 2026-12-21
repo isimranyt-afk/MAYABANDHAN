@@ -1790,12 +1790,22 @@ def live_users(request:Request):
     c=db()
     c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,now))
     rows=c.execute("""SELECT u.id,u.name,p.last_seen,
-      EXISTS(SELECT 1 FROM user_statuses s WHERE s.user_id=u.id AND s.expires>?) AS has_status
+      EXISTS(SELECT 1 FROM user_statuses s WHERE s.user_id=u.id AND s.expires>?) AS has_status,
+      (SELECT count(*) FROM live_messages m WHERE m.sender_id=u.id AND m.receiver_id=? AND m.read_at IS NULL) AS unread_count
       FROM users u JOIN auth_accounts a ON a.user_id=u.id
       LEFT JOIN live_presence p ON p.user_id=u.id
-      WHERE u.id<>? ORDER BY CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,now-90)).fetchall()
+      WHERE u.id<>? ORDER BY CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,me,now-90)).fetchall()
     c.commit();c.close()
-    return {'users':[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status'])} for r in rows]}
+    return {'users':[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'unread_count':int(r['unread_count'] or 0)} for r in rows]}
+
+@app.get('/api/live/unread')
+def live_unread_count(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db()
+    count=c.execute('SELECT count(*) FROM live_messages WHERE receiver_id=? AND read_at IS NULL',(me,)).fetchone()[0]
+    c.close()
+    return {'unread_count':int(count or 0)}
 
 @app.get('/api/live/messages/{other_user_id}')
 def live_messages(other_user_id:str,request:Request,after:int=0):
@@ -1853,10 +1863,20 @@ def create_live_status(x:UserStatusCreate,request:Request):
     count=c.execute('SELECT count(*) FROM user_statuses WHERE user_id=? AND expires>?',(me,now)).fetchone()[0]
     if count>=20:
         c.close(); raise HTTPException(409,'একসঙ্গে সর্বোচ্চ ২০টি স্ট্যাটাস রাখা যাবে')
-    cur=c.execute('INSERT INTO user_statuses(user_id,content,icon,theme,created,expires) VALUES(?,?,?,?,?,?)',(me,content,x.icon,x.theme,now,now+86400))
+    cur=c.execute('INSERT INTO user_statuses(user_id,content,icon,theme,created,expires) VALUES(?,?,?,?,?,?)',(me,content,x.icon,x.theme,now,now+600))
     row=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE id=?',(cur.lastrowid,)).fetchone()
     c.commit();c.close()
     return {'ok':True,'status':dict(row),'count':count+1}
+
+@app.delete('/api/live/status/item/{status_id}')
+def delete_live_status(status_id:int,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db()
+    cur=c.execute('DELETE FROM user_statuses WHERE id=? AND user_id=?',(status_id,me))
+    c.commit();c.close()
+    if not cur.rowcount: raise HTTPException(404,'স্ট্যাটাস পাওয়া যায়নি')
+    return {'ok':True}
 
 @app.get('/api/profile/{user_id}')
 def get_profile(user_id:str,request:Request):
