@@ -260,6 +260,8 @@ def init_db():
     for conversation_file, migration_key in (
         ('multilingual_conversation_expansion_10000_part1.jsonl','multilingual_conversation_expansion_10000_part1'),
         ('multilingual_conversation_expansion_10000_part2.jsonl','multilingual_conversation_expansion_10000_part2'),
+        ('multilingual_conversation_expansion_10000_part3.jsonl','multilingual_conversation_expansion_10000_part3'),
+        ('multilingual_conversation_expansion_10000_part4.jsonl','multilingual_conversation_expansion_10000_part4'),
     ):
         conversation_seed=BASE/conversation_file
         if conversation_seed.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(migration_key,)).fetchone():
@@ -1067,12 +1069,23 @@ def proactive_chat(x:ProactiveChat,request:Request):
     if last_user_index<0 or sum(1 for r in chronological[last_user_index+1:] if r['role']=='assistant')>=2:
         c.close(); return {'message':None}
     user_text=str(chronological[last_user_index]['content'] or '').lower()
+    # If the latest user turn is only a short acknowledgement, keep the earlier
+    # substantive topic as the anchor for a natural, on-topic proactive follow-up.
+    topic_text=next((str(r['content'] or '').strip() for r in reversed(chronological[:last_user_index+1]) if r['role']=='user' and len(str(r['content'] or '').strip())>12),str(chronological[last_user_index]['content'] or '').strip())
+    topic_text=re.sub(r'\\s+',' ',topic_text)[:100]
     if re.search(r'(রাস্ত|রাস্তা|road|street|বাড়ি|বাড়ি|বাসা|home|বাজার|market|অফিস|office|স্কুল|school|কলেজ|college|বাসে|ট্রেনে|কোথায়|কোথায়|where)',user_text):
         msg={'bn':'আচ্ছা, তারপর কী হলো? যেখানে যাচ্ছিলে সেখানে পৌঁছেছো, নাকি এখনও পথে? 😊','hi':'अच्छा, फिर क्या हुआ? जहाँ जा रहे थे वहाँ पहुँच गए या अभी रास्ते में हो? 😊','en':'So, what happened next? Have you reached where you were going, or are you still on the way? 😊'}.get(x.language,'bn')
     elif re.search(r'(মন খারাপ|কষ্ট|দুঃখ|চিন্তা|খারাপ লাগ|sad|upset|worried|stress|মন ভালো নেই|परेशान|उदास)',user_text):
         msg={'bn':'তোমার কথা ভাবছিলাম—এখন একটু ভালো লাগছে তো? চাইলে আমাকে বলতে পারো। 💗','hi':'तुम्हारी बात याद आ रही थी—अब थोड़ा बेहतर महसूस कर रहे हो? चाहो तो मुझसे कह सकते हो। 💗','en':'I was thinking about what you told me. Are you feeling a little better now? You can talk to me. 💗'}.get(x.language,'bn')
     else:
-        msg={'bn':'এই যে, একটা কথা জিজ্ঞেস করি? আজকের দিনের মধ্যে তোমার সবচেয়ে ভালো লাগার মুহূর্ত কোনটা ছিল? 😊','hi':'एक बात पूछूँ? आज के दिन का सबसे अच्छा पल कौन-सा रहा? 😊','en':'Can I ask you something? What has been the best part of your day so far? 😊'}.get(x.language,'bn')
+        if topic_text and len(topic_text)>12:
+            msg={
+                'bn':f'তুমি একটু আগে “{topic_text}” বলছিলে—সেই বিষয়টা নিয়ে আরেকটু বলবে? এরপর কী হলো, বা এখন কোন দিকটা নিয়ে ভাবছো? 😊',
+                'hi':f'तुम थोड़ी देर पहले “{topic_text}” के बारे में बता रहे थे—उस बारे में थोड़ा और बताओगे? फिर क्या हुआ, या अब किस बात पर सोच रहे हो? 😊',
+                'en':f'You were telling me about “{topic_text}”. Would you like to tell me a little more? What happened next, or what part is on your mind now? 😊'
+            }.get(x.language,'bn')
+        else:
+            msg={'bn':'এই যে, এখন কোন বিষয়টা নিয়ে কথা বলতে ইচ্ছে করছে? আমি শুনছি। 😊','hi':'बताओ, अभी किस बारे में बात करने का मन है? मैं सुन रहा/रही हूँ। 😊','en':'What would you like to talk about right now? I’m listening. 😊'}.get(x.language,'bn')
     c.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,x.character_id,'assistant',msg,time.time(),str(latest['session_id'] or 'legacy')))
     c.commit(); c.close()
     return {'message':msg}
