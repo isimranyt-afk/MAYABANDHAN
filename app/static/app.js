@@ -893,8 +893,6 @@ $('#userProfileNameEdit').onclick=async()=>{
  }catch(err){toast(err.message||liveT('nameRequired'))}
 };
 $('#userProfileClose').onclick=()=>$('#userProfileModal').classList.add('hidden');
-$('#userProfileModal').addEventListener('click',e=>{if(e.target.id==='userProfileModal')e.currentTarget.classList.add('hidden')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#userProfileModal')?.classList.add('hidden')});
 async function loadAnnouncement(){try{const data=await api('/api/announcement');const box=$('#announcement');if(data.message){box.textContent=data.message;box.classList.remove('hidden')}else box.classList.add('hidden')}catch(e){}}
 loadAnnouncement();setInterval(loadAnnouncement,60000);
 
