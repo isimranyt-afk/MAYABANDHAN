@@ -134,10 +134,21 @@ function boyAvatarSvg(id){
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="'+shirts[(n+3)%10]+'"/><stop offset="1" stop-color="'+shirt+'"/></linearGradient></defs><rect width="100" height="100" rx="18" fill="url(#bg)"/><path d="M12 100 Q15 70 50 70 Q85 70 88 100" fill="'+shirt+'"/><rect x="43" y="62" width="14" height="17" rx="6" fill="'+skin+'"/><path d="M25 46 Q22 18 50 15 Q78 18 75 46 L72 70 Q66 82 50 82 Q34 82 28 70Z" fill="'+skin+'"/><path d="'+cuts[n%cuts.length]+'" fill="'+hair+'"/><circle cx="41" cy="51" r="2" fill="#38252a"/><circle cx="59" cy="51" r="2" fill="#38252a"/><path d="M44 63 Q50 66 56 63" fill="none" stroke="#9b5261" stroke-width="2" stroke-linecap="round"/>'+beard+'<path d="M30 44 Q38 39 46 42 M54 42 Q62 39 70 44" fill="none" stroke="'+hair+'" stroke-width="3" stroke-linecap="round"/></svg>';
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
+function avatarPhotoStyle(el,id){
+ const n=Math.max(0,Math.min(19,Number(id)||0));
+ const col=n%5,row=Math.floor(n/5);
+ el.replaceChildren();
+ el.style.backgroundImage="url('/static/avatars/maya-20.jpg')";
+ el.style.backgroundSize='500% 400%';
+ el.style.backgroundPosition=(col*25)+'% '+(row*(100/3))+'%';
+ el.style.backgroundRepeat='no-repeat';
+ el.style.backgroundColor='#eee';
+ el.style.imageRendering='auto';
+}
 function setCharacterAvatar(el,id){
- el.classList.remove('boy-avatar','girl-avatar');el.replaceChildren();el.style.backgroundImage='none';el.style.backgroundPosition='center';el.style.backgroundSize='cover';
- if(id>=10){el.classList.add('boy-avatar');const img=document.createElement('img');img.className='boy-avatar-art';img.alt=charName(id);img.src=boyAvatarSvg(id);el.append(img);}
- else{el.classList.add('girl-avatar');const img=document.createElement('img');img.className='girl-avatar-art';img.alt=charName(id);img.src=girlAvatarSvg(id);el.append(img);}
+ el.classList.remove('boy-avatar','girl-avatar');
+ el.classList.add(id>=10?'boy-avatar':'girl-avatar');
+ avatarPhotoStyle(el,id);
 }
 function renderCards(){
  const host=$('#characters');host.innerHTML='';
@@ -179,7 +190,13 @@ function bubble(role,text){
  const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;
  $('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d
 }
-function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));if(id>=10){d.classList.add('boy-avatar');const img=document.createElement('img');img.className='boy-avatar-art';img.alt=charName(id);img.src=boyAvatarSvg(id);d.append(img)}else{d.classList.add('girl-avatar');const img=document.createElement('img');img.className='girl-avatar-art';img.alt=charName(id);img.src=girlAvatarSvg(id);d.append(img)}$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
+function bubblePhoto(id,index=0){
+ const d=document.createElement('div');
+ d.className='photo-bubble '+(id>=10?'boy-avatar':'girl-avatar');
+ d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));
+ avatarPhotoStyle(d,id);
+ $('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;
+}
 async function openChat(c){
  document.body.classList.add('chat-open');
  active=c;chatSessionId=(window.crypto?.randomUUID?crypto.randomUUID():('maya-'+Date.now()+'-'+Math.random().toString(36).slice(2)));
