@@ -63,9 +63,9 @@ function setSupportedLanguage(selected){
 let liveOtherUser=null,liveLastMessageId=0,livePollTimer=null;
 function liveT(key){
  const copy={
- bn:{title:'🌐 লাইভ ইউজার',subtitle:'অ্যাপের অন্যান্য ইউজারের সঙ্গে কথা বলুন',loading:'ইউজার লোড হচ্ছে…',empty:'এখনো অন্য কোনো রেজিস্টার্ড ইউজার নেই।',online:'● অনলাইন',offline:'○ অফলাইন',chat:'চ্যাট',placeholder:'মেসেজ লিখুন…',send:'পাঠান',profileEdit:'নাম পরিবর্তন',namePrompt:'নতুন নাম লিখুন',nameRequired:'নাম লিখুন',nameSaved:'নাম পরিবর্তন হয়েছে'},
- hi:{title:'🌐 लाइव उपयोगकर्ता',subtitle:'ऐप के दूसरे उपयोगकर्ताओं से बात करें',loading:'उपयोगकर्ता लोड हो रहे हैं…',empty:'अभी कोई अन्य पंजीकृत उपयोगकर्ता नहीं है।',online:'● ऑनलाइन',offline:'○ ऑफलाइन',chat:'चैट',placeholder:'संदेश लिखें…',send:'भेजें',profileEdit:'नाम बदलें',namePrompt:'नया नाम लिखें',nameRequired:'नाम लिखें',nameSaved:'नाम बदल दिया गया'},
- en:{title:'🌐 Live Users',subtitle:'Chat with other app users',loading:'Loading users…',empty:'No other registered users yet.',online:'● Online',offline:'○ Offline',chat:'Chat',placeholder:'Write a message…',send:'Send',profileEdit:'Change name',namePrompt:'Enter a new name',nameRequired:'Please enter a name',nameSaved:'Name updated'}
+ bn:{title:'🌐 লাইভ ইউজার',subtitle:'অ্যাপের অন্যান্য ইউজারের সঙ্গে কথা বলুন',loading:'ইউজার লোড হচ্ছে…',empty:'এখনো অন্য কোনো রেজিস্টার্ড ইউজার নেই।',online:'● অনলাইন',offline:'○ অফলাইন',chat:'চ্যাট',status:'স্ট্যাটাস',placeholder:'মেসেজ লিখুন…',send:'পাঠান',profileEdit:'নাম পরিবর্তন',namePrompt:'নতুন নাম লিখুন',nameRequired:'নাম লিখুন',nameSaved:'নাম পরিবর্তন হয়েছে'},
+ hi:{title:'🌐 लाइव उपयोगकर्ता',subtitle:'ऐप के दूसरे उपयोगकर्ताओं से बात करें',loading:'उपयोगकर्ता लोड हो रहे हैं…',empty:'अभी कोई अन्य पंजीकृत उपयोगकर्ता नहीं है।',online:'● ऑनलाइन',offline:'○ ऑफलाइन',chat:'चैट',status:'स्टेटस देखें',placeholder:'संदेश लिखें…',send:'भेजें',profileEdit:'नाम बदलें',namePrompt:'नया नाम लिखें',nameRequired:'नाम लिखें',nameSaved:'नाम बदल दिया गया'},
+ en:{title:'🌐 Live Users',subtitle:'Chat with other app users',loading:'Loading users…',empty:'No other registered users yet.',online:'● Online',offline:'○ Offline',chat:'Chat',status:'View status',placeholder:'Write a message…',send:'Send',profileEdit:'Change name',namePrompt:'Enter a new name',nameRequired:'Please enter a name',nameSaved:'Name updated'}
  };
  return (copy[language]||copy.en)[key]||copy.en[key];
 }
@@ -100,12 +100,13 @@ function renderLiveUsers(users){
   const details=document.createElement('button');details.type='button';details.className='live-user-details live-user-chat-open';
   details.appendChild(liveText('b','',user.name));details.appendChild(liveText('small',user.online?'is-online':'',user.online?liveT('online'):liveT('offline')));details.onclick=()=>openLiveChat(user);
   if(user.unread_count>0){const dot=liveText('span','live-unread-dot','');dot.setAttribute('aria-label',language==='hi'?'नया संदेश':language==='en'?'Unread message':'নতুন মেসেজ');avatar.appendChild(dot)}
-  const arrow=liveText('span','live-user-arrow','›');row.append(avatar,details,arrow);box.append(row);
+  const statusButton=liveText('button','live-user-status-action',liveT('status'));statusButton.type='button';statusButton.setAttribute('aria-label',liveT('status')+' — '+user.name);statusButton.onclick=e=>{e.stopPropagation();openPublicUserStatus(user)};
+  const arrow=liveText('span','live-user-arrow','›');row.append(avatar,details,statusButton,arrow);box.append(row);
  });
 }
 function openLiveChat(user){
  liveUnreadDismissed=liveUnreadTotal;updateLiveUnreadBadge();
- liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;$('#liveChatAvatar').textContent=liveAvatarFor(user.id);$('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages().then(()=>refreshLiveUsers());
+ liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;const chatAvatar=$('#liveChatAvatar');chatAvatar.textContent=liveAvatarFor(user.id);chatAvatar.setAttribute('aria-label',liveT('status')+' — '+user.name);chatAvatar.title=liveT('status');chatAvatar.onclick=()=>openPublicUserStatus(user);chatAvatar.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPublicUserStatus(user)}};$('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages().then(()=>refreshLiveUsers());
 }
 function renderLiveMessage(message){
  const box=$('#liveChatMessages');const row=liveText('div','live-message'+(message.sender_id===uid?' mine':'') ,message.content);box.appendChild(row);box.scrollTop=box.scrollHeight;
@@ -220,7 +221,7 @@ function renderCards(){
    const b=document.createElement('button');b.className='character';b.type='button';
    const frame=document.createElement('span');frame.className='avatar-window';frame.setAttribute('role','img');frame.setAttribute('aria-label',charName(c.id));
    setCharacterAvatar(frame,c.id);frame.dataset.statusCharacter=String(c.id);updateCharacterStatusRings();
-   const labels=({bn:{status:'স্ট্যাটাস',available:'এখন উপলব্ধ'},hi:{status:'स्टेटस',available:'अभी उपलब्ध'},en:{status:'Status',available:'Available now'},ta:{status:'நிலை',available:'இப்போது கிடைக்கிறது'},te:{status:'స్థితి',available:'ఇప్పుడు అందుబాటులో ఉంది'},mr:{status:'स्थिती',available:'आत्ता उपलब्ध'},gu:{status:'સ્થિતિ',available:'હમણાં ઉપલબ્ધ'},kn:{status:'ಸ್ಥಿತಿ',available:'ಈಗ ಲಭ್ಯ'},ml:{status:'നില',available:'ഇപ്പോൾ ലഭ്യമാണ്'},pa:{status:'ਸਥਿਤੀ',available:'ਹੁਣ ਉਪਲਬਧ'},ur:{status:'اسٹیٹس',available:'ابھی دستیاب'},or:{status:'ସ୍ଥିତି',available:'ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ'},as:{status:'স্থিতি',available:'এতিয়া উপলব্ধ'}})[language]||{status:'Status',available:'Available now'};const statusLabel=document.createElement('small');statusLabel.className='avatar-status-label';statusLabel.textContent=labels.status;
+   const labels=({bn:{status:'স্ট্যাটাস',available:'এখন উপলব্ধ'},hi:{status:'स्टेटस',available:'अभी उपलब्ध'},en:{status:'Status',available:'Available now'},ta:{status:'நிலை',available:'இப்போது கிடைக்கிறது'},te:{status:'స్థితి',available:'ఇప్పుడు అందుబాటులో ఉంది'},mr:{status:'स्थिती',available:'आत्ता उपलब्ध'},gu:{status:'સ્થિતિ',available:'હમણાં ઉપલબ્ધ'},kn:{status:'ಸ್ಥಿತಿ',available:'ಈಗ ಲಭ್ಯ'},ml:{status:'നില',available:'ഇപ്പോൾ ലഭ്യമാണ്'},pa:{status:'ਸਥਿਤੀ',available:'ਹੁਣ ਉਪਲਬਧ'},ur:{status:'اسٹیٹس',available:'ابھی دستیاب'},or:{status:'ସ୍ଥିତି',available:'ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ'},as:{status:'স্থিতি',available:'এতিয়া উপলব্ধ'}})[language]||{status:'Status',available:'Available now'};const statusLabel=document.createElement('small');statusLabel.className='avatar-status-label';statusLabel.textContent=labels.status;statusLabel.setAttribute('role','button');statusLabel.setAttribute('tabindex','0');statusLabel.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openCharacterStatus(e,c)});statusLabel.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openCharacterStatus(e,c)}});
    const details=document.createElement('span');details.className='character-details';
    const nameLine=document.createElement('span');nameLine.className='char-name-line';
    const nm=document.createElement('strong');nm.className='char-name';nm.textContent=charName(c.id);
@@ -359,7 +360,7 @@ function updateCharacterStatusRings(){
  const apply=(el,id)=>{if(!el)return;const live=!statusCycleState(id).inBreak;el.classList.toggle('has-character-status',live);};
  if(active){apply($('#activeAvatar'),active.id);apply($('#profilePhoto'),active.id)}
  const ownStatusId=statusUserId(uid);apply($('#profileMenuToggle'),ownStatusId);apply($('#userProfilePhotoPreview'),ownStatusId);
- document.querySelectorAll('[data-status-character]').forEach(el=>{if(el.closest('#homeView'))el.classList.remove('has-character-status')});
+ document.querySelectorAll('[data-status-character]').forEach(el=>apply(el,Number(el.dataset.statusCharacter)));
 }
 setInterval(updateCharacterStatusRings,10000);
 function makeCharacterStatuses(id){
@@ -487,10 +488,10 @@ function openPublicUserStatus(user){
  statusViewerTimeout=setTimeout(()=>advanceCharacterStatus(1),statusViewerRemaining);
  if(!['bn','hi','en'].includes(language))loadLanguageSpecificContent().then(()=>{if(statusViewerChar?.userId===user.id)renderCharacterStatus()}).catch(e=>console.warn('User status localization unavailable:',e));
 }
-function openCharacterStatus(event){
- if(!active)return;
- if(statusCycleState(active.id).inBreak){toast(statusText('no'));return}
- const openedCharacter=active,openedLanguage=language;
+function openCharacterStatus(event,character=active){
+ if(!character)return;
+ if(statusCycleState(character.id).inBreak){toast(statusText('no'));return}
+ const openedCharacter=character,openedLanguage=language;
  clearTimeout(statusViewerTimeout);clearInterval(statusViewerTimer);
  statusReturnFocus=event?.currentTarget||document.activeElement;
  statusViewerChar={...openedCharacter,userId:null,isOwn:false};statusViewerOpenedAt=Date.now();statusSlideItems=makeCharacterStatuses(openedCharacter.id);statusSlideIndex=0;statusViewerRemaining=10000;statusViewerRunStartedAt=Date.now();
