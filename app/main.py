@@ -1425,17 +1425,6 @@ async def chat(x:Chat,request:Request):
             answer='I’d like to understand you better 😊 Could you tell me a little more?' if english_question else 'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
             provider='Offline fallback'
     if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
-        script_patterns={'ta':r'[\u0B80-\u0BFF]','te':r'[\u0C00-\u0C7F]','mr':r'[\u0900-\u097F]','gu':r'[\u0A80-\u0AFF]','kn':r'[\u0C80-\u0CFF]','ml':r'[\u0D00-\u0D7F]','pa':r'[\u0A00-\u0A7F]','ur':r'[\u0600-\u06FF]','or':r'[\u0B00-\u0B7F]','as':r'[\u0980-\u09FF]'}
-        ai_providers={'Gemini','Groq','OpenRouter','SambaNova','Cohere'}
-        if provider not in ai_providers or x.language in ('mr','as') or not re.search(script_patterns[x.language],answer or ''):
-            translated,_=await ask_provider([{'role':'user','content':'Translate this complete reply into the selected language. Return only the translation and preserve its meaning and emoji:\\n'+str(answer or '')}],None,language=x.language,translation_only=True,max_tokens=700)
-            if translated:
-                answer=translated.strip()
-            else:
-                fallback={'ta':'மன்னிக்கவும், இப்போது பதிலளிக்க முடியவில்லை. உங்கள் செய்தியை இன்னொரு முறை சொல்ல முடியுமா?','te':'క్షమించండి, ఇప్పుడు సమాధానం ఇవ్వలేకపోతున్నాను. మీ మాటను మరోసారి చెప్పగలరా?','mr':'माफ करा, आत्ता उत्तर देता येत नाही. तुमचे म्हणणे पुन्हा सांगाल का?','gu':'માફ કરશો, અત્યારે જવાબ આપી શકતો નથી. તમે તમારી વાત ફરીથી કહેશો?','kn':'ಕ್ಷಮಿಸಿ, ಈಗ ಉತ್ತರಿಸಲು ಸಾಧ್ಯವಾಗುತ್ತಿಲ್ಲ. ನಿಮ್ಮ ಮಾತನ್ನು ಮತ್ತೊಮ್ಮೆ ಹೇಳುತ್ತೀರಾ?','ml':'ക്ഷമിക്കണം, ഇപ്പോൾ മറുപടി നൽകാൻ കഴിയുന്നില്ല. നിങ്ങളുടെ കാര്യം ഒരിക്കൽ കൂടി പറയാമോ?','pa':'ਮਾਫ਼ ਕਰਨਾ, ਹੁਣ ਜਵਾਬ ਨਹੀਂ ਦੇ ਸਕਦਾ/ਸਕਦੀ। ਆਪਣੀ ਗੱਲ ਇੱਕ ਵਾਰ ਫਿਰ ਦੱਸੋਗੇ?','ur':'معاف کیجیے، ابھی جواب نہیں دے پا رہا/رہی۔ کیا آپ اپنی بات دوبارہ بتائیں گے؟','or':'ଦୁଃଖିତ, ଏବେ ଉତ୍ତର ଦେଇପାରୁନି। ଆପଣଙ୍କ କଥା ଆଉଥରେ କହିବେ କି?','as':'ক্ষমা কৰিব, এতিয়া উত্তৰ দিব পৰা নাই। আপোনাৰ কথাটো আকৌ এবাৰ ক’বনে?'}
-                answer=fallback[x.language]
-                if provider!='Safety': provider='Localized fallback'
-    if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
         try:
             localized=await translate_selected_text(answer,x.language)
         except Exception:
