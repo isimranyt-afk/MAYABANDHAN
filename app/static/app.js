@@ -1119,6 +1119,16 @@ async function promptMayaInstall(){
  const ua=navigator.userAgent||'';
  const ios=/iphone|ipad|ipod/i.test(ua);
  const android=/android/i.test(ua);
+ // Android in-app browsers (including ChatGPT/social apps) cannot install PWAs.
+ // Open the same site in Chrome so the browser's native install flow is available.
+ const embeddedAndroid=android&&(/;\\s*wv\\)|Version\\/4\\.0|FBAN|FBAV|Instagram|Line\\//i.test(ua)||!/(Chrome|CriOS)\\/\\d+/i.test(ua));
+ if(embeddedAndroid){
+  const message=language==='bn'?'Chrome ব্রাউজারে খুলছি। সেখানে “অ্যাপ ইনস্টল করুন” চাপুন।':language==='hi'?'Chrome ब्राउज़र में खोल रहे हैं। वहाँ “Install app” दबाएँ।':'Opening Chrome. Tap “Install app” there.';
+  const hint=$('#installGateHint');if(hint)hint.textContent=message;
+  toast(message);
+  window.location.href='intent://mayabandhan.onrender.com/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fmayabandhan.onrender.com%2F;end';
+  return;
+ }
  const message=ios
   ?(language==='bn'?'Safari-এর Share বোতাম চাপুন, তারপর “Add to Home Screen” বেছে নিন।':language==='hi'?'Safari में Share दबाएँ, फिर “Add to Home Screen” चुनें।':'In Safari, tap Share, then choose “Add to Home Screen”.')
   :android
