@@ -549,6 +549,12 @@ def init_db():
     con.close()
 init_db()
 
+
+
+def db():
+    c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; return c
+
+
 # Curated 40-intent multilingual conversation pack (Bengali, Hindi, English).
 # Each language has native-script and romanized keys. Imported once, additively.
 _CURATED_CHAT_PACK = {
@@ -694,10 +700,6 @@ def _install_curated_chat_pack():
     c.commit(); c.close()
     print('[CURATED_QA] imported',added,'question keys')
 _install_curated_chat_pack()
-
-
-def db():
-    c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; return c
 
 
 def _auth_secret():
