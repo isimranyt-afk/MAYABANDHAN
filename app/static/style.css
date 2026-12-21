@@ -242,6 +242,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .status-orbit-one{width:180px;height:180px;top:14%;left:-90px}.status-orbit-two{width:120px;height:120px;right:-50px;bottom:17%}
 .status-art-icon{font-size:clamp(58px,17vw,90px);filter:drop-shadow(0 8px 14px #0004);animation:statusFloat 3s ease-in-out infinite}
 .status-caption{max-width:540px;text-align:center;font-size:clamp(21px,5.8vw,30px);font-weight:700;line-height:1.65;text-shadow:0 2px 10px #0005;white-space:pre-wrap}
+@keyframes statusSlideIn{from{opacity:0;transform:translateX(42px)}to{opacity:1;transform:translateX(0)}}
 .status-artwork>small{font-size:12px;color:#ffffffd9;letter-spacing:.4px}
 .status-hint{text-align:center;color:#cbbbd6;font-size:11px;padding:15px 0 0}
 .status-break .status-artwork{filter:saturate(.65);background:radial-gradient(circle at 18% 20%,#7c7c9c,transparent 35%),linear-gradient(145deg,#27263a,#45435f)}
