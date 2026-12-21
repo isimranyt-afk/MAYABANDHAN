@@ -1909,11 +1909,11 @@ def get_character_status_engagement(character_id:int,slot:int,status_index:int,r
     if not me: raise HTTPException(401,'লগইন করুন')
     _character_status_validate(character_id,slot,status_index)
     c=db()
-    likes=c.execute('SELECT u.id,u.name FROM character_status_likes l JOIN users u ON u.id=l.user_id WHERE l.user_id=? AND l.character_id=? AND l.slot=? AND l.status_index=? ORDER BY l.id',(me,character_id,slot,status_index)).fetchall()
-    comments=c.execute('SELECT id,user_id,name,content,created FROM character_status_comments WHERE user_id=? AND character_id=? AND slot=? AND status_index=? ORDER BY id LIMIT 100',(me,character_id,slot,status_index)).fetchall()
+    likes=c.execute('SELECT u.id,u.name FROM character_status_likes l JOIN users u ON u.id=l.user_id WHERE l.character_id=? AND l.slot=? AND l.status_index=? ORDER BY l.id',(character_id,slot,status_index)).fetchall()
+    comments=c.execute('SELECT id,user_id,name,content,created FROM character_status_comments WHERE character_id=? AND slot=? AND status_index=? ORDER BY id LIMIT 100',(character_id,slot,status_index)).fetchall()
     c.close()
     return {'likes':[{'user_id':x['id'],'name':x['name'] or 'বন্ধু'} for x in likes],
-      'liked':bool(likes),'comments':[dict(x) for x in comments]}
+      'liked':any(x['id']==me for x in likes),'comments':[dict(x) for x in comments]}
 
 @app.post('/api/character/status/{character_id}/{slot}/{status_index}/like')
 def toggle_character_status_like(character_id:int,slot:int,status_index:int,x:CharacterStatusLikeCreate,request:Request):
