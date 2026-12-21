@@ -659,8 +659,11 @@ function renderInstallGate(){
  or:['ଏକ ଛୋଟ ଦୁନିଆ, ଅନେକ ଭଲପାଇବା।',"ଇନଷ୍ଟଲ୍‌ ବଟନ୍‌ରେ କ୍ଲିକ୍‌ କରନ୍ତୁ। ଇନଷ୍ଟଲ୍‌ ସରିବା ପରେ ହୋମ୍‌ ସ୍କ୍ରିନ୍‌କୁ ଫେରି MAYABANDHAN ଆପ୍‌ ଖୋଲି ବ୍ୟବହାର କରନ୍ତୁ।",'ଆପ୍‌ ଇନଷ୍ଟଲ୍‌ କରନ୍ତୁ','ଇନଷ୍ଟଲ୍‌ ବିକଳ୍ପ ନ ଆସିଲେ Chrome ମେନୁ (⋮) ରୁ “Install app” ବାଛନ୍ତୁ।','ଆପ୍‌ ବିଷୟରେ','MAYABANDHAN ହେଉଛି AI କଥାବାର୍ତ୍ତାର ଏକ ଦୁନିଆ। ଚରିତ୍ରମାନଙ୍କ ସହ ବର୍ତ୍ତମାନ ବଙ୍ଗଳା, ହିନ୍ଦୀ ଓ ଇଂରାଜୀରେ କଥା ହୋଇପାରିବ। ଅନ୍ୟ ଭାଷା ଶୀଘ୍ର ଆସୁଛି।'],
  as:['এখন সৰু পৃথিৱী, বহুত মৰম।',"ইনষ্টল বুটামত ক্লিক কৰক। ইনষ্টল সম্পূৰ্ণ হ’লে হোম স্ক্ৰীনলৈ উভতি গৈ MAYABANDHAN এপ খুলি ব্যৱহাৰ কৰক।",'এপ ইনষ্টল কৰক','ইনষ্টল বিকল্প নেদেখিলে Chrome মেনু (⋮)ৰ পৰা “Install app” বাছনি কৰক।','এপৰ বিষয়ে','MAYABANDHAN হৈছে AI কথোপকথনৰ এখন পৃথিৱী। চৰিত্ৰৰ সৈতে বৰ্তমান বাংলা, হিন্দী আৰু ইংৰাজীত কথা পাতিব পাৰি। আন ভাষা সোনকালে আহিব।']
  };
- const c=copy[language]||copy.bn,ids=['gateTagline','gateLanguageLabel','gateInstallText','installGateHint','gateAboutTitle','gateAboutText'];
- ids.forEach((id,i)=>{const el=$('#'+id);if(el)el.textContent=c[i]});
+ const c=copy[language]||copy.bn;
+ const languageLabels={bn:'ভাষা বেছে নিন',hi:'भाषा चुनें',en:'Choose language',ta:'மொழியைத் தேர்ந்தெடுக்கவும்',te:'భాషను ఎంచుకోండి',mr:'भाषा निवडा',gu:'ભાષા પસંદ કરો',kn:'ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',ml:'ഭാഷ തിരഞ്ഞെടുക്കുക',pa:'ਭਾਸ਼ਾ ਚੁਣੋ',ur:'زبان منتخب کریں',or:'ଭାଷା ବାଛନ୍ତୁ',as:'ভাষা বাছনি কৰক'};
+ const values=[c[0],languageLabels[language]||languageLabels.bn,c[2],c[1],c[4],c[5]];
+ const ids=['gateTagline','gateLanguageLabel','gateInstallText','installGateHint','gateAboutTitle','gateAboutText'];
+ ids.forEach((id,i)=>{const el=$('#'+id);if(el)el.textContent=values[i]});
  const btn=$('#installGateButton');if(btn){btn.hidden=false;btn.style.display='block';btn.textContent=c[2]}
 }
 
@@ -675,14 +678,28 @@ const installButton=$('#installApp');if(installButton)installButton.onclick=prom
 const installGateButton=$('#installGateButton');if(installGateButton)installGateButton.onclick=promptMayaInstall;
 
 
+const authLocales={
+ bn:{tag:'তোমার গল্পের ছোট্ট পৃথিবী',hint:'মোবাইল নম্বর অথবা ইমেইল দিয়ে অ্যাকাউন্ট তৈরি করুন বা লগইন করুন।',login:'লগইন',register:'নতুন অ্যাকাউন্ট',name:'নাম',identifier:'মোবাইল নম্বর / ইমেইল',password:'পাসওয়ার্ড',note:'একই পাসওয়ার্ড দিয়ে মোবাইল নম্বর অথবা ইমেইল ব্যবহার করে লগইন করা যাবে।',wait:'একটু অপেক্ষা করো…',error:'লগইন করা যাচ্ছে না। আবার চেষ্টা করো।',tagline:'একটি ছোট্ট জগৎ, অনেকটা ভালোবাসা।',lang:'ভাষা'},
+ hi:{tag:'आपकी बातचीत की छोटी-सी दुनिया',hint:'मोबाइल नंबर या ईमेल से अकाउंट बनाएँ या लॉगिन करें।',login:'लॉगिन',register:'नया अकाउंट',name:'नाम',identifier:'मोबाइल नंबर / ईमेल',password:'पासवर्ड',note:'उसी पासवर्ड से मोबाइल नंबर या ईमेल द्वारा लॉगिन किया जा सकता है।',wait:'कृपया प्रतीक्षा करें…',error:'लॉगिन नहीं हो पाया। फिर कोशिश करें।',tagline:'एक छोटी-सी दुनिया, ढेर सारा अपनापन।',lang:'भाषा'},
+ en:{tag:'YOUR LITTLE WORLD OF CONVERSATIONS',hint:'Create an account or log in with your mobile number or email.',login:'Login',register:'Create account',name:'Name',identifier:'Mobile number / email',password:'Password',note:'You can log in using either your mobile number or email with the same password.',wait:'Please wait…',error:'Unable to log in. Please try again.',tagline:'A Little World. A Lot of Heart.',lang:'Language'},
+ ta:{tag:'உங்கள் உரையாடல்களின் சிறிய உலகம்',hint:'மொபைல் எண் அல்லது மின்னஞ்சல் மூலம் கணக்கை உருவாக்கவும் அல்லது உள்நுழையவும்.',login:'உள்நுழை',register:'புதிய கணக்கை உருவாக்கு',name:'பெயர்',identifier:'மொபைல் எண் / மின்னஞ்சல்',password:'கடவுச்சொல்',note:'அதே கடவுச்சொல்லைப் பயன்படுத்தி மொபைல் எண் அல்லது மின்னஞ்சல் மூலம் உள்நுழையலாம்.',wait:'தயவுசெய்து காத்திருக்கவும்…',error:'உள்நுழைய முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',tagline:'ஒரு சிறிய உலகம், நிறைய அன்பு.',lang:'மொழி'},
+ te:{tag:'మీ సంభాషణల చిన్న ప్రపంచం',hint:'మొబైల్ నంబర్ లేదా ఇమెయిల్‌తో ఖాతాను సృష్టించండి లేదా లాగిన్ అవ్వండి.',login:'లాగిన్',register:'కొత్త ఖాతా',name:'పేరు',identifier:'మొబైల్ నంబర్ / ఇమెయిల్',password:'పాస్‌వర్డ్',note:'అదే పాస్‌వర్డ్‌తో మొబైల్ నంబర్ లేదా ఇమెయిల్ ఉపయోగించి లాగిన్ కావచ్చు.',wait:'దయచేసి వేచి ఉండండి…',error:'లాగిన్ కాలేదు. మళ్లీ ప్రయత్నించండి.',tagline:'ఒక చిన్న ప్రపంచం, ఎంతో ప్రేమ.',lang:'భాష'},
+ mr:{tag:'तुमच्या गप्पांचे छोटेसे जग',hint:'मोबाईल नंबर किंवा ईमेलने खाते तयार करा किंवा लॉगिन करा.',login:'लॉगिन',register:'नवीन खाते',name:'नाव',identifier:'मोबाईल नंबर / ईमेल',password:'पासवर्ड',note:'त्याच पासवर्डने मोबाईल नंबर किंवा ईमेल वापरून लॉगिन करता येईल.',wait:'कृपया थांबा…',error:'लॉगिन करता आले नाही. पुन्हा प्रयत्न करा.',tagline:'एक छोटंसं जग, भरपूर प्रेम.',lang:'भाषा'},
+ gu:{tag:'તમારી વાતચીતની નાનકડી દુનિયા',hint:'મોબાઇલ નંબર અથવા ઇમેઇલથી એકાઉન્ટ બનાવો અથવા લૉગિન કરો.',login:'લૉગિન',register:'નવું એકાઉન્ટ',name:'નામ',identifier:'મોબાઇલ નંબર / ઇમેઇલ',password:'પાસવર્ડ',note:'એ જ પાસવર્ડથી મોબાઇલ નંબર અથવા ઇમેઇલ દ્વારા લૉગિન કરી શકાય છે.',wait:'કૃપા કરીને રાહ જુઓ…',error:'લૉગિન થઈ શક્યું નથી. ફરી પ્રયાસ કરો.',tagline:'એક નાનકડી દુનિયા, ઘણો પ્રેમ.',lang:'ભાષા'},
+ kn:{tag:'ನಿಮ್ಮ ಮಾತುಕತೆಯ ಪುಟ್ಟ ಜಗತ್ತು',hint:'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಅಥವಾ ಇಮೇಲ್ ಬಳಸಿ ಖಾತೆ ರಚಿಸಿ ಅಥವಾ ಲಾಗಿನ್ ಆಗಿ.',login:'ಲಾಗಿನ್',register:'ಹೊಸ ಖಾತೆ',name:'ಹೆಸರು',identifier:'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ / ಇಮೇಲ್',password:'ಪಾಸ್‌ವರ್ಡ್',note:'ಅದೇ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಅಥವಾ ಇಮೇಲ್ ಮೂಲಕ ಲಾಗಿನ್ ಆಗಬಹುದು.',wait:'ದಯವಿಟ್ಟು ಕಾಯಿರಿ…',error:'ಲಾಗಿನ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',tagline:'ಒಂದು ಪುಟ್ಟ ಜಗತ್ತು, ಅಪಾರ ಪ್ರೀತಿ.',lang:'ಭಾಷೆ'},
+ ml:{tag:'നിങ്ങളുടെ സംഭാഷണങ്ങളുടെ കൊച്ചു ലോകം',hint:'മൊബൈൽ നമ്പർ അല്ലെങ്കിൽ ഇമെയിൽ ഉപയോഗിച്ച് അക്കൗണ്ട് സൃഷ്ടിക്കുകയോ ലോഗിൻ ചെയ്യുകയോ ചെയ്യുക.',login:'ലോഗിൻ',register:'പുതിയ അക്കൗണ്ട്',name:'പേര്',identifier:'മൊബൈൽ നമ്പർ / ഇമെയിൽ',password:'പാസ്‌വേഡ്',note:'അതേ പാസ്‌വേഡ് ഉപയോഗിച്ച് മൊബൈൽ നമ്പറോ ഇമെയിലോ വഴി ലോഗിൻ ചെയ്യാം.',wait:'ദയവായി കാത്തിരിക്കുക…',error:'ലോഗിൻ ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക.',tagline:'ഒരു ചെറിയ ലോകം, ഒരുപാട് സ്നേഹം.',lang:'ഭാഷ'},
+ pa:{tag:'ਤੁਹਾਡੀਆਂ ਗੱਲਾਂ ਦੀ ਨਿੱਕੀ ਜਿਹੀ ਦੁਨੀਆ',hint:'ਮੋਬਾਈਲ ਨੰਬਰ ਜਾਂ ਈਮੇਲ ਨਾਲ ਖਾਤਾ ਬਣਾਓ ਜਾਂ ਲੌਗਇਨ ਕਰੋ।',login:'ਲੌਗਇਨ',register:'ਨਵਾਂ ਖਾਤਾ',name:'ਨਾਮ',identifier:'ਮੋਬਾਈਲ ਨੰਬਰ / ਈਮੇਲ',password:'ਪਾਸਵਰਡ',note:'ਉਸੇ ਪਾਸਵਰਡ ਨਾਲ ਮੋਬਾਈਲ ਨੰਬਰ ਜਾਂ ਈਮੇਲ ਰਾਹੀਂ ਲੌਗਇਨ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।',wait:'ਕਿਰਪਾ ਕਰਕੇ ਉਡੀਕ ਕਰੋ…',error:'ਲੌਗਇਨ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',tagline:'ਇੱਕ ਨਿੱਕੀ ਜਿਹੀ ਦੁਨੀਆ, ਬਹੁਤ ਸਾਰਾ ਪਿਆਰ।',lang:'ਭਾਸ਼ਾ'},
+ ur:{tag:'آپ کی باتوں کی ایک چھوٹی سی دنیا',hint:'موبائل نمبر یا ای میل سے اکاؤنٹ بنائیں یا لاگ اِن کریں۔',login:'لاگ اِن',register:'نیا اکاؤنٹ',name:'نام',identifier:'موبائل نمبر / ای میل',password:'پاس ورڈ',note:'اسی پاس ورڈ کے ساتھ موبائل نمبر یا ای میل سے لاگ اِن کیا جا سکتا ہے۔',wait:'براہِ کرم انتظار کریں…',error:'لاگ اِن نہیں ہو سکا۔ دوبارہ کوشش کریں۔',tagline:'ایک چھوٹی سی دنیا، بے شمار محبت۔',lang:'زبان'},
+ or:{tag:'ଆପଣଙ୍କ କଥାବାର୍ତ୍ତାର ଛୋଟ ଦୁନିଆ',hint:'ମୋବାଇଲ୍ ନମ୍ବର କିମ୍ବା ଇମେଲ୍‌ରେ ଆକାଉଣ୍ଟ ତିଆରି କରନ୍ତୁ କିମ୍ବା ଲଗ୍‌ଇନ୍ କରନ୍ତୁ।',login:'ଲଗ୍‌ଇନ୍',register:'ନୂଆ ଆକାଉଣ୍ଟ',name:'ନାମ',identifier:'ମୋବାଇଲ୍ ନମ୍ବର / ଇମେଲ୍',password:'ପାସୱାର୍ଡ',note:'ସେହି ପାସୱାର୍ଡ ସହ ମୋବାଇଲ୍ ନମ୍ବର କିମ୍ବା ଇମେଲ୍‌ରେ ଲଗ୍‌ଇନ୍ କରିପାରିବେ।',wait:'ଦୟାକରି ଅପେକ୍ଷା କରନ୍ତୁ…',error:'ଲଗ୍‌ଇନ୍ ହୋଇପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',tagline:'ଏକ ଛୋଟ ଦୁନିଆ, ଅନେକ ଭଲପାଇବା।',lang:'ଭାଷା'},
+ as:{tag:'আপোনাৰ কথোপকথনৰ সৰু পৃথিৱী',hint:'ম’বাইল নম্বৰ বা ইমেইলেৰে একাউণ্ট সৃষ্টি কৰক বা লগ ইন কৰক।',login:'লগ ইন',register:'নতুন একাউণ্ট',name:'নাম',identifier:'ম’বাইল নম্বৰ / ইমেইল',password:'পাছৱৰ্ড',note:'একেটা পাছৱৰ্ডেৰে ম’বাইল নম্বৰ বা ইমেইল ব্যৱহাৰ কৰি লগ ইন কৰিব পাৰিব।',wait:'অনুগ্ৰহ কৰি অপেক্ষা কৰক…',error:'লগ ইন কৰিব পৰা নগ’ল। পুনৰ চেষ্টা কৰক।',tagline:'এখন সৰু পৃথিৱী, বহুত মৰম।',lang:'ভাষা'}
+};
 function applyAuthLanguage(){
- const w=words[language]||words.bn;
+ const w=authLocales[language]||authLocales.bn;
  const put=(id,value)=>{const el=$('#'+id);if(el)el.textContent=value};
- put('authEyebrow',language==='bn'?'তোমার গল্পের ছোট্ট পৃথিবী':language==='hi'?'आपकी बातचीत की छोटी-सी दुनिया':'YOUR LITTLE WORLD OF CONVERSATIONS');
- put('authHint',language==='bn'?'মোবাইল নম্বর অথবা ইমেইল দিয়ে অ্যাকাউন্ট তৈরি করুন বা লগইন করুন।':language==='hi'?'मोबाइल नंबर या ईमेल से अकाउंट बनाएँ या लॉगिन करें।':'Create an account or log in with your mobile number or email.');
- put('authLoginTab',w.login);put('authRegisterTab',w.register);
- put('authNameLabelText',w.authName);put('authIdentifierLabel',w.identifier);put('authPasswordLabel',w.password);put('authNote',w.authNote);put('mayaAppUpdateLabel',updateText('label'));
- const input=$('#authIdentifier');if(input)input.placeholder=language==='bn'?'+91... অথবা name@example.com':language==='hi'?'+91... या name@example.com':'+91... or name@example.com';
+ put('authEyebrow',w.tag);put('authHint',w.hint);put('authLoginTab',w.login);put('authRegisterTab',w.register);
+ put('authNameLabelText',w.name);put('authIdentifierLabel',w.identifier);put('authPasswordLabel',w.password);put('authNote',w.note);
+ put('authLanguageLabel',w.lang);put('authTagline',w.tagline);put('mayaAppUpdateLabel',updateText('label'));
+ const input=$('#authIdentifier');if(input)input.placeholder='+91... / name@example.com';
  const sel=$('#authLanguage');if(sel)sel.value=language;
  setAuthMode(authMode);
 }
@@ -704,7 +721,7 @@ $('#authRegisterTab').onclick=()=>setAuthMode('register');
 $('#authForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const submit=$('#authSubmit');
- submit.disabled=true;submit.textContent=language==='bn'?'একটু অপেক্ষা করো…':language==='hi'?'कृपया प्रतीक्षा करें…':'Please wait…';
+ submit.disabled=true;submit.textContent=(authLocales[language]||authLocales.bn).wait;
  const identifier=$('#authIdentifier').value.trim(),password=$('#authPassword').value;
  const body=authMode==='register'?{identifier,password,name:$('#authName').value.trim()}:{identifier,password};
  try{
@@ -712,7 +729,7 @@ $('#authForm').addEventListener('submit',async e=>{
   uid=result.user_id;localStorage.maya_uid=uid;displayName=result.name||'বন্ধু';localStorage.maya_name=displayName;
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
   await init();
- }catch(err){$('#authError').textContent=err.message||'লগইন করা যাচ্ছে না। আবার চেষ্টা করো।'}
+ }catch(err){$('#authError').textContent=err.message||(authLocales[language]||authLocales.bn).error}
  finally{submit.disabled=false;setAuthMode(authMode)}
 });
 $('#logoutBtn').onclick=async()=>{
