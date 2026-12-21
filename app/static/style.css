@@ -410,8 +410,3 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* Hide only the global top banner while the login/register screen is visible. */
 body:has(#authView:not(.hidden)) .shell > .top{display:none!important}
 
-/* Floating localized app-share shortcut at the lower-right edge. */
-.share-app-fab{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:90;display:flex;align-items:center;gap:9px;min-height:46px;padding:0 17px;border:1px solid #ffc0df70;border-radius:999px;background:linear-gradient(135deg,#e85d9c,#a94acb);color:#fff;box-shadow:0 8px 24px #0005,0 3px 12px #e85d9c45;font:700 13px/1.2 inherit;cursor:pointer}
-.share-app-fab svg{width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.share-app-fab:active{transform:scale(.96)}
-@media(min-width:700px){.share-app-fab{right:24px;bottom:24px}}
