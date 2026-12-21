@@ -16,9 +16,24 @@ function charName(id){return (names[language]||names.bn)[id]||chars.find(c=>c.id
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
 async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURIComponent(uid));if(!m.adult_mode){await api('/api/mode/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({adult:true})})}adultMode=true}catch(e){console.warn('Could not enable Adult Plus mode:',e)}}
 async function api(url,opts){const r=await fetch(url,{credentials:'same-origin',...(opts||{})});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
+function setSupportedLanguage(selected){
+ if(!['bn','hi','en'].includes(selected))return;
+ language=selected;localStorage.maya_language=language;$('#language').value=language;$('#comingSoonLanguage').value=language;
+ applyLanguage();renderCards();
+ if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}
+}
+function showComingSoon(selected){
+ const overlay=$('#comingSoonScreen'),picker=$('#comingSoonLanguage'),name=$('#language').selectedOptions[0]?.textContent||selected;
+ if(!overlay||!picker){toast(name+' — Coming Soon — Powered by Trader Imran');$('#language').value=language;return}
+ picker.value=selected;$('#comingSoonTitle').textContent='Coming Soon';
+ $('#comingSoonMessage').textContent=name+' language support is coming soon. Character conversations are currently available in Bengali, Hindi and English.';
+ overlay.classList.remove('hidden');
+}
+$('#comingSoonClose')?.addEventListener('click',()=>{$('#comingSoonScreen').classList.add('hidden');$('#language').value=language});
+$('#comingSoonLanguage')?.addEventListener('change',e=>{const selected=e.target.value;if(['bn','hi','en'].includes(selected)){setSupportedLanguage(selected);$('#comingSoonScreen').classList.add('hidden')}else showComingSoon(selected)});
 async function init(){
  $('#language').value=language; applyLanguage();
- $('#language').onchange=()=>{const selected=$('#language').value;if(!['bn','hi','en'].includes(selected)){const label=$('#language').selectedOptions[0]?.textContent||selected;$('#language').value=language;toast(label+' — Coming Soon — Powered by Trader Imran');return}language=selected;localStorage.maya_language=language;applyLanguage();renderCards();if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}};
+ $('#language').onchange=()=>{const selected=$('#language').value;if(!['bn','hi','en'].includes(selected)){showComingSoon(selected);return}setSupportedLanguage(selected)};
  try{
   chars=await api('/api/characters');chars=chars.sort((a,b)=>a.id-b.id);
   $('#homeView').classList.remove('hidden');
@@ -552,18 +567,32 @@ document.addEventListener('click',e=>{
 
 function renderInstallGate(){
  const copy={
-  bn:{tag:'একটি ছোট্ট জগৎ, অনেকটা ভালোবাসা।',label:'ভাষা বেছে নিন',install:'অ্যাপ ইনস্টল করুন',installed:'তোমার ফোনে MAYABANDHAN ইনস্টল হয়ে গেছে। ফোনের হোম স্ক্রিনে গিয়ে অ্যাপটি খোলো।',hint:'ইনস্টল করার পর হোম স্ক্রিন থেকে MAYABANDHAN খুলে লগইন করুন।',about:'অ্যাপ সম্পর্কে',body:'MAYABANDHAN হলো নিজের ভাষায় মনের কথা বলার একটি AI-চালিত কথোপকথনের জগৎ। এখানে আলাদা আলাদা ভার্চুয়াল চরিত্রের সঙ্গে গল্প, বন্ধুত্বপূর্ণ আড্ডা এবং দৈনন্দিন অনুভূতি ভাগ করে নিতে পারবেন। বাংলা, হিন্দি ও ইংরেজিতে কথা বলুন—আপনার ভাষা ও কথার অর্থ বুঝে উত্তর দেওয়ার জন্যই তৈরি। এটি বিনোদন ও কথোপকথনের ভার্চুয়াল অভিজ্ঞতা; চরিত্রগুলো বাস্তব মানুষ নয়।'},
-  hi:{tag:'एक छोटी-सी दुनिया, ढेर सारा अपनापन।',label:'अपनी भाषा चुनें',install:'ऐप इंस्टॉल करें',installed:'MAYABANDHAN आपके फ़ोन में इंस्टॉल हो गया है। होम स्क्रीन पर जाकर ऐप खोलें।',hint:'इंस्टॉल करने के बाद होम स्क्रीन से MAYABANDHAN खोलें और लॉगिन करें।',about:'ऐप के बारे में',body:'MAYABANDHAN अपनी भाषा में दिल की बात कहने की AI-संचालित बातचीत की दुनिया है। यहाँ आप अलग-अलग वर्चुअल किरदारों से बातें कर सकते हैं, दोस्ताना बातचीत कर सकते हैं और रोज़मर्रा के एहसास साझा कर सकते हैं। বাংলা, हिन्दी और English में बात करें—यह आपकी भाषा और मतलब समझकर जवाब देने के लिए बनाया गया है। यह मनोरंजन और बातचीत का वर्चुअल अनुभव है; किरदार असली लोग नहीं हैं।'},
-  en:{tag:'A little world. A lot of heart.',label:'Choose your language',install:'Install the app',installed:'MAYABANDHAN is installed on your phone. Go to your home screen and open the app.',hint:'After installing, open MAYABANDHAN from your home screen and log in.',about:'About the app',body:'MAYABANDHAN is an AI-powered conversation space where you can speak your mind in your own language. Chat with a variety of virtual characters, enjoy friendly conversations, and share everyday thoughts and feelings. Speak in Bengali, Hindi, or English—the experience is designed to understand your language and the meaning behind your words. This is a virtual entertainment and conversation experience; its characters are not real people.'}
+ bn:['একটি ছোট্ট জগৎ, অনেকটা ভালোবাসা।','ভাষা বেছে নিন','অ্যাপ ইনস্টল করুন','Chrome-এর ⋮ মেনু থেকে “অ্যাপ ইনস্টল করুন” বা “হোম স্ক্রিনে যোগ করুন” বেছে নিন।','অ্যাপ সম্পর্কে','MAYABANDHAN হলো নিজের ভাষায় মনের কথা বলার AI কথোপকথনের জগৎ। চরিত্রগুলোর সঙ্গে বাংলা, হিন্দি ও ইংরেজিতে কথা বলা যাবে। অন্যান্য ভাষা শিগগিরই আসছে। চরিত্রগুলো ভার্চুয়াল AI, বাস্তব মানুষ নয়।'],
+ hi:['एक छोटी-सी दुनिया, ढेर सारा अपनापन।','अपनी भाषा चुनें','ऐप इंस्टॉल करें','Chrome के ⋮ मेनू से “Install app” या “Add to Home screen” चुनें।','ऐप के बारे में','MAYABANDHAN AI बातचीत की दुनिया है। किरदारों से अभी বাংলা, हिन्दी और English में बात कर सकते हैं। अन्य भाषाएँ जल्द आ रही हैं। किरदार वर्चुअल AI हैं, असली लोग नहीं।'],
+ en:['A little world. A lot of heart.','Choose your language','Install the app','If the install prompt does not appear, open Chrome menu (⋮) and choose “Install app” or “Add to Home screen”.','About the app','MAYABANDHAN is an AI-powered conversation space. Character conversations are currently available in Bengali, Hindi and English. More languages are coming soon. The characters are virtual AI, not real people.'],
+ ta:['ஒரு சிறிய உலகம், நிறைய அன்பு.','மொழியைத் தேர்ந்தெடுக்கவும்','செயலியை நிறுவவும்','நிறுவல் அறிவிப்பு வராவிட்டால் Chrome மெனுவில் (⋮) “Install app” என்பதைத் தேர்ந்தெடுக்கவும்.','செயலியைப் பற்றி','MAYABANDHAN ஒரு AI உரையாடல் உலகம். கதாபாத்திரங்களுடன் தற்போது பெங்காலி, இந்தி மற்றும் ஆங்கிலத்தில் பேசலாம். பிற மொழிகள் விரைவில் வருகின்றன.'],
+ te:['ఒక చిన్న ప్రపంచం, ఎంతో ప్రేమ.','భాషను ఎంచుకోండి','యాప్‌ను ఇన్‌స్టాల్ చేయండి','ఇన్‌స్టాల్ ఎంపిక కనిపించకపోతే Chrome మెనూ (⋮)లో “Install app” ఎంచుకోండి.','యాప్ గురించి','MAYABANDHAN ఒక AI సంభాషణల ప్రపంచం. పాత్రలతో ప్రస్తుతం బెంగాలీ, హిందీ, ఇంగ్లీష్‌లో మాట్లాడవచ్చు. ఇతర భాషలు త్వరలో వస్తాయి.'],
+ mr:['एक छोटंसं जग, भरपूर प्रेम.','भाषा निवडा','ॲप इंस्टॉल करा','इंस्टॉल पर्याय दिसत नसल्यास Chrome मेनू (⋮) मधून “Install app” निवडा.','ॲपबद्दल','MAYABANDHAN हे AI संवादाचे जग आहे. पात्रांशी सध्या बंगाली, हिंदी आणि इंग्रजीमध्ये बोलता येते. इतर भाषा लवकरच येतील.'],
+ gu:['એક નાનકડી દુનિયા, ઘણો પ્રેમ.','ભાષા પસંદ કરો','ઍપ ઇન્સ્ટોલ કરો','ઇન્સ્ટોલ વિકલ્પ ન દેખાય તો Chrome મેનૂ (⋮) માંથી “Install app” પસંદ કરો.','ઍપ વિશે','MAYABANDHAN એ AI વાતચીતની દુનિયા છે. પાત્રો સાથે હાલમાં બંગાળી, હિન્દી અને અંગ્રેજીમાં વાત કરી શકાય છે. બીજી ભાષાઓ ટૂંક સમયમાં આવશે.'],
+ kn:['ಒಂದು ಪುಟ್ಟ ಜಗತ್ತು, ಅಪಾರ ಪ್ರೀತಿ.','ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ','ಆ್ಯಪ್ ಸ್ಥಾಪಿಸಿ','ಸ್ಥಾಪನೆ ಆಯ್ಕೆ ಕಾಣದಿದ್ದರೆ Chrome ಮೆನು (⋮)ಯಲ್ಲಿ “Install app” ಆಯ್ಕೆಮಾಡಿ.','ಆ್ಯಪ್ ಕುರಿತು','MAYABANDHAN ಒಂದು AI ಸಂಭಾಷಣೆಯ ಜಗತ್ತು. ಪಾತ್ರಗಳೊಂದಿಗೆ ಈಗ ಬಂಗಾಳಿ, ಹಿಂದಿ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಮಾತನಾಡಬಹುದು. ಇತರ ಭಾಷೆಗಳು ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿವೆ.'],
+ ml:['ഒരു ചെറിയ ലോകം, ഒരുപാട് സ്നേഹം.','ഭാഷ തിരഞ്ഞെടുക്കുക','ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക','ഇൻസ്റ്റാൾ ഓപ്ഷൻ കാണുന്നില്ലെങ്കിൽ Chrome മെനുവിൽ (⋮) “Install app” തിരഞ്ഞെടുക്കുക.','ആപ്പിനെക്കുറിച്ച്','MAYABANDHAN ഒരു AI സംഭാഷണ ലോകമാണ്. കഥാപാത്രങ്ങളോട് ഇപ്പോൾ ബംഗാളി, ഹിന്ദി, ഇംഗ്ലീഷ് ഭാഷകളിൽ സംസാരിക്കാം. മറ്റ് ഭാഷകൾ ഉടൻ വരും.'],
+ pa:['ਇੱਕ ਨਿੱਕੀ ਜਿਹੀ ਦੁਨੀਆ, ਬਹੁਤ ਸਾਰਾ ਪਿਆਰ।','ਭਾਸ਼ਾ ਚੁਣੋ','ਐਪ ਇੰਸਟਾਲ ਕਰੋ','ਇੰਸਟਾਲ ਵਿਕਲਪ ਨਾ ਦਿਸੇ ਤਾਂ Chrome ਮੀਨੂ (⋮) ਵਿੱਚੋਂ “Install app” ਚੁਣੋ।','ਐਪ ਬਾਰੇ','MAYABANDHAN AI ਗੱਲਬਾਤ ਦੀ ਦੁਨੀਆ ਹੈ। ਕਿਰਦਾਰਾਂ ਨਾਲ ਇਸ ਵੇਲੇ ਬੰਗਾਲੀ, ਹਿੰਦੀ ਅਤੇ ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ ਗੱਲ ਕਰ ਸਕਦੇ ਹੋ। ਹੋਰ ਭਾਸ਼ਾਵਾਂ ਜਲਦੀ ਆ ਰਹੀਆਂ ਹਨ।'],
+ ur:['ایک چھوٹی سی دنیا، بے شمار محبت۔','اپنی زبان منتخب کریں','ایپ انسٹال کریں','انسٹال کا اختیار نہ آئے تو Chrome مینو (⋮) سے “Install app” منتخب کریں۔','ایپ کے بارے میں','MAYABANDHAN ایک AI گفتگو کی دنیا ہے۔ کرداروں سے فی الحال بنگالی، ہندی اور انگریزی میں بات کی جا سکتی ہے۔ دوسری زبانیں جلد آرہی ہیں۔'],
+ or:['ଏକ ଛୋଟ ଦୁନିଆ, ଅନେକ ଭଲପାଇବା।','ଭାଷା ବାଛନ୍ତୁ','ଆପ୍‌ ଇନଷ୍ଟଲ୍‌ କରନ୍ତୁ','ଇନଷ୍ଟଲ୍‌ ବିକଳ୍ପ ନ ଆସିଲେ Chrome ମେନୁ (⋮) ରୁ “Install app” ବାଛନ୍ତୁ।','ଆପ୍‌ ବିଷୟରେ','MAYABANDHAN ହେଉଛି AI କଥାବାର୍ତ୍ତାର ଏକ ଦୁନିଆ। ଚରିତ୍ରମାନଙ୍କ ସହ ବର୍ତ୍ତମାନ ବଙ୍ଗଳା, ହିନ୍ଦୀ ଓ ଇଂରାଜୀରେ କଥା ହୋଇପାରିବ। ଅନ୍ୟ ଭାଷା ଶୀଘ୍ର ଆସୁଛି।'],
+ as:['এখন সৰু পৃথিৱী, বহুত মৰম।','ভাষা বাছনি কৰক','এপ ইনষ্টল কৰক','ইনষ্টল বিকল্প নেদেখিলে Chrome মেনু (⋮)ৰ পৰা “Install app” বাছনি কৰক।','এপৰ বিষয়ে','MAYABANDHAN হৈছে AI কথোপকথনৰ এখন পৃথিৱী। চৰিত্ৰৰ সৈতে বৰ্তমান বাংলা, হিন্দী আৰু ইংৰাজীত কথা পাতিব পাৰি। আন ভাষা সোনকালে আহিব।']
  };
- const c=copy[language]||copy.bn;
- const put=(id,value)=>{const el=$('#'+id);if(el)el.textContent=value};
- put('gateTagline',c.tag);put('gateLanguageLabel',c.label);put('gateInstallText',c.install);put('installGateHint',localStorage.getItem('maya_pwa_installed')==='yes'?c.installed:c.hint);const gateBtn=$('#installGateButton');if(gateBtn){gateBtn.hidden=localStorage.getItem('maya_pwa_installed')==='yes';}put('gateAboutTitle',c.about);put('gateAboutText',c.body);
+ const c=copy[language]||copy.bn,ids=['gateTagline','gateLanguageLabel','gateInstallText','installGateHint','gateAboutTitle','gateAboutText'];
+ ids.forEach((id,i)=>{const el=$('#'+id);if(el)el.textContent=c[i]});
+ const btn=$('#installGateButton');if(btn){btn.hidden=false;btn.style.display='block';btn.textContent=c[2]}
 }
 
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const b=$('#installApp');if(b)b.classList.remove('hidden')});
-window.addEventListener('appinstalled',()=>{installPrompt=null;localStorage.setItem('maya_pwa_installed','yes');const b=$('#installApp');if(b)b.classList.add('hidden');renderInstallGate();});
-async function promptMayaInstall(){if(!installPrompt){const hint=$('#installGateHint');if(hint)hint.textContent='Open the Chrome menu (⋮) and choose “Install app” or “Add to Home screen”.';return}const promptEvent=installPrompt;installPrompt=null;await promptEvent.prompt();await promptEvent.userChoice}
+window.addEventListener('appinstalled',()=>{installPrompt=null;localStorage.setItem('maya_pwa_installed','yes');renderInstallGate();});
+async function promptMayaInstall(){
+ if(installPrompt){const p=installPrompt;installPrompt=null;await p.prompt();await p.userChoice;return}
+ const message=language==='bn'?'Chrome-এর ⋮ মেনু খুলে “অ্যাপ ইনস্টল করুন” অথবা “হোম স্ক্রিনে যোগ করুন” চাপুন।':language==='hi'?'Chrome के ⋮ मेनू में “Install app” या “Add to Home screen” चुनें।':'Open Chrome ⋮ menu and choose “Install app” or “Add to Home screen”.';
+ const hint=$('#installGateHint');if(hint)hint.textContent=message;toast(message);
+}
 const installButton=$('#installApp');if(installButton)installButton.onclick=promptMayaInstall;
 const installGateButton=$('#installGateButton');if(installGateButton)installGateButton.onclick=promptMayaInstall;
 
@@ -606,7 +635,7 @@ async function bootAuth(){
  if(!installed){
   const shell=$('.shell');if(shell)shell.style.display='none';
   if(gate)gate.style.display='flex';
-  const picker=$('#gateLanguage');if(picker){picker.value=language;picker.addEventListener('change',()=>{const selected=picker.value;if(!['bn','hi','en'].includes(selected)){const label=picker.selectedOptions[0]?.textContent||selected;picker.value=language;toast(label+' — Coming Soon — Powered by Trader Imran');return}language=selected;localStorage.maya_language=language;renderInstallGate()});}
+  const picker=$('#gateLanguage');if(picker){picker.value=language;picker.addEventListener('change',()=>{language=picker.value;localStorage.maya_language=language;renderInstallGate()});}
   renderInstallGate();
   return;
  }
