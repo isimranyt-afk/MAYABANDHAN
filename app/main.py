@@ -65,6 +65,10 @@ def init_db():
     con.execute('CREATE INDEX IF NOT EXISTS idx_live_status_likes_status ON live_status_likes(owner_id,slot,status_index)')
     con.execute('CREATE TABLE IF NOT EXISTS live_status_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, slot INTEGER NOT NULL, status_index INTEGER NOT NULL, user_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_live_status_comments_status ON live_status_comments(owner_id,slot,status_index,id)')
+    con.execute('CREATE TABLE IF NOT EXISTS character_status_likes (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, character_id INTEGER NOT NULL, slot INTEGER NOT NULL, status_index INTEGER NOT NULL, created REAL NOT NULL, UNIQUE(user_id,character_id,slot,status_index))')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_character_status_likes_status ON character_status_likes(user_id,character_id,slot,status_index)')
+    con.execute('CREATE TABLE IF NOT EXISTS character_status_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, character_id INTEGER NOT NULL, slot INTEGER NOT NULL, status_index INTEGER NOT NULL, name TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_character_status_comments_status ON character_status_comments(user_id,character_id,slot,status_index,id)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_auth_attempts_time ON auth_attempts(identity,attempted)')
     con.execute('CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, character_id INTEGER NOT NULL DEFAULT 0, role TEXT, content TEXT, created REAL, image_character INTEGER, image_index INTEGER, session_id TEXT NOT NULL DEFAULT "")')
     cols=[r[1] for r in con.execute('PRAGMA table_info(messages)').fetchall()]
@@ -1884,6 +1888,63 @@ def add_live_status_comment(owner_id:str,slot:int,status_index:int,x:LiveStatusC
     c.execute('INSERT INTO live_status_comments(owner_id,slot,status_index,user_id,content,created) VALUES(?,?,?,?,?,?)',(owner_id,slot,status_index,me,content,time.time()))
     message=f"💬 {sender['name'] or 'একজন ইউজার'} আপনার স্ট্যাটাসে কমেন্ট করেছেন (স্ট্যাটাস {status_index+1}): “{x.status_text.strip() or 'রোমান্টিক স্ট্যাটাস'}” — কমেন্ট: “{content}”"
     c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,owner_id,message,time.time()))
+    c.commit();c.close()
+    return {'ok':True}
+
+
+class CharacterStatusLikeCreate(BaseModel):
+    status_text:str=Field(default='',max_length=1000)
+
+class CharacterStatusCommentCreate(BaseModel):
+    content:str=Field(min_length=1,max_length=1000)
+    status_text:str=Field(default='',max_length=1000)
+
+def _character_status_validate(character_id:int,slot:int,status_index:int):
+    if character_id not in range(20) or slot<0 or status_index not in range(5):
+        raise HTTPException(400,'ভুল স্ট্যাটাস')
+
+@app.get('/api/character/status/{character_id}/{slot}/{status_index}')
+def get_character_status_engagement(character_id:int,slot:int,status_index:int,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    _character_status_validate(character_id,slot,status_index)
+    c=db()
+    likes=c.execute('SELECT u.id,u.name FROM character_status_likes l JOIN users u ON u.id=l.user_id WHERE l.user_id=? AND l.character_id=? AND l.slot=? AND l.status_index=? ORDER BY l.id',(me,character_id,slot,status_index)).fetchall()
+    comments=c.execute('SELECT id,user_id,name,content,created FROM character_status_comments WHERE user_id=? AND character_id=? AND slot=? AND status_index=? ORDER BY id LIMIT 100',(me,character_id,slot,status_index)).fetchall()
+    c.close()
+    return {'likes':[{'user_id':x['id'],'name':x['name'] or 'বন্ধু'} for x in likes],
+      'liked':bool(likes),'comments':[dict(x) for x in comments]}
+
+@app.post('/api/character/status/{character_id}/{slot}/{status_index}/like')
+def toggle_character_status_like(character_id:int,slot:int,status_index:int,x:CharacterStatusLikeCreate,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    _character_status_validate(character_id,slot,status_index)
+    c=db()
+    old=c.execute('SELECT id FROM character_status_likes WHERE user_id=? AND character_id=? AND slot=? AND status_index=?',(me,character_id,slot,status_index)).fetchone()
+    if old:
+        c.execute('DELETE FROM character_status_likes WHERE id=?',(old['id'],));liked=False
+    else:
+        c.execute('INSERT INTO character_status_likes(user_id,character_id,slot,status_index,created) VALUES(?,?,?,?,?)',(me,character_id,slot,status_index,time.time()));liked=True
+        actor=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+        note=f"❤️ {actor['name'] or 'আপনি'} চরিত্রের স্ট্যাটাসে লাইক করেছেন: “{x.status_text.strip() or 'স্ট্যাটাস'}”"
+        c.execute("INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)",(me,character_id,'assistant',note,time.time(),'status'))
+    c.commit();c.close()
+    return {'liked':liked}
+
+@app.post('/api/character/status/{character_id}/{slot}/{status_index}/comments')
+def add_character_status_comment(character_id:int,slot:int,status_index:int,x:CharacterStatusCommentCreate,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    _character_status_validate(character_id,slot,status_index)
+    content=x.content.strip()
+    if not content: raise HTTPException(400,'কমেন্ট লিখুন')
+    c=db()
+    actor=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+    name=actor['name'] or 'আপনি'
+    c.execute('INSERT INTO character_status_comments(user_id,character_id,slot,status_index,name,content,created) VALUES(?,?,?,?,?,?,?)',(me,character_id,slot,status_index,name,content,time.time()))
+    note=f"💬 {name} চরিত্রের স্ট্যাটাসে কমেন্ট করেছেন: “{x.status_text.strip() or 'স্ট্যাটাস'}” — কমেন্ট: “{content}”"
+    c.execute("INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)",(me,character_id,'assistant',note,time.time(),'status'))
     c.commit();c.close()
     return {'ok':True}
 
