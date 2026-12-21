@@ -81,7 +81,7 @@ function applyLanguage(){
   en:{eyebrow:'YOUR LITTLE WORLD OF CONVERSATIONS',home:'Home',back:'Back',clear:'Clear chat',voice:'Tap to speak',profile:'View status',wall:'Chat wallpaper',delete:'Delete all my chats and data'}
  }[language]||localizedUiCopy[language]||{eyebrow:'YOUR LITTLE WORLD OF CONVERSATIONS',home:'Home',back:'Back',clear:'Clear chat',voice:'Tap to speak',profile:'View status',wall:'Chat wallpaper',delete:'Delete all my chats and data'};
  const set=(id,key)=>{const el=$(id);if(el&&w[key])el.textContent=w[key]};
- set('#logoutBtn','logout');set('#installApp','install');set('#deleteAccount','deleteAccount');const updateLabel=$('#mayaAppUpdateLabel');if(updateLabel)updateLabel.textContent=updateText('label');
+ set('#logoutBtn','logout');set('#shareApp','shareApp');const shareAppBtn=$('#shareApp');if(shareAppBtn)shareAppBtn.setAttribute('aria-label',tr('shareApp'));set('#installApp','install');set('#deleteAccount','deleteAccount');const updateLabel=$('#mayaAppUpdateLabel');if(updateLabel)updateLabel.textContent=updateText('label');
  set('#wallpaperTitle','wallTitle');set('#wallpaperDesc','wallDesc');set('#wallpaperClose','wallClose');
  const wall=$('#wallpaperPicker');if(wall&&w.wallNames)wall.querySelectorAll('.wallpaper-choice').forEach((b,i)=>{b.textContent=w.wallNames[i]||b.textContent});
  const clear=$('#clear'),back=$('#backBtn'),send=$('#send'),voice=$('#voiceHold'),photo=$('#profilePhoto');
