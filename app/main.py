@@ -1,4 +1,4 @@
-import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip
+import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip, base64
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -1758,12 +1758,60 @@ async def get_reminder(user_id:str,character_id:int,request:Request,language:str
 class ProfileUpdate(BaseModel):
     name:str=Field(min_length=1,max_length=60)
 
+class ProfileAvatarUpload(BaseModel):
+    data_url:str=Field(min_length=100,max_length=3500000)
+
+def _profile_avatar_path(user_id):
+    key=hashlib.sha256(user_id.encode('utf-8')).hexdigest()
+    folder=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'profile_photos'
+    folder.mkdir(parents=True,exist_ok=True)
+    return folder,key
+
 @app.get('/api/profile/{user_id}')
 def get_profile(user_id:str,request:Request):
     require_user(request,user_id)
-    c=db(); row=c.execute('SELECT name FROM users WHERE id=?',(user_id,)).fetchone(); c.close()
+    c=db(); row=c.execute('SELECT u.name,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); c.close()
     if not row: raise HTTPException(404,'Profile not found')
-    return {'name':row['name'] or 'বন্ধু'}
+    folder,key=_profile_avatar_path(user_id)
+    avatar=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
+    return {'name':row['name'] or 'বন্ধু','phone':row['phone'] or '', 'email':row['email'] or '', 'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
+
+@app.get('/api/profile/{user_id}/avatar')
+def get_profile_avatar(user_id:str,request:Request):
+    require_user(request,user_id)
+    folder,key=_profile_avatar_path(user_id)
+    for ext,media in (('jpg','image/jpeg'),('png','image/png'),('webp','image/webp')):
+        path=folder/(key+'.'+ext)
+        if path.is_file():
+            return FileResponse(path,media_type=media,headers={'Cache-Control':'private, max-age=300'})
+    raise HTTPException(404,'Profile photo not found')
+
+@app.post('/api/profile/{user_id}/avatar')
+def upload_profile_avatar(user_id:str,x:ProfileAvatarUpload,request:Request):
+    require_user(request,user_id)
+    try:
+        header,payload=x.data_url.split(',',1)
+        raw=base64.b64decode(payload,validate=True)
+    except Exception:
+        raise HTTPException(400,'সঠিক ছবি আপলোড করুন')
+    if len(raw)>2_500_000:
+        raise HTTPException(413,'ছবির সাইজ ২.৫ MB-এর মধ্যে রাখুন')
+    if header=='data:image/jpeg;base64':
+        ext='jpg'; valid=raw.startswith(b'\xff\xd8\xff')
+    elif header=='data:image/png;base64':
+        ext='png'; valid=raw.startswith(b'\x89PNG\r\n\x1a\n')
+    elif header=='data:image/webp;base64':
+        ext='webp'; valid=raw.startswith(b'RIFF') and raw[8:12]==b'WEBP'
+    else:
+        raise HTTPException(400,'শুধু JPG, PNG অথবা WebP ছবি ব্যবহার করুন')
+    if not valid: raise HTTPException(400,'ছবির ফাইলটি সঠিক নয়')
+    folder,key=_profile_avatar_path(user_id)
+    for old_ext in ('jpg','png','webp'):
+        old=folder/(key+'.'+old_ext)
+        if old.exists(): old.unlink()
+    target=folder/(key+'.'+ext)
+    target.write_bytes(raw)
+    return {'ok':True,'avatar_url':f'/api/profile/{user_id}/avatar?v={target.stat().st_mtime_ns}'}
 
 @app.put('/api/profile/{user_id}')
 def update_profile(user_id:str,x:ProfileUpdate,request:Request):
