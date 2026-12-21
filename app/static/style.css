@@ -422,3 +422,31 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
  body:not(.chat-open) .header-tools .edit-name{min-height:23px;padding:3px 5px;font-size:9px}
  body:not(.chat-open) .header-tools .lang-label select{max-width:62px;min-height:23px;padding:3px 4px;font-size:9px}
 }
+
+
+/* Home layout: keep the character choices centred and place the signed-in user's profile at the right. */
+#homeView .home-layout{display:grid;grid-template-columns:minmax(0,1fr) 224px;align-items:start;gap:18px;width:100%;max-width:1120px;margin:0 auto}
+#homeView .home-options{min-width:0}
+#homeView .characters{max-width:760px;margin-left:auto;margin-right:auto;direction:rtl}
+#homeView .characters>*{direction:initial}
+.user-profile-card{position:sticky;top:18px;justify-self:end;width:100%;max-width:224px;margin-top:24px;padding:16px 13px 15px;border:1px solid #f3b9da55;border-radius:19px;background:linear-gradient(145deg,#342044,#21152f);box-shadow:0 12px 32px #0004;text-align:center}
+.user-profile-heading{font-size:14px;font-weight:800;color:#f7c7e2;margin-bottom:12px}
+.user-profile-avatar-wrap{display:flex;justify-content:center;margin-bottom:9px}
+.user-profile-avatar{display:grid;place-items:center;width:76px;height:76px;overflow:hidden;border:2px solid #f3b9da;border-radius:50%;background:linear-gradient(145deg,#7d4b7b,#39264a);color:#fff;font-size:30px;font-weight:800;box-shadow:0 5px 18px #0004}
+.user-profile-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.user-profile-name{max-width:100%;overflow-wrap:anywhere;color:#fff;font-size:17px;font-weight:800;margin:4px 0 12px}
+.user-profile-field{padding:9px 8px;border-radius:11px;background:#ffffff0b;text-align:left}
+.user-profile-field small{display:block;color:#cdbbd7;font-size:10px;margin-bottom:3px}
+.user-profile-field strong{display:block;color:#fff;font-size:12px;overflow-wrap:anywhere}
+.user-profile-upload{display:inline-flex;align-items:center;justify-content:center;min-height:34px;margin-top:12px;padding:7px 12px;border:1px solid #ffc0df70;border-radius:999px;background:linear-gradient(135deg,#e85d9c,#a94acb);color:#fff;font-size:11px;font-weight:800;cursor:pointer}
+@media(max-width:760px){
+ #homeView .home-layout{display:flex;flex-direction:column;gap:4px}
+ .user-profile-card{position:relative;top:auto;order:-1;align-self:flex-end;width:min(100%,220px);max-width:220px;margin:5px 0 2px;padding:10px 11px}
+ .user-profile-heading{margin-bottom:7px;font-size:12px}
+ .user-profile-avatar{width:54px;height:54px;font-size:23px}
+ .user-profile-avatar-wrap{margin-bottom:5px}
+ .user-profile-name{font-size:14px;margin:3px 0 7px}
+ .user-profile-field{padding:6px 7px}
+ .user-profile-upload{min-height:30px;margin-top:8px;padding:5px 10px}
+ #homeView .characters{direction:rtl}
+}
