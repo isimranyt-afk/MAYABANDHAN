@@ -347,7 +347,7 @@ function renderCharacterStatus(){
  $('#statusViewerName').textContent=charName(id);setCharacterAvatar($('#statusViewerAvatar'),id);setCharacterAvatar($('#statusPortrait'),id);
  $('#statusViewerTime').textContent=statusText('active',Math.ceil(state.remaining/60000));
  const elapsed=statusViewerRunStartedAt?Date.now()-statusViewerRunStartedAt:0;
- const progress=$('#statusProgress');if(progress){progress.innerHTML=statusSlideItems.map((_,i)=>'<span class="status-segment"><i style="width:'+(i<statusSlideIndex?100:i===statusSlideIndex?Math.max(0,(statusViewerRemaining-elapsed)/10000)*100:0)+'%"></i></span>').join('');}
+ const progress=$('#statusProgress');if(progress){progress.innerHTML=statusSlideItems.map((_,i)=>'<span class="status-segment"><i style="width:'+(i<statusSlideIndex?100:i===statusSlideIndex?Math.min(100,Math.max(0,elapsed/10000))*100:0)+'%"></i></span>').join('');}
  const art=$('#statusArtwork'),palette=statusPalettes[item.theme];
  art.style.setProperty('--status-a',palette[0]);art.style.setProperty('--status-b',palette[1]);art.style.setProperty('--status-c',palette[2]);
  $('#statusArtIcon').textContent=item.icon;$('#statusCaption').textContent=item.text;
