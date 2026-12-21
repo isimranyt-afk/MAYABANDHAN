@@ -13,8 +13,8 @@
  </div>
 </section>
 <style>
-.install-gate{display:flex;min-height:100dvh;box-sizing:border-box;padding:26px 18px 36px;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0%,#57265d 0%,#21132f 48%,#100b1d 100%);color:#fff;font-family:system-ui,sans-serif}
-.install-card{width:min(100%,480px);text-align:center;padding:24px 20px 22px;border:1px solid #ffffff20;border-radius:28px;background:#ffffff0b;box-shadow:0 24px 80px #0006;backdrop-filter:blur(16px)}
+.install-gate{display:flex;min-height:100dvh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:34px 18px 48px;align-items:flex-start;justify-content:center;background:radial-gradient(ellipse at 50% 0%,#57265d 0%,#21132f 48%,#100b1d 100%);color:#fff;font-family:system-ui,sans-serif}
+.install-card{width:min(100%,520px);min-height: min(78vh,760px);box-sizing:border-box;text-align:center;padding:30px 22px 28px;border:1px solid #ffffff20;border-radius:28px;background:#ffffff0b;box-shadow:0 24px 80px #0006;backdrop-filter:blur(16px)}
 .install-orbit{width:106px;height:106px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#f7c7e2,#8d4a9a);box-shadow:0 0 38px #e7a4db55}
 .install-orbit img{width:88px;height:88px;object-fit:contain}.install-kicker{font-size:10px;letter-spacing:4px;color:#f2bfe0;font-weight:800}
 .install-card h1{font-size:clamp(30px,8vw,42px);letter-spacing:3px;margin:8px 0 4px}.gate-tagline{margin:0 0 18px;color:#e8d9ed}
@@ -23,8 +23,8 @@
 .gate-install{width:100%;border:0;border-radius:16px;padding:17px 20px;background:linear-gradient(100deg,#ffd0e7,#e8a9d5);color:#35152f;font-size:18px;font-weight:850;box-shadow:0 9px 28px #e99bcd35}
 .gate-install:active{transform:scale(.98)}.gate-hint{font-size:12px;line-height:1.6;color:#cbbbd2;margin:12px 0 22px}
 .gate-about{text-align:left;border-top:1px solid #ffffff20;padding-top:18px}.gate-about h2{font-size:18px;margin:0 0 8px;color:#f4c5e1}.gate-about p{font-size:13px;line-height:1.8;color:#e4d8e8;margin:0}.gate-powered{text-align:center;margin-top:17px;font-size:11px;color:#cbbbd2}.gate-powered strong{color:#fff}
-#mayaUpdateScreen{position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:26px;background:radial-gradient(ellipse at top,#55245b,#1c1029 60%,#0e0918);color:#fff;font-family:system-ui,sans-serif;text-align:center}
-#mayaUpdateScreen .update-card{width:min(100%,430px)}#mayaUpdateScreen .update-logo{width:94px;height:94px;object-fit:contain;animation:mayaPulse 1.5s ease-in-out infinite}
+#mayaUpdateScreen{position:fixed;inset:0 0 auto;z-index:1000000;display:flex;align-items:flex-start;justify-content:center;padding:12px;background:transparent;color:#fff;font-family:system-ui,sans-serif;text-align:center;pointer-events:none}#mayaUpdateScreen .update-card{pointer-events:auto;background:linear-gradient(145deg,#392044,#21132f);border:1px solid #ffffff2b;border-radius:20px;padding:18px 20px;box-shadow:0 12px 40px #0008;}
+#mayaUpdateScreen .update-card{width:min(100%,430px)}#mayaUpdateScreen .update-logo{width:58px;height:58px}#mayaUpdateScreen .update-logo{width:94px;height:94px;object-fit:contain;animation:mayaPulse 1.5s ease-in-out infinite}
 #mayaUpdateScreen h2{font-size:24px;letter-spacing:1px;margin:20px 0 8px}#mayaUpdateScreen p{color:#d9c8df;font-size:14px}
 #mayaUpdateScreen .update-track{height:12px;background:#ffffff20;border-radius:20px;overflow:hidden;margin:28px 0 12px}
 #mayaUpdateScreen .update-fill{height:100%;width:0;background:linear-gradient(90deg,#d985c5,#ffe0ef);border-radius:20px;transition:width .22s ease}
