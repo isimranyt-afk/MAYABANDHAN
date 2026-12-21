@@ -477,3 +477,7 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
 .live-chat-pane{display:flex;flex:1;min-height:0;flex-direction:column}.live-chat-pane.hidden{display:none!important}.live-chat-pane>header{display:flex;align-items:center;gap:12px;padding:9px 13px;border-bottom:1px solid #ffffff18;color:#fff}.live-chat-pane>header button{border:0;background:transparent;color:#ffc4e1;font-size:28px}.live-chat-messages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}.live-message{align-self:flex-start;max-width:82%;padding:9px 12px;border-radius:14px 14px 14px 4px;background:#382645;color:#fff;overflow-wrap:anywhere;font-size:14px}.live-message.mine{align-self:flex-end;border-radius:14px 14px 4px 14px;background:#a84989}
 #liveChatForm{display:flex;gap:8px;padding:10px;border-top:1px solid #ffffff18}#liveChatInput{min-width:0;flex:1;padding:11px 13px;border:1px solid #ffffff25;border-radius:22px;background:#160d27;color:#fff;font:inherit}#liveChatForm button{width:44px;border:0;border-radius:50%;background:#d85b9b;color:#fff;font-size:20px}
 @media(max-width:620px){.live-users-fab{right:12px;bottom:calc(76px + env(safe-area-inset-bottom));width:54px;height:54px}.live-users-panel{height:min(84dvh,700px)}}
+
+/* Keep the existing Live button size; allow finger/mouse dragging anywhere. */
+.live-users-fab{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.live-users-fab:active{cursor:grabbing}
