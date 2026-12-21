@@ -155,7 +155,7 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS admin_drafts (id INTEGER PRIMARY KEY AUTOINCREMENT, unknown_id INTEGER, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created REAL NOT NULL)')
     # Import bundled Q&A files once, even when older rows already exist.
-    legacy_seed_name='legacy_list_files_v3'
+    legacy_seed_name='legacy_list_files_v4'
     if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(legacy_seed_name,)).fetchone():
         for fn in ('list.txt','list_extra.txt'):
             p=BASE/fn
