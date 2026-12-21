@@ -1425,28 +1425,37 @@ async def chat(x:Chat,request:Request):
             answer='I’d like to understand you better 😊 Could you tell me a little more?' if english_question else 'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
             provider='Offline fallback'
     if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
-        try:
-            localized=await translate_selected_text(answer,x.language)
-        except Exception:
-            localized=None
-        if localized:
-            answer=localized
-        else:
-            # Do not leak a Bengali fallback into a non-Bengali selected-language chat.
-            localized_fallback={
-                'ta':'மன்னிக்கவும், இப்போது பதிலளிக்க முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.',
-                'te':'క్షమించండి, ప్రస్తుతం సమాధానం ఇవ్వలేకపోతున్నాను. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.',
-                'mr':'माफ करा, सध्या उत्तर देता येत नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.',
-                'gu':'માફ કરશો, અત્યારે જવાબ આપી શકતો નથી. કૃપા કરીને થોડી વાર પછી ફરી પ્રયાસ કરો.',
-                'kn':'ಕ್ಷಮಿಸಿ, ಈಗ ಉತ್ತರಿಸಲು ಸಾಧ್ಯವಾಗುತ್ತಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-                'ml':'ക്ഷമിക്കണം, ഇപ്പോൾ മറുപടി നൽകാൻ കഴിയുന്നില്ല. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.',
-                'pa':'ਮਾਫ਼ ਕਰਨਾ, ਇਸ ਵੇਲੇ ਜਵਾਬ ਨਹੀਂ ਦੇ ਸਕਦਾ। ਕਿਰਪਾ ਕਰਕੇ ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
-                'ur':'معاف کیجیے، ابھی جواب دینا ممکن نہیں۔ براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔',
-                'or':'କ୍ଷମା କରିବେ, ଏବେ ଉତ୍ତର ଦେଇପାରୁନି। ଦୟାକରି କିଛି ସମୟ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
-                'as':'ক্ষমা কৰিব, এতিয়া উত্তৰ দিব পৰা নাই। অনুগ্ৰহ কৰি অলপ পিছত আকৌ চেষ্টা কৰক।'
-            }
-            answer=localized_fallback[x.language]
-            provider='Localized fallback'
+        script_patterns={
+            'ta':r'[\u0B80-\u0BFF]','te':r'[\u0C00-\u0C7F]','mr':r'[\u0900-\u097F]',
+            'gu':r'[\u0A80-\u0AFF]','kn':r'[\u0C80-\u0CFF]','ml':r'[\u0D00-\u0D7F]',
+            'pa':r'[\u0A00-\u0A7F]','ur':r'[\u0600-\u06FF]','or':r'[\u0B00-\u0B7F]',
+            'as':r'[\u0980-\u09FF]'
+        }
+        ai_providers={'Gemini','Groq','OpenRouter','SambaNova','Cohere'}
+        needs_translation=(provider not in ai_providers or x.language in ('mr','as') or not re.search(script_patterns[x.language],answer or ''))
+        if needs_translation:
+            try:
+                localized=await translate_selected_text(answer,x.language)
+            except Exception:
+                localized=None
+            if localized:
+                answer=localized
+            else:
+                # Do not leak a Bengali/English fallback into a non-base-language chat.
+                localized_fallback={
+                    'ta':'மன்னிக்கவும், இப்போது பதிலளிக்க முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.',
+                    'te':'క్షమించండి, ప్రస్తుతం సమాధానం ఇవ్వలేకపోతున్నాను. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.',
+                    'mr':'माफ करा, सध्या उत्तर देता येत नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.',
+                    'gu':'માફ કરશો, અત્યારે જવાબ આપી શકતો નથી. કૃપા કરીને થોડી વાર પછી ફરી પ્રયાસ કરો.',
+                    'kn':'ಕ್ಷಮಿಸಿ, ಈಗ ಉತ್ತರಿಸಲು ಸಾಧ್ಯವಾಗುತ್ತಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+                    'ml':'ക്ഷമിക്കണം, ഇപ്പോൾ മറുപടി നൽകാൻ കഴിയുന്നില്ല. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.',
+                    'pa':'ਮਾਫ਼ ਕਰਨਾ, ਇਸ ਵੇਲੇ ਜਵਾਬ ਨਹੀਂ ਦੇ ਸਕਦਾ। ਕਿਰਪਾ ਕਰਕੇ ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+                    'ur':'معاف کیجیے، ابھی جواب دینا ممکن نہیں۔ براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔',
+                    'or':'କ୍ଷମା କରିବେ, ଏବେ ଉତ୍ତର ଦେଇପାରୁନି। ଦୟାକରି କିଛି ସମୟ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+                    'as':'ক্ষমা কৰিব, এতিয়া উত্তৰ দিব পৰা নাই। অনুগ্ৰহ কৰি অলপ পিছত আকৌ চেষ্টা কৰক।'
+                }
+                answer=localized_fallback[x.language]
+                provider='Localized fallback'
     out=db()
     image_index=None
     if photo_requested and provider!='Safety':
