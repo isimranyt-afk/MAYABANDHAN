@@ -311,8 +311,11 @@ function renderCharacterStatus(){
   startStatusSound(item);
 }
 let statusReturnFocus=null;
-function openCharacterStatus(event){
+async function openCharacterStatus(event){
  if(!active)return;
+ if(!['bn','hi','en'].includes(language)&&!localizedStatusLines[language]){
+  try{await loadLanguageSpecificContent()}catch(e){console.warn('Status localization unavailable:',e)}
+ }
  if(statusCycleState(active.id).inBreak){toast(statusText('no'));return}
  clearTimeout(statusViewerTimeout);clearInterval(statusViewerTimer);
  statusReturnFocus=event?.currentTarget||document.activeElement;
@@ -397,8 +400,11 @@ function renderCharacterProfile(){
  photo.className='profile-photo';photo.dataset.statusCharacter=String(active.id);setCharacterAvatar(photo,active.id);updateCharacterStatusRings();
  photo.style.cursor='pointer';photo.setAttribute('role','button');photo.setAttribute('tabindex','0');photo.setAttribute('aria-label','স্ট্যাটাস দেখুন');
 }
-function openCharacterProfile(){
+async function openCharacterProfile(){
  if(!active)return;
+ if(!['bn','hi','en'].includes(language)&&!romanticAbout[language]){
+  try{await loadLanguageSpecificContent()}catch(e){console.warn('Profile localization unavailable:',e)}
+ }
  renderCharacterProfile();
  $('#characterProfile').classList.remove('hidden');
 }
