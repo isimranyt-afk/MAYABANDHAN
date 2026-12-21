@@ -70,6 +70,7 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS answer_cache (character_id INTEGER NOT NULL, language TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL, PRIMARY KEY(character_id,language,question))')
     con.execute('CREATE TABLE IF NOT EXISTS romantic_qa (key TEXT NOT NULL, answer TEXT NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS multilingual_qa (language TEXT NOT NULL, key TEXT NOT NULL, answer TEXT NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS multilingual_qa_rotation (language TEXT NOT NULL, key TEXT NOT NULL, last_rowid INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(language,key))')
     con.execute('CREATE INDEX IF NOT EXISTS idx_multilingual_qa_lang_key ON multilingual_qa(language,key)')
     con.execute('CREATE TABLE IF NOT EXISTS dataset_migrations (name TEXT PRIMARY KEY, applied REAL NOT NULL)')
     seed=BASE/'multilingual_qa_2500.jsonl'
@@ -905,18 +906,30 @@ def multilingual_qa_answer(text, language):
     if not key or language not in ('bn','hi','en'): return None
     import difflib
     c=db()
-    row=c.execute('SELECT answer FROM multilingual_qa WHERE language=? AND key=? ORDER BY random() LIMIT 1',(language,key)).fetchone()
-    if row:
-        c.close(); return row['answer']
-    candidates=c.execute('SELECT key,answer FROM multilingual_qa WHERE language=?',(language,)).fetchall()
-    c.close()
-    best=(0,None)
-    compact=' '.join(key.split())
-    for item in candidates:
-        candidate=item['key']
-        ratio=difflib.SequenceMatcher(None,compact,candidate).ratio()
-        if ratio>best[0]: best=(ratio,item['answer'])
-    return best[1] if best[0]>=0.72 else None
+    matched=key
+    exists=c.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? LIMIT 1',(language,key)).fetchone()
+    if not exists:
+        candidates=c.execute('SELECT DISTINCT key FROM multilingual_qa WHERE language=?',(language,)).fetchall()
+        compact=' '.join(key.split())
+        best=(0,None)
+        for item in candidates:
+            candidate=item['key']
+            ratio=difflib.SequenceMatcher(None,compact,candidate).ratio()
+            if ratio>best[0]: best=(ratio,candidate)
+        if best[0]>=0.72: matched=best[1]
+        else:
+            c.close(); return None
+    # Cycle through distinct saved answers instead of random selection, so repeated
+    # questions receive the next answer whenever multiple answers exist.
+    rows=c.execute('SELECT rowid,answer FROM multilingual_qa WHERE language=? AND key=? GROUP BY answer ORDER BY rowid',(language,matched)).fetchall()
+    if not rows:
+        c.close(); return None
+    state=c.execute('SELECT last_rowid FROM multilingual_qa_rotation WHERE language=? AND key=?',(language,matched)).fetchone()
+    last=state['last_rowid'] if state else 0
+    chosen=next((r for r in rows if r['rowid']>last),rows[0])
+    c.execute('INSERT INTO multilingual_qa_rotation(language,key,last_rowid) VALUES(?,?,?) ON CONFLICT(language,key) DO UPDATE SET last_rowid=excluded.last_rowid',(language,matched,chosen['rowid']))
+    c.commit(); c.close()
+    return chosen['answer']
 
 def romantic_answer(text):
     key=norm(text)
