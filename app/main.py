@@ -1490,6 +1490,16 @@ async def chat(x:Chat,request:Request):
         if not answer:
             answer='I’d like to understand you better 😊 Could you tell me a little more?' if english_question else 'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
             provider='Offline fallback'
+    # Enforce the selected app language at the final boundary. Legacy Bengali
+    # QA/profile/safety answers must never leak into Hindi or English chats.
+    wrong_script = (
+        (x.language == 'en' and bool(re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', str(answer or '')))) or
+        (x.language == 'hi' and bool(re.search(r'[\\u0980-\\u09ff]', str(answer or '')))) or
+        (x.language == 'bn' and bool(re.search(r'[\\u0900-\\u097f]', str(answer or ''))))
+    )
+    if wrong_script:
+        answer = romantic_unknown_reply(x.language, hist)
+        provider = 'Romantic fallback'
     # Answers and fallback lines are stored in the selected language already.
     # Do not call external translators; this avoids slow timeouts and translator errors.
     out=db()
