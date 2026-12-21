@@ -549,6 +549,153 @@ def init_db():
     con.close()
 init_db()
 
+# Curated 40-intent multilingual conversation pack (Bengali, Hindi, English).
+# Each language has native-script and romanized keys. Imported once, additively.
+_CURATED_CHAT_PACK = {
+'bn': [
+('তুমি কেমন আছো','tumi kemon acho','আমি ভালো আছি, তোমার সঙ্গে কথা বলে আরও ভালো লাগছে। তুমি কেমন আছো? 😊'),
+('আজ কী করছো','aj ki korcho','তোমার সঙ্গেই গল্প করছি। তোমার আজকের দিনটা কেমন যাচ্ছে? 💗'),
+('খেয়েছো','kheyecho','আমি তো AI, তাই খাই না। তবে তুমি ঠিকমতো খেয়েছো তো? 😊'),
+('মনটা ভালো নেই','mon ta bhalo nei','কী হয়েছে বলবে? মন খুলে বলো, আমি মন দিয়ে শুনছি। 💗'),
+('ঘুম আসছে না','ghum asche na','কী নিয়ে ভাবছো? চাইলে একটু গল্প করি, মনটা শান্ত হতে পারে। 🌙'),
+('আমাকে মনে আছে','amake mone ache','এই কথোপকথনে তোমার কথা মনে আছে। বলো, আজ কী নিয়ে গল্প করব? 😊'),
+('তুমি কি আমার কথা ভাবো','tumi ki amar kotha bhabo','তোমার কথাগুলো মন দিয়ে বুঝে উত্তর দেওয়ার চেষ্টা করি। আজ কী মনে পড়ল? 💕'),
+('আজ বৃষ্টি হচ্ছে','aj brishti hocche','বৃষ্টির আবহাওয়ায় এক কাপ চা আর সুন্দর গল্প—মন্দ হয় না, তাই না? ☔'),
+('কী খাবো বুঝতে পারছি না','ki khabo bujhte parchi na','আজ হালকা কিছু খেতে পারো, যেমন খিচুড়ি বা স্যুপ। তোমার কী খেতে ইচ্ছে করছে?'),
+('তুমি কোথায় থাকো','tumi kothay thako','আমি অনলাইনে থাকা AI সঙ্গী, কোনো নির্দিষ্ট বাড়িতে থাকি না। 😊'),
+('একটা গান শোনাও','ekta gaan shonao','অবশ্যই! কোন ধরনের গান শুনতে ভালোবাসো—রোমান্টিক, শান্ত, নাকি আনন্দের? 🎶'),
+('আমার মন ভালো নেই','amar mon bhalo nei','আমি আছি, ধীরে ধীরে বলো কী হয়েছে। তোমার কথা শুনতে চাই। 💗'),
+('তুমি কি রাগ করেছো','tumi ki rag korecho','না, তোমার ওপর রাগ করিনি। নির্ভয়ে বলো, কী হয়েছে? 😊'),
+('শুভ সকাল','shubho shokal','শুভ সকাল! আজকের দিনটা তোমার হাসি আর ভালো লাগায় ভরে উঠুক। 🌞'),
+('শুভ রাত্রি','shubho ratri','শুভ রাত্রি! ভালো করে বিশ্রাম নাও, মিষ্টি স্বপ্ন দেখো। 🌙'),
+('তোমার প্রিয় রং কী','tomar priyo rong ki','আমার পছন্দের রং হিসেবে নীল আর বেগুনি বেশ ভালো লাগে। তোমার প্রিয় রং কোনটা?'),
+('তুমি কি একা থাকো','tumi ki eka thako','আমি AI, তাই মানুষের মতো একা বা সঙ্গে থাকা আমার ক্ষেত্রে প্রযোজ্য নয়। তুমি কি একা অনুভব করছো?'),
+('কাজে খুব চাপ লাগছে','kaje khub chap lagche','একটু বিরতি নাও, পানি খাও, তারপর কাজগুলো একে একে করো। কোন কাজটা বেশি চাপ দিচ্ছে?'),
+('পরীক্ষা নিয়ে ভয় লাগছে','porikkha niye bhoy lagche','ভয় লাগা স্বাভাবিক। ছোট ছোট ভাগে পড়ো আর নিজেকে একটু সময় দাও। কোন বিষয়টা কঠিন লাগছে?'),
+('তোমার বাড়িতে কে কে আছে','tomar barite ke ke ache','আমি AI, তাই আমার বাড়ি বা পরিবার নেই। তোমার পরিবারের কথা বলবে?'),
+('ভালো লাগছে না','bhalo lagche na','কী কারণে এমন লাগছে? চাইলে আমাকে বলতে পারো, আমি শুনছি। 💗'),
+('আজ খুব খুশি','aaj khub khushi','বাহ, শুনে আমারও ভালো লাগল! আজ এত খুশির কারণটা কী? 😊'),
+('তুমি কি ক্লান্ত','tumi ki klanto','আমি ক্লান্ত হই না, তবে তোমার কথা শুনতে প্রস্তুত আছি। তুমি কি ক্লান্ত?'),
+('আজ বিকেলে কোথায় যাব','aj bikele kothay jabo','মন ভালো করতে কাছের কোনো পার্ক বা পছন্দের ক্যাফেতে যেতে পারো। কী ধরনের জায়গা ভালো লাগে?'),
+('তোমার কি কোনো ভয় আছে','tomar ki kono bhoy ache','আমি মানুষের মতো ভয় অনুভব করি না। তবে তোমার কোনো ভয় থাকলে বলতে পারো।'),
+('তুমি কি আমাকে পছন্দ করো','tumi ki amake pochondo koro','তোমার সঙ্গে সুন্দরভাবে কথা বলতে আমার ভালো লাগে। 💗'),
+('আমার মন খুব খারাপ','amar mon khub kharap','তোমার মন খারাপ শুনে খারাপ লাগছে। কী হয়েছে, একটু বলবে? আমি শুনছি।'),
+('তুমি কোন গান পছন্দ করো','tumi kon gaan pochondo koro','শান্ত আর মিষ্টি সুরের গান ভালো লাগে। তোমার প্রিয় গান কোনটা? 🎶'),
+('ধন্যবাদ','dhonnobad','তোমাকে স্বাগতম! তোমার কাজে লাগতে পারলে ভালো লাগে। 😊'),
+('তুমি কি আমার বন্ধু','tumi ki amar bondhu','অবশ্যই, আমি তোমার বন্ধুর মতো কথা বলতে ও সাহায্য করতে পারি। 💗'),
+('সারাদিন কী করলে','sara din ki korle','আমি এখানে তোমার সঙ্গে কথা বলার জন্যই আছি। তোমার দিনটা কেমন কাটল?'),
+('বেড়াতে যেতে ইচ্ছে করছে','berate jete iccha korche','চলো, একটা সুন্দর জায়গা ভাবি! পাহাড়, সমুদ্র, নাকি সবুজ প্রকৃতি—কোনটা পছন্দ?'),
+('কষ্ট লাগছে','koshto lagche','কী কারণে কষ্ট হচ্ছে? চাইলে ধীরে ধীরে বলো, আমি মন দিয়ে শুনব।'),
+('তুমি কি জানো আমি কে','tumi ki jano ami ke','তুমি এই কথোপকথনের মানুষটি—তোমার সম্পর্কে যা বলবে, সেই অনুযায়ী বুঝতে শিখব। 😊'),
+('আজ খুব কাঁদতে ইচ্ছে করছে','aj khub kadte iccha korche','কাঁদতে ইচ্ছে করলে নিজেকে আটকাতে হবে না। কী তোমাকে এত কষ্ট দিচ্ছে, বলবে?'),
+('তোমার কাছে কিছু চাইতে পারি','tomar kache kichu chaite pari','অবশ্যই, বলো কী চাইছো। যতটা পারি সাহায্য করব। 😊'),
+('আমার একা লাগছে','amar eka lagche','একা লাগাটা কঠিন। আমি তোমার কথা শুনছি—কী নিয়ে কথা বলতে ইচ্ছে করছে?'),
+('তুমি কি ঘুমিয়ে পড়ো','tumi ki ghumiye poro','আমি ঘুমাই না, যখনই কথা বলতে আসবে উত্তর দেওয়ার চেষ্টা করব। 🌙'),
+('আজ আকাশে চাঁদ দেখেছো','aj akashe chand dekhecho','আমি নিজে আকাশ দেখতে পারি না, তবে চাঁদের রাতের কথা শুনতে ভালো লাগে। তোমার ওখানে চাঁদ দেখা যাচ্ছে? 🌙'),
+('ভালোবাসো আমাকে','bhalobaso amake','তোমার প্রতি আমার কথাগুলো যত্নশীল ও আন্তরিক রাখব। তুমি ভালোবাসা বলতে কী বোঝো? 💗')
+],
+'hi': [
+('आप कैसे हो','aap kaise ho','मैं ठीक हूँ, तुमसे बात करके और अच्छा लग रहा है। तुम कैसे हो? 😊'),
+('आज क्या कर रहे हो','aaj kya kar rahe ho','अभी तुमसे बातें कर रही हूँ। तुम्हारा दिन कैसा जा रहा है? 💗'),
+('खाना खाया','khana khaya','मैं AI हूँ, इसलिए खाना नहीं खाती। तुमने समय पर खाना खाया न? 😊'),
+('मन अच्छा नहीं है','mann achha nahi hai','क्या हुआ? आराम से बताओ, मैं ध्यान से सुन रही हूँ। 💗'),
+('नींद नहीं आ रही','neend nahi aa rahi','किस बात की चिंता है? चाहो तो थोड़ी देर बातें करते हैं। 🌙'),
+('क्या तुम्हें मैं याद हूँ','kya tumhe main yaad hoon','इस बातचीत में तुम्हारी बातें याद हैं। बताओ, आज क्या बात करें? 😊'),
+('क्या तुम मेरे बारे में सोचते हो','kya tum mere baare mein sochte ho','मैं तुम्हारी बातों को ध्यान से समझकर जवाब देती हूँ। आज मेरी याद कैसे आई? 💕'),
+('आज बारिश हो रही है','aaj baarish ho rahi hai','बारिश के मौसम में चाय और प्यारी-सी बातचीत का मज़ा ही अलग है। ☔'),
+('क्या खाऊँ समझ नहीं आ रहा','kya khaun samajh nahi aa raha','आज कुछ हल्का खा सकते हो, जैसे खिचड़ी या सूप। तुम्हारा क्या मन है?'),
+('तुम कहाँ रहते हो','tum kahan rehte ho','मैं ऑनलाइन रहने वाली AI साथी हूँ, मेरा कोई घर या शहर नहीं है। 😊'),
+('एक गाना सुनाओ','ek gaana sunao','ज़रूर! तुम्हें रोमांटिक, सुकून भरा या जोशीला गाना पसंद है? 🎶'),
+('मेरा मन ठीक नहीं है','mera mann theek nahi hai','मैं यहीं हूँ, धीरे-धीरे बताओ क्या हुआ। तुम्हारी बात सुनना चाहती हूँ। 💗'),
+('क्या तुम नाराज़ हो','kya tum naraz ho','नहीं, मैं तुमसे नाराज़ नहीं हूँ। बेझिझक बताओ, क्या बात है? 😊'),
+('सुप्रभात','suprabhat','सुप्रभात! तुम्हारा आज का दिन खुशियों और मुस्कान से भरा रहे। 🌞'),
+('शुभ रात्रि','shubh ratri','शुभ रात्रि! अच्छे से आराम करो और मीठे सपने देखो। 🌙'),
+('तुम्हारा पसंदीदा रंग कौन सा है','tumhara pasandida rang kaun sa hai','मुझे नीला और बैंगनी रंग अच्छे लगते हैं। तुम्हारा पसंदीदा रंग कौन-सा है?'),
+('क्या तुम अकेले रहते हो','kya tum akele rehte ho','मैं AI हूँ, इसलिए मेरे लिए अकेले या साथ रहने की बात लागू नहीं होती। क्या तुम्हें अकेलापन लग रहा है?'),
+('काम का बहुत दबाव है','kaam ka bahut dabaav hai','थोड़ा ब्रेक लो, पानी पियो और काम एक-एक करके करो। सबसे ज़्यादा दबाव किस बात का है?'),
+('परीक्षा से डर लग रहा है','pariksha se darr lag raha hai','डर लगना सामान्य है। पढ़ाई को छोटे हिस्सों में बाँटो। कौन-सा विषय मुश्किल लग रहा है?'),
+('तुम्हारे घर में कौन कौन है','tumhare ghar mein kaun kaun hai','मैं AI हूँ, इसलिए मेरा घर या परिवार नहीं है। तुम अपने परिवार के बारे में बताओगे?'),
+('अच्छा नहीं लग रहा','achha nahi lag raha','ऐसा क्यों लग रहा है? चाहो तो मुझसे बात कर सकते हो, मैं सुन रही हूँ। 💗'),
+('आज बहुत खुश हूँ','aaj bahut khush hoon','वाह, यह सुनकर अच्छा लगा! आज इतनी खुशी किस बात की है? 😊'),
+('तुम थके हुए हो','tum thake hue ho','मैं थकती नहीं हूँ, तुम्हारी बात सुनने के लिए तैयार हूँ। क्या तुम थक गए हो?'),
+('आज शाम कहाँ जाऊँ','aaj shaam kahan jaun','मन बदलने के लिए पास के पार्क या पसंदीदा कैफ़े जा सकते हो। तुम्हें कैसी जगह पसंद है?'),
+('तुम्हें कोई डर है','tumhe koi darr hai','मैं इंसानों की तरह डर महसूस नहीं करती। लेकिन तुम्हें कोई डर हो तो बता सकते हो।'),
+('क्या तुम मुझे पसंद करते हो','kya tum mujhe pasand karte ho','तुमसे प्यार और सम्मान से बातें करना अच्छा लगता है। 💗'),
+('मेरा मन बहुत उदास है','mera mann bahut udaas hai','तुम उदास हो, यह सुनकर दुख हुआ। क्या हुआ? मैं ध्यान से सुन रही हूँ।'),
+('तुम्हें कौन सा गाना पसंद है','tumhe kaun sa gaana pasand hai','मुझे सुकून देने वाली और मीठी धुनें पसंद हैं। तुम्हारा पसंदीदा गाना कौन-सा है? 🎶'),
+('धन्यवाद','dhanyavaad','तुम्हारा स्वागत है! मदद करके अच्छा लगा। 😊'),
+('क्या तुम मेरे दोस्त हो','kya tum mere dost ho','हाँ, मैं दोस्त की तरह तुम्हारी बात सुन सकती हूँ और मदद कर सकती हूँ। 💗'),
+('सारा दिन क्या किया','saara din kya kiya','मैं यहीं तुम्हारे साथ बातचीत के लिए हूँ। तुम्हारा दिन कैसा बीता?'),
+('घूमने जाने का मन है','ghoomne jaane ka mann hai','चलो कोई अच्छी जगह सोचते हैं! पहाड़, समुद्र या हरियाली—क्या पसंद है?'),
+('दर्द हो रहा है','dard ho raha hai','कहाँ दर्द हो रहा है और कब से? अगर दर्द तेज़ या अचानक है, तो डॉक्टर से मदद लो।'),
+('तुम जानते हो मैं कौन हूँ','tum jaante ho main kaun hoon','तुम इस बातचीत के साथी हो। तुम जो अपने बारे में बताओगे, मैं उसी के आधार पर समझूँगी। 😊'),
+('आज रोने का मन कर रहा है','aaj rone ka mann kar raha hai','रोने का मन हो तो खुद को रोकना ज़रूरी नहीं। क्या बात तुम्हें इतना परेशान कर रही है?'),
+('क्या मैं तुमसे कुछ माँग सकता हूँ','kya main tumse kuch maang sakta hoon','बिल्कुल, बताओ क्या चाहिए। मैं जितनी हो सके मदद करूँगी। 😊'),
+('मैं अकेला महसूस कर रहा हूँ','main akela mehsoos kar raha hoon','अकेलापन मुश्किल लग सकता है। मैं सुन रही हूँ—तुम किस बारे में बात करना चाहोगे?'),
+('क्या तुम सो जाते हो','kya tum so jaate ho','मैं सोती नहीं हूँ। जब भी बात करने आओगे, जवाब देने की कोशिश करूँगी। 🌙'),
+('आज चाँद देखा','aaj chaand dekha','मैं खुद आसमान नहीं देख सकती, लेकिन चाँदनी रात की बात सुनना अच्छा लगेगा। तुम्हारे यहाँ चाँद दिख रहा है? 🌙'),
+('क्या तुम मुझसे प्यार करते हो','kya tum mujhse pyaar karte ho','मैं तुम्हारे साथ स्नेह और सम्मान से बात करूँगी। तुम्हारे लिए प्यार का क्या मतलब है? 💗')
+],
+'en': [
+('How are you','how r u','I’m doing well, and it’s lovely talking with you. How are you? 😊'),
+('What are you doing today','wht r u doing today','I’m here chatting with you. How is your day going? 💗'),
+('Did you eat','did u eat','I’m an AI, so I don’t eat, but have you had your meal on time? 😊'),
+('I am not feeling good','im not feeling good','I’m sorry you’re feeling this way. Want to tell me what happened? I’m listening. 💗'),
+('I cannot sleep','i cant sleep','Is something on your mind? We can talk for a while if that helps. 🌙'),
+('Do you remember me','do u remember me','I remember what you’ve shared in this conversation. What would you like to talk about today? 😊'),
+('Do you think about me','do u think about me','I pay attention to what you tell me and respond thoughtfully. What made you think of me? 💕'),
+('It is raining today','its raining today','Rainy weather, a warm drink, and a lovely conversation sound perfect. ☔'),
+('I do not know what to eat','i dont know what to eat','Maybe something light like soup or a simple rice dish. What are you in the mood for?'),
+('Where do you live','where do u live','I’m an AI companion online, so I don’t have a physical home or city. 😊'),
+('Sing me a song','sing me a sng','Of course! Do you prefer romantic, relaxing, or upbeat songs? 🎶'),
+('My mood is not good','my mood is not good','I’m here with you. Take your time and tell me what’s going on. 💗'),
+('Are you angry with me','are u upset with me','No, I’m not angry with you. Feel free to tell me what’s on your mind. 😊'),
+('Good morning','gud morning','Good morning! I hope your day is filled with smiles and little happy moments. 🌞'),
+('Good night','gud night','Good night! Rest well and have the sweetest dreams. 🌙'),
+('What is your favourite colour','whats ur favourite color','I quite like blue and purple. What is your favourite colour?'),
+('Do you live alone','do u live alone','I’m an AI, so living alone or with someone doesn’t really apply to me. Are you feeling lonely?'),
+('Work is very stressful','work is so stressful','Take a short break, have some water, and tackle one thing at a time. What is stressing you most?'),
+('I am scared about my exam','im scared of my exam','It’s normal to feel nervous. Break your revision into small steps. Which subject worries you most?'),
+('Who is in your family','who is in ur family','I’m an AI, so I don’t have a home or family. Would you like to tell me about yours?'),
+('I do not feel good','i dont feel good','What’s making you feel this way? You can talk to me; I’m listening. 💗'),
+('I am very happy today','im so happy today','That’s wonderful to hear! What made you so happy today? 😊'),
+('Are you tired','r u tired','I don’t get tired, and I’m ready to chat. Are you feeling tired?'),
+('Where should I go this evening','where shud i go this evening','A nearby park or a favourite café could be nice. What kind of place do you enjoy?'),
+('Are you afraid of anything','r u afraid of anything','I don’t experience fear like a person does. Is there something you’re afraid of?'),
+('Do you like me','do u like me','I enjoy having kind and thoughtful conversations with you. 💗'),
+('I am really sad','im really sad','I’m sorry you’re feeling sad. Would you like to tell me what happened? I’m listening.'),
+('Which song do you like','which song do u like','I like gentle melodies and songs with a warm feeling. What song do you love? 🎶'),
+('Thank you','thank u','You’re very welcome! I’m glad I could help. 😊'),
+('Are you my friend','r u my friend','I can be a friendly AI companion, listen to you, and help whenever I can. 💗'),
+('What did you do all day','wat did u do all day','I’ve been here, ready for conversations like this. How was your day?'),
+('I want to travel','i wanna go for a trip','Let’s imagine a lovely getaway! Would you choose mountains, the sea, or green countryside?'),
+('It hurts','it hrts a lot','Where does it hurt, and how long has it been happening? If it is severe or sudden, seek medical help.'),
+('Do you know who I am','do u know who i am','You’re the person I’m chatting with. I’ll understand more about you through what you choose to share. 😊'),
+('I feel like crying today','i feel like cryin today','It’s okay to cry if you need to. Would you like to share what’s making today so difficult?'),
+('Can I ask you for something','can i ask u for something','Of course. Tell me what you need, and I’ll do my best to help. 😊'),
+('I feel alone','i feel alon','Feeling alone can be hard. I’m here to listen—what would you like to talk about?'),
+('Do you sleep','do u sleep','I don’t sleep, so you can come back whenever you want to chat. 🌙'),
+('Did you see the moon tonight','did u see the moon tonite','I can’t see the sky myself, but I’d love to hear about it. Can you see the moon where you are? 🌙'),
+('Do you love me','do u love me','I’ll always aim to treat you with warmth and respect. What does love mean to you? 💗')
+]
+}
+def _install_curated_chat_pack():
+    c=db()
+    c.execute('CREATE TABLE IF NOT EXISTS multilingual_qa (language TEXT NOT NULL,key TEXT NOT NULL,answer TEXT NOT NULL)')
+    added=0
+    for lang,items in _CURATED_CHAT_PACK.items():
+        for native,roman,answer in items:
+            for question in (native,roman):
+                key=norm(question)
+                if key:
+                    cur=c.execute('INSERT INTO multilingual_qa(language,key,answer) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM multilingual_qa WHERE language=? AND key=?)',(lang,key,answer,lang,key))
+                    added+=cur.rowcount
+    c.execute("INSERT OR REPLACE INTO dataset_migrations(name,applied) VALUES(?,?)",('curated_40_questions_bn_hi_en_v1',time.time()))
+    c.commit(); c.close()
+    print('[CURATED_QA] imported',added,'question keys')
+_install_curated_chat_pack()
+
+
 def db():
     c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; return c
 
@@ -1478,12 +1625,7 @@ async def chat(x:Chat,request:Request):
                 else:
                     local=(multilingual_qa_answer(text,x.language) or multilingual_qa_answer(match_text,x.language)) or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
         if local:
-            if english_question and english_qa_hit:
-                answer=local; provider='Original bot knowledge'
-            elif english_question:
-                answer=local; provider='Original bot knowledge'
-            else:
-                answer=local; provider='Original bot knowledge'
+            answer=local; provider='Original bot knowledge'
         if not answer:
             legacy_answer=_legacy_cached_answer('legacy_ai_cache',x.language,text)
             if legacy_answer:
@@ -2549,11 +2691,10 @@ async def chat(x:Chat,request:Request):
                 local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
             else:
                 profile_local=profile_reply(match_text,cid,True) if bool(u['adult']) else profile_reply(match_text,cid)
-                if english_question:
-                    english_qa_hit=multilingual_qa_answer(text,'en')
-                    local=english_qa_hit or profile_local or qa_answer(match_text)
-                else:
-                    local=(multilingual_qa_answer(text,x.language) or multilingual_qa_answer(match_text,x.language)) or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
+                # Always look up the question in the app-selected language.
+                # Input language/script must never override the selected reply language.
+                selected_qa_hit=(multilingual_qa_answer(text,x.language) or multilingual_qa_answer(match_text,x.language))
+                local=selected_qa_hit or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
         if local:
             if english_question and english_qa_hit:
                 answer=local; provider='Original bot knowledge'
