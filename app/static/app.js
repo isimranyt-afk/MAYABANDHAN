@@ -272,19 +272,53 @@ function makeCharacterStatuses(id){
  const lines=language==='bn'?characterStatusLines:langLines,offset=(id*2)%lines.length;
  return Array.from({length:5},(_,n)=>({text:lines[(offset+(statusCycleState(id).index*5+n*7))%lines.length],icon:statusDecor[(n+id+statusCycleState(id).index)%20],theme:(n+id+statusCycleState(id).index)%statusPalettes.length,number:n+1}));
 }
+async function shareCharacterStatus(){
+ if(!statusViewerChar||!statusSlideItems[statusSlideIndex])return;
+ const item=statusSlideItems[statusSlideIndex],name=charName(statusViewerChar.id);
+ const title=language==='bn'?'মায়াবন্ধন স্ট্যাটাস':language==='hi'?'मायाबंधन स्टेटस':'MAYABANDHAN Status';
+ const caption=item.text+'\n— '+name+'\nMAYABANDHAN';
+ try{
+  const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1920;
+  const ctx=canvas.getContext('2d');
+  const palette=statusPalettes[item.theme]||['#251438','#784c91','#f7c8df'];
+  const gradient=ctx.createLinearGradient(0,0,1080,1920);gradient.addColorStop(0,palette[0]);gradient.addColorStop(.55,palette[1]);gradient.addColorStop(1,palette[2]);
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,1080,1920);
+  ctx.fillStyle='rgba(255,255,255,.10)';
+  for(let n=0;n<18;n++){ctx.beginPath();ctx.arc((n*197+110)%1080,(n*313+160)%1920,35+(n%4)*19,0,Math.PI*2);ctx.fill()}
+  ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,.24)';ctx.shadowBlur=18;
+  ctx.font='160px sans-serif';ctx.fillText(item.icon||'💗',540,650);
+  ctx.font='bold 66px sans-serif';
+  const words=String(item.text||'').split(/\s+/);let lines=[],line='';
+  for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>850&&line){lines.push(line);line=word}else line=test}if(line)lines.push(line);
+  const lineHeight=94,startY=850-(lines.length*lineHeight)/2;
+  lines.slice(0,7).forEach((part,index)=>ctx.fillText(part,540,startY+index*lineHeight,900));
+  ctx.shadowBlur=0;ctx.font='bold 42px sans-serif';ctx.fillText(name,540,1510);
+  ctx.font='bold 34px sans-serif';ctx.fillText('MAYABANDHAN • LOVE IS EVERYTHING',540,1780);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!blob)throw new Error('Image export unavailable');
+  const file=new File([blob],'mayabandhan-status.png',{type:'image/png'});
+  if(navigator.share&&navigator.canShare?.({files:[file]})){
+   await navigator.share({files:[file],title,text:caption});return;
+  }
+  if(navigator.share){await navigator.share({title,text:caption+'\nhttps://mayabandhan.onrender.com'});return}
+  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(caption+'\nhttps://mayabandhan.onrender.com');toast(language==='bn'?'স্ট্যাটাসের লেখা কপি হয়েছে। এখন WhatsApp-এ পেস্ট করো।':language==='hi'?'स्टेटस कॉपी हुआ। अब WhatsApp में पेस्ट करें।':'Status text copied. Paste it into WhatsApp.');return}
+  toast(language==='bn'?'এই ডিভাইসে শেয়ার করা যাচ্ছে না।':language==='hi'?'इस डिवाइस पर शेयर उपलब्ध नहीं है।':'Sharing is not available on this device.');
+ }catch(error){if(error?.name!=='AbortError')toast(language==='bn'?'স্ট্যাটাস শেয়ার করা যায়নি। আবার চেষ্টা করো।':language==='hi'?'स्टेटस शेयर नहीं हुआ। फिर कोशिश करें।':'Could not share the status. Please try again.')}
+}
 function ensureStatusViewer(){
  let viewer=$('#characterStatusViewer');if(viewer)return viewer;
  viewer=document.createElement('section');viewer.id='characterStatusViewer';viewer.className='character-status-viewer hidden';viewer.setAttribute('role','dialog');viewer.setAttribute('aria-modal','true');viewer.setAttribute('aria-label',language==='bn'?'স্ট্যাটাস':language==='hi'?'स्टेटस':'Status');
- viewer.innerHTML='<div class="status-progress" id="statusProgress"><span id="statusProgressFill"></span></div><header class="status-viewer-head"><div id="statusViewerAvatar" class="status-viewer-avatar"></div><div><b id="statusViewerName"></b><small id="statusViewerTime"></small></div><button type="button" id="statusViewerClose" aria-label="'+(language==='bn'?'বন্ধ করুন':language==='hi'?'बंद करें':'Close')+'">×</button></header><div class="status-artwork" id="statusArtwork"><div class="status-orbit status-orbit-one"></div><div class="status-orbit status-orbit-two"></div><div id="statusPortrait" class="status-portrait"></div><div class="status-art-icon" id="statusArtIcon"></div><div class="status-caption" id="statusCaption"></div><small id="statusCategory"></small></div><div class="status-hint" id="statusHint">'+statusText('hint')+'</div>';
+ viewer.innerHTML='<div class="status-progress" id="statusProgress"><span id="statusProgressFill"></span></div><header class="status-viewer-head"><div id="statusViewerAvatar" class="status-viewer-avatar"></div><div><b id="statusViewerName"></b><small id="statusViewerTime"></small></div><button type="button" id="statusViewerShare" aria-label="'+(language==='bn'?'শেয়ার':language==='hi'?'शेयर करें':'Share')+'" title="'+(language==='bn'?'শেয়ার':language==='hi'?'शेयर करें':'Share')+'" style="border:0;border-radius:10px;padding:8px 12px;background:#ffffff20;color:#fff;font-size:20px;margin-left:auto;margin-right:8px">↗</button><button type="button" id="statusViewerClose" aria-label="'+(language==='bn'?'বন্ধ করুন':language==='hi'?'बंद करें':'Close')+'">×</button></header><div class="status-artwork" id="statusArtwork"><div class="status-orbit status-orbit-one"></div><div class="status-orbit status-orbit-two"></div><div id="statusPortrait" class="status-portrait"></div><div class="status-art-icon" id="statusArtIcon"></div><div class="status-caption" id="statusCaption"></div><small id="statusCategory"></small></div><div class="status-hint" id="statusHint">'+statusText('hint')+'</div>';
  document.body.append(viewer);
+ viewer.querySelector('#statusViewerShare').addEventListener('click',e=>{e.stopPropagation();shareCharacterStatus()});
  viewer.addEventListener('click',e=>{
   if(suppressNextStatusClick){suppressNextStatusClick=false;e.preventDefault();e.stopPropagation();return}
-  if(e.target.closest('#statusViewerClose'))return;
+  if(e.target.closest('#statusViewerClose,#statusViewerShare'))return;
   const box=viewer.getBoundingClientRect();if(e.clientX>=box.left+box.width/2)advanceCharacterStatus(1);else advanceCharacterStatus(-1);
  });
  let statusPointerStart=null;
  viewer.addEventListener('pointerdown',e=>{
-  if(e.target.closest('#statusViewerClose'))return;
+  if(e.target.closest('#statusViewerClose,#statusViewerShare'))return;
   statusPointerStart={x:e.clientX,y:e.clientY,id:e.pointerId};
   statusHoldTriggered=false;clearTimeout(statusHoldStart);
   statusHoldStart=setTimeout(()=>{statusHoldTriggered=true;pauseCharacterStatus()},350);
