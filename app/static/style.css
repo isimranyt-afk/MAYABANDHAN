@@ -485,3 +485,19 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
 #liveChatForm{display:flex;gap:8px;padding:10px;border-top:1px solid #ffffff18}#liveChatInput{min-width:0;flex:1;padding:11px 13px;border:1px solid #ffffff25;border-radius:22px;background:#160d27;color:#fff;font:inherit}#liveChatForm button{width:44px;border:0;border-radius:50%;background:#d85b9b;color:#fff;font-size:20px}
 .live-chat-powered{flex:0 0 auto;padding:10px 8px calc(12px + env(safe-area-inset-bottom));text-align:center;border-top:1px solid #ffffff12;color:#cdbbd7;font-size:12px;letter-spacing:.3px}.live-chat-powered strong{color:#ff9dcc;font-weight:800}
 @media(max-width:620px){.live-users-fab{right:12px;bottom:calc(76px + env(safe-area-inset-bottom));width:54px;height:54px}.live-users-panel{height:min(84dvh,700px)}}
+
+/* User-created stories: isolated from the original 20 character status system. */
+.user-profile-name-row{display:flex;align-items:center;justify-content:center;gap:8px;margin:5px 0 14px}
+.user-profile-name-row .user-profile-name{margin:0;min-width:0}
+.user-profile-name-edit{width:30px;height:30px;flex:0 0 30px;border:1px solid #f3b9da;border-radius:50%;background:linear-gradient(135deg,#e85d9c,#a94acb);color:#fff;font-size:17px;cursor:pointer}
+.user-story-section{margin:14px 0;padding:13px;border:1px solid #f3b9da44;border-radius:15px;background:#ffffff08;text-align:left}
+.user-story-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;color:#f7c7e2;font-size:13px}
+.user-story-title span{font-size:11px;color:#d8c4e3}
+#userStoryInput{display:block;width:100%;min-height:76px;box-sizing:border-box;resize:vertical;padding:10px;border:1px solid #ffffff25;border-radius:11px;background:#160d27;color:#fff;font:inherit;font-size:13px}
+#userStoryPost,.user-story-open{width:100%;min-height:36px;margin-top:8px;padding:8px 12px;border:1px solid #ffc0df70;border-radius:999px;background:linear-gradient(135deg,#e85d9c,#a94acb);color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+.user-story-open{background:#ffffff12}
+.user-story-open:disabled{opacity:.45;cursor:not-allowed}
+.live-story-label{color:#f3b9da!important;font-weight:700}
+.live-user-avatar.has-character-status{outline-offset:3px!important}
+.user-story-viewer{z-index:150!important}
+.user-story-viewer #userStoryClose{border:0;background:#ffffff18;color:white;border-radius:50%;width:38px;height:38px;font-size:27px;line-height:1}
