@@ -1253,13 +1253,21 @@ async def translate_ui(x:TranslateUI,request:Request):
     if any(len(t)>1800 for t in x.texts):
         raise HTTPException(400,'Text too long')
     payload=json.dumps(x.texts,ensure_ascii=False)
-    translated,_=await ask_provider([{'role':'user','content':payload}],None,language=x.language,translation_only=True,max_tokens=1800)
-    if not translated:
-        raise HTTPException(503,'Translation provider is unavailable')
+    translated,_=await ask_provider([{'role':'user','content':payload}],None,language=x.language,translation_only=True,max_tokens=max(1800,min(3200,500*len(x.texts))))
     result=_parse_translation_array(translated,len(x.texts))
-    if result is None:
-        raise HTTPException(502,'Translation response was incomplete')
-    return {'translations':result}
+    if result is not None and all(value.strip() for value in result):
+        return {'translations':result}
+    # Some providers truncate or wrap a longer JSON batch. Retry each item separately
+    # so one long profile description cannot cancel the whole language pack.
+    individual=[]
+    for item in x.texts:
+        single_payload=json.dumps([item],ensure_ascii=False)
+        single_raw,_=await ask_provider([{'role':'user','content':single_payload}],None,language=x.language,translation_only=True,max_tokens=1400)
+        single_result=_parse_translation_array(single_raw,1)
+        if not single_result or not single_result[0].strip():
+            raise HTTPException(503,'Translation provider could not complete this language pack')
+        individual.append(single_result[0])
+    return {'translations':individual}
 
 @app.get('/api/status')
 def public_status():
