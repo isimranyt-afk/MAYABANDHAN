@@ -1401,7 +1401,7 @@ async def chat(x:Chat,request:Request):
     if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
         script_patterns={'ta':r'[\u0B80-\u0BFF]','te':r'[\u0C00-\u0C7F]','mr':r'[\u0900-\u097F]','gu':r'[\u0A80-\u0AFF]','kn':r'[\u0C80-\u0CFF]','ml':r'[\u0D00-\u0D7F]','pa':r'[\u0A00-\u0A7F]','ur':r'[\u0600-\u06FF]','or':r'[\u0B00-\u0B7F]','as':r'[\u0980-\u09FF]'}
         ai_providers={'Gemini','Groq','OpenRouter','SambaNova','Cohere'}
-        if provider not in ai_providers or x.language=='as' or not re.search(script_patterns[x.language],answer or ''):
+        if provider not in ai_providers or x.language in ('mr','as') or not re.search(script_patterns[x.language],answer or ''):
             translated,_=await ask_provider([{'role':'user','content':'Translate this complete reply into the selected language. Return only the translation and preserve its meaning and emoji:\\n'+str(answer or '')}],None,language=x.language,translation_only=True,max_tokens=700)
             if translated:
                 answer=translated.strip()
