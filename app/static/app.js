@@ -36,7 +36,7 @@ async function init(){
  $('#language').onchange=()=>{const selected=$('#language').value;if(!['bn','hi','en'].includes(selected)){showComingSoon(selected);return}setSupportedLanguage(selected)};
  try{
   chars=await api('/api/characters');chars=chars.sort((a,b)=>a.id-b.id);
-  $('#homeView').classList.remove('hidden');$('#mayaHomeUpdateLine')?.classList.remove('hidden');
+  $('#homeView').classList.remove('hidden');
   await api('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,name:displayName,character_id:chars[0]?.id??0})});
   const profile=await api('/api/profile/'+encodeURIComponent(uid));displayName=profile.name||displayName;localStorage.maya_name=displayName;
   await refreshAdultMode();renderCards();
@@ -388,7 +388,7 @@ if(chatHeader){
   if(active)openCharacterProfile();
  });
 }
-function goHome(){stopProactiveConversation();document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');$('#mayaHomeUpdateLine')?.classList.remove('hidden');active=null;chatSessionId=null}
+function goHome(){stopProactiveConversation();document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');syncMayaUpdateLine();active=null;chatSessionId=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
 async function sendChatText(text){
  if(busy||!active||!text)return;
@@ -487,40 +487,89 @@ composerInput.addEventListener('focus',()=>{document.body.classList.add('chat-ke
 composerInput.addEventListener('blur',()=>{document.body.classList.remove('chat-keyboard-open');setTimeout(syncAppViewport,180)});
 if(navigator.virtualKeyboard){try{navigator.virtualKeyboard.overlaysContent=false}catch(e){}}
 bindWallpaperLongPress();bootAuth();
-let mayaUpdateRegistration=null,mayaUpdateReloading=false,mayaUpdateBusy=false;
+let mayaUpdateRegistration=null,mayaUpdateReloading=false,mayaUpdateBusy=false,mayaUpdateAvailable=false;
 const updateWords={
- bn:{label:'অ্যাপ আপডেট',title:'MAYABANDHAN আপডেট',intro:'অ্যাপের নতুন সংস্করণ প্রস্তুত করা হচ্ছে।',prepare:'আপডেটের ফাইল প্রস্তুত হচ্ছে…',apply:'নতুন সংস্করণ ইনস্টল হচ্ছে…',processing:'প্রসেসিং হচ্ছে…',done:'আপডেট সম্পূর্ণ! অ্যাপ চালু হচ্ছে…',error:'আপডেট করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।',retry:'আবার চেষ্টা করুন'},
- hi:{label:'ऐप अपडेट',title:'MAYABANDHAN अपडेट',intro:'ऐप का नया वर्ज़न तैयार किया जा रहा है।',prepare:'अपडेट फ़ाइलें तैयार हो रही हैं…',apply:'नया वर्ज़न इंस्टॉल हो रहा है…',processing:'प्रोसेसिंग हो रही है…',done:'अपडेट पूरा हुआ! ऐप खुल रहा है…',error:'अपडेट नहीं हो पाया। इंटरनेट जाँचकर फिर कोशिश करें।',retry:'फिर कोशिश करें'},
- en:{label:'App Update',title:'MAYABANDHAN Update',intro:'Getting the latest app version ready.',prepare:'Preparing update files…',apply:'Installing the new version…',processing:'Processing…',done:'Update complete! Opening the app…',error:'Update failed. Check your internet connection and try again.',retry:'Try again'}
+ bn:{label:'অ্যাপ আপডেট',prepare:'আপডেটের ফাইল প্রস্তুত হচ্ছে…',apply:'নতুন সংস্করণ ইনস্টল হচ্ছে…',processing:'প্রসেসিং হচ্ছে…',done:'আপডেট সম্পূর্ণ হয়েছে!',error:'আপডেট করা যায়নি। আবার চেষ্টা করুন।',retry:'আবার চেষ্টা করুন'},
+ hi:{label:'ऐप अपडेट',prepare:'अपडेट फ़ाइलें तैयार हो रही हैं…',apply:'नया वर्ज़न इंस्टॉल हो रहा है…',processing:'प्रोसेसिंग हो रही है…',done:'अपडेट पूरा हुआ!',error:'अपडेट नहीं हो पाया। फिर कोशिश करें।',retry:'फिर कोशिश करें'},
+ en:{label:'App Update',prepare:'Preparing update files…',apply:'Installing the new version…',processing:'Processing…',done:'Update complete!',error:'Update failed. Please try again.',retry:'Try again'}
 };
 const updateText=k=>(updateWords[language]||updateWords.en)[k]||updateWords.en[k];
+function syncMayaUpdateLine(){
+ const line=$('#mayaHomeUpdateLine');
+ if(!line)return;
+ const homeVisible=$('#homeView')&&!$('#homeView').classList.contains('hidden');
+ line.classList.toggle('hidden',!(mayaUpdateAvailable&&homeVisible&&!mayaUpdateBusy));
+}
+function setMayaUpdateAvailable(){
+ mayaUpdateAvailable=true;
+ syncMayaUpdateLine();
+}
+function watchMayaServiceWorker(reg){
+ mayaUpdateRegistration=reg;
+ if(reg.waiting&&navigator.serviceWorker.controller)setMayaUpdateAvailable();
+ reg.addEventListener('updatefound',()=>{
+  const worker=reg.installing;
+  if(!worker)return;
+  worker.addEventListener('statechange',()=>{
+   if(worker.state==='installed'&&navigator.serviceWorker.controller)setMayaUpdateAvailable();
+  });
+ });
+}
 function showMayaUpdate(){
- if(mayaUpdateBusy)return;
- mayaUpdateBusy=true;
- const screen=document.createElement('div');screen.id='mayaUpdateScreen';screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');
- screen.innerHTML='<div class="update-card"><img class="update-logo" src="/static/love-logo.webp" alt=""><h2></h2><p class="update-intro"></p><div class="update-progress"><div class="update-track"><div class="update-fill"></div></div><div class="update-percent">0%</div><p class="update-status"></p></div></div>';
- document.body.appendChild(screen);
- screen.querySelector('h2').textContent=updateText('title');screen.querySelector('.update-intro').textContent=updateText('intro');
- const fill=screen.querySelector('.update-fill'),percent=screen.querySelector('.update-percent'),status=screen.querySelector('.update-status');
+ if(mayaUpdateBusy||!mayaUpdateAvailable||!mayaUpdateRegistration)return;
+ mayaUpdateBusy=true;mayaUpdateAvailable=false;syncMayaUpdateLine();
+ const line=$('#mayaHomeUpdateLine');
+ const button=$('#mayaAppUpdate');
+ if(!line||!button){mayaUpdateBusy=false;return}
+ const progress=document.createElement('div');
+ progress.className='maya-inline-update-progress';
+ progress.innerHTML='<div class="maya-inline-update-track"><div class="maya-inline-update-fill"></div></div><span class="maya-inline-update-percent">0%</span><span class="maya-inline-update-status"></span>';
+ button.replaceWith(progress);
+ const fill=progress.querySelector('.maya-inline-update-fill');
+ const percent=progress.querySelector('.maya-inline-update-percent');
+ const status=progress.querySelector('.maya-inline-update-status');
  let value=0,activated=false;
  status.textContent=updateText('prepare');
  const timer=setInterval(()=>{if(value<90){value=Math.min(90,value+(value<35?3:1));fill.style.width=value+'%';percent.textContent=value+'%';status.textContent=value<35?updateText('prepare'):updateText('apply')}},150);
- const finish=()=>{if(activated)return;activated=true;clearInterval(timer);fill.style.width='100%';percent.textContent='100%';status.textContent=updateText('processing');setTimeout(()=>{status.textContent=updateText('done');setTimeout(()=>location.reload(),900)},650)};
- navigator.serviceWorker?.addEventListener('controllerchange',finish,{once:true});
- (async()=>{try{
-  if(!mayaUpdateRegistration)mayaUpdateRegistration=await navigator.serviceWorker.register('/static/sw.js');
-  await mayaUpdateRegistration.update();
-  const waiting=mayaUpdateRegistration.waiting;
-  if(waiting){waiting.postMessage({type:'MAYA_SKIP_WAITING'});return}
-  const installing=mayaUpdateRegistration.installing;
-  if(installing){installing.addEventListener('statechange',()=>{if(installing.state==='installed'&&navigator.serviceWorker.controller)installing.postMessage({type:'MAYA_SKIP_WAITING'});else if(installing.state==='activated')finish()});return}
-  finish();
- }catch(err){clearInterval(timer);status.textContent=updateText('error');percent.textContent='';const retry=document.createElement('button');retry.className='update-retry';retry.textContent=updateText('retry');retry.onclick=()=>{screen.remove();mayaUpdateBusy=false;showMayaUpdate()};screen.querySelector('.update-progress').appendChild(retry)}})();
+ const finish=()=>{
+  if(activated)return;activated=true;clearInterval(timer);
+  fill.style.width='100%';percent.textContent='100%';status.textContent=updateText('processing');
+  setTimeout(()=>{
+   status.textContent=updateText('done');
+   setTimeout(()=>location.reload(),1100);
+  },450);
+ };
+ navigator.serviceWorker.addEventListener('controllerchange',finish,{once:true});
+ (async()=>{
+  try{
+   await mayaUpdateRegistration.update();
+   const waiting=mayaUpdateRegistration.waiting;
+   if(waiting){waiting.postMessage({type:'MAYA_SKIP_WAITING'});return}
+   const installing=mayaUpdateRegistration.installing;
+   if(installing){
+    installing.addEventListener('statechange',()=>{
+     if(installing.state==='installed'&&navigator.serviceWorker.controller)installing.postMessage({type:'MAYA_SKIP_WAITING'});
+     else if(installing.state==='activated')finish();
+    });
+    return;
+   }
+   throw new Error('No waiting update worker');
+  }catch(err){
+   clearInterval(timer);status.textContent=updateText('error');percent.textContent='';
+   const retry=document.createElement('button');retry.className='update-retry';retry.textContent=updateText('retry');
+   retry.onclick=()=>{progress.remove();const fresh=document.createElement('button');fresh.id='mayaAppUpdate';fresh.type='button';fresh.innerHTML='<span class="update-mini-icon">↻</span><span id="mayaAppUpdateLabel"></span><span class="update-mini-arrow">›</span>';line.appendChild(fresh);fresh.querySelector('#mayaAppUpdateLabel').textContent=updateText('label');fresh.addEventListener('click',showMayaUpdate);mayaUpdateBusy=false;mayaUpdateAvailable=true;syncMayaUpdateLine()};
+   progress.appendChild(retry);
+  }
+ })();
 }
 const mayaIsStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
 if(mayaIsStandalone&&'serviceWorker'in navigator){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(mayaUpdateReloading)return;mayaUpdateReloading=true;if(mayaUpdateBusy)return;location.reload()});
- navigator.serviceWorker.register('/static/sw.js').then(reg=>{mayaUpdateRegistration=reg;reg.update().catch(()=>{});setInterval(()=>reg.update().catch(()=>{}),6*60*60*1000)}).catch(()=>{});
+ navigator.serviceWorker.register('/static/sw.js').then(reg=>{
+  watchMayaServiceWorker(reg);
+  reg.update().catch(()=>{});
+  setInterval(()=>reg.update().catch(()=>{}),6*60*60*1000);
+ }).catch(()=>{});
 }
 $('#mayaAppUpdate')?.addEventListener('click',showMayaUpdate);
 
