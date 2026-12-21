@@ -596,8 +596,10 @@ def auth_login(x:AuthLogin,response:Response):
     col='email' if kind=='email' else 'phone'
     row=c.execute(f'SELECT a.user_id,a.password_hash,u.name FROM auth_accounts a JOIN users u ON u.id=a.user_id WHERE a.{col}=?',(ident,)).fetchone()
     c.commit(); c.close()
-    if not row or not _auth_password_verify(x.password,row['password_hash']):
-        raise HTTPException(401,'মোবাইল/ইমেইল অথবা পাসওয়ার্ড সঠিক নয়')
+    if not row:
+        raise HTTPException(401,'এই মোবাইল নম্বর/ইমেইলে কোনো অ্যাকাউন্ট নেই। নতুন অ্যাকাউন্ট তৈরি করুন।')
+    if not _auth_password_verify(x.password,row['password_hash']):
+        raise HTTPException(401,'ভুল পাসওয়ার্ড। আগে যে পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খুলেছিলেন, সেটি লিখুন। পাসওয়ার্ড রিসেটের অপশন নেই।')
     _auth_issue(response,row['user_id'])
     return {'ok':True,'user_id':row['user_id'],'name':row['name'] or 'বন্ধু'}
 
