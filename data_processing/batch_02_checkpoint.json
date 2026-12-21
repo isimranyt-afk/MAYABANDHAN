@@ -1,0 +1,22 @@
+{
+  "batch": 2,
+  "source": "list.txt",
+  "source_ordinal_start": 10001,
+  "source_ordinal_end": 20000,
+  "source_block_count": 10000,
+  "source_id_start": 195050,
+  "source_id_end": 205049,
+  "language_classification": {
+    "bn": 10000,
+    "hi": 0,
+    "en": 0,
+    "unsure": 0
+  },
+  "question_language_basis": "All 10,000 question fields are Latin-script Romanized Bengali, with Bengali lexical and grammatical markers such as tumi, tomar, ami, ki, kemon, bolo, bhalo, acho, sona, and Bengali verb forms. No Devanagari or English-dominant question blocks were found in this range.",
+  "trans_multi_exact_key_matches": 3581,
+  "trans_multi_missing_exact_key_matches": 6419,
+  "handling": "Classified as Bengali. Bengali answers remain in Bengali. Blocks without an exact trans_multi key are not translated into Hindi or English because they are Bengali-language entries. The app's existing legacy importer already reads list.txt; this checkpoint does not claim a new app-data import.",
+  "status": "language audit completed; app import not newly performed in this batch",
+  "source_range": "list.txt block ordinals 10001-20000; source numeric IDs 195050-205049",
+  "original_files_modified": false
+}
