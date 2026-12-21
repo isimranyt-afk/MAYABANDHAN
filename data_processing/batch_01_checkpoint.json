@@ -1,0 +1,19 @@
+{
+  "batch": 1,
+  "source": "list.txt",
+  "source_ordinal_start": 1,
+  "source_ordinal_end": 10000,
+  "source_blocks_processed": 10000,
+  "source_total_blocks": 26252,
+  "overall_total_blocks": 46833,
+  "existing_trans_multi_keys_skipped": 9999,
+  "new_records_added": 0,
+  "uncertain_blocks": [
+    {
+      "id": 2552,
+      "block": "2552. ইউজার: zzfallback\nউত্তর:\n- আরেকটু খুলে বলো তো।\n- বুঝলাম না ঠিক, আবার বলবে?\n- মন দিয়ে শুনছি, বলে যাও।\n- এটা নিয়ে আরও একটু বলো।\n- হুম, তারপর কী হলো?\n- তোমার কথা শুনতে ভালো লাগছে, বলো।"
+    }
+  ],
+  "status": "first batch audited; 9,999 existing trans_multi entries were skipped to avoid duplication; no new Q&A rows were imported",
+  "note": "Original source files were not modified. This checkpoint records the audit and duplicate check for source ordinals 1-10,000."
+}
