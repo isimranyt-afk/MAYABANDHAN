@@ -4,7 +4,7 @@ let uid=localStorage.maya_uid||'';
 let authMode='login';
 const ACTIVE_LANGUAGES=['bn','hi','en'];
 const COMING_SOON_LANGUAGES={ta:'Tamil',te:'Telugu',mr:'Marathi',gu:'Gujarati',kn:'Kannada',ml:'Malayalam',pa:'Punjabi',ur:'Urdu',or:'Odia',as:'Assamese'};
-let chars=[],active=null,chatSessionId=null,language=ACTIVE_LANGUAGES.includes(localStorage.maya_language)?localStorage.maya_language:'bn',busy=false,fullPhotoSprite=true,adultMode=false,displayName=localStorage.maya_name||'বন্ধু';
+let chars=[],active=null,chatSessionId=null,language=['bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as'].includes(localStorage.maya_language)?localStorage.maya_language:'bn',busy=false,fullPhotoSprite=true,adultMode=false,displayName=localStorage.maya_name||'বন্ধু';
 
 const words={
 bn:{authTitle:'Love Is Everything',login:'লগইন',register:'নতুন অ্যাকাউন্ট',authHintRegister:'প্রথমবার ব্যবহার করলে নতুন অ্যাকাউন্ট তৈরি করুন। পরে একই মোবাইল নম্বর/ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করবেন।',authHintLogin:'আগে অ্যাকাউন্ট তৈরি করে থাকলে মোবাইল নম্বর/ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।',authName:'নাম',identifier:'মোবাইল নম্বর / ইমেইল',password:'পাসওয়ার্ড',create:'অ্যাকাউন্ট তৈরি করুন',authNote:'একই পাসওয়ার্ড দিয়ে মোবাইল নম্বর অথবা ইমেইল ব্যবহার করে লগইন করা যাবে।',logout:'লগআউট',install:'অ্যাপ ইনস্টল',adult:'১৮+ মোড',deleteAccount:'আমার সব চ্যাট ও তথ্য মুছে দাও',wallTitle:'চ্যাটের ওয়ালপেপার',wallDesc:'এই চরিত্রের চ্যাটের জন্য পছন্দের ব্যাকগ্রাউন্ড বেছে নাও।',wallClose:'বন্ধ করো',wallNames:['রোজ গার্ডেন','হার্টবিট','লাভ লেটার','মুনলাইট লাভ','পিঙ্ক রোমান্স','সাকুরা লাভ','ড্রিমি হার্টস','রোজ পেটাল','স্টারলাইট লাভ','ইটারনাল লাভ'],clearLabel:'চ্যাট মুছুন',backLabel:'ফিরে যাও',sendLabel:'পাঠাও',editName:'নাম',title:'কার সঙ্গে গল্প করবে?',subtitle:'তোমার পছন্দের সঙ্গীকে বেছে নাও',action:'চ্যাট শুরু করো',empty:'হ্যালো! আজ তোমার সঙ্গে গল্প করতে ভালো লাগবে। 💗',placeholder:'মনের কথা লিখো…',typing:'লিখছি…',failed:'দুঃখিত, এখন উত্তর দিতে পারছি না। একটু পরে আবার চেষ্টা করো।',clear:'এই চরিত্রের সঙ্গে তোমার পুরো চ্যাট মুছে ফেলবে?',cleared:'চ্যাট মুছে ফেলা হয়েছে। আবার গল্প শুরু করি। 💗',sub:'অনলাইন • তোমার সঙ্গে গল্প করছে',home:'হোম',privacy:'এরা AI-চালিত ভার্চুয়াল চরিত্র, বাস্তব মানুষ নয়।',language:'ভাষা',about:'পরিচয়',confirm:'মুছে ফেলো',brand:'মনের কথা, নিজের ভাষায় 💗',foot:'মায়াবন্ধন একটি ভার্চুয়াল সঙ্গী • ব্যক্তিগত তথ্য শেয়ারে সতর্ক থাকো',inshallah:'ইনশাআল্লাহ'},
@@ -854,7 +854,7 @@ function applyAuthLanguage(){
  const sel=$('#authLanguage');if(sel)sel.value=language;
  setAuthMode(authMode);
 }
-$('#authLanguage')?.addEventListener('change',e=>{const selected=e.target.value;if(!ACTIVE_LANGUAGES.includes(selected)){showComingSoon(selected,'auth');e.target.value=language;return}language=selected;localStorage.maya_language=language;closeComingSoon();applyAuthLanguage()});
+$('#authLanguage')?.addEventListener('change',e=>{const selected=e.target.value;if(!authLocales[selected])return;language=selected;localStorage.maya_language=language;closeComingSoon();applyAuthLanguage()});
 function setAuthMode(mode){
  authMode=mode;
  const reg=mode==='register';
