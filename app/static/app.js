@@ -498,7 +498,7 @@ function syncMayaUpdateLine(){
  const line=$('#mayaHomeUpdateLine');
  if(!line)return;
  const homeVisible=$('#homeView')&&!$('#homeView').classList.contains('hidden');
- line.classList.toggle('hidden',!(mayaUpdateAvailable&&homeVisible&&!mayaUpdateBusy));
+ line.classList.toggle('hidden',!((mayaUpdateAvailable||mayaUpdateBusy)&&homeVisible));
 }
 function setMayaUpdateAvailable(){
  mayaUpdateAvailable=true;
