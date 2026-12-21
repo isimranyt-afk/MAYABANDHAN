@@ -491,8 +491,9 @@ function showMayaUpdate(){
   else if(mayaUpdateRegistration)mayaUpdateRegistration.update().then(()=>{const w=mayaUpdateRegistration.waiting;if(w)w.postMessage({type:'MAYA_SKIP_WAITING'});}).catch(()=>{clearInterval(timer);status.textContent='Update could not be completed. Please check your connection and reopen the app.';button.hidden=false;button.disabled=false;button.textContent='Try update again';});
  });
 }
-if('serviceWorker'in navigator){
- navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='MAYA_UPDATE_READY')showMayaUpdate()});
+const mayaIsStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+if(mayaIsStandalone&&'serviceWorker'in navigator){
+ navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='MAYA_UPDATE_READY'&&mayaIsStandalone)showMayaUpdate()});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(mayaUpdateReloading)return;mayaUpdateReloading=true;location.reload()});
  navigator.serviceWorker.register('/static/sw.js').then(reg=>{
   mayaUpdateRegistration=reg;
