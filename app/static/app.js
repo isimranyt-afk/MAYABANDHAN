@@ -63,9 +63,9 @@ function setSupportedLanguage(selected){
 let liveOtherUser=null,liveLastMessageId=0,livePollTimer=null;
 function liveT(key){
  const copy={
- bn:{title:'🌐 লাইভ ইউজার',subtitle:'অ্যাপের অন্যান্য ইউজারের সঙ্গে কথা বলুন',loading:'ইউজার লোড হচ্ছে…',empty:'এখনো অন্য কোনো রেজিস্টার্ড ইউজার নেই।',online:'● অনলাইন',offline:'○ অফলাইন',chat:'চ্যাট',placeholder:'মেসেজ লিখুন…',send:'পাঠান',profileEdit:'নাম পরিবর্তন',namePrompt:'নতুন নাম লিখুন',nameRequired:'নাম লিখুন',nameSaved:'নাম পরিবর্তন হয়েছে'},
- hi:{title:'🌐 लाइव उपयोगकर्ता',subtitle:'ऐप के दूसरे उपयोगकर्ताओं से बात करें',loading:'उपयोगकर्ता लोड हो रहे हैं…',empty:'अभी कोई अन्य पंजीकृत उपयोगकर्ता नहीं है।',online:'● ऑनलाइन',offline:'○ ऑफलाइन',chat:'चैट',placeholder:'संदेश लिखें…',send:'भेजें',profileEdit:'नाम बदलें',namePrompt:'नया नाम लिखें',nameRequired:'नाम लिखें',nameSaved:'नाम बदल दिया गया'},
- en:{title:'🌐 Live Users',subtitle:'Chat with other app users',loading:'Loading users…',empty:'No other registered users yet.',online:'● Online',offline:'○ Offline',chat:'Chat',placeholder:'Write a message…',send:'Send',profileEdit:'Change name',namePrompt:'Enter a new name',nameRequired:'Please enter a name',nameSaved:'Name updated'}
+ bn:{title:'🌐 লাইভ ইউজার',subtitle:'অ্যাপের অন্যান্য ইউজারের সঙ্গে কথা বলুন',loading:'ইউজার লোড হচ্ছে…',empty:'এখনো অন্য কোনো রেজিস্টার্ড ইউজার নেই।',online:'● অনলাইন',offline:'○ অফলাইন',chat:'চ্যাট',status:'স্ট্যাটাস দেখুন',placeholder:'মেসেজ লিখুন…',send:'পাঠান',profileEdit:'নাম পরিবর্তন',namePrompt:'নতুন নাম লিখুন',nameRequired:'নাম লিখুন',nameSaved:'নাম পরিবর্তন হয়েছে'},
+ hi:{title:'🌐 लाइव उपयोगकर्ता',subtitle:'ऐप के दूसरे उपयोगकर्ताओं से बात करें',loading:'उपयोगकर्ता लोड हो रहे हैं…',empty:'अभी कोई अन्य पंजीकृत उपयोगकर्ता नहीं है।',online:'● ऑनलाइन',offline:'○ ऑफलाइन',chat:'चैट',status:'स्टेटस देखें',placeholder:'संदेश लिखें…',send:'भेजें',profileEdit:'नाम बदलें',namePrompt:'नया नाम लिखें',nameRequired:'नाम लिखें',nameSaved:'नाम बदल दिया गया'},
+ en:{title:'🌐 Live Users',subtitle:'Chat with other app users',loading:'Loading users…',empty:'No other registered users yet.',online:'● Online',offline:'○ Offline',chat:'Chat',status:'View status',placeholder:'Write a message…',send:'Send',profileEdit:'Change name',namePrompt:'Enter a new name',nameRequired:'Please enter a name',nameSaved:'Name updated'}
  };
  return (copy[language]||copy.en)[key]||copy.en[key];
 }
@@ -100,7 +100,8 @@ function renderLiveUsers(users){
   const details=document.createElement('button');details.type='button';details.className='live-user-details live-user-chat-open';
   details.appendChild(liveText('b','',user.name));details.appendChild(liveText('small',user.online?'is-online':'',user.online?liveT('online'):liveT('offline')));details.onclick=()=>openLiveChat(user);
   if(user.unread_count>0){const dot=liveText('span','live-unread-dot','');dot.setAttribute('aria-label',language==='hi'?'नया संदेश':language==='en'?'Unread message':'নতুন মেসেজ');avatar.appendChild(dot)}
-  const arrow=liveText('span','live-user-arrow','›');row.append(avatar,details,arrow);box.append(row);
+  const statusButton=liveText('button','live-user-status-action',liveT('status'));statusButton.type='button';statusButton.setAttribute('aria-label',liveT('status')+' — '+user.name);statusButton.onclick=()=>openPublicUserStatus(user);
+  const arrow=liveText('span','live-user-arrow','›');row.append(avatar,details,statusButton,arrow);box.append(row);
  });
 }
 function openLiveChat(user){
@@ -880,7 +881,11 @@ $('#deleteAccount').onclick=async()=>{if(!confirm(language==='bn'?'সব চ্
 
 
 function showAvatarChoices(){const box=$('#userAvatarChoices');if(!box)return;box.replaceChildren();USER_AVATARS.forEach(emoji=>{const btn=document.createElement('button');btn.type='button';btn.className='user-avatar-choice';btn.textContent=emoji;btn.setAttribute('aria-label','Choose '+emoji);btn.onclick=()=>{localStorage.setItem(avatarStorageKey(),emoji);renderUserAvatar();box.classList.add('hidden');toast(language==='bn'?'অ্যাভাটার বদলানো হয়েছে':language==='hi'?'अवतार बदल दिया गया':'Avatar updated')};box.appendChild(btn)});box.classList.remove('hidden')}
-function openUserProfile(){$('#userProfileModal').classList.remove('hidden');$('#userAvatarChoices').classList.add('hidden')}
+let userProfileHistoryGuard=false;
+function openUserProfile(){const modal=$('#userProfileModal');modal.classList.remove('hidden');$('#userAvatarChoices').classList.add('hidden');if(!userProfileHistoryGuard){history.pushState({...history.state,mayaUserProfile:true},'','#my-profile');userProfileHistoryGuard=true}}
+function closeUserProfile(){const modal=$('#userProfileModal');if(modal.classList.contains('hidden'))return;modal.classList.add('hidden');if(userProfileHistoryGuard){userProfileHistoryGuard=false;if(history.state?.mayaUserProfile)history.back()}}
+$('#userProfileModal').addEventListener('click',e=>{if(e.target===e.currentTarget){e.preventDefault();e.stopImmediatePropagation()}},true);
+window.addEventListener('popstate',()=>{const modal=$('#userProfileModal');if(!modal||modal.classList.contains('hidden')){userProfileHistoryGuard=false;return}history.pushState({...history.state,mayaUserProfile:true},'','#my-profile');userProfileHistoryGuard=true});
 $('#profileMenuToggle').onclick=openUserProfile;
 $('#userProfilePhotoPreview').onclick=()=>{const modal=$('#userProfileModal');modal.classList.add('hidden');openPublicUserStatus({id:uid,name:displayName||'বন্ধু',userAvatar:avatarForUser(),isOwn:true})};
 $('#userAvatarEdit').onclick=showAvatarChoices;
@@ -892,7 +897,7 @@ $('#userProfileNameEdit').onclick=async()=>{
   toast(liveT('nameSaved'));if(!$('#liveUsersModal').classList.contains('hidden'))refreshLiveUsers();
  }catch(err){toast(err.message||liveT('nameRequired'))}
 };
-$('#userProfileClose').onclick=()=>$('#userProfileModal').classList.add('hidden');
+$('#userProfileClose').onclick=closeUserProfile;
 async function loadAnnouncement(){try{const data=await api('/api/announcement');const box=$('#announcement');if(data.message){box.textContent=data.message;box.classList.remove('hidden')}else box.classList.add('hidden')}catch(e){}}
 loadAnnouncement();setInterval(loadAnnouncement,60000);
 
