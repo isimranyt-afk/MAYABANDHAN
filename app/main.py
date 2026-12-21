@@ -521,6 +521,31 @@ def init_db():
             con.commit()
             print('Imported',conversation_file,conversation_added)
 
+    # Additive multilingual mini-pack: 10 fresh questions per active language,
+    # with Romanized aliases and two distinct saved answers per question.
+    addon_path=BASE/'multilingual_addon_qa_romance_300.json'
+    addon_migration='multilingual_addon_qa_romance_300_v1'
+    if addon_path.exists() and not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(addon_migration,)).fetchone():
+        try:
+            addon=json.loads(addon_path.read_text(encoding='utf-8'))
+            addon_added=0
+            for item in addon.get('qa',[]):
+                lang=item.get('l'); questions=[item.get('q','')]+list(item.get('aliases',[]))
+                answers=[item.get('a','').strip(),item.get('alternate_answer','').strip()]
+                if lang not in ('bn','hi','en') or not all(answers): continue
+                for question in questions:
+                    key=norm(question)
+                    if not key or con.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? LIMIT 1',(lang,key)).fetchone() or con.execute('SELECT 1 FROM qa WHERE key=? LIMIT 1',(key,)).fetchone():
+                        continue
+                    for answer in answers:
+                        con.execute('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',(lang,key,answer))
+                        addon_added+=1
+            con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(addon_migration,time.time()))
+            con.commit()
+            print('[ADDON_QA] imported answer rows:',addon_added)
+        except Exception as exc:
+            print('[ADDON_QA] import failed:',type(exc).__name__)
+
     if con.execute('SELECT count(*) FROM romantic_qa').fetchone()[0]==0:
         rp=BASE/'romantic100.txt.gz'
         if rp.exists():
@@ -1210,6 +1235,22 @@ UNKNOWN_ROMANTIC_LINES = {
 ]
 }
 
+
+# Load 300 additional unique romantic conversation lines (100 per active language).
+try:
+    _romantic_addon_path=BASE/'multilingual_addon_qa_romance_300.json'
+    if _romantic_addon_path.exists():
+        _romantic_addon=json.loads(_romantic_addon_path.read_text(encoding='utf-8'))
+        for _lang in ('bn','hi','en'):
+            _existing=set(UNKNOWN_ROMANTIC_LINES.get(_lang,[]))
+            for _line in _romantic_addon.get('romantic',{}).get(_lang,[]):
+                if isinstance(_line,str) and _line.strip() and _line not in _existing:
+                    UNKNOWN_ROMANTIC_LINES.setdefault(_lang,[]).append(_line)
+                    _existing.add(_line)
+        print('[ROMANTIC_FALLBACK] pool sizes:',{k:len(UNKNOWN_ROMANTIC_LINES.get(k,[])) for k in ('bn','hi','en')})
+except Exception as exc:
+    print('[ROMANTIC_FALLBACK] addon load failed:',type(exc).__name__)
+
 def romantic_unknown_reply(language, history):
     pool = UNKNOWN_ROMANTIC_LINES.get(language, UNKNOWN_ROMANTIC_LINES['bn'])
     recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
@@ -1482,7 +1523,7 @@ async def chat(x:Chat,request:Request):
         u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
     session_id=x.session_id.strip() or 'legacy'
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
-    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 20',(x.user_id,cid)).fetchall()
+    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 120',(x.user_id,cid)).fetchall()
     cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close()
