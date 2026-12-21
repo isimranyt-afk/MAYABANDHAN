@@ -501,3 +501,16 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
 .live-user-avatar.has-character-status{outline-offset:3px!important}
 .user-story-viewer{z-index:150!important}
 .user-story-viewer #userStoryClose{border:0;background:#ffffff18;color:white;border-radius:50%;width:38px;height:38px;font-size:27px;line-height:1}
+
+
+/* Unread Live messages and timed personal-story controls. */
+.live-users-fab{position:relative}
+.live-unread-badge{display:inline-flex!important;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 4px;border:2px solid #21152f;border-radius:999px;background:#f20d36;color:#fff;font:800 10px/1 Arial,sans-serif;box-shadow:0 2px 8px #0008;z-index:4}
+.live-users-fab>.live-unread-badge{position:absolute;right:-3px;top:-4px}
+.live-user-unread{flex:0 0 auto;margin-left:auto;font-style:normal}
+.live-unread-badge.hidden{display:none!important}
+#userStoryProgress .status-segment i{display:block;height:100%;width:0;transition:width 10s linear}
+#userStoryDelete{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:#e51d4d;color:#fff;font-size:16px;display:grid;place-items:center}
+#userStoryDelete.hidden{display:none!important}
+.user-story-viewer .status-viewer-head{gap:9px}
+.user-story-viewer .status-artwork{touch-action:pan-y}
