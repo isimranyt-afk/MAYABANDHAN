@@ -3,7 +3,7 @@ let installPrompt=null;
 let uid=localStorage.maya_uid||'';
 let authMode='login';
 const ACTIVE_LANGUAGES=['bn','hi','en'];
-const COMING_SOON_LANGUAGES={ta:'தமிழ்',te:'తెలుగు',mr:'मराठी',gu:'ગુજરાતી',kn:'ಕನ್ನಡ',ml:'മലയാളം',pa:'ਪੰਜਾਬੀ',ur:'اردو',or:'ଓଡ଼ିଆ',as:'অসমীয়া'};
+const COMING_SOON_LANGUAGES={ta:'Tamil',te:'Telugu',mr:'Marathi',gu:'Gujarati',kn:'Kannada',ml:'Malayalam',pa:'Punjabi',ur:'Urdu',or:'Odia',as:'Assamese'};
 let chars=[],active=null,chatSessionId=null,language=ACTIVE_LANGUAGES.includes(localStorage.maya_language)?localStorage.maya_language:'bn',busy=false,fullPhotoSprite=true,adultMode=false,displayName=localStorage.maya_name||'বন্ধু';
 
 const words={
@@ -45,10 +45,10 @@ async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURICo
 async function api(url,opts){const r=await fetch(url,{credentials:'same-origin',...(opts||{})});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
 function showComingSoon(selected,source='app'){
  const screen=$('#comingSoonScreen');if(!screen)return;
- const label=$('#comingSoonLanguage');if(label)label.textContent=COMING_SOON_LANGUAGES[selected]||selected;
+ const label=$('#comingSoonLanguage');if(label)label.textContent=COMING_SOON_LANGUAGES[selected]||'This language';
  const heading=$('#comingSoonHeading');if(heading)heading.textContent='Coming Soon';
- const detail=$('#comingSoonDetail');if(detail)detail.textContent=language==='bn'?'এই ভাষাটি MAYABANDHAN-এ শিগগিরই যোগ করা হবে। আপাতত বাংলা, হিন্দি ও ইংরেজি ব্যবহার করতে পারো।':language==='hi'?'यह भाषा जल्द ही MAYABANDHAN में उपलब्ध होगी। फिलहाल हिंदी, বাংলা और English का उपयोग करें।':'This language will be added to MAYABANDHAN soon. For now, use Bengali, Hindi, or English.';
- const back=$('#comingSoonBack');if(back)back.textContent=language==='bn'?'ফিরে যাও':language==='hi'?'वापस जाएँ':'Go back';
+ const detail=$('#comingSoonDetail');if(detail)detail.textContent='This language is coming soon to MAYABANDHAN. For now, please use Bengali, Hindi, or English.';
+ const back=$('#comingSoonBack');if(back)back.textContent='Go back';
  screen.dataset.source=source;screen.classList.remove('hidden');screen.setAttribute('aria-hidden','false');
 }
 function closeComingSoon(){const screen=$('#comingSoonScreen');if(!screen)return;screen.classList.add('hidden');screen.setAttribute('aria-hidden','true');['#language','#authLanguage','#gateLanguage'].forEach(id=>{const el=$(id);if(el)el.value=language})}
