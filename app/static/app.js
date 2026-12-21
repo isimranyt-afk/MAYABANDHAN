@@ -101,38 +101,16 @@ function applyLanguage(){
  if(!$('#characterProfile').classList.contains('hidden')&&active)renderCharacterProfile();
 }
 function boyAvatarEmoji(id){return ['👨🏻','👨🏼','👨🏽','👨🏾','👨🏿','👨🏻‍🦱','👨🏼‍🦱','👨🏽‍🦱','👨🏾‍🦱','👨🏿‍🦱'][Math.max(0,Math.min(9,id-10))]||'👨🏻'}
-// Locally generated Indian-inspired illustrated profile portraits (no external image service).
-function makeIndianPortrait(id, female){
- const palettes=[
-  ['#a85d42','#21151b','#efb18e','#e84d75','#ffd66b'],
-  ['#70412f','#17151b','#d99576','#4e83c5','#e8c16a'],
-  ['#c17b55','#2a1b20','#f0bd98','#168b79','#f2d0a2'],
-  ['#8d503c','#17131b','#e6a88a','#9b59b6','#f5c85e'],
-  ['#b96f50','#30202a','#f2c09b','#d65b3f','#e6d2a7'],
-  ['#75432f','#201820','#d99a7b','#347caa','#f0c75e'],
-  ['#c48660','#26191d','#f4c6a3','#b84f7a','#f4d9b4'],
-  ['#98583f','#19151b','#e9ad8d','#4b9b75','#e9c36b'],
-  ['#ae6c4e','#2a1b22','#efb995','#5573bd','#f4d5a8'],
-  ['#7c4938','#1a151c','#dfa082','#c65a52','#e9c16b']
- ];
- const p=palettes[((Number(id)||0)+(female?0:3))%palettes.length];
- const [skin,hair,light,cloth,orn]=p;
- const n=Math.max(0,Math.min(9,female?Number(id)||0:(Number(id)||10)-10));
- const styles=[
-  'M20 48 Q16 8 50 8 Q84 8 80 48 L75 32 Q65 18 50 20 Q34 18 25 34Z',
-  'M18 49 Q10 12 50 9 Q90 12 82 49 L76 29 Q68 18 50 19 Q31 18 24 30Z',
-  'M21 45 Q18 10 50 10 Q82 10 79 45 Q70 25 50 24 Q30 25 21 45Z',
-  'M17 50 Q13 9 50 8 Q87 9 83 50 L78 28 Q70 18 50 18 Q30 18 22 28Z',
-  'M19 48 Q17 12 50 9 Q83 12 81 48 L73 25 Q62 17 50 19 Q36 17 27 27Z'
- ];
- const hairPath=styles[n%styles.length];
- const eyes=female?'<path d="M34 48q5-4 10 0m12 0q5-4 10 0" stroke="#39252a" stroke-width="2.5" fill="none" stroke-linecap="round"/>':'<path d="M34 48h9m14 0h9" stroke="#39252a" stroke-width="2.7" fill="none" stroke-linecap="round"/>';
- const accessory=female?'<circle cx="25" cy="62" r="3" fill="'+orn+'"/><circle cx="75" cy="62" r="3" fill="'+orn+'"/><circle cx="50" cy="35" r="2.2" fill="#d33b55"/>':'<path d="M35 65q15 8 30 0" stroke="'+orn+'" stroke-width="2" fill="none"/>';
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#fff1e7"/><stop offset="1" stop-color="#e8c7d6"/></linearGradient></defs><rect width="100" height="100" rx="18" fill="url(#bg)"/><path d="M10 100q4-28 40-29 36 1 40 29" fill="'+cloth+'"/><path d="M34 74l16 13 16-13" fill="#fff" opacity=".8"/><path d="'+hairPath.replace(/^M/,'M')+'" fill="'+hair+'"/><ellipse cx="50" cy="48" rx="26" ry="31" fill="'+skin+'"/><path d="M24 43q2-23 26-23 24 0 26 23" fill="'+hair+'"/>'+eyes+'<path d="M47 57q3 3 6 0" stroke="#a85a55" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M40 66q10 7 20 0" stroke="#8d3f49" stroke-width="2" fill="none" stroke-linecap="round"/>'+accessory+'<path d="M8 100q5-19 18-23l10 23m56 0Q87 81 74 77L64 100" fill="'+cloth+'"/></svg>';
- return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
+function girlAvatarSvg(id){
+ const portraits=[10,14,17,21,25,32,37,44,51,59];
+ const n=Math.max(0,Math.min(9,Number(id)||0));
+ return 'https://randomuser.me/api/portraits/women/'+portraits[n]+'.jpg';
 }
-function girlAvatarSvg(id){return makeIndianPortrait(id,true)}
-function boyAvatarSvg(id){return makeIndianPortrait(id,false)}
+function boyAvatarSvg(id){
+ const portraits=[11,15,18,22,26,33,38,45,52,60];
+ const n=Math.max(0,Math.min(9,(Number(id)||10)-10));
+ return 'https://randomuser.me/api/portraits/men/'+portraits[n]+'.jpg';
+}
 function setCharacterAvatar(el,id){
  el.classList.remove('boy-avatar','girl-avatar');el.replaceChildren();el.style.backgroundImage='none';el.style.backgroundPosition='center';el.style.backgroundSize='cover';
  if(id>=10){el.classList.add('boy-avatar');const img=document.createElement('img');img.className='boy-avatar-art';img.alt=charName(id);img.src=boyAvatarSvg(id);el.append(img);}
