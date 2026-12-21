@@ -35,7 +35,7 @@ def norm(s):
     s=re.sub(r"[?!.,;:।'\"()…*~\-_/\\]+",' ',s)
     s=' '.join(s.split())
     # Join letter-by-letter Romanized input such as "T-U-M-I" -> "tumi".
-    s=re.sub(r'(?<!\\S)(?:[a-z]\\s+){2,}[a-z](?!\\S)',lambda m:re.sub(r'\\s+','',m.group(0)),s)
+    s=re.sub(r'(?<!\S)(?:[a-z]\s+){2,}[a-z](?!\S)',lambda m:re.sub(r'\s+','',m.group(0)),s)
     return s
 
 def _smart_tokens(text):
