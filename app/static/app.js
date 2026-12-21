@@ -559,7 +559,8 @@ function renderInstallGate(){
  const put=(id,value)=>{const el=$('#'+id);if(el)el.textContent=value};
  put('gateTagline',c.tag);put('gateLanguageLabel',c.label);put('gateInstallText',c.install);put('installGateHint',c.hint);put('gateAboutTitle',c.about);put('gateAboutText',c.body);
 }
-\nwindow.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const b=$('#installApp');if(b)b.classList.remove('hidden')});
+
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const b=$('#installApp');if(b)b.classList.remove('hidden')});
 window.addEventListener('appinstalled',()=>{installPrompt=null;const b=$('#installApp');if(b)b.classList.add('hidden');const hint=$('#installGateHint');if(hint)hint.textContent='MAYABANDHAN is installed. Open it from your home screen to continue.';const gateButton=$('#installGateButton');if(gateButton){gateButton.textContent='App installed';gateButton.disabled=true}});
 async function promptMayaInstall(){if(!installPrompt){const hint=$('#installGateHint');if(hint)hint.textContent='Open the Chrome menu (⋮) and choose “Install app” or “Add to Home screen”.';return}const promptEvent=installPrompt;installPrompt=null;await promptEvent.prompt();await promptEvent.userChoice}
 const installButton=$('#installApp');if(installButton)installButton.onclick=promptMayaInstall;
