@@ -902,9 +902,18 @@ $('#logoutBtn').onclick=async()=>{
  localStorage.removeItem('maya_uid');location.reload();
 };
 async function bootAuth(){
- // Open the full MAYABANDHAN app directly in Chrome and in installed mode.
+ // Keep the public browser URL on the install-only landing page.
+ // The full app (and its login screen) is available only when launched
+ // from the installed home-screen app in standalone display mode.
  const gate=$('#installGate');
  const shell=$('.shell');
+ const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+ if(!standalone){
+  if(gate){gate.hidden=false;gate.style.display='flex';}
+  if(shell)shell.style.display='none';
+  $('#launchSplash')?.classList.add('hidden');
+  return;
+ }
  if(gate)gate.style.display='none';
  if(shell)shell.style.display='';
  const splash=$('#launchSplash');
