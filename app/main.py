@@ -1222,8 +1222,30 @@ try:
 except Exception as exc:
     print('[ROMANTIC_FALLBACK] addon load failed:',type(exc).__name__)
 
+def _reply_matches_language(value, language):
+    value = str(value or '')
+    has_bn = bool(re.search(r'[\\u0980-\\u09ff]', value))
+    has_hi = bool(re.search(r'[\\u0900-\\u097f]', value))
+    has_latin = bool(re.search(r'[A-Za-z]', value))
+    if language == 'en':
+        return has_latin and not has_bn and not has_hi
+    if language == 'hi':
+        return has_hi and not has_bn
+    if language == 'bn':
+        return has_bn and not has_hi
+    return False
+
 def romantic_unknown_reply(language, history):
-    pool = UNKNOWN_ROMANTIC_LINES.get(language, UNKNOWN_ROMANTIC_LINES['bn'])
+    safe_defaults = {
+        'bn': 'তোমার সঙ্গে কথা বলতে ভালো লাগছে 😊 আজ কী নিয়ে গল্প করবে?',
+        'hi': 'तुमसे बात करके अच्छा लग रहा है 😊 आज किस बारे में बात करें?',
+        'en': 'I’m enjoying talking with you 😊 What would you like to chat about today?'
+    }
+    if language not in ('bn', 'hi', 'en'):
+        return safe_defaults['bn']
+    pool = [line for line in UNKNOWN_ROMANTIC_LINES.get(language, []) if _reply_matches_language(line, language)]
+    if not pool:
+        return safe_defaults[language]
     recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
     choices = [line for line in pool if line not in recent]
     return random.choice(choices or pool)
@@ -1589,17 +1611,18 @@ async def chat(x:Chat,request:Request):
             provider='Romantic fallback'
     # Enforce the selected app language at the final boundary. Legacy Bengali
     # QA/profile/safety answers must never leak into Hindi or English chats.
-    answer_text = str(answer or '')
-    has_bn = bool(re.search(r'[\u0980-\u09ff]', answer_text))
-    has_hi = bool(re.search(r'[\u0900-\u097f]', answer_text))
-    has_latin = bool(re.search(r'[A-Za-z]', answer_text))
-    wrong_script = (
-        (x.language == 'en' and (has_bn or has_hi)) or
-        (x.language == 'hi' and (has_bn or (has_latin and not has_hi))) or
-        (x.language == 'bn' and (has_hi or (has_latin and not has_bn)))
-    )
-    if wrong_script:
+    # Final language gate: never return a saved/profile/safety answer in a
+    # script that conflicts with the language selected in the app.
+    if not _reply_matches_language(answer, x.language):
         answer = romantic_unknown_reply(x.language, hist)
+        provider = 'Romantic fallback'
+    # Defensive second check in case a malformed fallback line entered the pool.
+    if not _reply_matches_language(answer, x.language):
+        answer = {
+            'bn': 'তোমার সঙ্গে কথা বলতে ভালো লাগছে 😊 আজ কী নিয়ে গল্প করবে?',
+            'hi': 'तुमसे बात करके अच्छा लग रहा है 😊 आज किस बारे में बात करें?',
+            'en': 'I’m enjoying talking with you 😊 What would you like to chat about today?'
+        }[x.language]
         provider = 'Romantic fallback'
     # Answers and fallback lines are stored in the selected language already.
     # Do not call external translators; this avoids slow timeouts and translator errors.
