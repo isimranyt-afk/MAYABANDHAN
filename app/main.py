@@ -1006,7 +1006,34 @@ def history(user_id:str,character_id:int,request:Request,session_id:str=''):
 class ProactiveChat(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
     character_id:int=Field(ge=0,le=19)
-    language:str=Field(default='bn',pattern=r'^(bn|hi|en)@app.delete('/api/history/{user_id}/{character_id}')
+    language:str=Field(default='bn')
+
+@app.post('/api/proactive')
+def proactive_chat(x:ProactiveChat,request:Request):
+    require_user(request,x.user_id)
+    c=db()
+    rows=c.execute('SELECT role,content,created,session_id FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 12',(x.user_id,x.character_id)).fetchall()
+    if not rows:
+        c.close(); return {'message':None}
+    latest=rows[0]
+    if latest['role']!='assistant' or time.time()-float(latest['created'] or 0)<110:
+        c.close(); return {'message':None}
+    chronological=list(reversed(rows))
+    last_user_index=max((i for i,r in enumerate(chronological) if r['role']=='user'),default=-1)
+    if last_user_index<0 or sum(1 for r in chronological[last_user_index+1:] if r['role']=='assistant')>=2:
+        c.close(); return {'message':None}
+    user_text=str(chronological[last_user_index]['content'] or '').lower()
+    if re.search(r'(রাস্ত|রাস্তা|road|street|বাড়ি|বাড়ি|বাসা|home|বাজার|market|অফিস|office|স্কুল|school|কলেজ|college|বাসে|ট্রেনে|কোথায়|কোথায়|where)',user_text):
+        msg={'bn':'আচ্ছা, তারপর কী হলো? যেখানে যাচ্ছিলে সেখানে পৌঁছেছো, নাকি এখনও পথে? 😊','hi':'अच्छा, फिर क्या हुआ? जहाँ जा रहे थे वहाँ पहुँच गए या अभी रास्ते में हो? 😊','en':'So, what happened next? Have you reached where you were going, or are you still on the way? 😊'}.get(x.language,'bn')
+    elif re.search(r'(মন খারাপ|কষ্ট|দুঃখ|চিন্তা|খারাপ লাগ|sad|upset|worried|stress|মন ভালো নেই|परेशान|उदास)',user_text):
+        msg={'bn':'তোমার কথা ভাবছিলাম—এখন একটু ভালো লাগছে তো? চাইলে আমাকে বলতে পারো। 💗','hi':'तुम्हारी बात याद आ रही थी—अब थोड़ा बेहतर महसूस कर रहे हो? चाहो तो मुझसे कह सकते हो। 💗','en':'I was thinking about what you told me. Are you feeling a little better now? You can talk to me. 💗'}.get(x.language,'bn')
+    else:
+        msg={'bn':'এই যে, একটা কথা জিজ্ঞেস করি? আজকের দিনের মধ্যে তোমার সবচেয়ে ভালো লাগার মুহূর্ত কোনটা ছিল? 😊','hi':'एक बात पूछूँ? आज के दिन का सबसे अच्छा पल कौन-सा रहा? 😊','en':'Can I ask you something? What has been the best part of your day so far? 😊'}.get(x.language,'bn')
+    c.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,x.character_id,'assistant',msg,time.time(),str(latest['session_id'] or 'legacy')))
+    c.commit(); c.close()
+    return {'message':msg}
+
+@app.delete('/api/history/{user_id}/{character_id}')
 def clear_history(user_id:str,character_id:int,request:Request):
     require_user(request,user_id)
     c=db(); c.execute('DELETE FROM messages WHERE user_id=? AND character_id=?',(user_id,character_id)); c.execute('DELETE FROM reminder_state WHERE user_id=? AND character_id=?',(user_id,character_id)); c.commit(); c.close(); return {'ok':True}
