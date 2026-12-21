@@ -225,7 +225,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media(max-width:620px){.char-name-line{justify-content:flex-start;gap:7px}.char-presence{font-size:10px}}
 
 /* WhatsApp-like character status viewer with illustrated decorative artwork. */
-.character-status-viewer{position:fixed;inset:0;z-index:120;background:#100b19;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));color:#fff;touch-action:manipulation}
+.character-status-viewer{position:fixed;inset:0;z-index:10001;background:#100b19;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));color:#fff;touch-action:manipulation}
 .character-status-viewer.hidden{display:none}
 .status-progress{display:flex;gap:4px;height:3px;background:transparent;border-radius:9px;overflow:visible;flex:0 0 auto}
 .status-progress .status-segment{display:block;position:relative;flex:1 1 0;min-width:0;height:3px;width:auto;background:#ffffff45;border-radius:9px;overflow:hidden}
