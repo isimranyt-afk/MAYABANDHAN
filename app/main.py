@@ -1448,11 +1448,10 @@ async def chat(x:Chat,request:Request):
                 normalized=await google_translate_text(text,'bn')
                 if normalized:
                     match_text=normalized
-            # Latin-script input may be English, Romanized Bengali, or Romanized Hindi,
-            # regardless of the UI language. Translate only for intent matching; keep
-            # the reply in the user's selected language.
-            if latin_input and not english_question and not (input_cached and input_cached['translation']):
-                normalized=None  # Offline mode: no external AI translation request.
+            # Understand questions in any supported script. This is input normalization
+            # for matching the existing offline Q&A only; it never creates the answer.
+            if not english_question and not re.search(r'[\u0980-\u09ff]',text) and not (input_cached and input_cached['translation']):
+                normalized=await google_translate_text(text,'bn')
                 if normalized and re.search(r'[\u0980-\u09ff]',normalized):
                     match_text=normalized
                     cache_db=db(); cache_db.execute('INSERT OR REPLACE INTO input_translation_cache(question,translation,created) VALUES(?,?,?)',(key,norm(normalized),time.time())); cache_db.commit(); cache_db.close()
