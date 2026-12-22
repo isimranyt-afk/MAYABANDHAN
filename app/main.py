@@ -28,10 +28,10 @@ def configure_data_dir():
     DB=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'maya.db'
     DB.parent.mkdir(parents=True,exist_ok=True)
     init_db()
-    # Clear only chat transcripts and prepared-answer datasets. Keep accounts,
-    # login credentials, profiles, settings, and all unrelated app data intact.
+    # Preserve every user's chat history and live messages across restarts.
+    # Only disposable answer-learning caches are rebuilt at startup.
     con=sqlite3.connect(DB)
-    for table in ('messages','live_messages','unknown','answer_cache','qa','romantic_qa',
+    for table in ('unknown','answer_cache','qa','romantic_qa',
                   'multilingual_qa','multilingual_qa_rotation','learned_match',
                   'qa_features','qa_feature_df','admin_drafts'):
         if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
@@ -1220,23 +1220,6 @@ def setup(x:Setup,request:Request):
 async def chat(x:Chat,request:Request):
     chat_started=time.perf_counter()
     require_user(request,x.user_id)
-    # Conversation is temporarily disabled while the AI providers are being configured.
-    coming_soon={
-      'bn':'Coming soon — কাজ চলছে। খুব শিগগিরই আবার কথা বলতে পারবে।',
-      'hi':'Coming soon — काम चल रहा है। आप जल्द ही फिर से बात कर पाएँगे।',
-      'en':'Coming soon — We are working on this. You will be able to chat again soon.',
-      'ta':'விரைவில் வரும் — வேலை நடைபெற்று வருகிறது. விரைவில் மீண்டும் பேசலாம்.',
-      'te':'త్వరలో వస్తుంది — పని జరుగుతోంది. త్వరలో మళ్లీ మాట్లాడవచ్చు.',
-      'mr':'लवकरच येत आहे — काम सुरू आहे. तुम्ही लवकरच पुन्हा बोलू शकाल.',
-      'gu':'ટૂંક સમયમાં આવશે — કામ ચાલુ છે. તમે ટૂંક સમયમાં ફરી વાત કરી શકશો.',
-      'kn':'ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ — ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ. ನೀವು ಶೀಘ್ರದಲ್ಲೇ ಮತ್ತೆ ಮಾತನಾಡಬಹುದು.',
-      'ml':'ഉടൻ വരുന്നു — പ്രവർത്തനം പുരോഗമിക്കുന്നു. ഉടൻ വീണ്ടും സംസാരിക്കാം.',
-      'pa':'ਜਲਦੀ ਆ ਰਿਹਾ ਹੈ — ਕੰਮ ਜਾਰੀ ਹੈ। ਤੁਸੀਂ ਜਲਦੀ ਦੁਬਾਰਾ ਗੱਲ ਕਰ ਸਕੋਗੇ।',
-      'ur':'جلد آ رہا ہے — کام جاری ہے۔ آپ جلد دوبارہ بات کر سکیں گے۔',
-      'or':'ଶୀଘ୍ର ଆସୁଛି — କାମ ଚାଲିଛି। ଆପଣ ଶୀଘ୍ର ପୁଣି କଥା ହୋଇପାରିବେ।',
-      'as':'সোনকালে আহি আছে — কাম চলি আছে। সোনকালেই আকৌ কথা পাতিব পাৰিবা।'
-    }
-    return {'ok':True,'reply':coming_soon.get(x.language,coming_soon['en']),'provider':'Coming soon'}
     if x.language not in ('bn','hi','en'):
         raise HTTPException(400,'Only Bengali, Hindi, and English are currently supported')
     user_db=db(); u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
@@ -1390,7 +1373,7 @@ async def chat(x:Chat,request:Request):
 def history(user_id:str,character_id:int,request:Request,session_id:str=''):
     require_user(request,user_id)
     # Conversation continuity is per user + character, not per app-open session.
-    c=db(); rows=c.execute('SELECT role,content,created,image_character,image_index FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 200',(user_id,character_id)).fetchall(); c.close(); return list(reversed([dict(r) for r in rows]))
+    c=db(); rows=c.execute('SELECT role,content,created,image_character,image_index FROM messages WHERE user_id=? AND character_id=? ORDER BY id',(user_id,character_id)).fetchall(); c.close(); return list(reversed([dict(r) for r in rows]))
 
 class ProactiveChat(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
