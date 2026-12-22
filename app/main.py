@@ -833,12 +833,12 @@ class AuthLogin(BaseModel):
     identifier:str=Field(min_length=5,max_length=254)
     password:str=Field(min_length=1,max_length=128)
 class AuthForgotRequest(BaseModel):
-    phone:str=Field(min_length=8,max_length=20)
+    identifier:str=Field(min_length=5,max_length=254)
 class AuthForgotVerify(BaseModel):
-    phone:str=Field(min_length=8,max_length=20)
+    identifier:str=Field(min_length=5,max_length=254)
     otp:str=Field(min_length=4,max_length=4)
 class AuthForgotComplete(BaseModel):
-    phone:str=Field(min_length=8,max_length=20)
+    identifier:str=Field(min_length=5,max_length=254)
     password:str=Field(min_length=8,max_length=128)
     confirm_password:str=Field(min_length=8,max_length=128)
 
@@ -917,35 +917,33 @@ def auth_logout(response:Response):
 
 
 
-def _auth_forgot_device_for_phone(request,phone):
+def _auth_forgot_device_for_identifier(request,identifier):
     device_uid=_auth_recovery_device_uid(request)
     if not device_uid: raise HTTPException(403,'এই ডিভাইসে আগে অ্যাকাউন্টে লগইন করা হয়নি')
-    c=db(); row=c.execute('SELECT user_id FROM auth_accounts WHERE phone=?',(phone,)).fetchone(); c.close()
+    kind,ident=_auth_identifier(identifier)
+    col='email' if kind=='email' else 'phone'
+    c=db(); row=c.execute(f'SELECT user_id FROM auth_accounts WHERE {col}=?',(ident,)).fetchone(); c.close()
     if not row or not hmac.compare_digest(device_uid,row['user_id']):
-        raise HTTPException(404,'ভুল নম্বর অথবা এই ডিভাইসে অ্যাকাউন্টটি আগে লগইন করা হয়নি')
-    return device_uid
+        raise HTTPException(404,'ভুল নম্বর/ইমেইল অথবা এই ডিভাইসে অ্যাকাউন্টটি আগে লগইন করা হয়নি')
+    return device_uid,ident
 
 @app.post('/api/auth/forgot/request')
 def auth_forgot_request(x:AuthForgotRequest,request:Request):
-    kind,phone=_auth_identifier(x.phone)
-    if kind!='phone': raise HTTPException(400,'মোবাইল নম্বর লিখুন')
-    uid=_auth_forgot_device_for_phone(request,phone)
+    uid,identifier=_auth_forgot_device_for_identifier(request,x.identifier)
     c=db()
     recent=c.execute('SELECT count(*) FROM auth_attempts WHERE identity=? AND attempted>?',('forgot:'+uid,time.time()-900)).fetchone()[0]
     if recent>=5:
         c.close(); raise HTTPException(429,'অনেকবার চেষ্টা হয়েছে। ১৫ মিনিট পরে চেষ্টা করুন')
     c.execute('INSERT INTO auth_attempts(identity,attempted) VALUES(?,?)',('forgot:'+uid,time.time()))
     otp=f'{secrets.randbelow(10000):04d}'
-    c.execute('INSERT OR REPLACE INTO auth_password_resets(user_id,phone,otp_hash,expires,attempts,verified_until,created) VALUES(?,?,?,?,0,NULL,?)',(uid,phone,_auth_otp_hash(uid,otp),time.time()+300,time.time()))
+    c.execute('INSERT OR REPLACE INTO auth_password_resets(user_id,phone,otp_hash,expires,attempts,verified_until,created) VALUES(?,?,?,?,0,NULL,?)',(uid,identifier,_auth_otp_hash(uid,otp),time.time()+300,time.time()))
     c.commit(); c.close()
     return {'ok':True,'otp':otp}
 
 @app.post('/api/auth/forgot/verify')
 def auth_forgot_verify(x:AuthForgotVerify,request:Request):
-    kind,phone=_auth_identifier(x.phone)
-    if kind!='phone': raise HTTPException(400,'মোবাইল নম্বর লিখুন')
-    uid=_auth_forgot_device_for_phone(request,phone)
-    c=db(); row=c.execute('SELECT otp_hash,expires,attempts FROM auth_password_resets WHERE user_id=? AND phone=?',(uid,phone)).fetchone()
+    uid,identifier=_auth_forgot_device_for_identifier(request,x.identifier)
+    c=db(); row=c.execute('SELECT otp_hash,expires,attempts FROM auth_password_resets WHERE user_id=? AND phone=?',(uid,identifier)).fetchone()
     if not row or row['expires']<time.time() or row['attempts']>=5:
         c.close(); raise HTTPException(400,'OTP মেয়াদ শেষ। আবার OTP নিন')
     if not hmac.compare_digest(row['otp_hash'],_auth_otp_hash(uid,x.otp)):
@@ -958,16 +956,15 @@ def auth_forgot_verify(x:AuthForgotVerify,request:Request):
 @app.post('/api/auth/forgot/complete')
 def auth_forgot_complete(x:AuthForgotComplete,request:Request):
     if x.password!=x.confirm_password: raise HTTPException(400,'পাসওয়ার্ড মিলছে না')
-    kind,phone=_auth_identifier(x.phone)
-    if kind!='phone': raise HTTPException(400,'মোবাইল নম্বর লিখুন')
-    uid=_auth_forgot_device_for_phone(request,phone)
-    c=db(); row=c.execute('SELECT verified_until,expires FROM auth_password_resets WHERE user_id=? AND phone=?',(uid,phone)).fetchone()
+    uid,identifier=_auth_forgot_device_for_identifier(request,x.identifier)
+    c=db(); row=c.execute('SELECT verified_until,expires FROM auth_password_resets WHERE user_id=? AND phone=?',(uid,identifier)).fetchone()
     if not row or not row['verified_until'] or row['verified_until']<time.time():
         c.close(); raise HTTPException(403,'আগে OTP যাচাই করুন')
-    c.execute('UPDATE auth_accounts SET password_hash=? WHERE user_id=? AND phone=?',(_auth_password_hash(x.password),uid,phone))
+    c.execute('UPDATE auth_accounts SET password_hash=? WHERE user_id=?',(_auth_password_hash(x.password),uid))
     c.execute('DELETE FROM auth_password_resets WHERE user_id=?',(uid,))
     c.commit(); c.close()
     return {'ok':True}
+
 
 @lru_cache(maxsize=1)
 def qa_keys():
