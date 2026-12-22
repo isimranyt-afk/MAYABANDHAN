@@ -33,6 +33,33 @@ let activeCat=0,activeGirl=null,session='',busy=false,pendingTexts=[],heldReplie
 const lang=()=>{const selected=document.querySelector('#language')?.value||localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(selected)?selected:'bn';};
 const tr=k=>words[lang()][k];
 function person(cat,i){const l=lang(),n=first[l][i],s=surnames[l][cat];return {id:20+cat*20+i,name:n+' '+s,cat,i,avatar:'👩🏻',tone:(cat*7+i*3)%12};}
+
+const chatWallpaperMotifs=[
+ '<path d="M50 78C42 68 18 54 18 35C18 13 45 10 50 29C55 10 82 13 82 35C82 54 58 68 50 78Z"/>',
+ '<path d="M18 24H82V67H52L34 82V67H18Z"/><circle cx="36" cy="45" r="3" fill="#fff" stroke="none"/><circle cx="50" cy="45" r="3" fill="#fff" stroke="none"/><circle cx="64" cy="45" r="3" fill="#fff" stroke="none"/>',
+ '<path d="M50 78C42 68 18 54 18 35C18 13 45 10 50 29L50 48L39 38L50 48L61 38L50 58C58 68 82 54 82 35C82 13 55 10 50 29"/>',
+ '<path d="M50 72C38 55 24 46 24 32C24 15 44 12 50 29C56 12 76 15 76 32C76 46 62 55 50 72Z"/><path d="M50 72L50 94M50 84L35 77M50 87L65 78"/>',
+ '<circle cx="50" cy="50" r="31"/><path d="M37 43h1M62 43h1M36 60Q50 74 64 60"/>',
+ '<circle cx="50" cy="50" r="28"/><circle cx="50" cy="50" r="18"/><path d="M50 8V18M50 82V92M8 50H18M82 50H92"/>',
+ '<circle cx="50" cy="37" r="18"/><path d="M24 78Q25 56 50 56Q75 56 76 78Z"/><circle cx="42" cy="36" r="2" fill="#fff"/><circle cx="58" cy="36" r="2" fill="#fff"/>',
+ '<path d="M50 12L59 39L87 50L59 60L50 88L40 60L13 50L40 39Z"/><circle cx="50" cy="50" r="8"/>',
+ '<path d="M50 10L88 50L50 90L12 50Z"/><path d="M50 10V90M12 50H88M30 30L70 70M70 30L30 70"/>',
+ '<path d="M65 15A36 36 0 1 0 85 69A29 29 0 0 1 65 15Z"/><circle cx="28" cy="25" r="3"/><circle cx="78" cy="28" r="2"/><circle cx="24" cy="78" r="2"/>'
+];
+const wallpaperHues=[338,176,258,348,42,28,292,12,145,224];
+function applyChatWallpaper(p){
+ const el=$('#aiChatMessages');if(!el||!p)return;
+ const variant=p.i%10,hue=(wallpaperHues[p.cat]+variant*6)%360;
+ const tile=64+variant*7,rotation=(variant*17+p.cat*11)%360;
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><g transform="rotate('+rotation+' 50 50)" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="'+(0.13+(variant%4)*0.025)+'">'+chatWallpaperMotifs[p.cat]+'</g></svg>';
+ const pattern='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+ el.dataset.wallpaperCategory=String(p.cat);el.dataset.wallpaperVariant=String(variant);
+ el.style.backgroundColor='hsl('+hue+' 36% 15%)';
+ el.style.backgroundImage='linear-gradient(145deg,hsla('+hue+',48%,25%,.48),hsla('+((hue+32)%360)+',42%,10%,.72)),'+pattern;
+ el.style.backgroundSize='cover,'+tile+'px '+tile+'px';
+ el.style.backgroundPosition='center,0 0';
+ el.style.backgroundRepeat='no-repeat,repeat';
+}
 function mount(){
  let host=$('#aiCompanionsHome');
  if(!host){host=document.createElement('section');host.id='aiCompanionsHome';host.innerHTML='<div class="ai-home-title" id="aiHomeTitle"></div><div class="ai-category-orbit" id="aiCategoryOrbit"></div>';const home=$('#homeView'),hero=home?.querySelector('.hero'),target=$('#characters');if(hero)hero.insertAdjacentElement('afterend',host);else if(target)target.insertAdjacentElement('beforebegin',host);else home?.prepend(host);}
@@ -73,7 +100,7 @@ function renderGirls(){
  updatePresence();
 }
 async function openGirl(p){
- activeGirl=p;session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=[];heldReplies=[];updatePresence();
+ activeGirl=p;session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');applyChatWallpaper(p);$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=[];heldReplies=[];updatePresence();
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+p.id);if(h.length)h.forEach(m=>message(m.role==='user'?'user':'bot',m.content));}catch(e){}
 }
 const profileWords={
