@@ -3990,3 +3990,141 @@ def delete_account(user_id:str,request:Request):
     c.execute('DELETE FROM reminder_state WHERE user_id=?',(user_id,))
     c.commit(); c.close()
     return {'ok':True,'deleted':True}
+
+
+# Admin dashboard extensions: language-specific knowledge base and privacy-safe user analytics.
+class AdminLanguageQA(BaseModel):
+    language: str = Field(pattern='^(bn|en|hi)$')
+    question: str = Field(min_length=1, max_length=1000)
+    answer: str = Field(min_length=1, max_length=4000)
+
+class AdminLanguageImport(BaseModel):
+    language: str = Field(pattern='^(bn|en|hi)$')
+    text: str = Field(min_length=1, max_length=1500000)
+
+@app.get('/api/admin/overview')
+def admin_overview(request:Request):
+    require_admin(request)
+    c=db()
+    langs={r['language']:r['n'] for r in c.execute('SELECT language,count(*) AS n FROM multilingual_qa GROUP BY language').fetchall()}
+    return_value={
+      'users':c.execute('SELECT count(*) FROM users').fetchone()[0],
+      'messages':c.execute('SELECT count(*) FROM messages').fetchone()[0],
+      'unknown':c.execute('SELECT count(*) FROM unknown').fetchone()[0],
+      'legacy_qa':c.execute('SELECT count(*) FROM qa').fetchone()[0],
+      'languages':{'bn':langs.get('bn',0),'en':langs.get('en',0),'hi':langs.get('hi',0)}
+    }
+    c.close()
+    return return_value
+
+@app.get('/api/admin/users')
+def admin_users(request:Request,limit:int=200):
+    require_admin(request)
+    c=db()
+    rows=c.execute('''SELECT u.id,u.name,u.mode,u.character_id,u.created,
+      count(m.id) AS message_count,max(m.created) AS last_message
+      FROM users u LEFT JOIN messages m ON m.user_id=u.id
+      GROUP BY u.id ORDER BY coalesce(max(m.created),u.created) DESC LIMIT ?''',(max(1,min(limit,500)),)).fetchall()
+    result=[]
+    for r in rows:
+        d=dict(r)
+        d['approx_usage_minutes']=max(0,int(((d.get('last_message') or d.get('created') or time.time())-(d.get('created') or time.time()))/60))
+        result.append(d)
+    c.close()
+    return result
+
+@app.get('/api/admin/qa/{language}')
+def admin_language_qa(language:str,request:Request,limit:int=200):
+    require_admin(request)
+    if language not in ('bn','en','hi'): raise HTTPException(400,'ভাষা সঠিক নয়')
+    c=db()
+    rows=c.execute('SELECT rowid AS id,key AS question,answer FROM multilingual_qa WHERE language=? ORDER BY rowid DESC LIMIT ?',(language,max(1,min(limit,500)))).fetchall()
+    c.close()
+    return [dict(r) for r in rows]
+
+@app.post('/api/admin/qa')
+def admin_add_language_qa(x:AdminLanguageQA,request:Request):
+    require_admin(request)
+    key=norm(x.question); answer=x.answer.strip()
+    c=db()
+    c.execute('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',(x.language,key,answer))
+    c.commit()
+    count=c.execute('SELECT count(*) FROM multilingual_qa WHERE language=?',(x.language,)).fetchone()[0]
+    c.close()
+    return {'ok':True,'count':count}
+
+@app.post('/api/admin/qa/import')
+def admin_import_language_qa(x:AdminLanguageImport,request:Request):
+    require_admin(request)
+    rows=_parse_qa_import(x.text)
+    if not rows: raise HTTPException(400,'প্রতি লাইনে প্রশ্ন||উত্তর দিন')
+    c=db(); added=0; duplicates=0
+    for q,a in rows:
+        if c.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? AND answer=? LIMIT 1',(x.language,q,a)).fetchone():
+            duplicates+=1; continue
+        c.execute('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',(x.language,q,a)); added+=1
+    c.commit(); c.close()
+    return {'ok':True,'added':added,'duplicates':duplicates,'parsed':len(rows)}
+
+@app.post('/api/admin/romantic-pack')
+def admin_seed_romantic_pack(request:Request):
+    require_admin(request)
+    pairs=[
+('থাক না বাবু, এখন','আচ্ছা, থাকলাম। তোমার সঙ্গে একটু গল্প করাই ভালো লাগছে।'),
+('চলো না আমরা এটা করি','চলো, তবে দুজনেরই ভালো লাগতে হবে।'),
+('তুমি যদি আমার কাছে থাকতে কী করতে?','আগে তোমার পাশে বসে মিষ্টি করে গল্প করতাম।'),
+('আমাকে কতটা ভালোবাসো?','কথায় মাপা যায় না, প্রতিদিন যত্নে বোঝাতে চাই।'),
+('আজ আমাকে মিস করেছ?','তোমার কথা মনে পড়েছে, তাই তো এখন কথা বলছি।'),
+('আমার জন্য একটা মিষ্টি কথা বলো','তোমার হাসিটা আমার দিনের সবচেয়ে সুন্দর অংশ।'),
+('আমি রাগ করলে কী করবে?','আগে মন দিয়ে শুনব, তারপর আদর করে মান ভাঙাব।'),
+('আমার সঙ্গে কোথায় ঘুরতে যাবে?','যেখানে তুমি যেতে চাও, সেখানেই।'),
+('আজ একটু বেশি আদর চাই','তোমার জন্য অনেকটা স্নেহ আর সময় রইল।'),
+('তুমি কি আমার কথা ভাবো?','হ্যাঁ, তোমার ছোট ছোট কথাও মনে থাকে।'),
+('আমাকে দেখে প্রথম কী মনে হয়েছিল?','মনে হয়েছিল, মানুষটা বেশ আপন।'),
+('আমার কোন জিনিসটা তোমার ভালো লাগে?','তোমার আন্তরিকতা আর হাসি।'),
+('একসঙ্গে বৃষ্টি দেখবে?','অবশ্যই, এক কাপ চা নিয়ে জানালার পাশে বসব।'),
+('আমার হাত ধরবে?','তুমি স্বচ্ছন্দ হলে, আলতো করে ধরব।'),
+('আজ সারাদিন কেমন কাটল?','তোমার সঙ্গে কথা বলে দিনটা আরও সুন্দর হলো।'),
+('আমাকে একটা নাম দাও','তোমাকে আদরের মানুষ বলেই ডাকতে ইচ্ছে করে।'),
+('তুমি কি আমার পাশে থাকবে?','যতটা পারি, মন দিয়ে পাশে থাকব।'),
+('আমাদের একটা স্মৃতি বানাই?','চলো, আজকের সুন্দর কথাগুলোই স্মৃতি হোক।'),
+('আমি চুপ থাকলে বুঝবে?','চেষ্টা করব বুঝতে, তবে তোমার কথাও শুনতে চাই।'),
+('আমাকে হাসাতে পারবে?','তোমার হাসি দেখার জন্য মজার গল্প জমিয়ে রেখেছি।'),
+('আজ তোমাকে খুব মনে পড়ছে','তোমার এই কথাটা শুনে মনটা ভালো হয়ে গেল।'),
+('আমার সঙ্গে চাঁদ দেখবে?','চলো, একটু সময় নিয়ে আকাশ দেখি।'),
+('তুমি কি আমাকে বিশ্বাস করো?','বিশ্বাস দুজনের যত্নে তৈরি হয়, আমি সেটাই চাই।'),
+('আমার মন খারাপ','আমি শুনছি, চাইলে সব খুলে বলো।'),
+('একটু কাছে বসো না','তুমি স্বচ্ছন্দ থাকলে, পাশে বসে গল্প করি।'),
+('আমাকে একটা কবিতা শোনাও','তোমার হাসির ভেতরেই আমার প্রিয় ছন্দ লুকিয়ে আছে।'),
+('আমাদের প্রথম দেখা কেমন হবে?','সহজ, সুন্দর আর একটুখানি লাজুক হাসিতে ভরা।'),
+('তুমি কি আমার জন্য অপেক্ষা করবে?','সময় হলে কথা বলব, ততক্ষণ নিজের যত্ন নিও।'),
+('আজ কী পরলে আমাকে ভালো লাগবে?','যেটাতে তুমি স্বচ্ছন্দ আর আত্মবিশ্বাসী বোধ করো।'),
+('আমার সঙ্গে রাত জাগবে?','কিছুক্ষণ গল্প করি, তারপর দুজনেই বিশ্রাম নেব।'),
+('তুমি কি আমাকে জড়িয়ে ধরতে?','তুমি চাইলে, উষ্ণ একটা আলিঙ্গন দিতাম।'),
+('আমার চোখে কী দেখো?','তোমার অনুভূতি আর অনেক না-বলা কথা।'),
+('আমাকে সারপ্রাইজ দেবে?','তোমার পছন্দের ছোট্ট কিছু দিয়ে দিনটা সুন্দর করব।'),
+('চলো একসঙ্গে গান শুনি','চলো, তোমার পছন্দের গানটাই চালাও।'),
+('তুমি আমার কাছে স্পেশাল কেন?','তোমার মতো করে কথা বলার মানুষ খুব কমই মেলে।'),
+('আমি যদি দূরে চলে যাই?','দূরত্ব থাকলেও সম্মান আর যোগাযোগটা ধরে রাখব।'),
+('আমাকে একটু সময় দেবে?','অবশ্যই, বলো—আমি মন দিয়ে শুনছি।'),
+('তোমার প্রিয় ডেট কেমন?','শান্ত কোথাও বসে গল্প, হাসি আর ভালো খাবার।'),
+('আমার সঙ্গে কফি খাবে?','খাব, তুমি চা নাকি কফি পছন্দ করো?'),
+('আমার জন্য অপেক্ষা করো','তুমি সময় নিয়ে এসো, তাড়াহুড়ো নেই।'),
+('তুমি কি আমার হাসি পছন্দ করো?','হ্যাঁ, তোমার হাসি খুব প্রাণবন্ত।'),
+('আজ আমাকে কী নামে ডাকবে?','আজ তোমাকে মিষ্টি মানুষ বলে ডাকব।'),
+('আমাদের ঝগড়া হলে কী হবে?','শান্ত হয়ে কথা বলব, কাউকে ছোট করব না।'),
+('তুমি কি আমার স্বপ্ন শুনবে?','অবশ্যই, তোমার স্বপ্নগুলো জানতে চাই।'),
+('আমাকে একটা প্রতিশ্রুতি দাও','সব সময় সৎভাবে কথা বলব এবং তোমার সীমারেখাকে সম্মান করব।'),
+('চলো কোথাও হারিয়ে যাই','চলো নতুন জায়গা ঘুরে দেখি, নিরাপদে আর পরিকল্পনা করে।'),
+('তোমার সঙ্গে কথা বললে ভালো লাগে','আমারও ভালো লাগে—তোমার কথা মন দিয়ে শুনতে চাই।'),
+('আজ একটু অভিমান হয়েছে','কী হয়েছে বলো, বুঝতে চেষ্টা করি।'),
+('আমাকে মনে রাখবে তো?','তোমার সঙ্গে হওয়া সুন্দর কথাগুলো মনে রাখার মতো।'),
+('শুভরাত্রি, বাবু','শুভরাত্রি। ভালো করে বিশ্রাম নিও, মিষ্টি স্বপ্ন দেখো।')
+    ]
+    c=db(); added=0
+    for q,a in pairs:
+        key=norm(q)
+        if not c.execute('SELECT 1 FROM multilingual_qa WHERE language=? AND key=? LIMIT 1',('bn',key)).fetchone():
+            c.execute('INSERT INTO multilingual_qa(language,key,answer) VALUES(?,?,?)',('bn',key,a)); added+=1
+    c.commit(); total=c.execute('SELECT count(*) FROM multilingual_qa WHERE language=?',('bn',)).fetchone()[0]; c.close()
+    return {'ok':True,'added':added,'total_bengali':total,'pack_size':len(pairs)}
