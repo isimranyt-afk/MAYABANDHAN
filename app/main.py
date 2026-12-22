@@ -863,7 +863,11 @@ def auth_session(request:Request,response:Response):
     if not row: return {'authenticated':False}
     # Sliding renewal means normal app updates/relaunches do not sign users out.
     _auth_issue(response,uid)
-    return {'authenticated':True,'user_id':uid,'name':row['name'] or 'বন্ধু'}
+    remember_token=None
+    if not request.headers.get('x-maya-remember','').strip(): remember_token=_auth_remember_issue(uid)
+    result={'authenticated':True,'user_id':uid,'name':row['name'] or 'বন্ধু'}
+    if remember_token: result['remember_token']=remember_token
+    return result
 
 @app.post('/api/auth/guest')
 def auth_guest(response:Response):
