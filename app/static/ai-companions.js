@@ -127,7 +127,7 @@ function localCharacterAnswer(p,text){
  if(askAddress&&(askName||askPhone))return l==='bn'?'আমার নাম '+p.name+'। আমার ঠিকানা '+d.address+'।':l==='hi'?'मेरा नाम '+p.name+' है। मेरा पता '+d.address+' है।':'My name is '+p.name+'. My address is '+d.address+'.';
  if(askAddress)return l==='bn'?'আমার ঠিকানা '+d.address+'। 😊':l==='hi'?'मेरा पता '+d.address+' है। 😊':'My address is '+d.address+'. 😊';
  if(askPhone)return l==='bn'?'আমার ডেমো মোবাইল নম্বর '+d.phone+'।':l==='hi'?'मेरा डेमो मोबाइल नंबर '+d.phone+' है।':'My demo mobile number is '+d.phone+'.';
- if(askName)return l==='bn'?'আমার নাম '+p.name।':l==='hi'?'मेरा नाम '+p.name+' है।':'My name is '+p.name+'.';
+ if(askName)return l==='bn'?'আমার নাম '+p.name+'।':l==='hi'?'मेरा नाम '+p.name+' है।':'My name is '+p.name+'.';
  if(askAbout)return l==='bn'?d.about:l==='hi'?d.about:d.about;
  if(askLikes)return l==='bn'?'আমার পছন্দ: '+d.like:l==='hi'?'मुझे पसंद है: '+d.like:'I like: '+d.like;
  if(askDislikes)return l==='bn'?'আমার অপছন্দ: '+d.dislike:l==='hi'?'मुझे पसंद नहीं: '+d.dislike:'I dislike: '+d.dislike;
