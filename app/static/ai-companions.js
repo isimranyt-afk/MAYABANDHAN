@@ -277,7 +277,7 @@ function openProfile(p){
  $('#aiNameLabel').textContent=d.labels.name;$('#aiProfileRealName').textContent=p.name;
  $('#aiAddressLabel').textContent=d.labels.address;$('#aiProfileAddress').textContent=d.address;
  $('#aiAboutLabel').textContent=d.labels.about;$('#aiProfileAbout').textContent=d.about;$('#aiLikesLabel').textContent=d.labels.likes;$('#aiProfileLikes').textContent=d.like;$('#aiDislikesLabel').textContent=d.labels.dislikes;$('#aiProfileDislikes').textContent=d.dislike;
- $('#aiRecognitionNote').textContent=recognitionText(p);$('#aiProfilePane').classList.remove('hidden');
+ $('#aiRecognitionNote').textContent='';$('#aiRecognitionNote').style.display='none';$('#aiProfilePane').classList.remove('hidden');
 }
 function closeProfile(){$('#aiProfilePane')?.classList.add('hidden');}
 function message(role,text){const box=document.createElement('div');box.className='ai-message '+role;box.textContent=text;$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;}
