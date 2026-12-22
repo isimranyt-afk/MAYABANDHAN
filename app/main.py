@@ -2140,6 +2140,47 @@ def _verify_admin_password(password):
     env=os.getenv('ADMIN_PASSWORD','')
     return bool(env) and hmac.compare_digest(password,env)
 
+def _admin_email():
+    return (os.getenv('ADMIN_EMAIL','isimranyt@gmail.com').strip().lower())
+
+def _admin_otp_db():
+    c=db()
+    c.execute("""CREATE TABLE IF NOT EXISTS admin_email_otp(
+        id INTEGER PRIMARY KEY CHECK(id=1), email TEXT NOT NULL, code_hash TEXT NOT NULL,
+        created REAL NOT NULL, expires REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+        verified_token_hash TEXT, verified_until REAL)""")
+    c.commit()
+    return c
+
+def _admin_otp_hash(value):
+    secret=os.getenv('AUTH_SECRET','mayabandhan-admin-otp-change-this')
+    return hmac.new(secret.encode(),value.encode(),hashlib.sha256).hexdigest()
+
+def _send_admin_otp(email, code):
+    import smtplib
+    from email.message import EmailMessage
+    host=os.getenv('SMTP_HOST','').strip()
+    user=os.getenv('SMTP_USER','').strip()
+    password=os.getenv('SMTP_APP_PASSWORD','').strip()
+    sender=os.getenv('SMTP_FROM',user).strip()
+    if not all((host,user,password,sender)):
+        raise HTTPException(503,'ইমেইল OTP চালু করতে Render-এ SMTP_HOST, SMTP_USER, SMTP_APP_PASSWORD ও SMTP_FROM সেট করতে হবে')
+    port=int(os.getenv('SMTP_PORT','587'))
+    msg=EmailMessage()
+    msg['Subject']='MAYABANDHAN Admin verification code'
+    msg['From']=sender
+    msg['To']=email
+    msg.set_content('Your MAYABANDHAN admin verification code is: '+code+'\\nThis code expires in 10 minutes. If you did not request it, ignore this email.')
+    try:
+        with smtplib.SMTP(host,port,timeout=20) as server:
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+            server.login(user,password)
+            server.send_message(msg)
+    except Exception:
+        raise HTTPException(502,'ইমেইলে OTP পাঠানো যায়নি। SMTP সেটিংস পরীক্ষা করুন')
+
 def _admin_fingerprint():
     return _admin_hash_row() or os.getenv('ADMIN_PASSWORD','')
 
@@ -2160,12 +2201,21 @@ def _valid_admin_session(request):
     except Exception: return False
 
 def require_admin(request,x_admin_key=None):
-    if x_admin_key and _verify_admin_password(x_admin_key): return
     if _valid_admin_session(request): return
     raise HTTPException(403,'Admin authentication failed')
 
 class AdminLogin(BaseModel):
+    email:str=Field(min_length=3,max_length=254)
     password:str=Field(min_length=1,max_length=128)
+class AdminOtpRequest(BaseModel):
+    email:str=Field(min_length=3,max_length=254)
+class AdminOtpVerify(BaseModel):
+    email:str=Field(min_length=3,max_length=254)
+    otp:str=Field(min_length=6,max_length=6)
+class AdminCreatePassword(BaseModel):
+    email:str=Field(min_length=3,max_length=254)
+    token:str=Field(min_length=20,max_length=200)
+    new_password:str=Field(min_length=10,max_length=128)
 class AdminSetupPassword(BaseModel):
     token:str=Field(min_length=20,max_length=200)
     new_password:str=Field(min_length=10,max_length=128)
@@ -2178,12 +2228,65 @@ class AdminAnnouncement(BaseModel):
 
 @app.get('/api/admin/config')
 def admin_config():
-    setup_exp=float(os.getenv('ADMIN_SETUP_EXPIRES','0') or 0)
-    setup_available=bool(os.getenv('ADMIN_SETUP_TOKEN')) and setup_exp>time.time() and not admin_password_configured()
-    return {'password_configured':admin_password_configured(),'setup_available':setup_available}
+    return {'password_configured':admin_password_configured(),'email':_admin_email()}
+
+@app.post('/api/admin/request-otp')
+def admin_request_otp(x:AdminOtpRequest):
+    email=x.email.strip().lower()
+    if not hmac.compare_digest(email,_admin_email()):
+        raise HTTPException(403,'Wrong Email')
+    c=_admin_otp_db()
+    row=c.execute('SELECT created FROM admin_email_otp WHERE id=1').fetchone()
+    if row and time.time()-row['created']<60:
+        c.close()
+        raise HTTPException(429,'এক মিনিট পরে আবার OTP চান')
+    code=f'{secrets.randbelow(1000000):06d}'
+    now=time.time()
+    c.execute("""INSERT INTO admin_email_otp(id,email,code_hash,created,expires,attempts,verified_token_hash,verified_until)
+        VALUES(1,?,?,?,?,0,NULL,NULL)
+        ON CONFLICT(id) DO UPDATE SET email=excluded.email,code_hash=excluded.code_hash,created=excluded.created,
+        expires=excluded.expires,attempts=0,verified_token_hash=NULL,verified_until=NULL""",
+        (email,_admin_otp_hash(code),now,now+600))
+    c.commit(); c.close()
+    _send_admin_otp(email,code)
+    return {'ok':True,'message':'আপনার ইমেইলে OTP পাঠানো হয়েছে'}
+
+@app.post('/api/admin/verify-otp')
+def admin_verify_otp(x:AdminOtpVerify):
+    email=x.email.strip().lower()
+    if not hmac.compare_digest(email,_admin_email()): raise HTTPException(403,'Wrong Email')
+    c=_admin_otp_db()
+    row=c.execute('SELECT * FROM admin_email_otp WHERE id=1').fetchone()
+    if not row or row['email']!=email or row['expires']<time.time() or row['attempts']>=5:
+        c.close(); raise HTTPException(403,'OTP মেয়াদ শেষ। নতুন OTP নিন')
+    if not hmac.compare_digest(row['code_hash'],_admin_otp_hash(x.otp)):
+        c.execute('UPDATE admin_email_otp SET attempts=attempts+1 WHERE id=1'); c.commit(); c.close()
+        raise HTTPException(403,'OTP সঠিক নয়')
+    token=secrets.token_urlsafe(32)
+    c.execute('UPDATE admin_email_otp SET verified_token_hash=?,verified_until=? WHERE id=1',
+              (_admin_otp_hash(token),time.time()+600))
+    c.commit(); c.close()
+    return {'ok':True,'token':token}
+
+@app.post('/api/admin/create-password')
+def admin_create_password(x:AdminCreatePassword):
+    email=x.email.strip().lower()
+    if not hmac.compare_digest(email,_admin_email()): raise HTTPException(403,'Wrong Email')
+    c=_admin_otp_db()
+    row=c.execute('SELECT verified_token_hash,verified_until FROM admin_email_otp WHERE id=1').fetchone()
+    if not row or not row['verified_token_hash'] or row['verified_until']<time.time() or not hmac.compare_digest(row['verified_token_hash'],_admin_otp_hash(x.token)):
+        c.close(); raise HTTPException(403,'ইমেইল যাচাই করুন, তারপর নতুন পাসওয়ার্ড দিন')
+    hashed=_hash_admin_password(x.new_password)
+    auth=db()
+    auth.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET password_hash=excluded.password_hash,updated=excluded.updated',(hashed,time.time()))
+    auth.commit(); auth.close()
+    c.execute('DELETE FROM admin_email_otp WHERE id=1'); c.commit(); c.close()
+    return {'ok':True,'message':'নতুন পাসওয়ার্ড তৈরি হয়েছে। এখন লগইন করুন'}
 
 @app.post('/api/admin/login')
 def admin_login(x:AdminLogin,response:Response):
+    email=x.email.strip().lower()
+    if not hmac.compare_digest(email,_admin_email()): raise HTTPException(403,'Wrong Email')
     if not _verify_admin_password(x.password): raise HTTPException(403,'পাসওয়ার্ড সঠিক নয়')
     _issue_admin_session(response)
     return {'ok':True}
@@ -2199,15 +2302,7 @@ def admin_logout(response:Response):
 
 @app.post('/api/admin/setup-password')
 def admin_setup_password(x:AdminSetupPassword,response:Response):
-    if admin_password_configured(): raise HTTPException(409,'অ্যাডমিন পাসওয়ার্ড ইতিমধ্যে সেট করা আছে')
-    expected=os.getenv('ADMIN_SETUP_TOKEN','')
-    expires=float(os.getenv('ADMIN_SETUP_EXPIRES','0') or 0)
-    if not expected or expires<time.time() or not hmac.compare_digest(x.token,expected):
-        raise HTTPException(403,'সেটআপ লিঙ্কের মেয়াদ শেষ বা টোকেন ভুল')
-    hashed=_hash_admin_password(x.new_password)
-    c=db(); c.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?)',(hashed,time.time())); c.commit(); c.close()
-    _issue_admin_session(response)
-    return {'ok':True,'message':'অ্যাডমিন পাসওয়ার্ড সেট হয়েছে'}
+    raise HTTPException(410,'নিরাপত্তার জন্য পুরোনো setup-token পদ্ধতি বন্ধ। ইমেইল OTP ব্যবহার করুন')
 
 @app.post('/api/admin/password')
 def admin_change_password(x:AdminPasswordChange,request:Request,response:Response):
@@ -2216,7 +2311,6 @@ def admin_change_password(x:AdminPasswordChange,request:Request,response:Respons
     c=db(); c.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET password_hash=excluded.password_hash,updated=excluded.updated',(hashed,time.time())); c.commit(); c.close()
     response.delete_cookie('maya_admin_session',path='/api/admin',secure=True,httponly=True,samesite='strict')
     return {'ok':True,'message':'পাসওয়ার্ড পরিবর্তন হয়েছে। নতুন পাসওয়ার্ড দিয়ে আবার লগইন করুন'}
-
 
 @app.get('/api/announcement')
 def get_announcement():
