@@ -71,3 +71,13 @@
 /* Category- and character-specific chat wallpapers */
 .ai-chat-messages{background-color:#21172c;background-attachment:local;transition:background-color .25s ease,background-image .25s ease}
 .ai-message{box-shadow:0 2px 9px #0002}
+
+/* Character profile sharing */
+#aiChatShare{width:42px;height:42px;flex:0 0 42px;border:0;border-radius:50%;background:#ffffff16;color:#fff;font-size:25px;line-height:1;display:grid;place-items:center}
+.ai-share-selection-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px;margin:0 0 8px;border:1px solid #ffffff24;border-radius:14px;background:#261a35f5;backdrop-filter:blur(12px)}
+.ai-share-selection-bar span{flex:1;color:#f6d8eb;font-size:13px;font-weight:750}
+.ai-share-selection-bar button{border:1px solid #ffffff25;border-radius:10px;padding:9px 12px;background:#ffffff12;color:#fff;font:inherit;font-size:12px;font-weight:750}
+.ai-share-selection-bar button:last-child{background:linear-gradient(120deg,#bd639e,#7959b4);border:0}
+.ai-share-selection-bar button:disabled{opacity:.4}
+.ai-girl-row.ai-share-picked{background:#6c3c7055;outline:1px solid #e6a8d5;outline-offset:-2px;border-radius:12px}
+.ai-recognition-note{max-width:620px;margin:0 auto 14px;padding:15px;border:1px solid #e8a9d455;border-radius:16px;background:linear-gradient(135deg,#5b345d,#302044);color:#ffe7f5;font-size:14px;line-height:1.75;box-shadow:0 8px 22px #0003}
