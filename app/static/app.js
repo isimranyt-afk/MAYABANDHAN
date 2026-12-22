@@ -97,7 +97,7 @@ function nextUserStory(){if(userStoryIndex+1<userStoryItems.length){userStoryInd
 function previousUserStory(){if(userStoryIndex>0){userStoryIndex--;renderUserStory()}}
 async function deleteCurrentUserStory(){if(userStoryOwner?.id!==uid||!userStoryItems[userStoryIndex])return;const item=userStoryItems[userStoryIndex];if(!confirm(language==='bn'?'এই স্ট্যাটাসটি মুছে ফেলবে?':language==='hi'?'क्या यह स्टेटस हटाना है?':'Delete this story?'))return;try{await api('/api/live/status/item/'+item.id,{method:'DELETE'});userStoryItems.splice(userStoryIndex,1);if(!userStoryItems.length)closeUserStories();else{userStoryIndex=Math.min(userStoryIndex,userStoryItems.length-1);renderUserStory()}await refreshMyStories();refreshLiveUsers()}catch(e){toast(e.message)}}
 function closeUserStories(){clearTimeout(userStoryTimer);userStoryTimer=null;if(userStoryViewer)userStoryViewer.classList.add('hidden');userStoryItems=[];userStoryOwner=null;userStoryIndex=0}
-function liveAvatarFor(id){let hash=0;for(const ch of String(id))hash=(hash*31+ch.charCodeAt(0))>>>0;return USER_AVATARS[hash%USER_AVATARS.length]||'👤'}
+function liveAvatarFor(id){if(id==='maya_official_love_everything')return '/static/love-logo.webp';let hash=0;for(const ch of String(id))hash=(hash*31+ch.charCodeAt(0))>>>0;return USER_AVATARS[hash%USER_AVATARS.length]||'👤'}
 async function refreshLiveUsers(){
  const box=$('#liveUsersList');if(!box||$('#liveUsersModal').classList.contains('hidden'))return;
  try{const data=await api('/api/live/users');renderLiveUsers(data.users)}
@@ -107,14 +107,16 @@ function renderLiveUsers(users){
  const box=$('#liveUsersList');if(!box)return;box.replaceChildren();
  if(!users.length){box.appendChild(liveText('p','live-empty','এখনো অন্য কোনো রেজিস্টার্ড ইউজার নেই।'));return}
  users.forEach(user=>{
-  const row=document.createElement('button');row.type='button';row.className='live-user-row';
-  const avatar=liveText('span','live-user-avatar'+(user.has_status?' has-character-status':''),liveAvatarFor(user.id));if(user.has_status){avatar.title=language==='bn'?'স্টোরি দেখতে চাপ দাও':language==='hi'?'स्टोरी देखने के लिए टैप करें':'Tap to view story';avatar.addEventListener('click',e=>{e.stopPropagation();openUserStories(user.id,user.name)})}
-  const details=liveText('span','live-user-details','');details.appendChild(liveText('b','',user.name));details.appendChild(liveText('small',user.online?'is-online':'',user.online?'● '+(language==='bn'?'অনলাইন':language==='hi'?'ऑनलाइन':'Online'):'○ '+(language==='bn'?'অফলাইন':language==='hi'?'ऑफ़लाइन':'Offline')));if(user.has_status)details.appendChild(liveText('small','live-story-label',language==='bn'?'● স্টোরি আছে':language==='hi'?'● स्टोरी है':'● Story available'));if(Number(user.unread_count||0)>0)details.appendChild(liveText('i','live-unread-badge live-user-unread',Number(user.unread_count)>9?'9+':String(user.unread_count)));
+  const row=document.createElement('button');row.type='button';row.className='live-user-row'+(user.is_official?' live-user-official':'');
+  const avatar=liveText('span','live-user-avatar'+(user.has_status?' has-character-status':''),'');
+  if(user.is_official){const logo=document.createElement('img');logo.src=liveAvatarFor(user.id);logo.alt='Love Is Everything';avatar.appendChild(logo)}else avatar.textContent=liveAvatarFor(user.id);
+  if(user.has_status){avatar.title=language==='bn'?'স্টোরি দেখতে চাপ দাও':language==='hi'?'स्टोरी देखने के लिए टैप करें':'Tap to view story';avatar.addEventListener('click',e=>{e.stopPropagation();openUserStories(user.id,user.name)})}
+  const details=liveText('span','live-user-details','');const nameLine=liveText('span','live-user-name-line','');nameLine.appendChild(liveText('b','',user.name));nameLine.appendChild(liveText('i',user.is_official?'live-verified-badge':'live-normal-check','✓'));details.appendChild(nameLine);details.appendChild(liveText('small',user.online?'is-online':'',user.online?'● '+(language==='bn'?'অনলাইন':language==='hi'?'ऑनलाइन':'Online'):'○ '+(language==='bn'?'অফলাইন':language==='hi'?'ऑफ़लाइन':'Offline')));if(user.has_status)details.appendChild(liveText('small','live-story-label',language==='bn'?'● স্টোরি আছে':language==='hi'?'● स्टोरी है':'● Story available'));if(Number(user.unread_count||0)>0)details.appendChild(liveText('i','live-unread-badge live-user-unread',Number(user.unread_count)>9?'9+':String(user.unread_count)));
   row.append(avatar,details,liveText('span','live-user-arrow','›'));row.onclick=()=>openLiveChat(user);box.appendChild(row);
  });
 }
 function openLiveChat(user){
- liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;const chatAvatar=$('#liveChatAvatar');chatAvatar.textContent=liveAvatarFor(user.id);chatAvatar.classList.toggle('has-character-status',!!user.has_status);chatAvatar.onclick=()=>openUserStories(user.id,user.name);chatAvatar.style.cursor=user.has_status?'pointer':'default';
+ liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;const chatAvatar=$('#liveChatAvatar');chatAvatar.replaceChildren();if(user.is_official){const logo=document.createElement('img');logo.src=liveAvatarFor(user.id);logo.alt='Love Is Everything';chatAvatar.appendChild(logo)}else chatAvatar.textContent=liveAvatarFor(user.id);chatAvatar.classList.toggle('has-character-status',!!user.has_status);chatAvatar.onclick=user.has_status?()=>openUserStories(user.id,user.name):null;chatAvatar.style.cursor=user.has_status?'pointer':'default';$('#liveChatForm').classList.toggle('hidden',!!user.is_official);
  $('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages();
 }
 function renderLiveMessage(message){
@@ -1045,7 +1047,7 @@ $('#authForm').addEventListener('submit',async e=>{
  const submit=$('#authSubmit');
  submit.disabled=true;submit.textContent=(authLocales[language]||authLocales.bn).wait;
  const identifier=$('#authIdentifier').value.trim(),password=$('#authPassword').value;
- const body=authMode==='register'?{identifier,password,name:$('#authName').value.trim()}:{identifier,password};
+ const body=authMode==='register'?{identifier,password,name:$('#authName').value.trim(),language}:{identifier,password,language};
  try{
   const result=await api(authMode==='register'?'/api/auth/register':'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   uid=result.user_id;localStorage.maya_uid=uid;if(result.remember_token)localStorage.setItem('maya_remember_token',result.remember_token);if(result.recovery_device_token)localStorage.setItem('maya_recovery_device_token',result.recovery_device_token);displayName=result.name||'বন্ধু';localStorage.maya_name=displayName;
