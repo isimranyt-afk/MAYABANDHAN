@@ -100,7 +100,7 @@ function closeUserStories(){clearTimeout(userStoryTimer);userStoryTimer=null;if(
 function liveAvatarFor(id){if(id==='maya_official_love_everything')return '/static/love-logo.webp';let hash=0;for(const ch of String(id))hash=(hash*31+ch.charCodeAt(0))>>>0;return USER_AVATARS[hash%USER_AVATARS.length]||'👤'}
 async function refreshLiveUsers(){
  const box=$('#liveUsersList');if(!box||$('#liveUsersModal').classList.contains('hidden'))return;
- try{const data=await api('/api/live/users');renderLiveUsers(data.users)}
+ try{const data=await api('/api/live/users?language='+encodeURIComponent(language));renderLiveUsers(data.users)}
  catch(e){box.replaceChildren(liveText('p','live-empty',e.message||'ইউজার লোড করা যায়নি'))}
 }
 function renderLiveUsers(users){
