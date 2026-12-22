@@ -25,11 +25,11 @@ const surnames={
  en:['Sen','Das','Ray','Chowdhury','Mitra','Bose','Dutta','Majumdar','Ghosh','Saha']
 };
 const words={
- bn:{choose:'একজনকে বেছে নাও',online:'অনলাইনে গল্পের জন্য প্রস্তুত',chat:'চ্যাট শুরু করো',type:'মেসেজ লিখুন…',send:'পাঠান',back:'ফিরে যাও',close:'বন্ধ করুন',empty:'হ্যালো! তোমার সঙ্গে গল্প করতে ভালো লাগবে। 💗',typing:'লিখছে…',fail:'এখন উত্তর দেওয়া যাচ্ছে না। একটু পরে চেষ্টা করো।',privacy:'এরা AI-চালিত কাল্পনিক চরিত্র, বাস্তব মানুষ নয়।'},
- hi:{choose:'अपनी पसंद की साथी चुनें',online:'बात करने के लिए तैयार',chat:'चैट शुरू करें',type:'मैसेज लिखें…',send:'भेजें',back:'वापस जाएँ',close:'बंद करें',empty:'नमस्ते! तुमसे बातें करके अच्छा लगेगा। 💗',typing:'लिख रही है…',fail:'अभी जवाब नहीं मिल पाया। थोड़ी देर बाद कोशिश करें।',privacy:'ये AI-आधारित काल्पनिक किरदार हैं, असली लोग नहीं।'},
- en:{choose:'Choose someone to chat with',online:'Ready to chat',chat:'Start chatting',type:'Write a message…',send:'Send',back:'Back',close:'Close',empty:'Hello! I’d love to chat with you. 💗',typing:'Typing…',fail:'Could not get a reply. Please try again shortly.',privacy:'These are fictional AI-powered characters, not real people.'}
+ bn:{choose:'একজনকে বেছে নাও',online:'অনলাইনে গল্পের জন্য প্রস্তুত',chat:'চ্যাট শুরু করো',type:'মেসেজ লিখুন…',send:'পাঠান',back:'ফিরে যাও',close:'বন্ধ করুন',empty:'হ্যালো! তোমার সঙ্গে গল্প করতে ভালো লাগবে। 💗',typing:'লিখছে…',fail:'এখন উত্তর দেওয়া যাচ্ছে না। একটু পরে চেষ্টা করো।',privacy:'এগুলো কাল্পনিক চরিত্রের সঙ্গে AI-নির্ভর কথোপকথন।'},
+ hi:{choose:'अपनी पसंद की साथी चुनें',online:'बात करने के लिए तैयार',chat:'चैट शुरू करें',type:'मैसेज लिखें…',send:'भेजें',back:'वापस जाएँ',close:'बंद करें',empty:'नमस्ते! तुमसे बातें करके अच्छा लगेगा। 💗',typing:'लिख रही है…',fail:'अभी जवाब नहीं मिल पाया। थोड़ी देर बाद कोशिश करें।',privacy:'ये काल्पनिक किरदारों के साथ AI-संचालित बातचीत हैं।'},
+ en:{choose:'Choose someone to chat with',online:'Ready to chat',chat:'Start chatting',type:'Write a message…',send:'Send',back:'Back',close:'Close',empty:'Hello! I’d love to chat with you. 💗',typing:'Typing…',fail:'Could not get a reply. Please try again shortly.',privacy:'Conversations are with fictional characters powered by AI.'}
 };
-let activeCat=0,activeGirl=null,session='',busy=false;
+let activeCat=0,activeGirl=null,session='',busy=false,pendingTexts=[],heldReplies=[],presenceTimer=null;
 const lang=()=>{const selected=document.querySelector('#language')?.value||localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(selected)?selected:'bn';};
 const tr=k=>words[lang()][k];
 function person(cat,i){const l=lang(),n=first[l][i],s=surnames[l][cat];return {id:20+cat*20+i,name:n+' '+s,cat,i,avatar:'👩🏻',tone:(cat*7+i*3)%12};}
@@ -37,34 +37,49 @@ function mount(){
  let host=$('#aiCompanionsHome');
  if(!host){host=document.createElement('section');host.id='aiCompanionsHome';host.innerHTML='<div class="ai-home-title" id="aiHomeTitle"></div><div class="ai-category-orbit" id="aiCategoryOrbit"></div>';const home=$('#homeView'),hero=home?.querySelector('.hero'),target=$('#characters');if(hero)hero.insertAdjacentElement('afterend',host);else if(target)target.insertAdjacentElement('beforebegin',host);else home?.prepend(host);}
  if(!$('#aiCompanionScreen')){
- const modal=document.createElement('section');modal.id='aiCompanionScreen';modal.className='ai-screen hidden';modal.innerHTML='<div class="ai-screen-panel" role="dialog" aria-modal="true" aria-labelledby="aiScreenTitle"><header class="ai-screen-head"><div class="ai-screen-heading"><b id="aiScreenTitle"></b><small id="aiScreenSub"></small></div><button id="aiScreenClose" type="button" aria-label="Close">×</button></header><div id="aiGirlList" class="ai-girl-list"></div><section id="aiChatPane" class="ai-chat-pane hidden"><header class="ai-chat-head"><span id="aiChatPhoto" class="ai-avatar ai-chat-avatar" aria-hidden="true">👩🏻</span><div class="ai-chat-identity"><button id="aiChatName" type="button" aria-label="Open profile"></button><small id="aiChatStatus"></small></div><button id="aiChatBack" type="button" aria-label="Back">×</button></header><div id="aiChatMessages" class="ai-chat-messages" aria-live="polite"></div><form id="aiChatForm"><input id="aiChatInput" maxlength="4000" autocomplete="off"><button id="aiChatSend" type="submit" aria-label="Send">➤</button></form></section><section id="aiProfilePane" class="ai-profile-pane hidden" role="dialog" aria-modal="true" aria-labelledby="aiProfileName"><header class="ai-profile-top"><button id="aiProfileBack" type="button" aria-label="Back">‹</button><b id="aiProfileHeading"></b><button id="aiProfileClose" type="button" aria-label="Close">×</button></header><div class="ai-profile-scroll"><div class="ai-profile-cover"><span id="aiProfileAvatar" class="ai-profile-avatar">👩🏻</span><h2 id="aiProfileName"></h2><p id="aiProfileCategory"></p></div><div class="ai-profile-card"><div class="ai-profile-label" id="aiPhoneLabel"></div><div class="ai-profile-value" id="aiProfilePhone"></div><div class="ai-profile-label" id="aiNameLabel"></div><div class="ai-profile-value" id="aiProfileRealName"></div><div class="ai-profile-label" id="aiAddressLabel"></div><div class="ai-profile-value ai-home-address"><span>⌂</span><span id="aiProfileAddress"></span></div><div class="ai-profile-label" id="aiAboutLabel"></div><p class="ai-profile-about" id="aiProfileAbout"></p><small class="ai-profile-note" id="aiProfileNote"></small></div></div></section></div></section>';
+ const modal=document.createElement('section');modal.id='aiCompanionScreen';modal.className='ai-screen hidden';modal.innerHTML='<div class="ai-screen-panel" role="dialog" aria-modal="true" aria-labelledby="aiScreenTitle"><header class="ai-screen-head"><div class="ai-screen-heading"><b id="aiScreenTitle"></b><small id="aiScreenSub"></small></div><button id="aiScreenClose" type="button" aria-label="Close">×</button></header><div id="aiGirlList" class="ai-girl-list"></div><section id="aiChatPane" class="ai-chat-pane hidden"><header class="ai-chat-head"><span id="aiChatPhoto" class="ai-avatar ai-chat-avatar" aria-hidden="true">👩🏻</span><div class="ai-chat-identity"><button id="aiChatName" type="button" aria-label="Open profile"></button><small id="aiChatStatus"></small></div><button id="aiChatBack" type="button" aria-label="Back">×</button></header><div id="aiChatMessages" class="ai-chat-messages" aria-live="polite"></div><form id="aiChatForm"><input id="aiChatInput" maxlength="4000" autocomplete="off"><button id="aiChatSend" type="submit" aria-label="Send">➤</button></form></section><section id="aiProfilePane" class="ai-profile-pane hidden" role="dialog" aria-modal="true" aria-labelledby="aiProfileName"><header class="ai-profile-top"><button id="aiProfileBack" type="button" aria-label="Back">‹</button><b id="aiProfileHeading"></b><button id="aiProfileClose" type="button" aria-label="Close">×</button></header><div class="ai-profile-scroll"><div class="ai-profile-cover"><span id="aiProfileAvatar" class="ai-profile-avatar">👩🏻</span><h2 id="aiProfileName"></h2><p id="aiProfileCategory"></p></div><div class="ai-profile-card"><div class="ai-profile-label" id="aiPhoneLabel"></div><div class="ai-profile-value" id="aiProfilePhone"></div><div class="ai-profile-label" id="aiNameLabel"></div><div class="ai-profile-value" id="aiProfileRealName"></div><div class="ai-profile-label" id="aiAddressLabel"></div><div class="ai-profile-value ai-home-address"><span>⌂</span><span id="aiProfileAddress"></span></div><div class="ai-profile-label" id="aiAboutLabel"></div><p class="ai-profile-about" id="aiProfileAbout"></p><div class="ai-profile-label" id="aiLikesLabel"></div><p class="ai-profile-about" id="aiProfileLikes"></p><div class="ai-profile-label" id="aiDislikesLabel"></div><p class="ai-profile-about" id="aiProfileDislikes"></p></div></div></section></div></section>';
  document.body.append(modal);
- $('#aiScreenClose').onclick=closeScreen;$('#aiChatBack').onclick=()=>{$('#aiChatPane').classList.add('hidden');$('#aiGirlList').classList.remove('hidden');};$('#aiChatName').onclick=()=>openProfile(activeGirl);$('#aiChatPhoto').onclick=()=>openProfile(activeGirl);$('#aiProfileBack').onclick=closeProfile;$('#aiProfileClose').onclick=closeProfile;
+ $('#aiScreenClose').onclick=closeScreen;$('#aiChatBack').onclick=()=>{$('#aiChatPane').classList.add('hidden');$('#aiGirlList').classList.remove('hidden');};$('#aiChatName').onclick=()=>openProfile(activeGirl);$('#aiProfileBack').onclick=closeProfile;$('#aiProfileClose').onclick=closeProfile;
  modal.addEventListener('click',e=>{if(e.target===modal)closeScreen();});
  $('#aiChatForm').onsubmit=send;
  }
  render();
 }
 function render(){
- const l=lang(),homeTitle=$('#aiHomeTitle');if(!homeTitle)return;homeTitle.textContent=l==='bn'?'তোমার পছন্দের AI সঙ্গী বেছে নাও':l==='hi'?'अपनी पसंद की AI साथी चुनें':'Choose your AI companion';
+ const l=lang(),homeTitle=$('#aiHomeTitle');if(!homeTitle)return;homeTitle.textContent=l==='bn'?'কথা বলার জন্য কাউকে বেছে নাও':l==='hi'?'बात करने के लिए किसी को चुनें':'Choose someone to talk to';
  const orbit=$('#aiCategoryOrbit');if(!orbit)return;orbit.replaceChildren();
  cats.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='ai-category-button';b.style.setProperty('--float-delay',(i*.37)+'s');b.innerHTML='<span class="ai-cat-icon">'+c.icon+'</span><span class="ai-cat-woman" aria-hidden="true">👩🏻</span><b></b>';b.setAttribute('data-category',String(i));b.querySelector('b').textContent=c[l];b.setAttribute('aria-label',c[l]);b.onclick=()=>openCategory(i);orbit.append(b);});
  const list=$('#aiGirlList'),screen=$('#aiCompanionScreen');if(list&&screen&&!screen.classList.contains('hidden'))renderGirls();
 }
 function openCategory(i){activeCat=i;$('#aiCompanionScreen').classList.remove('hidden');$('#aiGirlList').classList.remove('hidden');$('#aiChatPane').classList.add('hidden');$('#aiScreenTitle').textContent=cats[i][lang()];$('#aiScreenSub').textContent='20 '+(lang()==='bn'?'জন চরিত্র':lang()==='hi'?'किरदार':'characters');renderGirls();}
+const cohortCache=new Map();
+function shuffledCohorts(cat){
+ if(cohortCache.has(cat))return cohortCache.get(cat);
+ let a=Array.from({length:20},(_,i)=>i),seed=0x9e3779b9^(cat*0x85ebca6b);
+ const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
+ for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+ const map={};a.forEach((idx,pos)=>map[idx]=Math.floor(pos/5));cohortCache.set(cat,map);return map;
+}
+function isOnline(p){const block=Math.floor(Date.now()/300000)%4;return shuffledCohorts(p.cat)[p.i]!==block;}
+function presenceLabel(online){const l=lang();return online?(l==='bn'?'অনলাইন':l==='hi'?'ऑनलाइन':'Online'):(l==='bn'?'এখন অফলাইন':l==='hi'?'अभी ऑफ़लाइन':'Offline');}
+function updatePresence(){
+ document.querySelectorAll('.ai-girl-row[data-character-id]').forEach(row=>{const id=Number(row.dataset.characterId),cat=Math.floor((id-20)/20),i=(id-20)%20,p={id,cat,i},online=isOnline(p),s=row.querySelector('.ai-presence');if(s){s.textContent=presenceLabel(online);s.className='ai-presence '+(online?'is-online':'is-offline');}});
+ if(activeGirl){const online=isOnline(activeGirl),s=$('#aiChatStatus');if(s){s.textContent=presenceLabel(online);s.className=online?'is-online':'is-offline';}if(online)processPending();}
+}
 function renderGirls(){
  const list=$('#aiGirlList');if(!list)return;list.replaceChildren();const l=lang();
  const title=document.createElement('div');title.className='ai-list-intro';title.textContent=tr('choose');list.append(title);
- for(let i=0;i<20;i++){const p=person(activeCat,i),row=document.createElement('button');row.type='button';row.className='ai-girl-row';const img=document.createElement('span');img.className='ai-avatar tone-'+p.tone;img.textContent=p.avatar;img.setAttribute('aria-hidden','true');const copy=document.createElement('span');copy.className='ai-girl-copy';const name=document.createElement('b');name.textContent=p.name;const status=document.createElement('small');status.textContent=tr('online');copy.append(name,status);const arrow=document.createElement('span');arrow.className='ai-row-arrow';arrow.textContent='›';row.append(img,copy,arrow);row.onclick=()=>openGirl(p);list.append(row);}
+ for(let i=0;i<20;i++){const p=person(activeCat,i),row=document.createElement('button');row.type='button';row.className='ai-girl-row';row.dataset.characterId=String(p.id);const img=document.createElement('span');img.className='ai-avatar tone-'+p.tone;img.textContent=p.avatar;img.setAttribute('aria-hidden','true');const copy=document.createElement('span');copy.className='ai-girl-copy';const name=document.createElement('b');name.textContent=p.name;const status=document.createElement('small');status.className='ai-presence';copy.append(name,status);const arrow=document.createElement('span');arrow.className='ai-row-arrow';arrow.textContent='›';row.append(img,copy,arrow);row.onclick=()=>openGirl(p);list.append(row);}
+ updatePresence();
 }
 async function openGirl(p){
- activeGirl=p;session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;$('#aiChatName').textContent=p.name;$('#aiChatStatus').textContent=tr('online');$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();
- try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+p.id);if(h.length)h.forEach(m=>message(m.role==='user'?'user':'bot',m.content));else message('bot',tr('empty'));}catch(e){message('bot',tr('empty'));}
+ activeGirl=p;session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=[];heldReplies=[];updatePresence();
+ try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+p.id);if(h.length)h.forEach(m=>message(m.role==='user'?'user':'bot',m.content));}catch(e){}
 }
 const profileWords={
- bn:{heading:'প্রোফাইল',phone:'মোবাইল নম্বর',name:'নাম',address:'ঠিকানা / বাড়ি',about:'পরিচয় ও About',note:'এটি একটি কাল্পনিক AI চরিত্র। নম্বরটি ইচ্ছাকৃতভাবে অবৈধ ডেমো নম্বর।'},
- hi:{heading:'प्रोफ़ाइल',phone:'मोबाइल नंबर',name:'नाम',address:'पता / घर',about:'परिचय और About',note:'यह एक काल्पनिक AI किरदार है। नंबर जानबूझकर अमान्य डेमो नंबर है।'},
- en:{heading:'Profile',phone:'Mobile number',name:'Name',address:'Address / Home',about:'Introduction & About',note:'This is a fictional AI character. The number is an intentionally invalid demo number.'}
+ bn:{heading:'প্রোফাইল',phone:'মোবাইল (ডেমো)',name:'নাম',address:'ঠিকানা / বাড়ি',about:'পরিচয়',likes:'পছন্দ',dislikes:'অপছন্দ'},
+ hi:{heading:'प्रोफ़ाइल',phone:'मोबाइल (डेमो)',name:'नाम',address:'पता / घर',about:'परिचय',likes:'पसंद',dislikes:'नापसंद'},
+ en:{heading:'Profile',phone:'Mobile (demo)',name:'Name',address:'Address / Home',about:'About',likes:'Likes',dislikes:'Dislikes'}
 };
 const aboutLines={
  bn:['কথায় উষ্ণতা রাখতে ভালোবাসে; মন দিয়ে শোনা আর ছোট ছোট আনন্দ ভাগ করে নেওয়াই তার স্বভাব।','নতুন গল্প, গান আর দৈনন্দিন জীবনের মজার ঘটনা নিয়ে কথা বলতে পছন্দ করে।','কঠিন সময়ে বিচার না করে পাশে থাকার মতো শান্ত, ধৈর্যশীল স্বভাব তার।','কল্পনার ভ্রমণ, বই আর সুন্দর মুহূর্ত নিয়ে আলাপ করতে ভালোবাসে।','হাসি-ঠাট্টা, মিষ্টি দুষ্টুমি আর ইতিবাচক কথায় আড্ডা জমিয়ে তোলে।','যত্ন, পারস্পরিক সম্মান ও ছোট ছোট সহযোগিতাকে সম্পর্কের গুরুত্বপূর্ণ অংশ মনে করে।','আদুরে মজার কথা, রঙিন কল্পনা আর হালকা খেলাচ্ছলে কথোপকথন তার পছন্দ।','নতুন মানুষ, পছন্দের জায়গা ও জীবনের লক্ষ্য নিয়ে কৌতূহলীভাবে কথা বলে।','পুরোনো দিনের স্মৃতি, স্কুলের গল্প আর শৈশবের মজার কাণ্ড মনে করতে ভালোবাসে।','দূরে থেকেও খোঁজখবর, আন্তরিক কথা আর স্মৃতির গল্প ভাগ করে নিতে পছন্দ করে।'],
@@ -85,8 +100,15 @@ function profileDetails(p){
  const l=lang(),idx=p.cat*20+p.i,labels=profileWords[l],cat=cats[p.cat][l],house=idx+1,street=homeStreets[l][p.cat];
  const topics={bn:['সিনেমা ও গান','বই ও কফি','ভ্রমণ ও প্রকৃতি','রান্না ও নতুন স্বাদ','খেলা ও মজার স্মৃতি'],hi:['फिल्में और संगीत','किताबें और कॉफी','यात्रा और प्रकृति','खाना और नए स्वाद','खेल और मज़ेदार यादें'],en:['films and music','books and coffee','travel and nature','food and new flavours','sports and funny memories']};
  const extra=l==='bn'?'তার পছন্দের আড্ডার বিষয় '+topics[l][p.i%5]+'।':l==='hi'?'उसे '+topics[l][p.i%5]+' पर बातें करना अच्छा लगता है।':'Her favourite chat topics include '+topics[l][p.i%5]+'.';
- const address=l==='bn'?'বাড়ি নং '+house+', '+street+', কলকাতা — কাল্পনিক ঠিকানা':l==='hi'?'मकान नं. '+house+', '+street+', कोलकाता — काल्पनिक पता':'House No. '+house+', '+street+', Kolkata — fictional address';
- return {labels,cat,phone:'4848'+String(10000000+p.id).slice(-8),address,about:aboutLines[l][p.cat]+' '+extra+' '+personalNotes[l][p.i]};
+ const address=l==='bn'?'বাড়ি নং '+house+', '+street+', কলকাতা':l==='hi'?'मकान नं. '+house+', '+street+', कोलकाता':'House No. '+house+', '+street+', Kolkata';
+ const likes={bn:['রবীন্দ্রসঙ্গীত ও বৃষ্টির বিকেল','বই, কফি ও শান্ত ক্যাফে','সমুদ্র, পাহাড় ও লম্বা ভ্রমণ','নতুন রান্না ও স্ট্রিট ফুড','ফুটবল ও বন্ধুর সঙ্গে আড্ডা','ফুল, বাগান ও ছবি তোলা','পুরোনো সিনেমা ও নাটক','নাচ, গান ও উৎসব','চা, গল্প ও সন্ধ্যার হাঁটা','পোষা প্রাণী ও প্রকৃতি','হাতে আঁকা ও কারুশিল্প','নতুন ভাষা শেখা','কমেডি ও ধাঁধা','ফটোগ্রাফি ও সূর্যাস্ত','পরিবারের সঙ্গে সময়','ভ্রমণ ডায়েরি লেখা','লাইভ মিউজিক','বোর্ড গেম ও পাজল','বইমেলা ও নতুন লেখক','ঘর সাজানো ও গাছপালা'],
+ hi:['रवीन्द्र संगीत और बारिश की शाम','किताबें, कॉफी और शांत कैफ़े','समुद्र, पहाड़ और लंबी यात्राएँ','नई रेसिपी और स्ट्रीट फूड','फुटबॉल और दोस्तों की महफ़िल','फूल, बागवानी और तस्वीरें','पुरानी फ़िल्में और नाटक','नाच, गाने और त्योहार','चाय, बातें और शाम की सैर','पालतू जानवर और प्रकृति','स्केचिंग और हस्तकला','नई भाषाएँ सीखना','कॉमेडी और पहेलियाँ','फ़ोटोग्राफ़ी और सूर्यास्त','परिवार के साथ समय','यात्रा डायरी लिखना','लाइव संगीत','बोर्ड गेम और पज़ल','किताब मेले और नए लेखक','घर सजाना और पौधे'],
+en:['Rabindra music and rainy evenings','Books, coffee, and quiet cafés','The sea, hills, and long journeys','Trying recipes and street food','Football and friendly get-togethers','Flowers, gardening, and photography','Classic films and theatre','Dance, music, and festivals','Tea, long chats, and evening walks','Pets and the outdoors','Sketching and handmade crafts','Learning new languages','Comedy and brain teasers','Photography and sunsets','Time with family','Keeping a travel journal','Live music','Board games and puzzles','Book fairs and new writers','Home décor and houseplants']};
+ const dislikes={bn:['অকারণ দেরি','খুব জোরে শব্দ','অগোছালো পরিবেশ','অতিরিক্ত ঝাল খাবার','কথার মাঝখানে বাধা','অসততা','ভিড়ভাট্টা','অপচয়','নেতিবাচক গসিপ','অপরিকল্পিত তাড়া','ধুলোবালি','একঘেয়ে রুটিন','অন্যের ব্যক্তিগত বিষয়ে নাক গলানো','অসম্মানজনক ব্যবহার','খাবার নষ্ট করা','শেষ মুহূর্তের বাতিল','অতিরিক্ত গরম','অকারণ তর্ক','নোংরা রাস্তা','ঘুমের সময় বিরক্ত করা'],
+ hi:['बेवजह देर करना','बहुत तेज़ शोर','बिखरा हुआ कमरा','बहुत तीखा खाना','बात बीच में काटना','बेईमानी','बहुत भीड़','संसाधनों की बर्बादी','नकारात्मक गपशप','बिना योजना की जल्दबाज़ी','धूल भरी जगहें','एक जैसी दिनचर्या','दूसरों की निजता में दखल','बदतमीज़ी','खाना बर्बाद करना','आख़िरी समय पर रद्द करना','बहुत ज़्यादा गर्मी','बेवजह बहस','गंदी सड़कें','सोते समय परेशान करना'],
+en:['Unnecessary delays','Very loud noise','Cluttered spaces','Food that is too spicy','Being interrupted','Dishonesty','Overcrowded places','Wastefulness','Negative gossip','Rushed, unplanned schedules','Dusty rooms','The same routine every day','Intruding on personal boundaries','Disrespectful behaviour','Wasting food','Last-minute cancellations','Extreme heat','Arguments for no reason','Littered streets','Being disturbed during sleep']};
+ const like=likes[l][p.i],dislike=dislikes[l][(p.i*7+p.cat)%20];
+ return {labels,cat,phone:'4848'+String(10000000+p.id).slice(-8),address,about:aboutLines[l][p.cat]+' '+extra+' '+personalNotes[l][p.i],like,dislike};
 }
 function openProfile(p){
  if(!p)return;const d=profileDetails(p);
@@ -94,23 +116,36 @@ function openProfile(p){
  $('#aiProfileAvatar').textContent=p.avatar;$('#aiPhoneLabel').textContent=d.labels.phone;$('#aiProfilePhone').textContent=d.phone;
  $('#aiNameLabel').textContent=d.labels.name;$('#aiProfileRealName').textContent=p.name;
  $('#aiAddressLabel').textContent=d.labels.address;$('#aiProfileAddress').textContent=d.address;
- $('#aiAboutLabel').textContent=d.labels.about;$('#aiProfileAbout').textContent=d.about;$('#aiProfileNote').textContent=d.labels.note;
+ $('#aiAboutLabel').textContent=d.labels.about;$('#aiProfileAbout').textContent=d.about;$('#aiLikesLabel').textContent=d.labels.likes;$('#aiProfileLikes').textContent=d.like;$('#aiDislikesLabel').textContent=d.labels.dislikes;$('#aiProfileDislikes').textContent=d.dislike;
  $('#aiProfilePane').classList.remove('hidden');
 }
 function closeProfile(){$('#aiProfilePane')?.classList.add('hidden');}
 function message(role,text){const box=document.createElement('div');box.className='ai-message '+role;box.textContent=text;$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;}
-async function send(e){
- e.preventDefault();const input=$('#aiChatInput'),text=input.value.trim();if(!text||busy||!activeGirl)return;input.value='';message('user',text);const wait=message('bot',tr('typing'));wait.classList.add('typing');busy=true;$('#aiChatSend').disabled=true;
- try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:activeGirl.id,language:lang(),session_id:session,text})});wait.remove();message('bot',r.reply||tr('fail'));}
- catch(err){wait.remove();message('bot',tr('fail'));}
- finally{busy=false;$('#aiChatSend').disabled=false;input.focus();}
+async function deliverText(text){
+ if(!activeGirl||!isOnline(activeGirl)){pendingTexts.push(text);return;}
+ busy=true;$('#aiChatSend').disabled=true;
+ try{
+  const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:activeGirl.id,language:lang(),session_id:session,text})});
+  if(activeGirl&&isOnline(activeGirl))message('bot',r.reply||tr('fail'));else heldReplies.push(r.reply||tr('fail'));
+ }catch(err){if(activeGirl&&isOnline(activeGirl))message('bot',tr('fail'));else heldReplies.push(tr('fail'));}
+ finally{busy=false;$('#aiChatSend').disabled=false;if(activeGirl&&isOnline(activeGirl))processPending();}
 }
-function closeScreen(){$('#aiCompanionScreen')?.classList.add('hidden');activeGirl=null;session='';busy=false;}
+async function processPending(){
+ if(busy||!activeGirl||!isOnline(activeGirl))return;
+ while(heldReplies.length&&activeGirl&&isOnline(activeGirl))message('bot',heldReplies.shift());
+ if(pendingTexts.length&&activeGirl&&isOnline(activeGirl)){const next=pendingTexts.shift();await deliverText(next);}
+}
+async function send(e){
+ e.preventDefault();const input=$('#aiChatInput'),text=input.value.trim();if(!text||!activeGirl)return;input.value='';message('user',text);
+ if(!isOnline(activeGirl)){pendingTexts.push(text);return;}
+ await deliverText(text);
+}
+function closeScreen(){$('#aiCompanionScreen')?.classList.add('hidden');activeGirl=null;session='';busy=false;pendingTexts=[];heldReplies=[];}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#aiCompanionScreen')?.classList.contains('hidden'))closeScreen();});
 window.addEventListener('storage',e=>{if(e.key==='maya_language'){render();}});
 window.addEventListener('pageshow',()=>{if(!$('#aiCompanionsHome'))mount();});
 const langSelect=$('#language');langSelect?.addEventListener('change',()=>setTimeout(render,0));
-window.mountMayaAICompanions=()=>{mount();};
+window.mountMayaAICompanions=()=>{mount();if(!presenceTimer)presenceTimer=setInterval(updatePresence,2500);};
 window.openMayaAICompanionCategory=(index)=>{if(Number.isInteger(index)&&index>=0&&index<cats.length){mount();openCategory(index);}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>window.mountMayaAICompanions(),{once:true});
 window.addEventListener('load',()=>window.mountMayaAICompanions(),{once:true});
