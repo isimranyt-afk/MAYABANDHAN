@@ -829,9 +829,23 @@ class AuthRegister(BaseModel):
     identifier:str=Field(min_length=5,max_length=254)
     password:str=Field(min_length=8,max_length=128)
     name:str=Field(min_length=1,max_length=60)
+    language:str='bn'
 class AuthLogin(BaseModel):
     identifier:str=Field(min_length=5,max_length=254)
     password:str=Field(min_length=1,max_length=128)
+    language:str='bn'
+
+OFFICIAL_LIVE_ID='maya_official_love_everything'
+def _ensure_official_welcome(c,uid,name,language='bn'):
+    exists=c.execute('SELECT 1 FROM live_messages WHERE sender_id=? AND receiver_id=? LIMIT 1',(OFFICIAL_LIVE_ID,uid)).fetchone()
+    if exists: return
+    lang=language if language in ('bn','hi','en') else 'en'
+    messages={
+      'bn':f'💖 স্বাগতম, {name}! MAYABANDHAN পরিবারে তোমাকে পেয়ে আমরা আনন্দিত। ভালোবাসা, বন্ধুত্ব আর সুন্দর সম্পর্কের যাত্রা শুরু হোক এখান থেকেই। ❤️',
+      'hi':f'💖 स्वागत है, {name}! MAYABANDHAN परिवार में आपका स्वागत है। आपकी प्यार, दोस्ती और खूबसूरत रिश्तों की नई शुरुआत यहीं से हो! ❤️',
+      'en':f"💖 Welcome, {name}! We're happy to have you in the MAYABANDHAN family. Let your journey of love, friendship, and beautiful connections begin here! ❤️"
+    }
+    c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(OFFICIAL_LIVE_ID,uid,messages[lang],time.time()))
 class AuthForgotRequest(BaseModel):
     identifier:str=Field(min_length=5,max_length=254)
 class AuthForgotVerify(BaseModel):
@@ -855,6 +869,7 @@ def auth_register(x:AuthRegister,response:Response):
     try:
         c.execute("INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,'friend',0,0,?)",(uid,name,time.time()))
         c.execute('INSERT INTO auth_accounts(user_id,email,phone,password_hash,created) VALUES(?,?,?,?,?)',(uid,ident if kind=='email' else None,ident if kind=='phone' else None,_auth_password_hash(x.password),time.time()))
+        _ensure_official_welcome(c,uid,name,x.language)
         c.commit()
     except sqlite3.IntegrityError:
         c.rollback(); c.close(); raise HTTPException(409,'এই ইমেইল বা মোবাইল নম্বরে অ্যাকাউন্ট আছে। লগইন করুন')
@@ -872,11 +887,13 @@ def auth_login(x:AuthLogin,response:Response):
     c.execute('INSERT INTO auth_attempts(identity,attempted) VALUES(?,?)',(ident,time.time()))
     col='email' if kind=='email' else 'phone'
     row=c.execute(f'SELECT a.user_id,a.password_hash,u.name FROM auth_accounts a JOIN users u ON u.id=a.user_id WHERE a.{col}=?',(ident,)).fetchone()
-    c.commit(); c.close()
     if not row:
         raise HTTPException(401,'এই মোবাইল নম্বর/ইমেইলে কোনো অ্যাকাউন্ট নেই। নতুন অ্যাকাউন্ট তৈরি করুন।')
     if not _auth_password_verify(x.password,row['password_hash']):
+        c.close()
         raise HTTPException(401,'ভুল পাসওয়ার্ড। আগে যে পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খুলেছিলেন, সেটি লিখুন। পাসওয়ার্ড রিসেটের অপশন নেই।')
+    _ensure_official_welcome(c,row['user_id'],row['name'] or 'বন্ধু',x.language)
+    c.commit(); c.close()
     _auth_issue(response,row['user_id'])
     remember_token=_auth_remember_issue(row['user_id'])
     recovery_device_token=_auth_recovery_device_issue(row['user_id'])
@@ -1897,6 +1914,9 @@ def live_users(request:Request):
     if not me: raise HTTPException(401,'লগইন করুন')
     now=time.time()
     c=db()
+    me_row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+    _ensure_official_welcome(c,me,me_row['name'] if me_row else 'বন্ধু','en')
+
     c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,now))
     rows=c.execute("""SELECT u.id,u.name,p.last_seen,
       EXISTS(SELECT 1 FROM user_statuses s WHERE s.user_id=u.id AND s.expires>?) AS has_status,
@@ -1904,8 +1924,10 @@ def live_users(request:Request):
       FROM users u JOIN auth_accounts a ON a.user_id=u.id
       LEFT JOIN live_presence p ON p.user_id=u.id
       WHERE u.id<>? ORDER BY CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,me,now-90)).fetchall()
+    official_unread=c.execute('SELECT count(*) FROM live_messages WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
     c.commit();c.close()
-    return {'users':[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'unread_count':int(r['unread_count'] or 0)} for r in rows]}
+    official={'id':OFFICIAL_LIVE_ID,'name':'Love Is Everything','online':True,'has_status':False,'unread_count':int(official_unread or 0),'is_official':True}
+    return {'users':[official]+[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'unread_count':int(r['unread_count'] or 0),'is_official':False} for r in rows]}
 
 @app.get('/api/live/unread')
 def live_unread_count(request:Request):
@@ -1922,8 +1944,11 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
     if not me: raise HTTPException(401,'লগইন করুন')
     if other_user_id==me: raise HTTPException(400,'নিজের সঙ্গে চ্যাট করা যাবে না')
     c=db()
-    other=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(other_user_id,)).fetchone()
-    if not other: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    if other_user_id==OFFICIAL_LIVE_ID:
+        other={'id':OFFICIAL_LIVE_ID,'name':'Love Is Everything'}
+    else:
+        other=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(other_user_id,)).fetchone()
+        if not other: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     rows=c.execute("""SELECT id,sender_id,receiver_id,content,created FROM live_messages
       WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>?
       ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after))).fetchall()
@@ -1939,8 +1964,9 @@ def send_live_message(x:LiveMessageCreate,request:Request):
     if not content: raise HTTPException(400,'মেসেজ লিখুন')
     if x.receiver_id==me: raise HTTPException(400,'নিজেকে মেসেজ পাঠানো যাবে না')
     c=db()
-    target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
-    if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    if x.receiver_id!=OFFICIAL_LIVE_ID:
+        target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
+        if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,content,time.time()))
     row=c.execute('SELECT id,sender_id,receiver_id,content,created FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
     c.commit();c.close()
