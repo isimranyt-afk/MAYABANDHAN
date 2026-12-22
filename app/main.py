@@ -1916,7 +1916,8 @@ def live_users(request:Request):
     now=time.time()
     c=db()
     me_row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
-    _ensure_official_welcome(c,me,me_row['name'] if me_row else 'বন্ধু','en')
+    requested_language=request.query_params.get('language','en')
+    _ensure_official_welcome(c,me,me_row['name'] if me_row else 'বন্ধু',requested_language)
 
     c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,now))
     rows=c.execute("""SELECT u.id,u.name,p.last_seen,
