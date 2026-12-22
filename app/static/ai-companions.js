@@ -35,7 +35,7 @@ function person(cat,i){const l=lang(),n=first[l][i],s=surnames[l][cat];return {i
 function mount(){
  if($('#aiCompanionsHome'))return;
  const host=document.createElement('section');host.id='aiCompanionsHome';host.innerHTML='<div class="ai-home-title" id="aiHomeTitle"></div><div class="ai-category-orbit" id="aiCategoryOrbit"></div>';
- const target=$('#characters');if(target)target.insertAdjacentElement('afterend',host);else $('#homeView')?.append(host);
+ const target=$('#characters');if(target)target.insertAdjacentElement('beforebegin',host);else $('#homeView')?.prepend(host);
  const modal=document.createElement('section');modal.id='aiCompanionScreen';modal.className='ai-screen hidden';modal.innerHTML='<div class="ai-screen-panel"><header class="ai-screen-head"><div class="ai-screen-heading"><b id="aiScreenTitle"></b><small id="aiScreenSub"></small></div><button id="aiScreenClose" type="button" aria-label="Close">×</button></header><div id="aiGirlList" class="ai-girl-list"></div><section id="aiChatPane" class="ai-chat-pane hidden"><header class="ai-chat-head"><img id="aiChatPhoto" alt=""><div><b id="aiChatName"></b><small id="aiChatStatus"></small></div><button id="aiChatBack" type="button" aria-label="Back">×</button></header><div id="aiChatMessages" class="ai-chat-messages"></div><form id="aiChatForm"><input id="aiChatInput" maxlength="4000" autocomplete="off"><button id="aiChatSend" type="submit" aria-label="Send">➤</button></form></section></div></section>';
  document.body.append(modal);
  $('#aiScreenClose').onclick=closeScreen;$('#aiChatBack').onclick=()=>{$('#aiChatPane').classList.add('hidden');$('#aiGirlList').classList.remove('hidden');};
