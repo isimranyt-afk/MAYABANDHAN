@@ -231,7 +231,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .status-progress .status-segment{display:block;position:relative;flex:1 1 0;min-width:0;height:3px;width:auto;background:#ffffff45;border-radius:9px;overflow:hidden}
 .status-progress .status-segment i{display:block;height:100%;width:0;background:#fff;border-radius:9px;transition:width .1s linear}
 .status-viewer-head{display:flex;align-items:center;gap:10px;padding:14px 2px 18px;flex:0 0 auto}
-.status-viewer-avatar{width:42px;height:42px;border-radius:50%;overflow:hidden;border:2px solid #ffafd0;flex:0 0 42px}
+.status-viewer-avatar{width:58px;height:58px;border-radius:50%;overflow:hidden;border:3px solid #ffafd0;flex:0 0 58px;background:#ffffff18;box-shadow:0 0 0 3px #ffffff22,0 5px 18px #0005;display:grid;place-items:center}.status-viewer-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .status-viewer-head>div:nth-child(2){display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
 .status-viewer-head b{font-size:15px}.status-viewer-head small{font-size:11px;color:#d8c9e3}
 #statusViewerClose{border:0;background:#ffffff18;color:white;border-radius:50%;width:38px;height:38px;font-size:27px;line-height:1}
@@ -243,7 +243,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .status-art-icon{font-size:clamp(58px,17vw,90px);filter:drop-shadow(0 8px 14px #0004);animation:statusFloat 3s ease-in-out infinite}
 .status-caption{max-width:540px;text-align:center;font-size:clamp(21px,5.8vw,30px);font-weight:700;line-height:1.65;text-shadow:0 2px 10px #0005;white-space:pre-wrap}
 .status-artwork>small{font-size:12px;color:#ffffffd9;letter-spacing:.4px}
-.status-hint{text-align:center;color:#cbbbd6;font-size:11px;padding:15px 0 0}
+.status-branding{text-align:center;color:#fff;font-size:12px;font-weight:800;letter-spacing:.7px;padding:16px 0 2px;text-shadow:0 2px 10px #0008;flex:0 0 auto}
 .status-break .status-artwork{filter:saturate(.65);background:radial-gradient(circle at 18% 20%,#7c7c9c,transparent 35%),linear-gradient(145deg,#27263a,#45435f)}
 .status-break .status-progress span{width:100%!important;background:#d4c5e6}
 .character-status-viewer.paused .status-art-icon{animation-play-state:paused}
