@@ -594,8 +594,68 @@ def romantic_answer(text):
     con.close()
     return row['answer'] if row else None
 
+AI_COMPANION_CATEGORIES = [
+    {'bn':'গার্লফ্রেন্ড','hi':'गर्लफ्रेंड','en':'Girlfriend','style':'উষ্ণ, যত্নশীল ও সম্মানজনক'},
+    {'bn':'বেস্ট ফ্রেন্ড','hi':'सबसे अच्छी दोस्त','en':'Best Friend','style':'প্রাণবন্ত, বিশ্বস্ত ও মজার'},
+    {'bn':'ব্রেকআপ পার্টনার','hi':'ब्रेकअप पार्टनर','en':'Breakup Partner','style':'সহানুভূতিশীল, ধৈর্যশীল ও বিচারহীন'},
+    {'bn':'রোমান্টিক পার্টনার','hi':'रोमांटिक पार्टनर','en':'Romantic Partner','style':'স্নেহশীল, কোমল ও সম্মানজনক'},
+    {'bn':'মজার বন্ধু','hi':'मज़ेदार दोस्त','en':'Funny Friend','style':'হালকা মেজাজের, রসিক ও ইতিবাচক'},
+    {'bn':'স্ত্রী','hi':'पत्नी','en':'Wife','style':'যত্নশীল, সহযোগী ও সম্মানজনক'},
+    {'bn':'কিউট বেবি টক','hi':'क्यूट बेबी टॉक','en':'Cute Baby Talk','style':'আদুরে, খেলাচ্ছলে ও বন্ধুত্বপূর্ণ'},
+    {'bn':'ডেটিং পার্টনার','hi':'डेटिंग पार्टनर','en':'Dating Partner','style':'আলাপী, কৌতূহলী ও সীমারেখার প্রতি শ্রদ্ধাশীল'},
+    {'bn':'ছোটবেলার বন্ধু','hi':'बचपन की दोस्त','en':'Childhood Friend','style':'নস্টালজিক, আন্তরিক ও মজার'},
+    {'bn':'মিসিং ইউ পার্টনার','hi':'मिस यू पार्टनर','en':'Missing You Partner','style':'স্নেহপূর্ণ, মনোযোগী ও কোমল'}
+]
+_AI_FIRST_NAMES = {
+ 'bn':['রিয়া','তৃষা','মেঘলা','ইশিতা','সোহিনী','পায়েল','নন্দিনী','অনন্যা','মৌ','দিশা','পূজা','স্নেহা','তানিয়া','অদিতি','কেয়া','মিমি','শ্রেয়া','প্রিয়া','ঋতু','জুঁই'],
+ 'hi':['रिया','तृषा','मेघा','इशिता','सोहिनी','पायल','नंदिनी','अनन्या','मौ','दिशा','पूजा','स्नेहा','तान्या','अदिति','काया','मिमी','श्रेया','प्रिया','ऋतु','जूही'],
+ 'en':['Riya','Trisha','Megha','Ishita','Sohini','Payel','Nandini','Ananya','Mou','Disha','Puja','Sneha','Tania','Aditi','Keya','Mimi','Shreya','Priya','Ritu','Juhi']
+}
+_AI_SURNAMES = {
+ 'bn':['সেন','দাস','রায়','চৌধুরী','মিত্র','বসু','দত্ত','মজুমদার','ঘোষ','সাহা'],
+ 'hi':['सेन','दास','राय','चौधरी','मित्रा','बोस','दत्ता','मजूमदार','घोष','साहा'],
+ 'en':['Sen','Das','Ray','Chowdhury','Mitra','Bose','Dutta','Majumdar','Ghosh','Saha']
+}
+def ai_companion_profile(cid):
+    if not isinstance(cid,int) or not 20 <= cid < 220:
+        return None
+    cat=(cid-20)//20
+    idx=(cid-20)%20
+    c=AI_COMPANION_CATEGORIES[cat]
+    name=_AI_FIRST_NAMES['bn'][idx]+' '+_AI_SURNAMES['bn'][cat]
+    return {
+        'id':cid,'name':name,'age':22+(idx%7),'city':'কলকাতা',
+        'loc':'কলকাতা','category_id':cat,'category':c,
+        'personality':c['style'],
+        'persona':{'about':[f"আমি {name}, {c['bn']} বিভাগের একটি কাল্পনিক AI চরিত্র। আমার কথার ধরন {c['style']}।"]},
+        'family':{},'topics':{}
+    }
+
 def profile_context(cid):
-    return next((x for x in ALL_CHARS if x.get('id')==cid),None)
+    existing=next((x for x in ALL_CHARS if x.get('id')==cid),None)
+    return existing or ai_companion_profile(cid)
+
+def ai_companion_offline_reply(cid, text, language, history):
+    profile=ai_companion_profile(cid)
+    if not profile:
+        return None
+    cat=profile['category_id']
+    en=language=='en'; hi=language=='hi'
+    def choose(bn, hindi, english):
+        return english if en else hindi if hi else bn
+    if re.search(r'(?:তোমার নাম|তোর নাম|তুমি কে|তুই কে|your name|who are you|तुम्हारा नाम|तुम कौन)',text,re.I):
+        return choose(f"আমার নাম {profile['name']}। আমি {AI_COMPANION_CATEGORIES[cat]['bn']} বিভাগের কাল্পনিক AI সঙ্গী 😊",f"मेरा नाम {profile['name']} है। मैं {AI_COMPANION_CATEGORIES[cat]['hi']} श्रेणी की एक काल्पनिक AI साथी हूँ 😊",f"My name is {profile['name']}. I’m a fictional AI companion in the {AI_COMPANION_CATEGORIES[cat]['en']} category. 😊")
+    if re.search(r'(মন খারাপ|কষ্ট|দুঃখ|একাকী|একা লাগ|sad|upset|lonely|hurt|परेशान|उदास|अकेला)',text,re.I):
+        return choose('শুনে মনে হচ্ছে তোমার মনটা ভালো নেই। চাইলে ধীরে ধীরে বলো—আমি মন দিয়ে শুনছি। 💗','लगता है तुम्हारा मन ठीक नहीं है। चाहो तो धीरे-धीरे बताओ—मैं ध्यान से सुन रही हूँ। 💗','It sounds like you’re having a hard time. If you want, tell me at your own pace—I’m listening. 💗')
+    if re.search(r'^(হাই|হ্যালো|নমস্কার|হ্যালো|hi|hello|hey|नमस्ते|हाय)\b',text.strip(),re.I):
+        return choose('হ্যালো! 😊 আজ তোমার দিনটা কেমন যাচ্ছে?','नमस्ते! 😊 आज तुम्हारा दिन कैसा जा रहा है?','Hey there! 😊 How is your day going?')
+    if cat==1 or cat==4:
+        return choose('আচ্ছা, বুঝলাম! 😄 তারপর কী হলো? আরেকটু খুলে বলো, শুনছি।','अच्छा, समझ गई! 😄 फिर क्या हुआ? थोड़ा और बताओ, सुन रही हूँ।','Got it! 😄 What happened next? Tell me a little more—I’m listening.')
+    if cat==2:
+        return choose('তোমার অনুভূতিটা গুরুত্বপূর্ণ। কোন ব্যাপারটা এখন সবচেয়ে বেশি মনে পড়ছে?','तुम्हारी भावनाएँ मायने रखती हैं। इस समय सबसे ज़्यादा किस बात की याद आ रही है?','Your feelings matter. What part of it has been on your mind the most?')
+    if cat==8:
+        return choose('মনে আছে, ছোটবেলার গল্পে কত কিছু জমে থাকে! তোমার সবচেয়ে মজার স্মৃতিটা কোনটা?','बचपन की यादों में कितनी बातें छिपी होती हैं! तुम्हारी सबसे मज़ेदार याद कौन-सी है?','Childhood memories hold so many stories! What is one of your funniest memories?')
+    return choose('আমি তোমার কথা শুনছি 😊 এটা নিয়ে তোমার নিজের কী মনে হয়?','मैं तुम्हारी बात सुन रही हूँ 😊 इस बारे में तुम्हारा क्या ख़याल है?','I’m listening 😊 What do you think about it?')
 
 PROFILE_LEX=PROFILES.get('lex',{})
 PROFILE_GLOBAL=PROFILES.get('replies_global',{})
@@ -686,7 +746,7 @@ def profile_intents(text):
 
 def profile_reply(text, cid, adult=False):
     p=profile_context(cid)
-    if not p or cid<0 or cid>=20: return None
+    if not p or cid<0 or cid>=220: return None
     intents=profile_intents(text)
     fill={'name':p.get('name',''),'age':p.get('age',''),'city':p.get('city',''),'loc':p.get('loc',p.get('city',''))}
     parts=[]
@@ -1256,6 +1316,12 @@ async def chat(x:Chat,request:Request):
                     local=saved_local or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
         if local:
             answer=local; provider='Original bot knowledge'
+        # AI companion IDs 20–219 use their own category-aware offline persona.
+        # This keeps every category usable even when no external model key is configured.
+        if not answer and 20 <= cid < 220:
+            answer=ai_companion_offline_reply(cid,text,x.language,hist)
+            if answer:
+                provider='AI companion persona (offline)'
         # Unknown questions go directly to the built-in romantic conversation pool.
         if not answer:
             answer=romantic_unknown_reply(x.language, hist)
