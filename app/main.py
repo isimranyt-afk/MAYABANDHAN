@@ -1094,6 +1094,7 @@ class ChatEvent(BaseModel):
     character_id:int=Field(ge=0,le=219)
     session_id:str=Field(default='',max_length=100)
     event_type:str=Field(min_length=1,max_length=40)
+    role:str=Field(default='user',max_length=10)
     content:str=Field(default='',max_length=12000)
     metadata:dict=Field(default_factory=dict)
 
@@ -3632,6 +3633,8 @@ def save_chat_event(x:ChatEvent,request:Request):
     event_type=x.event_type.strip().lower()
     if not re.fullmatch(r'[a-z0-9_-]{1,40}',event_type):
         raise HTTPException(400,'Invalid chat event type')
+    if x.role not in ('user','assistant'):
+        raise HTTPException(400,'Invalid chat event role')
     try:
         metadata_json=json.dumps(x.metadata,ensure_ascii=False,separators=(',',':'))
     except (TypeError,ValueError):
@@ -3640,7 +3643,7 @@ def save_chat_event(x:ChatEvent,request:Request):
         raise HTTPException(413,'Chat event metadata is too large')
     c=db()
     c.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id,content_type,metadata_json) VALUES(?,?,?,?,?,?,?,?)',
-              (x.user_id,x.character_id,'event',x.content,time.time(),x.session_id.strip() or 'legacy',event_type,metadata_json))
+              (x.user_id,x.character_id,x.role,x.content,time.time(),x.session_id.strip() or 'legacy',event_type,metadata_json))
     event_id=c.execute('SELECT last_insert_rowid()').fetchone()[0]
     c.commit(); c.close()
     return {'ok':True,'id':event_id,'event_type':event_type}
