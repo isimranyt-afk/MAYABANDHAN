@@ -79,12 +79,15 @@ def init_db():
     con.execute('CREATE INDEX IF NOT EXISTS idx_user_statuses_active ON user_statuses(user_id,expires,id)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_live_messages_pair ON live_messages(sender_id,receiver_id,id)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_auth_attempts_time ON auth_attempts(identity,attempted)')
-    con.execute('CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, character_id INTEGER NOT NULL DEFAULT 0, role TEXT, content TEXT, created REAL, image_character INTEGER, image_index INTEGER, session_id TEXT NOT NULL DEFAULT "")')
+    con.execute('CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, character_id INTEGER NOT NULL DEFAULT 0, role TEXT, content TEXT, created REAL, image_character INTEGER, image_index INTEGER, session_id TEXT NOT NULL DEFAULT "", content_type TEXT NOT NULL DEFAULT \'text\', metadata_json TEXT NOT NULL DEFAULT \'{}\')')
     cols=[r[1] for r in con.execute('PRAGMA table_info(messages)').fetchall()]
     if 'session_id' not in cols: con.execute("ALTER TABLE messages ADD COLUMN session_id TEXT NOT NULL DEFAULT ''")
     if 'character_id' not in cols: con.execute('ALTER TABLE messages ADD COLUMN character_id INTEGER NOT NULL DEFAULT 0')
     if 'image_character' not in cols: con.execute('ALTER TABLE messages ADD COLUMN image_character INTEGER')
     if 'image_index' not in cols: con.execute('ALTER TABLE messages ADD COLUMN image_index INTEGER')
+    if 'content_type' not in cols: con.execute("ALTER TABLE messages ADD COLUMN content_type TEXT NOT NULL DEFAULT 'text'")
+    if 'metadata_json' not in cols: con.execute("ALTER TABLE messages ADD COLUMN metadata_json TEXT NOT NULL DEFAULT '{}'")
+    con.execute('CREATE INDEX IF NOT EXISTS idx_messages_user_character_id ON messages(user_id,character_id,id)')
     con.execute('CREATE TABLE IF NOT EXISTS photo_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, next_index INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id,character_id))')
     con.execute('CREATE TABLE IF NOT EXISTS unknown (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, content TEXT, created REAL)')
     con.execute('CREATE TABLE IF NOT EXISTS answer_cache (character_id INTEGER NOT NULL, language TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL, PRIMARY KEY(character_id,language,question))')
@@ -1086,6 +1089,14 @@ class Chat(BaseModel):
     language:str=Field(default='bn')
     session_id:str=Field(default='',max_length=100)
     text:str=Field(min_length=1,max_length=4000)
+class ChatEvent(BaseModel):
+    user_id:str=Field(min_length=1,max_length=80)
+    character_id:int=Field(ge=0,le=219)
+    session_id:str=Field(default='',max_length=100)
+    event_type:str=Field(min_length=1,max_length=40)
+    content:str=Field(default='',max_length=12000)
+    metadata:dict=Field(default_factory=dict)
+
 class TranslateUI(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
     language:str=Field(min_length=2,max_length=5)
@@ -1387,7 +1398,14 @@ async def chat(x:Chat,request:Request):
 def history(user_id:str,character_id:int,request:Request,session_id:str=''):
     require_user(request,user_id)
     # Conversation continuity is per user + character, not per app-open session.
-    c=db(); rows=c.execute('SELECT role,content,created,image_character,image_index FROM messages WHERE user_id=? AND character_id=? ORDER BY id',(user_id,character_id)).fetchall(); c.close(); return list(reversed([dict(r) for r in rows]))
+    c=db(); rows=c.execute('SELECT role,content,created,image_character,image_index,content_type,metadata_json FROM messages WHERE user_id=? AND character_id=? ORDER BY id',(user_id,character_id)).fetchall(); c.close(); result=[]
+    for row in rows:
+        item=dict(row)
+        try: item['metadata']=json.loads(item.pop('metadata_json') or '{}')
+        except (TypeError,ValueError): item['metadata']={}
+        item['content_type']=item.get('content_type') or 'text'
+        result.append(item)
+    return result
 
 class ProactiveChat(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
@@ -2777,7 +2795,14 @@ async def chat(x:Chat,request:Request):
 def history(user_id:str,character_id:int,request:Request,session_id:str=''):
     require_user(request,user_id)
     # Conversation continuity is per user + character, not per app-open session.
-    c=db(); rows=c.execute('SELECT role,content,created,image_character,image_index FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 200',(user_id,character_id)).fetchall(); c.close(); return list(reversed([dict(r) for r in rows]))
+    c=db(); rows=c.execute('SELECT role,content,created,image_character,image_index,content_type,metadata_json FROM messages WHERE user_id=? AND character_id=? ORDER BY id',(user_id,character_id)).fetchall(); c.close(); result=[]
+    for row in rows:
+        item=dict(row)
+        try: item['metadata']=json.loads(item.pop('metadata_json') or '{}')
+        except (TypeError,ValueError): item['metadata']={}
+        item['content_type']=item.get('content_type') or 'text'
+        result.append(item)
+    return result
 
 class ProactiveChat(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
@@ -3599,3 +3624,23 @@ def delete_account(user_id:str,request:Request):
     c.execute('DELETE FROM reminder_state WHERE user_id=?',(user_id,))
     c.commit(); c.close()
     return {'ok':True,'deleted':True}
+
+
+@app.post('/api/chat/events')
+def save_chat_event(x:ChatEvent,request:Request):
+    require_user(request,x.user_id)
+    event_type=x.event_type.strip().lower()
+    if not re.fullmatch(r'[a-z0-9_-]{1,40}',event_type):
+        raise HTTPException(400,'Invalid chat event type')
+    try:
+        metadata_json=json.dumps(x.metadata,ensure_ascii=False,separators=(',',':'))
+    except (TypeError,ValueError):
+        raise HTTPException(400,'Invalid chat event metadata')
+    if len(metadata_json.encode('utf-8'))>32768:
+        raise HTTPException(413,'Chat event metadata is too large')
+    c=db()
+    c.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id,content_type,metadata_json) VALUES(?,?,?,?,?,?,?,?)',
+              (x.user_id,x.character_id,'event',x.content,time.time(),x.session_id.strip() or 'legacy',event_type,metadata_json))
+    event_id=c.execute('SELECT last_insert_rowid()').fetchone()[0]
+    c.commit(); c.close()
+    return {'ok':True,'id':event_id,'event_type':event_type}
