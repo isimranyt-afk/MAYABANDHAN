@@ -128,32 +128,34 @@ const statusLines={
  ]
 };
 const statusUniq=['আজকের ছোট্ট মুহূর্ত','আমার নিজের রঙে','একটু আলাদা অনুভূতি','মনের জানালায়','আজকের ডায়েরি','আমার দিনের গল্প','নিজস্ব ভালো লাগা','এক চিলতে আনন্দ','আজকের ভাবনা','একটু নিজের মতো','নতুন দিনের ছোঁয়া','মিষ্টি এক অনুভব','নিজের আকাশে','আজকের হাসি','একটু শান্তি','মনের রং','এক টুকরো স্বপ্ন','নিজের ছন্দে','আজকের আলো','ছোট্ট সুখের কথা'];
-function currentStatus(p){
- const now=Date.now(),slot=Math.floor(now/900000),elapsed=now%900000;
- if(elapsed>=600000)return null;
- const k=((slot%5)+5)%5,base=statusLines[lang()][p.cat][(k+p.i)%5],tail=statusUniq[p.i];
- const suffix=lang()==='bn'?' — '+tail+' '+(p.i+1):lang()==='hi'?' — '+['आज की बात','मेरी छोटी खुशी','अपना अंदाज़','दिल की खिड़की','आज की डायरी','मेरी कहानी','अपनी पसंद','एक मुस्कान','आज का ख़याल','अपना रंग','नई सुबह','मीठा एहसास','अपना आसमान','आज की हँसी','थोड़ा सुकून','मन का रंग','एक सपना','अपनी धुन','आज की रोशनी','छोटी खुशी'][p.i]+' '+(p.i+1):' — '+['My little moment','In my own colours','A different feeling','Window to my mind','Today’s diary','A bit of my day','My own little joy','A small delight','A thought for today','Just being me','A fresh touch','A sweet feeling','My own sky','Today’s smile','A little peace','Colours of my mind','A tiny dream','My own rhythm','Today’s light','A little happiness'][p.i]+' '+(p.i+1);
- return {text:base+suffix,slot,expiresAt:(slot*900000)+600000};
+function currentStatus(p){return statusSequence(p)[0]||null;}
+function statusSequence(p){
+ const now=Date.now(),slot=Math.floor(now/900000),elapsed=now%900000;if(elapsed>=600000)return [];
+ const k=((slot%5)+5)%5,l=lang();
+ const tags={bn:['আজকের ছোট্ট মুহূর্ত','আমার নিজের রঙে','একটু আলাদা অনুভূতি','মনের জানালায়','আজকের ডায়েরি','আমার দিনের গল্প','নিজস্ব ভালো লাগা','এক চিলতে আনন্দ','আজকের ভাবনা','একটু নিজের মতো','নতুন দিনের ছোঁয়া','মিষ্টি এক অনুভব','নিজের আকাশে','আজকের হাসি','একটু শান্তি','মনের রং','এক টুকরো স্বপ্ন','নিজের ছন্দে','আজকের আলো','ছোট্ট সুখের কথা'],hi:['आज की बात','मेरी छोटी खुशी','अपना अंदाज़','दिल की खिड़की','आज की डायरी','मेरी कहानी','अपनी पसंद','एक मुस्कान','आज का ख़याल','अपना रंग','नई सुबह','मीठा एहसास','अपना आसमान','आज की हँसी','थोड़ा सुकून','मन का रंग','एक सपना','अपनी धुन','आज की रोशनी','छोटी खुशी'],en:['My little moment','In my own colours','A different feeling','Window to my mind','Today’s diary','A bit of my day','My own little joy','A small delight','A thought for today','Just being me','A fresh touch','A sweet feeling','My own sky','Today’s smile','A little peace','Colours of my mind','A tiny dream','My own rhythm','Today’s light','A little happiness']};
+ const emojis=[['💗','🌸','✨','🦋'],['🫶','😄','🌈','💬'],['💔','🌧️','🌱','🕊️'],['🌹','💞','🌙','💌'],['😂','🤣','🎉','😜'],['🏡','🍵','🌷','💐'],['🧸','🎀','🥰','☁️'],['💋','☕','🌆','💘'],['📚','🎒','🌻','🪁'],['🥺','💌','🌙','🫧']];
+ return Array.from({length:4},(_,index)=>({text:statusLines[l][p.cat][(k+p.i+index)%5]+' · '+tags[l][p.i]+' '+(p.i+1)+' · '+(index+1)+'/4',slot,index,emoji:emojis[p.cat][index],expiresAt:slot*900000+600000}));
 }
-let statusTimer=null,statusCloseTimer=null;
+let statusCloseTimer=null,statusSession=null;
 function showStatus(p){
- const item=currentStatus(p);if(!item)return;
- let layer=$('#aiStatusViewer');
- if(!layer){layer=document.createElement('section');layer.id='aiStatusViewer';layer.className='ai-status-viewer';layer.innerHTML='<div class="ai-status-top"><div class="ai-status-progress"><i></i></div><div class="ai-status-person"><span class="ai-avatar"></span><b></b><button type="button" aria-label="Close">×</button></div></div><div class="ai-status-text"></div>';$('#aiCompanionScreen').append(layer);layer.querySelector('button').onclick=closeStatus;}
- clearTimeout(statusCloseTimer);clearInterval(statusTimer);
- layer.querySelector('.ai-avatar').textContent=p.avatar;layer.querySelector('.ai-avatar').className='ai-avatar tone-'+p.tone;
- layer.querySelector('.ai-status-person b').textContent=p.name;layer.querySelector('.ai-status-text').textContent=item.text;layer.classList.add('is-open');
- const bar=layer.querySelector('.ai-status-progress i');bar.style.transition='none';bar.style.width='0%';requestAnimationFrame(()=>{bar.style.transition='width 10s linear';bar.style.width='100%';});
- statusCloseTimer=setTimeout(closeStatus,10000);
+ const items=statusSequence(p);if(!items.length)return;let layer=$('#aiStatusViewer');
+ if(!layer){layer=document.createElement('section');layer.id='aiStatusViewer';layer.className='ai-status-viewer';layer.innerHTML='<div class="ai-status-progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="ai-status-person"><span class="ai-avatar"></span><b></b><button type="button" class="ai-status-close" aria-label="Close">×</button></div><div class="ai-status-stage"><div class="ai-status-decor" aria-hidden="true"></div><div class="ai-status-text"></div><div class="ai-status-hint"></div><button type="button" class="ai-status-nav ai-status-prev" aria-label="Previous status">‹</button><button type="button" class="ai-status-nav ai-status-next" aria-label="Next status">›</button></div>';$('#aiCompanionScreen').append(layer);
+ layer.querySelector('.ai-status-close').onclick=closeStatus;layer.querySelector('.ai-status-prev').onclick=e=>{e.stopPropagation();moveStatus(-1);};layer.querySelector('.ai-status-next').onclick=e=>{e.stopPropagation();moveStatus(1);};layer.addEventListener('click',e=>{if(e.target===layer)closeStatus();});}
+ clearTimeout(statusCloseTimer);statusSession={person:p,items,index:0};layer.querySelector('.ai-avatar').textContent=p.avatar;layer.querySelector('.ai-avatar').className='ai-avatar tone-'+p.tone;layer.querySelector('.ai-status-person b').textContent=p.name;
+ layer.querySelector('.ai-status-hint').textContent=lang()==='bn'?'ডানদিকে ট্যাপ করলে পরের স্ট্যাটাস · বামদিকে ট্যাপ করলে আগেরটি':lang()==='hi'?'अगला स्टेटस देखने के लिए दाईं ओर · पिछला देखने के लिए बाईं ओर टैप करें':'Tap right for next status · tap left for previous';
+ layer.classList.add('is-open');renderStatusSlide();
 }
-function closeStatus(){clearTimeout(statusCloseTimer);clearInterval(statusTimer);$('#aiStatusViewer')?.classList.remove('is-open');}
+function renderStatusSlide(){if(!statusSession)return;const layer=$('#aiStatusViewer'),item=statusSession.items[statusSession.index],index=statusSession.index;layer.dataset.theme=String(index);layer.querySelector('.ai-status-text').textContent=item.text;layer.querySelector('.ai-status-decor').textContent=item.emoji;
+ const bars=[...layer.querySelectorAll('.ai-status-progress i')];bars.forEach((bar,i)=>{bar.style.transition='none';bar.style.width=i<index?'100%':'0%';});const active=bars[index];requestAnimationFrame(()=>{active.style.transition='width 10s linear';active.style.width='100%';});clearTimeout(statusCloseTimer);statusCloseTimer=setTimeout(()=>{if(statusSession&&statusSession.index<statusSession.items.length-1){statusSession.index++;renderStatusSlide();}else closeStatus();},10000);}
+function moveStatus(delta){if(!statusSession)return;const next=statusSession.index+delta;if(next>=statusSession.items.length){closeStatus();return;}if(next<0)return;statusSession.index=next;renderStatusSlide();}
+function closeStatus(){clearTimeout(statusCloseTimer);statusSession=null;$('#aiStatusViewer')?.classList.remove('is-open');}
 function addStoryRing(el,p){
- if(!el)return;const item=currentStatus(p);el.classList.toggle('has-story',!!item);el.setAttribute('aria-label',item?(lang()==='bn'?'স্ট্যাটাস দেখুন':lang()==='hi'?'स्टेटस देखें':'View status'):(lang()==='bn'?'স্ট্যাটাস নেই':lang()==='hi'?'कोई स्टेटस नहीं':'No status'));
- if(item){el.onclick=e=>{e.stopPropagation();showStatus(p);};}else el.onclick=null;
+ if(!el||!p)return;const item=currentStatus(p);el.classList.toggle('has-story',!!item);el.setAttribute('aria-label',item?(lang()==='bn'?'স্ট্যাটাস দেখুন':lang()==='hi'?'स्टेटस देखें':'View status'):(lang()==='bn'?'স্ট্যাটাস নেই':lang()==='hi'?'कोई स्टेटस नहीं':'No status'));el.setAttribute('role','button');el.tabIndex=item?0:-1;
+ if(item){el.onclick=e=>{e.stopPropagation();showStatus(p);};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();showStatus(p);}};}else{el.onclick=null;el.onkeydown=null;}
 }
-
 function presenceLabel(online){const l=lang();return online?(l==='bn'?'অনলাইন':l==='hi'?'ऑनलाइन':'Online'):(l==='bn'?'এখন অফলাইন':l==='hi'?'अभी ऑफ़लाइन':'Offline');}
 function updatePresence(){
+ document.querySelectorAll('.ai-shared-profile-card .ai-avatar[data-status-cat]').forEach(el=>addStoryRing(el,{cat:Number(el.dataset.statusCat),i:Number(el.dataset.statusIndex)}));
  document.querySelectorAll('.ai-girl-row[data-character-id]').forEach(row=>{const id=Number(row.dataset.characterId),cat=Math.floor((id-20)/20),i=(id-20)%20,p={id,cat,i},online=isOnline(p),s=row.querySelector('.ai-presence');if(s){s.textContent=presenceLabel(online);s.className='ai-presence '+(online?'is-online':'is-offline');}addStoryRing(row.querySelector('.ai-avatar'),p);});
  if(activeGirl){addStoryRing($('#aiChatPhoto'),activeGirl);if(!$('#aiProfilePane')?.classList.contains('hidden'))addStoryRing($('#aiProfileAvatar'),activeGirl);const online=isOnline(activeGirl),s=$('#aiChatStatus');if(s){s.textContent=presenceLabel(online);s.className=online?'is-online':'is-offline';}if(online){deliverPendingShares(activeGirl);processPending();}}
 }
@@ -371,7 +373,7 @@ function installChatMessageDelete(){const box=$('#aiChatMessages');if(!box||box.
 function showTyping(){return message('bot typing',tr('typing'));}
 function profileCardMessage(profile){
  const box=document.createElement('button');box.type='button';box.className='ai-message user ai-shared-profile-card';box.style.display='flex';box.style.alignItems='center';box.style.gap='10px';box.style.padding='10px 14px';box.style.width='100%';box.style.textAlign='left';box.style.cursor='pointer';box.setAttribute('aria-label',lang()==='bn'?'শেয়ার করা প্রোফাইল দেখুন':lang()==='hi'?'शेयर की गई प्रोफ़ाइल देखें':'View shared profile');box.onclick=()=>{if(Number.isInteger(profile.cat)&&Number.isInteger(profile.i))openProfile(person(profile.cat,profile.i));};
- const avatar=document.createElement('span');avatar.className='ai-avatar tone-'+(profile.tone||0);avatar.textContent=profile.avatar||'👩🏻';
+ const avatar=document.createElement('span');avatar.className='ai-avatar tone-'+(profile.tone||0);avatar.textContent=profile.avatar||'👩🏻';avatar.dataset.statusCat=String(profile.cat);avatar.dataset.statusIndex=String(profile.i);if(Number.isInteger(profile.cat)&&Number.isInteger(profile.i))addStoryRing(avatar,person(profile.cat,profile.i));
  const copy=document.createElement('span');copy.style.display='flex';copy.style.flexDirection='column';copy.style.gap='3px';
  const name=document.createElement('b');name.textContent=profile.name;
  const caption=document.createElement('small');caption.textContent=lang()==='bn'?'সফলভাবে পাঠানো হয়েছে':lang()==='hi'?'सफलतापूर्वक भेजा गया':'Sent successfully';
