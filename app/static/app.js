@@ -871,6 +871,21 @@ $('#deleteAccount').onclick=async()=>{if(!confirm(language==='bn'?'সব চ্
 
 function showAvatarChoices(){const box=$('#userAvatarChoices');if(!box)return;box.replaceChildren();USER_AVATARS.forEach(emoji=>{const btn=document.createElement('button');btn.type='button';btn.className='user-avatar-choice';btn.textContent=emoji;btn.setAttribute('aria-label','Choose '+emoji);btn.onclick=()=>{localStorage.setItem(avatarStorageKey(),emoji);renderUserAvatar();box.classList.add('hidden');toast(language==='bn'?'অ্যাভাটার বদলানো হয়েছে':language==='hi'?'अवतार बदल दिया गया':'Avatar updated')};box.appendChild(btn)});box.classList.remove('hidden')}
 function openUserProfile(){$('#userProfileModal').classList.remove('hidden');$('#userAvatarChoices').classList.add('hidden');refreshMyStories()}
+const darkModeKey='maya_dark_mode';
+function applyDarkMode(enabled){
+ document.body.classList.toggle('dark-mode',!!enabled);
+ const toggle=$('#darkModeToggle');if(toggle)toggle.checked=!!enabled;
+ const title=$('#themeToggleTitle'),hint=$('#themeToggleHint');
+ if(title)title.textContent=language==='bn'?'ডার্ক মোড':language==='hi'?'डार्क मोड':'Dark mode';
+ if(hint)hint.textContent=language==='bn'?(enabled?'চালু আছে':'বন্ধ আছে'):language==='hi'?(enabled?'चालू है':'बंद है'):(enabled?'On':'Off');
+}
+try{applyDarkMode(localStorage.getItem(darkModeKey)==='on')}catch(e){applyDarkMode(false)}
+$('#darkModeToggle').addEventListener('change',e=>{
+ const enabled=e.target.checked;
+ try{localStorage.setItem(darkModeKey,enabled?'on':'off')}catch(err){}
+ applyDarkMode(enabled);
+});
+
 $('#userProfileNameEdit').onclick=async()=>{const label=language==='bn'?'নতুন নাম লিখো':language==='hi'?'नया नाम लिखें':'Enter a new name';const next=window.prompt(label,displayName);if(next===null)return;const name=next.trim();if(!name){toast(language==='bn'?'নাম খালি রাখা যাবে না':language==='hi'?'नाम खाली नहीं हो सकता':'Name cannot be empty');return}try{const data=await api('/api/profile/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});displayName=data.name;localStorage.maya_name=displayName;await loadUserProfile();toast(language==='bn'?'নাম বদলে গেছে':language==='hi'?'नाम बदल गया':'Name updated')}catch(e){toast(e.message)}};
 async function refreshMyStories(){try{const data=await api('/api/live/status/'+encodeURIComponent(uid));const count=$('#userStoryCount');if(count)count.textContent=String(data.statuses.length)+'/20';const open=$('#userStoryOpen');if(open)open.disabled=!data.statuses.length;const has=!!data.statuses.length;['#userProfileAvatar','#userProfilePhotoPreview'].forEach(sel=>$(sel)?.classList.toggle('has-character-status',has))}catch(e){console.warn('Could not load own stories',e)}}
 $('#userStoryForm').onsubmit=async e=>{e.preventDefault();const input=$('#userStoryInput'),content=input.value.trim();if(!content)return;try{const data=await api('/api/live/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,icon:statusDecor[Math.floor(Math.random()*statusDecor.length)],theme:Math.floor(Math.random()*statusPalettes.length)})});input.value='';await refreshMyStories();toast(language==='bn'?'স্ট্যাটাস শেয়ার হয়েছে':language==='hi'?'स्टेटस शेयर हो गया':'Status shared')}catch(err){toast(err.message)}};
