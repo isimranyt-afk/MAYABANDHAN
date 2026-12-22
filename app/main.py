@@ -962,7 +962,7 @@ def auth_forgot_complete(x:AuthForgotComplete,request:Request):
     if kind!='phone': raise HTTPException(400,'মোবাইল নম্বর লিখুন')
     uid=_auth_forgot_device_for_phone(request,phone)
     c=db(); row=c.execute('SELECT verified_until,expires FROM auth_password_resets WHERE user_id=? AND phone=?',(uid,phone)).fetchone()
-    if not row or not row['verified_until'] or row['verified_until']<time.time() or row['expires']<time.time():
+    if not row or not row['verified_until'] or row['verified_until']<time.time():
         c.close(); raise HTTPException(403,'আগে OTP যাচাই করুন')
     c.execute('UPDATE auth_accounts SET password_hash=? WHERE user_id=? AND phone=?',(_auth_password_hash(x.password),uid,phone))
     c.execute('DELETE FROM auth_password_resets WHERE user_id=?',(uid,))
