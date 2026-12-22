@@ -2157,30 +2157,31 @@ def _admin_otp_hash(value):
     return hmac.new(secret.encode(),value.encode(),hashlib.sha256).hexdigest()
 
 def _send_admin_otp(email, code):
-    import smtplib
-    from email.message import EmailMessage
-    host=os.getenv('SMTP_HOST','').strip()
-    user=os.getenv('SMTP_USER','').strip()
-    password=os.getenv('SMTP_APP_PASSWORD','').strip()
-    sender=os.getenv('SMTP_FROM',user).strip()
-    if not all((host,user,password,sender)):
-        raise HTTPException(503,'ইমেইল OTP চালু করতে Render-এ SMTP_HOST, SMTP_USER, SMTP_APP_PASSWORD ও SMTP_FROM সেট করতে হবে')
-    port=int(os.getenv('SMTP_PORT','587'))
-    msg=EmailMessage()
-    msg['Subject']='MAYABANDHAN Admin verification code'
-    msg['From']=sender
-    msg['To']=email
-    msg.set_content('Your MAYABANDHAN admin verification code is: '+code+'\\nThis code expires in 10 minutes. If you did not request it, ignore this email.')
+    api_key=os.getenv('RESEND_API_KEY','').strip()
+    sender=os.getenv('RESEND_FROM','onboarding@resend.dev').strip()
+    if not api_key:
+        raise HTTPException(503,'Render-এ RESEND_API_KEY সেট করতে হবে')
     try:
-        with smtplib.SMTP(host,port,timeout=20) as server:
-            server.ehlo()
-            server.starttls()
-            server.ehlo()
-            server.login(user,password)
-            server.send_message(msg)
+        import httpx
+        response=httpx.post(
+            'https://api.resend.com/emails',
+            headers={'Authorization':'Bearer '+api_key,'Content-Type':'application/json'},
+            json={
+                'from':sender,
+                'to':[email],
+                'subject':'MAYABANDHAN Admin verification code',
+                'text':'Your MAYABANDHAN admin verification code is: '+code+'\\nThis code expires in 10 minutes. If you did not request it, ignore this email.'
+            },
+            timeout=20
+        )
+        if response.status_code not in (200,201):
+            print('ADMIN RESEND SEND FAILED:',response.status_code,response.text[:300],flush=True)
+            raise HTTPException(502,'Resend দিয়ে OTP পাঠানো যায়নি। Sender/ডোমেইন যাচাই করুন')
+    except HTTPException:
+        raise
     except Exception as e:
-        print('ADMIN SMTP SEND FAILED:', type(e).__name__, str(e)[:300], flush=True)
-        raise HTTPException(502,'ইমেইলে OTP পাঠানো যায়নি। SMTP সেটিংস পরীক্ষা করুন')
+        print('ADMIN RESEND SEND FAILED:',type(e).__name__,str(e)[:300],flush=True)
+        raise HTTPException(502,'Resend API দিয়ে OTP পাঠানো যায়নি। API Key/Network পরীক্ষা করুন')
 
 def _admin_fingerprint():
     return _admin_hash_row() or os.getenv('ADMIN_PASSWORD','')
