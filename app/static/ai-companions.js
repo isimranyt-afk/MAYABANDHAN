@@ -154,8 +154,8 @@ function addStoryRing(el,p){
 
 function presenceLabel(online){const l=lang();return online?(l==='bn'?'অনলাইন':l==='hi'?'ऑनलाइन':'Online'):(l==='bn'?'এখন অফলাইন':l==='hi'?'अभी ऑफ़लाइन':'Offline');}
 function updatePresence(){
- document.querySelectorAll('.ai-girl-row[data-character-id]').forEach(row=>{const id=Number(row.dataset.characterId),cat=Math.floor((id-20)/20),i=(id-20)%20,p={id,cat,i},online=isOnline(p),s=row.querySelector('.ai-presence');if(s){s.textContent=presenceLabel(online);s.className='ai-presence '+(online?'is-online':'is-offline');}});
- if(activeGirl){const online=isOnline(activeGirl),s=$('#aiChatStatus');if(s){s.textContent=presenceLabel(online);s.className=online?'is-online':'is-offline';}if(online){deliverPendingShares(activeGirl);processPending();}}
+ document.querySelectorAll('.ai-girl-row[data-character-id]').forEach(row=>{const id=Number(row.dataset.characterId),cat=Math.floor((id-20)/20),i=(id-20)%20,p={id,cat,i},online=isOnline(p),s=row.querySelector('.ai-presence');if(s){s.textContent=presenceLabel(online);s.className='ai-presence '+(online?'is-online':'is-offline');}addStoryRing(row.querySelector('.ai-avatar'),p);});
+ if(activeGirl){addStoryRing($('#aiChatPhoto'),activeGirl);if(!$('#aiProfilePane')?.classList.contains('hidden'))addStoryRing($('#aiProfileAvatar'),activeGirl);const online=isOnline(activeGirl),s=$('#aiChatStatus');if(s){s.textContent=presenceLabel(online);s.className=online?'is-online':'is-offline';}if(online){deliverPendingShares(activeGirl);processPending();}}
 }
 function renderGirls(){
  const list=$('#aiGirlList');if(!list)return;list.replaceChildren();const l=lang();
