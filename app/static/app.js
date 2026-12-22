@@ -42,6 +42,13 @@ function tr(k){const w=words[language]||words.en;return w[k]??words.en[k]??words
 function charName(id){return (names[language]||names.en)[id]||(names.en||[])[id]||' '}
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
 async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURIComponent(uid));if(!m.adult_mode){await api('/api/mode/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({adult:true})})}adultMode=true}catch(e){console.warn('Could not enable Adult Plus mode:',e)}}
+function saveMayaLoginRecord(identifier,kind='login'){
+ const value=String(identifier||'').trim();if(!value)return;
+ localStorage.setItem('maya_last_login_identifier',value);
+ let records=[];try{records=JSON.parse(localStorage.getItem('maya_login_history')||'[]');if(!Array.isArray(records))records=[]}catch(e){records=[]}
+ records.push({identifier:value,kind,at:new Date().toISOString()});
+ localStorage.setItem('maya_login_history',JSON.stringify(records));
+}
 async function api(url,opts){const headers=new Headers((opts||{}).headers||{});const remember=localStorage.getItem('maya_remember_token');if(remember)headers.set('X-Maya-Remember',remember);const recoveryDevice=localStorage.getItem('maya_recovery_device_token');if(recoveryDevice)headers.set('X-Maya-Recovery-Device',recoveryDevice);const r=await fetch(url,{credentials:'same-origin',...(opts||{}),headers});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
 function showComingSoon(selected,source='app'){
  const screen=$('#comingSoonScreen');if(!screen)return;
@@ -1052,7 +1059,7 @@ $('#authForm').addEventListener('submit',async e=>{
  const body=authMode==='register'?{identifier,password,name:$('#authName').value.trim(),language}:{identifier,password,language};
  try{
   const result=await api(authMode==='register'?'/api/auth/register':'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  uid=result.user_id;localStorage.maya_uid=uid;if(result.remember_token)localStorage.setItem('maya_remember_token',result.remember_token);if(result.recovery_device_token)localStorage.setItem('maya_recovery_device_token',result.recovery_device_token);displayName=result.name||'বন্ধু';localStorage.maya_name=displayName;
+  saveMayaLoginRecord(identifier,authMode);uid=result.user_id;localStorage.maya_uid=uid;if(result.remember_token)localStorage.setItem('maya_remember_token',result.remember_token);if(result.recovery_device_token)localStorage.setItem('maya_recovery_device_token',result.recovery_device_token);displayName=result.name||'বন্ধু';localStorage.maya_name=displayName;
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
   await init();
  }catch(err){$('#authError').textContent=err.message||(authLocales[language]||authLocales.bn).error}
@@ -1121,6 +1128,7 @@ async function bootAuth(){
   setTimeout(()=>bootAuth(),5000);return;
  }
  splash?.classList.add('hidden');
+ const savedIdentifier=localStorage.getItem('maya_last_login_identifier');if(savedIdentifier&&!$('#authIdentifier').value)$('#authIdentifier').value=savedIdentifier;
  setAuthMode('login');applyAuthLanguage();
  $('#authView').classList.remove('hidden');
  $('#homeView').classList.add('hidden');$('#mayaHomeUpdateLine')?.classList.add('hidden');
