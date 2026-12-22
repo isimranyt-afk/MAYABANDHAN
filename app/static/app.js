@@ -273,7 +273,7 @@ function stopStatusSound(){
  statusUtterance=null;statusNarrationKey='';
  if(statusMusicTimer){clearInterval(statusMusicTimer);statusMusicTimer=null}
  statusMusicNodes.forEach(node=>{try{node.stop?.()}catch(e){}try{node.disconnect?.()}catch(e){}});
- statusMusicNodes=[];
+ statusMusicNodes=[];statusMusicKey='';
  if(statusAudioContext){try{statusAudioContext.close()}catch(e){}statusAudioContext=null}
 }
 function startStatusSound(item){
