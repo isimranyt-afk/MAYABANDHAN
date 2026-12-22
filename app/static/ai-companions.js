@@ -31,7 +31,7 @@ const words={
 let activeCat=0,activeGirl=null,session='',busy=false;
 const lang=()=>{const selected=document.querySelector('#language')?.value||localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(selected)?selected:'bn';};
 const tr=k=>words[lang()][k];
-function person(cat,i){const l=lang(),n=first[l][i],s=surnames[l][cat];return {id:20+cat*20+i,name:n+' '+s,cat,i,photo:'https://randomuser.me/api/portraits/women/'+(i+1)+'.jpg'};}
+function person(cat,i){const l=lang(),n=first[l][i],s=surnames[l][cat];return {id:20+cat*20+i,name:n+' '+s,cat,i,photo:'https://randomuser.me/api/portraits/women/'+((cat*20+i)%99+1)+'.jpg'};}
 function mount(){
  let host=$('#aiCompanionsHome');
  if(!host){host=document.createElement('section');host.id='aiCompanionsHome';host.innerHTML='<div class="ai-home-title" id="aiHomeTitle"></div><div class="ai-category-orbit" id="aiCategoryOrbit"></div>';const home=$('#homeView'),hero=home?.querySelector('.hero'),target=$('#characters');if(hero)hero.insertAdjacentElement('afterend',host);else if(target)target.insertAdjacentElement('beforebegin',host);else home?.prepend(host);}
