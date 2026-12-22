@@ -61,6 +61,9 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS live_presence (user_id TEXT PRIMARY KEY, last_seen REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL)')
     con.execute('CREATE TABLE IF NOT EXISTS user_statuses (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, content TEXT NOT NULL, icon TEXT NOT NULL DEFAULT \'💗\', theme INTEGER NOT NULL DEFAULT 0, created REAL NOT NULL, expires REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS story_interactions (id INTEGER PRIMARY KEY AUTOINCREMENT, status_id INTEGER NOT NULL, actor_id TEXT NOT NULL, kind TEXT NOT NULL, content TEXT NOT NULL DEFAULT "", created REAL NOT NULL)')
+    con.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_story_likes_unique ON story_interactions(status_id,actor_id) WHERE kind="like"')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_story_interactions_status ON story_interactions(status_id,created,id)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_user_statuses_active ON user_statuses(user_id,expires,id)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_live_messages_pair ON live_messages(sender_id,receiver_id,id)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_auth_attempts_time ON auth_attempts(identity,attempted)')
@@ -1782,6 +1785,9 @@ class UserStatusCreate(BaseModel):
     icon:str=Field(default='💗',min_length=1,max_length=16)
     theme:int=Field(default=0,ge=0,le=4)
 
+class StoryCommentCreate(BaseModel):
+    content:str=Field(min_length=1,max_length=500)
+
 @app.get('/api/live/users')
 def live_users(request:Request):
     me=_auth_session(request)
@@ -1877,6 +1883,60 @@ def delete_live_status(status_id:int,request:Request):
     c.commit();c.close()
     if not cur.rowcount: raise HTTPException(404,'স্ট্যাটাস পাওয়া যায়নি')
     return {'ok':True}
+
+
+def _story_ref_message(actor_name,kind,status,comment=''):
+    payload={'type':'story_reference','action':kind,'actor':actor_name,'status_id':status['id'],'story':status['content'],'comment':comment,'created':time.time()}
+    return 'MAYA_STORY_REF:'+json.dumps(payload,ensure_ascii=False,separators=(',',':'))
+
+@app.get('/api/live/status/item/{status_id}/interactions')
+def get_story_interactions(status_id:int,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db()
+    story=c.execute('SELECT id,user_id,content FROM user_statuses WHERE id=? AND expires>?',(status_id,time.time())).fetchone()
+    if not story: c.close(); raise HTTPException(404,'স্টোরি পাওয়া যায়নি')
+    rows=c.execute("SELECT i.id,i.actor_id,i.kind,i.content,i.created,u.name FROM story_interactions i JOIN users u ON u.id=i.actor_id WHERE i.status_id=? ORDER BY i.id ASC",(status_id,)).fetchall()
+    liked=any(r['actor_id']==me and r['kind']=='like' for r in rows)
+    result={'liked':liked,'like_count':sum(1 for r in rows if r['kind']=='like'),'comments':[{'id':r['id'],'user_id':r['actor_id'],'name':r['name'] or 'বন্ধু','content':r['content'],'created':r['created']} for r in rows if r['kind']=='comment']}
+    c.close()
+    return result
+
+@app.post('/api/live/status/{status_id}/like')
+def toggle_story_like(status_id:int,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db()
+    story=c.execute('SELECT id,user_id,content FROM user_statuses WHERE id=? AND expires>?',(status_id,time.time())).fetchone()
+    if not story: c.close(); raise HTTPException(404,'স্টোরি পাওয়া যায়নি')
+    if story['user_id']==me: c.close(); raise HTTPException(400,'নিজের স্টোরিতে লাইক দেওয়া যাবে না')
+    existing=c.execute("SELECT id FROM story_interactions WHERE status_id=? AND actor_id=? AND kind='like'",(status_id,me)).fetchone()
+    if existing:
+        c.execute("DELETE FROM story_interactions WHERE id=?",(existing['id'],)); liked=False
+    else:
+        c.execute("INSERT INTO story_interactions(status_id,actor_id,kind,content,created) VALUES(?,?,'like','',?)",(status_id,me,time.time())); liked=True
+        actor=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+        c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,story['user_id'],_story_ref_message((actor['name'] if actor else '') or 'বন্ধু','like',dict(story)),time.time()))
+    count=c.execute("SELECT count(*) FROM story_interactions WHERE status_id=? AND kind='like'",(status_id,)).fetchone()[0]
+    c.commit();c.close()
+    return {'ok':True,'liked':liked,'like_count':int(count)}
+
+@app.post('/api/live/status/{status_id}/comment')
+def comment_on_story(status_id:int,x:StoryCommentCreate,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    content=' '.join(x.content.split()).strip()
+    if not content: raise HTTPException(400,'কমেন্ট লিখুন')
+    c=db()
+    story=c.execute('SELECT id,user_id,content FROM user_statuses WHERE id=? AND expires>?',(status_id,time.time())).fetchone()
+    if not story: c.close(); raise HTTPException(404,'স্টোরি পাওয়া যায়নি')
+    if story['user_id']==me: c.close(); raise HTTPException(400,'নিজের স্টোরিতে কমেন্ট করা যাবে না')
+    actor=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+    cur=c.execute("INSERT INTO story_interactions(status_id,actor_id,kind,content,created) VALUES(?,?,'comment',?,?)",(status_id,me,content,time.time()))
+    c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,story['user_id'],_story_ref_message((actor['name'] if actor else '') or 'বন্ধু','comment',dict(story),content),time.time()))
+    row=c.execute('SELECT id,created FROM story_interactions WHERE id=?',(cur.lastrowid,)).fetchone()
+    c.commit();c.close()
+    return {'ok':True,'comment':{'id':row['id'],'user_id':me,'name':(actor['name'] if actor else '') or 'বন্ধু','content':content,'created':row['created']}}
 
 @app.get('/api/profile/{user_id}')
 def get_profile(user_id:str,request:Request):
