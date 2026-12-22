@@ -58,8 +58,6 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT, mode TEXT, character_id INTEGER, adult INTEGER DEFAULT 0, created REAL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_accounts (user_id TEXT PRIMARY KEY, email TEXT UNIQUE, phone TEXT UNIQUE, password_hash TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_remember_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created REAL NOT NULL)')
-    con.execute('CREATE TABLE IF NOT EXISTS auth_recovery_devices (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created REAL NOT NULL)')
-    con.execute('CREATE TABLE IF NOT EXISTS auth_password_resets (user_id TEXT PRIMARY KEY, phone TEXT NOT NULL, otp_hash TEXT NOT NULL, expires REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, verified_until REAL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_attempts (identity TEXT NOT NULL, attempted REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_presence (user_id TEXT PRIMARY KEY, last_seen REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL)')
@@ -785,22 +783,6 @@ def _auth_remember_issue(uid):
     c=db(); c.execute('INSERT INTO auth_remember_tokens(token_hash,user_id,created) VALUES(?,?,?)',(digest,uid,time.time())); c.commit(); c.close()
     return token
 
-def _auth_recovery_device_issue(uid):
-    token=secrets.token_urlsafe(48)
-    digest=hashlib.sha256(token.encode()).hexdigest()
-    c=db(); c.execute('INSERT INTO auth_recovery_devices(token_hash,user_id,created) VALUES(?,?,?)',(digest,uid,time.time())); c.commit(); c.close()
-    return token
-
-def _auth_recovery_device_uid(request):
-    token=request.headers.get('x-maya-recovery-device','').strip()
-    if not token: return None
-    digest=hashlib.sha256(token.encode()).hexdigest()
-    c=db(); row=c.execute('SELECT user_id FROM auth_recovery_devices WHERE token_hash=?',(digest,)).fetchone(); c.close()
-    return row['user_id'] if row else None
-
-def _auth_otp_hash(uid,otp):
-    return hmac.new(_auth_secret(),(uid+':'+otp).encode(),hashlib.sha256).hexdigest()
-
 def _auth_session(request):
     raw=request.cookies.get('maya_session','')
     try:
@@ -832,15 +814,6 @@ class AuthRegister(BaseModel):
 class AuthLogin(BaseModel):
     identifier:str=Field(min_length=5,max_length=254)
     password:str=Field(min_length=1,max_length=128)
-class AuthForgotRequest(BaseModel):
-    phone:str=Field(min_length=8,max_length=20)
-class AuthForgotVerify(BaseModel):
-    phone:str=Field(min_length=8,max_length=20)
-    otp:str=Field(min_length=4,max_length=4)
-class AuthForgotComplete(BaseModel):
-    phone:str=Field(min_length=8,max_length=20)
-    password:str=Field(min_length=8,max_length=128)
-    confirm_password:str=Field(min_length=8,max_length=128)
 
 @app.post('/api/auth/register')
 def auth_register(x:AuthRegister,response:Response):
@@ -860,8 +833,7 @@ def auth_register(x:AuthRegister,response:Response):
         c.rollback(); c.close(); raise HTTPException(409,'এই ইমেইল বা মোবাইল নম্বরে অ্যাকাউন্ট আছে। লগইন করুন')
     c.close(); _auth_issue(response,uid)
     remember_token=_auth_remember_issue(uid)
-    recovery_device_token=_auth_recovery_device_issue(uid)
-    return {'ok':True,'user_id':uid,'name':name,'remember_token':remember_token,'recovery_device_token':recovery_device_token}
+    return {'ok':True,'user_id':uid,'name':name,'remember_token':remember_token}
 
 @app.post('/api/auth/login')
 def auth_login(x:AuthLogin,response:Response):
@@ -879,8 +851,7 @@ def auth_login(x:AuthLogin,response:Response):
         raise HTTPException(401,'ভুল পাসওয়ার্ড। আগে যে পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খুলেছিলেন, সেটি লিখুন। পাসওয়ার্ড রিসেটের অপশন নেই।')
     _auth_issue(response,row['user_id'])
     remember_token=_auth_remember_issue(row['user_id'])
-    recovery_device_token=_auth_recovery_device_issue(row['user_id'])
-    return {'ok':True,'user_id':row['user_id'],'name':row['name'] or 'বন্ধু','remember_token':remember_token,'recovery_device_token':recovery_device_token}
+    return {'ok':True,'user_id':row['user_id'],'name':row['name'] or 'বন্ধু','remember_token':remember_token}
 
 @app.get('/api/auth/session')
 def auth_session(request:Request,response:Response):
@@ -894,11 +865,8 @@ def auth_session(request:Request,response:Response):
     _auth_issue(response,uid)
     remember_token=None
     if not request.headers.get('x-maya-remember','').strip(): remember_token=_auth_remember_issue(uid)
-    recovery_device_token=None
-    if not request.headers.get('x-maya-recovery-device','').strip(): recovery_device_token=_auth_recovery_device_issue(uid)
     result={'authenticated':True,'user_id':uid,'name':row['name'] or 'বন্ধু'}
     if remember_token: result['remember_token']=remember_token
-    if recovery_device_token: result['recovery_device_token']=recovery_device_token
     return result
 
 @app.post('/api/auth/guest')
@@ -914,60 +882,6 @@ def auth_guest(response:Response):
 def auth_logout(response:Response):
     response.delete_cookie('maya_session',path='/',secure=True,httponly=True,samesite='lax')
     return {'ok':True}
-
-
-def _auth_forgot_device_for_phone(request,phone):
-    device_uid=_auth_recovery_device_uid(request)
-    if not device_uid: raise HTTPException(403,'এই ডিভাইসে আগে অ্যাকাউন্টে লগইন করা হয়নি')
-    c=db(); row=c.execute('SELECT user_id FROM auth_accounts WHERE phone=?',(phone,)).fetchone(); c.close()
-    if not row or not hmac.compare_digest(device_uid,row['user_id']):
-        raise HTTPException(404,'ভুল নম্বর অথবা এই ডিভাইসে অ্যাকাউন্টটি আগে লগইন করা হয়নি')
-    return device_uid
-
-@app.post('/api/auth/forgot/request')
-def auth_forgot_request(x:AuthForgotRequest,request:Request):
-    kind,phone=_auth_identifier(x.phone)
-    if kind!='phone': raise HTTPException(400,'মোবাইল নম্বর লিখুন')
-    uid=_auth_forgot_device_for_phone(request,phone)
-    c=db()
-    recent=c.execute('SELECT count(*) FROM auth_attempts WHERE identity=? AND attempted>?',( 'forgot:'+uid, time.time()-900)).fetchone()[0]
-    if recent>=5:
-        c.close(); raise HTTPException(429,'অনেকবার চেষ্টা হয়েছে। ১৫ মিনিট পরে চেষ্টা করুন')
-    c.execute('INSERT INTO auth_attempts(identity,attempted) VALUES(?,?)',('forgot:'+uid,time.time()))
-    otp=f'{secrets.randbelow(10000):04d}'
-    c.execute('INSERT OR REPLACE INTO auth_password_resets(user_id,phone,otp_hash,expires,attempts,verified_until,created) VALUES(?,?,?,?,0,NULL,?)',(uid,phone,_auth_otp_hash(uid,otp),time.time()+300,time.time()))
-    c.commit(); c.close()
-    return {'ok':True,'message':'OTP sent','otp':otp}
-
-@app.post('/api/auth/forgot/verify')
-def auth_forgot_verify(x:AuthForgotVerify,request:Request):
-    kind,phone=_auth_identifier(x.phone)
-    if kind!='phone': raise HTTPException(400,'মোবাইল নম্বর লিখুন')
-    uid=_auth_forgot_device_for_phone(request,phone)
-    c=db(); row=c.execute('SELECT otp_hash,expires,attempts FROM auth_password_resets WHERE user_id=? AND phone=?',(uid,phone)).fetchone()
-    if not row or row['expires']<time.time() or row['attempts']>=5:
-        c.close(); raise HTTPException(400,'OTP মেয়াদ শেষ। আবার OTP নিন')
-    if not hmac.compare_digest(row['otp_hash'],_auth_otp_hash(uid,x.otp)):
-        c.execute('UPDATE auth_password_resets SET attempts=attempts+1 WHERE user_id=?',(uid,)); c.commit(); c.close()
-        raise HTTPException(400,'ভুল OTP')
-    c.execute('UPDATE auth_password_resets SET verified_until=? WHERE user_id=?',(time.time()+600,uid))
-    c.commit(); c.close()
-    return {'ok':True,'verified':True}
-
-@app.post('/api/auth/forgot/complete')
-def auth_forgot_complete(x:AuthForgotComplete,request:Request):
-    if x.password!=x.confirm_password: raise HTTPException(400,'পাসওয়ার্ড মিলছে না')
-    kind,phone=_auth_identifier(x.phone)
-    if kind!='phone': raise HTTPException(400,'মোবাইল নম্বর লিখুন')
-    uid=_auth_forgot_device_for_phone(request,phone)
-    c=db(); row=c.execute('SELECT verified_until,expires FROM auth_password_resets WHERE user_id=? AND phone=?',(uid,phone)).fetchone()
-    if not row or not row['verified_until'] or row['verified_until']<time.time() or row['expires']<time.time():
-        c.close(); raise HTTPException(403,'আগে OTP যাচাই করুন')
-    c.execute('UPDATE auth_accounts SET password_hash=? WHERE user_id=? AND phone=?',(_auth_password_hash(x.password),uid,phone))
-    c.execute('DELETE FROM auth_password_resets WHERE user_id=?',(uid,))
-    c.commit(); c.close()
-    return {'ok':True,'message':'Password successfully changed'}
-
 
 
 @lru_cache(maxsize=1)
