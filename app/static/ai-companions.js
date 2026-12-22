@@ -254,7 +254,7 @@ function shareChosenProfiles(){
   const relation=acquaintanceLine({cat:(sender.cat+recipient.i)%10,i:(sender.i*7+recipient.i*3)%20});
   const record={cat:sender.cat,i:sender.i,name:sender.name,relation,details,sharedAt:Date.now()};
   const intro=l==='bn'?'এই প্রোফাইলটি চিনে রাখো: '+sender.name+'।':l==='hi'?'इस प्रोफ़ाइल को याद रखो: '+sender.name+'।':'Please remember this profile: '+sender.name+'.';
-  const incoming=[{role:'profile-card',profile:{name:sender.name,avatar:sender.avatar,tone:sender.tone,sharedAt:Date.now()}},{role:'bot',content:internalRecognitionFor(sender,recipient)},{role:'bot',content:sharedProfileDetailsMessage(sender)}];
+  const incoming=[{role:'profile-card',profile:{name:sender.name,avatar:sender.avatar,tone:sender.tone,sharedAt:Date.now()}},{role:'bot',content:internalRecognitionFor(sender,recipient)}];
   internalJealousFollowups(sender,recipient).forEach(content=>incoming.push({role:'bot',content}));
   const queueKey='maya_pending_profile_shares_'+recipient.id;let queue=[];try{const value=JSON.parse(localStorage.getItem(queueKey)||'[]');if(Array.isArray(value))queue=value;}catch(e){}
   queue.push({record,messages:incoming});try{localStorage.setItem(queueKey,JSON.stringify(queue.slice(-100)));}catch(e){}
