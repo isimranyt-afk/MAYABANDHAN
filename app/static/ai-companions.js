@@ -88,6 +88,70 @@ function shuffledCohorts(cat){
  const map={};a.forEach((idx,pos)=>map[idx]=Math.floor(pos/5));cohortCache.set(cat,map);return map;
 }
 function isOnline(p){const block=Math.floor(Date.now()/300000)%4;return shuffledCohorts(p.cat)[p.i]!==block;}
+
+const statusLines={
+ bn:[
+ ['আজ মনটা বেশ ফুরফুরে, একটু গল্প করতে ইচ্ছে করছে।','নিজের জন্য ছোট্ট একটা সুন্দর মুহূর্ত রাখলাম।','আজকের দিনটা হাসি আর ভালো লাগায় ভরে উঠুক।','এক কাপ চা আর মনের মতো গান—ব্যস, দিন জমে গেল।','ছোট ছোট আনন্দই আমার কাছে সবচেয়ে দামি।'],
+ ['বন্ধুত্ব মানে মন খুলে হাসা আর পাশে থাকা।','আজ বন্ধুর সঙ্গে পুরোনো স্মৃতি মনে পড়ছে।','একটু আড্ডা হলে মনটা একদম ভালো হয়ে যায়।','ভালো বন্ধু থাকলে সাধারণ দিনও বিশেষ হয়।','আজ কাউকে হাসানোর মিশন নিয়েছি!'],
+ ['কিছু স্মৃতি চুপচাপ মনে থেকে যায়।','আজ নিজেকে একটু সময় দিচ্ছি, ধীরে ধীরে ভালো থাকব।','পুরোনো গান শুনে অনেক কথা মনে পড়ে গেল।','সব উত্তর আজই দরকার নেই, সময়কে সময় দিই।','নতুন করে শুরু করার সাহস রাখছি।'],
+ ['আজ আকাশটা যেন রোমান্টিক গল্প লিখছে।','একটু যত্ন আর মিষ্টি কথা—এতেই মন ভরে যায়।','প্রিয় মুহূর্তগুলো যত্ন করে জমিয়ে রাখি।','আজ হৃদয়টা ভালোবাসার রঙে রাঙানো।','চাঁদের আলোয় স্বপ্ন দেখতে ভালো লাগে।'],
+ ['আজ হাসির ডোজ না দিলে চলবে না!','মুড ভালো করার জন্য একটা পাগলামি যথেষ্ট।','হাসতে থাকো, টেনশনকে ছুটি দাও।','আজ সিরিয়াস হওয়ার কোনো প্ল্যান নেই।','একটু মজা, অনেকটা হাসি—এই তো জীবন!'],
+ ['ঘরটা গুছিয়ে একটু নিজের মতো সময় কাটাচ্ছি।','পরিবারের ছোট্ট যত্নেই দিনের সৌন্দর্য।','আজ নতুন একটা রান্নার চেষ্টা করব।','শান্ত ঘর আর আপনজন—আমার প্রিয় ঠিকানা।','ছোট্ট সংসারের সুখগুলোই বড় সম্পদ।'],
+ ['আজ আদুরে মুডে আছি, একটু মিষ্টি কথা চাই।','রঙিন স্বপ্ন আর নরম হাসিতে দিন কাটুক।','আজ আমার কল্পনার জগতে অনেক গল্প।','একটু অভিমান, একটু আদর—মিষ্টি মিশ্রণ।','মনটা আজ তুলোর মতো হালকা।'],
+ ['নতুন পরিচয়, নতুন গল্প—দেখা যাক কোথায় যায়।','আজ নিজের পছন্দের জায়গায় ঘুরতে ইচ্ছে করছে।','কফি আর ভালো কথার জন্য সবসময় সময় আছে।','ছোট্ট একটা ডেট প্ল্যান করলে মন্দ হয় না।','নিজের মতো থাকা—এটাই আসল আকর্ষণ।'],
+ ['স্কুলের দিনের হাসিগুলো আজও মনে পড়ে।','পুরোনো বন্ধুরা মানেই একরাশ মজার স্মৃতি।','শৈশবের সেই বিকেলগুলো ফিরিয়ে আনতে ইচ্ছে করে।','আজ পুরোনো অ্যালবাম দেখতে বসেছি।','কত সহজ ছিল তখনকার ছোট্ট আনন্দগুলো।'],
+ ['দূরে থেকেও কিছু মানুষ খুব কাছের থাকে।','আজ কাউকে খুব মনে পড়ছে, ভালো থেকো।','একটা ছোট্ট খোঁজ নেওয়াও অনেক ভালোবাসা।','স্মৃতিরা দূরত্ব মানে না।','আবার দেখা হওয়ার আশায় দিন গুনি।']
+ ],
+ hi:[
+ ['आज मन बहुत खुश है, थोड़ी बातें करने का मन है।','अपने लिए आज एक प्यारा-सा पल रखा है।','दिन मुस्कान और अच्छी बातों से भरा रहे।','चाय और पसंदीदा गाना—दिन बन गया।','छोटी खुशियाँ ही सबसे कीमती होती हैं।'],
+ ['दोस्ती यानी खुलकर हँसना और साथ निभाना।','आज पुराने दोस्तों की याद आ रही है।','थोड़ी गपशप हो जाए तो मन खिल उठता है।','अच्छे दोस्त आम दिन को भी खास बना देते हैं।','आज किसी को हँसाने का मिशन है!'],
+ ['कुछ यादें चुपचाप दिल में रह जाती हैं।','आज खुद को थोड़ा समय दे रही हूँ।','पुराना गाना सुनकर बहुत कुछ याद आया।','हर जवाब आज ही मिलना ज़रूरी नहीं।','नई शुरुआत की हिम्मत रखती हूँ।'],
+ ['आज आसमान भी कोई रोमांटिक कहानी लिख रहा है।','थोड़ी परवाह और मीठी बातें दिल खुश कर देती हैं।','प्यारे पलों को संभालकर रखती हूँ।','आज दिल प्यार के रंग में रंगा है।','चाँदनी में सपने देखना अच्छा लगता है।'],
+ ['आज हँसी की खुराक ज़रूरी है!','मूड ठीक करने को एक शरारत काफी है।','हँसते रहो, टेंशन को छुट्टी दो।','आज सीरियस होने का कोई प्लान नहीं।','थोड़ी मस्ती, ढेर सारी हँसी!'],
+ ['घर सँवारकर थोड़ा अपने लिए समय निकाल रही हूँ।','परिवार की छोटी परवाह में बड़ी खुशी है।','आज कुछ नया पकाने की कोशिश करूँगी।','अपनों के साथ घर ही सबसे प्यारी जगह है।','छोटे घरेलू सुख अनमोल हैं।'],
+ ['आज प्यारे-प्यारे मूड में हूँ, मीठी बातें चाहिए।','रंगीन सपनों के साथ दिन खूबसूरत हो।','आज कल्पनाओं में कई कहानियाँ हैं।','थोड़ी नाराज़गी, थोड़ी मनुहार।','मन आज रूई जैसा हल्का है।'],
+ ['नई पहचान, नई बातें—देखते हैं कहाँ तक जाती हैं।','आज अपनी पसंदीदा जगह घूमने का मन है।','कॉफी और अच्छी बातचीत के लिए समय है।','एक छोटी-सी डेट का प्लान अच्छा रहेगा।','अपने जैसा होना ही सबसे खास है।'],
+ ['स्कूल के दिनों की हँसी आज भी याद आती है।','बचपन के दोस्त ढेर सारी यादें लाते हैं।','बचपन की शामें फिर जीने का मन है।','आज पुराना एल्बम देख रही हूँ।','तब छोटी खुशियाँ कितनी बड़ी थीं।'],
+ ['दूर रहकर भी कुछ लोग दिल के पास रहते हैं।','आज किसी की बहुत याद आ रही है।','एक छोटा-सा हालचाल भी प्यार जताता है।','यादें दूरी नहीं मानतीं।','फिर मिलने की उम्मीद में दिन गिनती हूँ।']
+ ],
+ en:[
+ ['Feeling bright today and in the mood for a little chat.','Saving one lovely little moment just for myself.','May the day be full of smiles and good things.','Tea and my favourite song—perfect day.','Little joys are the most precious.'],
+ ['Friendship means laughing freely and showing up.','Old memories with friends came to mind today.','A little catch-up always lifts my mood.','Good friends make ordinary days special.','On a mission to make someone smile today!'],
+ ['Some memories quietly stay in the heart.','Taking a little time for myself today.','An old song brought back so many memories.','Not every answer needs to come today.','Keeping the courage to begin again.'],
+ ['Even the sky feels like writing a love story today.','A little care and kind words make my day.','I treasure the moments that matter.','My heart is painted in the colours of love.','I love dreaming under the moonlight.'],
+ ['A daily dose of laughter is essential!','One silly moment can fix the mood.','Keep smiling and give stress a day off.','No plans to be serious today.','A little fun and lots of laughter!'],
+ ['Tidying my space and enjoying some me-time.','Small acts of family care mean so much.','Trying a new recipe today.','Home feels sweetest with loved ones around.','The little joys of home are priceless.'],
+ ['In a sweet, cuddly mood and craving kind words.','May the day be soft with colourful dreams.','My imagination is full of stories today.','A little pout and a little affection.','My heart feels light as a feather.'],
+ ['New faces, new stories—let’s see where they lead.','Feel like exploring one of my favourite places.','There is always time for coffee and good talk.','A little date plan sounds lovely.','Being yourself is the best kind of charm.'],
+ ['School-day laughter still makes me smile.','Childhood friends bring a thousand memories.','I wish I could revisit those carefree afternoons.','Looking through an old photo album today.','Small joys felt so big back then.'],
+ ['Some people stay close even from far away.','Missing someone a little extra today.','A small check-in can mean so much.','Memories do not understand distance.','Counting days until we meet again.']
+ ]
+};
+const statusUniq=['আজকের ছোট্ট মুহূর্ত','আমার নিজের রঙে','একটু আলাদা অনুভূতি','মনের জানালায়','আজকের ডায়েরি','আমার দিনের গল্প','নিজস্ব ভালো লাগা','এক চিলতে আনন্দ','আজকের ভাবনা','একটু নিজের মতো','নতুন দিনের ছোঁয়া','মিষ্টি এক অনুভব','নিজের আকাশে','আজকের হাসি','একটু শান্তি','মনের রং','এক টুকরো স্বপ্ন','নিজের ছন্দে','আজকের আলো','ছোট্ট সুখের কথা'];
+function currentStatus(p){
+ const now=Date.now(),slot=Math.floor(now/900000),elapsed=now%900000;
+ if(elapsed>=600000)return null;
+ const k=((slot%5)+5)%5,base=statusLines[lang()][p.cat][k],tail=statusUniq[p.i];
+ const suffix=lang()==='bn'?' — '+tail+' '+(p.i+1):lang()==='hi'?' — '+['आज की बात','मेरी छोटी खुशी','अपना अंदाज़','दिल की खिड़की','आज की डायरी','मेरी कहानी','अपनी पसंद','एक मुस्कान','आज का ख़याल','अपना रंग','नई सुबह','मीठा एहसास','अपना आसमान','आज की हँसी','थोड़ा सुकून','मन का रंग','एक सपना','अपनी धुन','आज की रोशनी','छोटी खुशी'][p.i]+' '+(p.i+1):' — '+['My little moment','In my own colours','A different feeling','Window to my mind','Today’s diary','A bit of my day','My own little joy','A small delight','A thought for today','Just being me','A fresh touch','A sweet feeling','My own sky','Today’s smile','A little peace','Colours of my mind','A tiny dream','My own rhythm','Today’s light','A little happiness'][p.i]+' '+(p.i+1);
+ return {text:base+suffix,slot,expiresAt:(slot*900000)+600000};
+}
+let statusTimer=null,statusCloseTimer=null;
+function showStatus(p){
+ const item=currentStatus(p);if(!item)return;
+ let layer=$('#aiStatusViewer');
+ if(!layer){layer=document.createElement('section');layer.id='aiStatusViewer';layer.className='ai-status-viewer';layer.innerHTML='<div class="ai-status-top"><div class="ai-status-progress"><i></i></div><div class="ai-status-person"><span class="ai-avatar"></span><b></b><button type="button" aria-label="Close">×</button></div></div><div class="ai-status-text"></div>';$('#aiCompanionScreen').append(layer);layer.querySelector('button').onclick=closeStatus;}
+ clearTimeout(statusCloseTimer);clearInterval(statusTimer);
+ layer.querySelector('.ai-avatar').textContent=p.avatar;layer.querySelector('.ai-avatar').className='ai-avatar tone-'+p.tone;
+ layer.querySelector('.ai-status-person b').textContent=p.name;layer.querySelector('.ai-status-text').textContent=item.text;layer.classList.add('is-open');
+ const bar=layer.querySelector('.ai-status-progress i');bar.style.transition='none';bar.style.width='0%';requestAnimationFrame(()=>{bar.style.transition='width 10s linear';bar.style.width='100%';});
+ statusCloseTimer=setTimeout(closeStatus,10000);
+}
+function closeStatus(){clearTimeout(statusCloseTimer);clearInterval(statusTimer);$('#aiStatusViewer')?.classList.remove('is-open');}
+function addStoryRing(el,p){
+ if(!el)return;const item=currentStatus(p);el.classList.toggle('has-story',!!item);el.setAttribute('aria-label',item?(lang()==='bn'?'স্ট্যাটাস দেখুন':lang()==='hi'?'स्टेटस देखें':'View status'):(lang()==='bn'?'স্ট্যাটাস নেই':lang()==='hi'?'कोई स्टेटस नहीं':'No status'));
+ if(item){el.onclick=e=>{e.stopPropagation();showStatus(p);};}else el.onclick=null;
+}
+
 function presenceLabel(online){const l=lang();return online?(l==='bn'?'অনলাইন':l==='hi'?'ऑनलाइन':'Online'):(l==='bn'?'এখন অফলাইন':l==='hi'?'अभी ऑफ़लाइन':'Offline');}
 function updatePresence(){
  document.querySelectorAll('.ai-girl-row[data-character-id]').forEach(row=>{const id=Number(row.dataset.characterId),cat=Math.floor((id-20)/20),i=(id-20)%20,p={id,cat,i},online=isOnline(p),s=row.querySelector('.ai-presence');if(s){s.textContent=presenceLabel(online);s.className='ai-presence '+(online?'is-online':'is-offline');}});
@@ -97,7 +161,7 @@ function renderGirls(){
  const list=$('#aiGirlList');if(!list)return;list.replaceChildren();const l=lang();
  const title=document.createElement('div');title.className='ai-list-intro';title.textContent=shareMode?shareUiText().choose:tr('choose');list.append(title);
  if(shareMode){const bar=document.createElement('div');bar.className='ai-share-selection-bar';const count=document.createElement('span');count.id='aiShareCount';count.textContent=shareUiText().count(shareSelected.size);const cancel=document.createElement('button');cancel.type='button';cancel.textContent=shareUiText().cancel;cancel.onclick=()=>{shareMode=false;shareSelected.clear();$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');};const go=document.createElement('button');go.type='button';go.textContent=shareUiText().share;go.disabled=!shareSelected.size;go.onclick=shareChosenProfiles;bar.append(count,cancel,go);list.append(bar);}
- for(let i=0;i<20;i++){const p=person(activeCat,i);if(shareMode&&activeGirl&&p.id===activeGirl.id)continue;const row=document.createElement('button');row.type='button';row.className='ai-girl-row';row.dataset.characterId=String(p.id);if(shareSelected.has(p.id))row.classList.add('ai-share-picked');const img=document.createElement('span');img.className='ai-avatar tone-'+p.tone;img.textContent=p.avatar;img.setAttribute('aria-hidden','true');const copy=document.createElement('span');copy.className='ai-girl-copy';const name=document.createElement('b');name.textContent=p.name;const status=document.createElement('small');status.className='ai-presence';copy.append(name,status);const arrow=document.createElement('span');arrow.className='ai-row-arrow';arrow.textContent=shareMode?(shareSelected.has(p.id)?'✓':'+'):'›';row.append(img,copy,arrow);row.onclick=()=>{if(shareMode){toggleShareChoice(p);return;}openGirl(p);};list.append(row);}
+ for(let i=0;i<20;i++){const p=person(activeCat,i);if(shareMode&&activeGirl&&p.id===activeGirl.id)continue;const row=document.createElement('button');row.type='button';row.className='ai-girl-row';row.dataset.characterId=String(p.id);if(shareSelected.has(p.id))row.classList.add('ai-share-picked');const img=document.createElement('span');img.className='ai-avatar tone-'+p.tone;img.textContent=p.avatar;img.setAttribute('aria-hidden','true');addStoryRing(img,p);const copy=document.createElement('span');copy.className='ai-girl-copy';const name=document.createElement('b');name.textContent=p.name;const status=document.createElement('small');status.className='ai-presence';copy.append(name,status);const arrow=document.createElement('span');arrow.className='ai-row-arrow';arrow.textContent=shareMode?(shareSelected.has(p.id)?'✓':'+'):'›';row.append(img,copy,arrow);row.onclick=()=>{if(shareMode){toggleShareChoice(p);return;}openGirl(p);};list.append(row);}
  updatePresence();
 }
 function firstGreeting(p){
@@ -139,7 +203,7 @@ function localCharacterAnswer(p,text){
 }
 function isCurrentShareMessage(m){return !!(m&&typeof m.shareId==='string'&&m.shareId.length>0&&(m.role==='profile-card'||(m.role==='bot'&&typeof m.content==='string'&&m.content.length<=280)));}
 async function openGirl(p){
- activeGirl=p;shareMode=false;shareSelected.clear();session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');applyChatWallpaper(p);$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=[];heldReplies=[];if(isOnline(p))deliverPendingShares(p);updatePresence();
+ activeGirl=p;shareMode=false;shareSelected.clear();session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');applyChatWallpaper(p);$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;addStoryRing($('#aiChatPhoto'),p);$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=[];heldReplies=[];if(isOnline(p))deliverPendingShares(p);updatePresence();
  let hasHistory=false;
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+p.id);if(h.length){hasHistory=true;h.forEach(m=>message(m.role==='user'?'user':'bot',m.content));}}catch(e){}
  try{const key='maya_internal_shares_'+p.id;const saved=JSON.parse(localStorage.getItem(key)||'[]');const clean=Array.isArray(saved)?saved.filter(isCurrentShareMessage):[];if(clean.length!==saved.length)localStorage.setItem(key,JSON.stringify(clean));if(clean.length){hasHistory=true;await renderSharedMessages(clean,p.id);}}catch(e){}
@@ -274,7 +338,7 @@ function openSharedProfileFromLink(){
 function openProfile(p){
  if(!p)return;const d=profileDetails(p);
  $('#aiProfileHeading').textContent=d.labels.heading;$('#aiProfileName').textContent=p.name;$('#aiProfileCategory').textContent=d.cat;
- $('#aiProfileAvatar').textContent=p.avatar;$('#aiPhoneLabel').textContent=d.labels.phone;$('#aiProfilePhone').textContent=d.phone;
+ $('#aiProfileAvatar').textContent=p.avatar;addStoryRing($('#aiProfileAvatar'),p);$('#aiPhoneLabel').textContent=d.labels.phone;$('#aiProfilePhone').textContent=d.phone;
  $('#aiNameLabel').textContent=d.labels.name;$('#aiProfileRealName').textContent=p.name;
  $('#aiAddressLabel').textContent=d.labels.address;$('#aiProfileAddress').textContent=d.address;
  $('#aiAboutLabel').textContent=d.labels.about;$('#aiProfileAbout').textContent=d.about;$('#aiLikesLabel').textContent=d.labels.likes;$('#aiProfileLikes').textContent=d.like;$('#aiDislikesLabel').textContent=d.labels.dislikes;$('#aiProfileDislikes').textContent=d.dislike;
