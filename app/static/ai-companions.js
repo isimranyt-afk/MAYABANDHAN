@@ -74,6 +74,7 @@ window.addEventListener('storage',e=>{if(e.key==='maya_language'){render();}});
 window.addEventListener('pageshow',()=>{if(!$('#aiCompanionsHome'))mount();});
 const langSelect=$('#language');langSelect?.addEventListener('change',()=>setTimeout(render,0));
 window.mountMayaAICompanions=()=>{mount();};
+window.openMayaAICompanionCategory=(index)=>{if(Number.isInteger(index)&&index>=0&&index<cats.length){mount();openCategory(index);}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>window.mountMayaAICompanions(),{once:true});
 window.addEventListener('load',()=>window.mountMayaAICompanions(),{once:true});
 setTimeout(()=>window.mountMayaAICompanions(),500);
