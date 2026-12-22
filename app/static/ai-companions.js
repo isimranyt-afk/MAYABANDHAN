@@ -91,7 +91,7 @@ function isOnline(p){const block=Math.floor(Date.now()/300000)%4;return shuffled
 function presenceLabel(online){const l=lang();return online?(l==='bn'?'অনলাইন':l==='hi'?'ऑनलाइन':'Online'):(l==='bn'?'এখন অফলাইন':l==='hi'?'अभी ऑफ़लाइन':'Offline');}
 function updatePresence(){
  document.querySelectorAll('.ai-girl-row[data-character-id]').forEach(row=>{const id=Number(row.dataset.characterId),cat=Math.floor((id-20)/20),i=(id-20)%20,p={id,cat,i},online=isOnline(p),s=row.querySelector('.ai-presence');if(s){s.textContent=presenceLabel(online);s.className='ai-presence '+(online?'is-online':'is-offline');}});
- if(activeGirl){const online=isOnline(activeGirl),s=$('#aiChatStatus');if(s){s.textContent=presenceLabel(online);s.className=online?'is-online':'is-offline';}if(online)processPending();}
+ if(activeGirl){const online=isOnline(activeGirl),s=$('#aiChatStatus');if(s){s.textContent=presenceLabel(online);s.className=online?'is-online':'is-offline';}if(online){deliverPendingShares(activeGirl);processPending();}}
 }
 function renderGirls(){
  const list=$('#aiGirlList');if(!list)return;list.replaceChildren();const l=lang();
@@ -138,10 +138,10 @@ function localCharacterAnswer(p,text){
  return '';
 }
 async function openGirl(p){
- activeGirl=p;shareMode=false;shareSelected.clear();session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');applyChatWallpaper(p);$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=[];heldReplies=[];updatePresence();
+ activeGirl=p;shareMode=false;shareSelected.clear();session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');applyChatWallpaper(p);$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=[];heldReplies=[];if(isOnline(p))deliverPendingShares(p);updatePresence();
  let hasHistory=false;
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+p.id);if(h.length){hasHistory=true;h.forEach(m=>message(m.role==='user'?'user':'bot',m.content));}}catch(e){}
- try{const saved=JSON.parse(localStorage.getItem('maya_internal_shares_'+p.id)||'[]');if(saved.length){hasHistory=true;saved.forEach(m=>message(m.role,m.content));}}catch(e){}
+ try{const saved=JSON.parse(localStorage.getItem('maya_internal_shares_'+p.id)||'[]');if(saved.length){hasHistory=true;saved.forEach(m=>message(m.role,m.content));}}catch(e){} try{const cards=JSON.parse(localStorage.getItem('maya_sent_profile_cards_'+p.id)||'[]');if(cards.length){hasHistory=true;cards.forEach(profileCardMessage);}}catch(e){}
  if(!hasHistory&&activeGirl?.id===p.id)message('bot',firstGreeting(p));
 }
 const profileWords={
@@ -247,44 +247,22 @@ function internalJealousFollowups(sender,recipient){
 }
 function shareChosenProfiles(){
  if(!activeGirl||!shareSelected.size)return;
- const sender=activeGirl,l=lang(),details=profileDetails(sender),recipientIds=[...shareSelected],recipients=[];
- const intro=l==='bn'?'এই প্রোফাইলটি চিনে রাখো: '+sender.name+'।':l==='hi'?'इस प्रोफ़ाइल को याद रखो: '+sender.name+'।':'Please remember this profile: '+sender.name+'.';
+ const sender=activeGirl,l=lang(),details=profileDetails(sender),recipientIds=[...shareSelected];
  for(const id of recipientIds){
-  const recipientIndex=Number(id)-(20+activeCat*20);
-  if(!Number.isInteger(recipientIndex)||recipientIndex<0||recipientIndex>=20)continue;
-  const recipient=person(activeCat,recipientIndex);
-  if(!recipient||recipient.id!==Number(id))continue;
-  const key='maya_internal_shares_'+recipient.id,memoryKey='maya_known_profiles_'+recipient.id;
-  let saved=[],known=[];
-  try{const v=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(v))saved=v;}catch(e){}
-  try{const v=JSON.parse(localStorage.getItem(memoryKey)||'[]');if(Array.isArray(v))known=v;}catch(e){}
+  const recipientIndex=Number(id)-(20+activeCat*20);if(!Number.isInteger(recipientIndex)||recipientIndex<0||recipientIndex>=20)continue;
+  const recipient=person(activeCat,recipientIndex);if(!recipient||recipient.id!==Number(id))continue;
   const relation=acquaintanceLine({cat:(sender.cat+recipient.i)%10,i:(sender.i*7+recipient.i*3)%20});
   const record={cat:sender.cat,i:sender.i,name:sender.name,relation,details,sharedAt:Date.now()};
-  known=known.filter(x=>!(x.cat===sender.cat&&x.i===sender.i));
-  known.push(record);
-  const incoming=[
-   {role:'user',content:intro},
-   {role:'bot',content:internalRecognitionFor(sender,recipient)},
-   {role:'bot',content:sharedProfileDetailsMessage(sender)}
-  ];
+  const intro=l==='bn'?'এই প্রোফাইলটি চিনে রাখো: '+sender.name+'।':l==='hi'?'इस प्रोफ़ाइल को याद रखो: '+sender.name+'।':'Please remember this profile: '+sender.name+'.';
+  const incoming=[{role:'user',content:intro},{role:'bot',content:internalRecognitionFor(sender,recipient)},{role:'bot',content:sharedProfileDetailsMessage(sender)}];
   internalJealousFollowups(sender,recipient).forEach(content=>incoming.push({role:'bot',content}));
-  try{
-   localStorage.setItem(memoryKey,JSON.stringify(known.slice(-200)));
-   localStorage.setItem(key,JSON.stringify([...saved,...incoming].slice(-300)));
-   recipients.push(recipient);
-  }catch(e){}
+  const queueKey='maya_pending_profile_shares_'+recipient.id;let queue=[];try{const value=JSON.parse(localStorage.getItem(queueKey)||'[]');if(Array.isArray(value))queue=value;}catch(e){}
+  queue.push({record,messages:incoming});try{localStorage.setItem(queueKey,JSON.stringify(queue.slice(-100)));}catch(e){}
+  if(isOnline(recipient))deliverPendingShares(recipient);
  }
- shareMode=false;shareSelected.clear();
- if(recipients.length){
-  $('#aiGirlList').classList.add('hidden');
-  $('#aiChatPane').classList.remove('hidden');
-  openGirl(recipients[0]);
- }else{
-  $('#aiGirlList').classList.remove('hidden');
-  renderGirls();
-  const note=l==='bn'?'প্রোফাইল সংরক্ষণ করা যায়নি। ব্রাউজারের স্টোরেজ খালি করে আবার চেষ্টা করো।':l==='hi'?'प्रोफ़ाइल सेव नहीं हुई। ब्राउज़र स्टोरेज खाली करके फिर कोशिश करें।':'Could not save the profile. Clear browser storage and try again.';
-  alert(note);
- }
+ let cards=[];try{const value=JSON.parse(localStorage.getItem('maya_sent_profile_cards_'+sender.id)||'[]');if(Array.isArray(value))cards=value;}catch(e){}
+ const card={name:sender.name,avatar:sender.avatar,tone:sender.tone,sharedAt:Date.now()};cards.push(card);try{localStorage.setItem('maya_sent_profile_cards_'+sender.id,JSON.stringify(cards.slice(-100)));}catch(e){}
+ shareMode=false;shareSelected.clear();$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');profileCardMessage(card);
 }
 function openSharedProfileFromLink(){
  if(handledSharedProfile)return;const value=new URLSearchParams(location.search).get('maya_profile');if(!value)return;
@@ -303,6 +281,25 @@ function openProfile(p){
 }
 function closeProfile(){$('#aiProfilePane')?.classList.add('hidden');}
 function message(role,text){const box=document.createElement('div');box.className='ai-message '+role;box.textContent=text;$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;}
+function profileCardMessage(profile){
+ const box=document.createElement('div');box.className='ai-message user ai-shared-profile-card';box.style.display='flex';box.style.alignItems='center';box.style.gap='10px';box.style.padding='10px 14px';
+ const avatar=document.createElement('span');avatar.className='ai-avatar tone-'+(profile.tone||0);avatar.textContent=profile.avatar||'👩🏻';
+ const copy=document.createElement('span');copy.style.display='flex';copy.style.flexDirection='column';copy.style.gap='3px';
+ const name=document.createElement('b');name.textContent=profile.name;
+ const caption=document.createElement('small');caption.textContent=lang()==='bn'?'সফলভাবে পাঠানো হয়েছে':lang()==='hi'?'सफलतापूर्वक भेजा गया':'Sent successfully';
+ copy.append(name,caption);box.append(avatar,copy);$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;
+}
+function deliverPendingShares(recipient){
+ if(!recipient||!isOnline(recipient))return;
+ const queueKey='maya_pending_profile_shares_'+recipient.id;let queue=[];
+ try{const value=JSON.parse(localStorage.getItem(queueKey)||'[]');if(Array.isArray(value))queue=value;}catch(e){}
+ if(!queue.length)return;
+ let transcript=[],known=[];
+ try{const value=JSON.parse(localStorage.getItem('maya_internal_shares_'+recipient.id)||'[]');if(Array.isArray(value))transcript=value;}catch(e){}
+ try{const value=JSON.parse(localStorage.getItem('maya_known_profiles_'+recipient.id)||'[]');if(Array.isArray(value))known=value;}catch(e){}
+ queue.forEach(item=>{if(!item||!item.record||!Array.isArray(item.messages))return;known=known.filter(x=>!(x.cat===item.record.cat&&x.i===item.record.i));known.push(item.record);transcript.push(...item.messages);});
+ try{localStorage.setItem('maya_known_profiles_'+recipient.id,JSON.stringify(known.slice(-200)));localStorage.setItem('maya_internal_shares_'+recipient.id,JSON.stringify(transcript.slice(-300)));localStorage.removeItem(queueKey);if(activeGirl&&activeGirl.id===recipient.id)queue.forEach(item=>(item.messages||[]).forEach(m=>message(m.role,m.content)));}catch(e){}
+}
 async function deliverText(text){
  if(!activeGirl||!isOnline(activeGirl)){pendingTexts.push(text);return;}
  const localReply=localCharacterAnswer(activeGirl,text);
