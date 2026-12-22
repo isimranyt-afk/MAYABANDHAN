@@ -2178,7 +2178,8 @@ def _send_admin_otp(email, code):
             server.ehlo()
             server.login(user,password)
             server.send_message(msg)
-    except Exception:
+    except Exception as e:
+        print('ADMIN SMTP SEND FAILED:', type(e).__name__, str(e)[:300], flush=True)
         raise HTTPException(502,'ইমেইলে OTP পাঠানো যায়নি। SMTP সেটিংস পরীক্ষা করুন')
 
 def _admin_fingerprint():
