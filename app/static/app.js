@@ -42,7 +42,7 @@ function tr(k){const w=words[language]||words.en;return w[k]??words.en[k]??words
 function charName(id){return (names[language]||names.en)[id]||(names.en||[])[id]||' '}
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
 async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURIComponent(uid));if(!m.adult_mode){await api('/api/mode/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({adult:true})})}adultMode=true}catch(e){console.warn('Could not enable Adult Plus mode:',e)}}
-async function api(url,opts){const headers=new Headers((opts||{}).headers||{});const remember=localStorage.getItem('maya_remember_token');if(remember)headers.set('X-Maya-Remember',remember);const r=await fetch(url,{credentials:'same-origin',...(opts||{}),headers});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
+async function api(url,opts){const headers=new Headers((opts||{}).headers||{});const remember=localStorage.getItem('maya_remember_token');if(remember)headers.set('X-Maya-Remember',remember);const recoveryDevice=localStorage.getItem('maya_recovery_device_token');if(recoveryDevice)headers.set('X-Maya-Recovery-Device',recoveryDevice);const r=await fetch(url,{credentials:'same-origin',...(opts||{}),headers});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
 function showComingSoon(selected,source='app'){
  const screen=$('#comingSoonScreen');if(!screen)return;
  const label=$('#comingSoonLanguage');if(label)label.textContent=COMING_SOON_LANGUAGES[selected]||'This language';
@@ -1020,7 +1020,7 @@ function applyAuthLanguage(){
  const put=(id,value)=>{const el=$('#'+id);if(el)el.textContent=value};
  put('authEyebrow',w.tag);put('authHint',w.hint);put('authLoginTab',w.login);put('authRegisterTab',w.register);
  put('authNameLabelText',w.name);put('authIdentifierLabel',w.identifier);put('authPasswordLabel',w.password);put('authNote',w.note);
- put('authLanguageLabel',w.lang);put('authTagline',w.tagline);put('mayaAppUpdateLabel',updateText('label'));
+ put('authLanguageLabel',w.lang);put('authTagline',w.tagline);put('mayaAppUpdateLabel',updateText('label'));if(typeof fpText==='function')put('forgotPasswordLink',fpText('link'));
  const input=$('#authIdentifier');if(input)input.placeholder='+91... / name@example.com';
  const sel=$('#authLanguage');if(sel)sel.value=language;
  setAuthMode(authMode);
@@ -1048,12 +1048,39 @@ $('#authForm').addEventListener('submit',async e=>{
  const body=authMode==='register'?{identifier,password,name:$('#authName').value.trim()}:{identifier,password};
  try{
   const result=await api(authMode==='register'?'/api/auth/register':'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  uid=result.user_id;localStorage.maya_uid=uid;if(result.remember_token)localStorage.setItem('maya_remember_token',result.remember_token);displayName=result.name||'বন্ধু';localStorage.maya_name=displayName;
+  uid=result.user_id;localStorage.maya_uid=uid;if(result.remember_token)localStorage.setItem('maya_remember_token',result.remember_token);if(result.recovery_device_token)localStorage.setItem('maya_recovery_device_token',result.recovery_device_token);displayName=result.name||'বন্ধু';localStorage.maya_name=displayName;
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
   await init();
  }catch(err){$('#authError').textContent=err.message||(authLocales[language]||authLocales.bn).error}
  finally{submit.disabled=false;setAuthMode(authMode)}
 });
+
+const forgotLocales={
+bn:{link:'পাসওয়ার্ড ভুলে গেছেন?',title:'পাসওয়ার্ড পুনরুদ্ধার',phone:'মোবাইল নম্বর',ok:'ওকে',cancel:'বাতিল',send:'OTP সফলভাবে পাঠানো হয়েছে',wrongNumber:'ভুল নম্বর অথবা এই ডিভাইসে আগে লগইন করা হয়নি',otpLabel:'এখানে OTP লিখুন',fab:'এখানে OTP আসবে',otpPopup:'আপনার OTP',verify:'OTP যাচাই করুন',verifyRight:'সঠিক OTP — যাচাই সম্পন্ন',wrongOtp:'ভুল OTP',newPassword:'নতুন পাসওয়ার্ড',confirmPassword:'কনফার্ম পাসওয়ার্ড',mismatch:'পাসওয়ার্ড মিলছে না',changed:'পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে',wait:'অপেক্ষা করুন…',min:'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে'},
+hi:{link:'पासवर्ड भूल गए?',title:'पासवर्ड रीसेट',phone:'मोबाइल नंबर',ok:'ठीक है',cancel:'रद्द करें',send:'OTP सफलतापूर्वक भेजा गया',wrongNumber:'गलत नंबर या इस डिवाइस पर पहले लॉगिन नहीं किया गया',otpLabel:'यहाँ OTP दर्ज करें',fab:'OTP यहाँ आएगा',otpPopup:'आपका OTP',verify:'OTP सत्यापित करें',verifyRight:'सही OTP — सत्यापन पूरा',wrongOtp:'गलत OTP',newPassword:'नया पासवर्ड',confirmPassword:'पासवर्ड की पुष्टि करें',mismatch:'पासवर्ड मेल नहीं खाते',changed:'पासवर्ड सफलतापूर्वक बदल दिया गया',wait:'कृपया प्रतीक्षा करें…',min:'पासवर्ड कम से कम 8 अक्षरों का होना चाहिए'},
+en:{link:'Forgot Password?',title:'Reset Password',phone:'Mobile number',ok:'OK',cancel:'Cancel',send:'OTP successfully sent',wrongNumber:'Wrong number or this device has not logged in to this account before',otpLabel:'Enter OTP here',fab:'OTP will appear here',otpPopup:'Your OTP',verify:'Verify OTP',verifyRight:'Correct OTP — verified',wrongOtp:'Wrong OTP',newPassword:'New Password',confirmPassword:'Confirm Password',mismatch:'Passwords do not match',changed:'Password successfully changed',wait:'Please wait…',min:'Password must be at least 8 characters'}
+};
+function fpText(key){return (forgotLocales[language]||forgotLocales.bn)[key]||forgotLocales.bn[key]||key}
+function fpStatus(message,good=false){const el=$('#forgotStatus');if(el){el.textContent=message;el.classList.toggle('success',good)}}
+function fpReset(){['forgotPhone','forgotOtp','forgotNewPassword','forgotConfirmPassword'].forEach(id=>{const el=$('#'+id);if(el)el.value=''});$('#forgotOtpForm').classList.add('hidden');$('#forgotPasswordForm').classList.add('hidden');$('#forgotOtpFab').classList.add('hidden');$('#forgotOtpPopup').classList.add('hidden');$('#forgotOtpDot').classList.add('hidden');$('#forgotOtpValue').textContent='••••';fpStatus('')}
+function openForgotPassword(){$('#authCard').classList.add('hidden');$('#forgotPasswordView').classList.remove('hidden');fpReset();$('#forgotTitle').textContent=fpText('title');$('#forgotPhoneLabel').textContent=fpText('phone');$('#forgotPhoneOk').textContent=fpText('ok');$('#forgotCancel').textContent=fpText('cancel');$('#forgotOtpLabel').textContent=fpText('otpLabel');$('#forgotVerifyButton').textContent=fpText('verify');$('#forgotOtpFabText').textContent=fpText('fab');$('#forgotOtpPopupTitle').textContent=fpText('otpPopup');$('#forgotNewPasswordLabel').textContent=fpText('newPassword');$('#forgotConfirmPasswordLabel').textContent=fpText('confirmPassword');$('#forgotPasswordOk').textContent=fpText('ok');$('#forgotPhone').focus()}
+function closeForgotPassword(){$('#forgotPasswordView').classList.add('hidden');$('#authCard').classList.remove('hidden');fpReset();setAuthMode('login')}
+$('#forgotPasswordLink')?.addEventListener('click',openForgotPassword);
+$('#forgotCancel')?.addEventListener('click',closeForgotPassword);
+$('#forgotPhoneForm')?.addEventListener('submit',async e=>{e.preventDefault();const phone=$('#forgotPhone').value.trim(),btn=$('#forgotPhoneOk');btn.disabled=true;btn.textContent=fpText('wait');try{const result=await api('/api/auth/forgot/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone})});$('#forgotOtpValue').textContent=result.otp;$('#forgotOtpForm').classList.remove('hidden');$('#forgotOtpFab').classList.remove('hidden');$('#forgotOtpDot').classList.remove('hidden');fpStatus(fpText('send'),true)}catch(err){fpStatus(fpText('wrongNumber'))}finally{btn.disabled=false;btn.textContent=fpText('ok')}});
+let fpPointer=null,fpDragged=false,fpSuppressClick=false;const fpFab=$('#forgotOtpFab');
+fpFab?.addEventListener('pointerdown',e=>{fpPointer={x:e.clientX,y:e.clientY,left:fpFab.getBoundingClientRect().left,top:fpFab.getBoundingClientRect().top};fpDragged=false;fpFab.setPointerCapture(e.pointerId)});
+fpFab?.addEventListener('pointermove',e=>{if(!fpPointer)return;const dx=e.clientX-fpPointer.x,dy=e.clientY-fpPointer.y;if(Math.abs(dx)>5||Math.abs(dy)>5)fpDragged=true;if(fpDragged){fpFab.style.left=Math.max(4,Math.min(innerWidth-fpFab.offsetWidth-4,fpPointer.left+dx))+'px';fpFab.style.top=Math.max(4,Math.min(innerHeight-fpFab.offsetHeight-4,fpPointer.top+dy))+'px';fpFab.style.right='auto';fpFab.style.bottom='auto'}});
+fpFab?.addEventListener('pointerup',()=>{fpPointer=null;if(fpDragged){fpSuppressClick=true;setTimeout(()=>{fpSuppressClick=false;fpDragged=false},250)}});
+fpFab?.addEventListener('click',e=>{if(fpDragged||fpSuppressClick){e.preventDefault();return}e.stopPropagation();$('#forgotOtpPopup').classList.toggle('hidden');$('#forgotOtpDot').classList.add('hidden')});
+$('#forgotOtpPopup')?.addEventListener('click',e=>{if(e.target===$('#forgotOtpPopup'))$('#forgotOtpPopup').classList.add('hidden')});
+$('#forgotOtpPopupCard')?.addEventListener('click',e=>e.stopPropagation());
+let fpPopupDrag=null;$('#forgotOtpPopupCard')?.addEventListener('pointerdown',e=>{fpPopupDrag={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId)});
+$('#forgotOtpPopupCard')?.addEventListener('pointermove',e=>{if(!fpPopupDrag)return;const dx=e.clientX-fpPopupDrag.x,dy=e.clientY-fpPopupDrag.y;if(Math.abs(dx)+Math.abs(dy)>2)e.currentTarget.style.transform='translate('+dx+'px,'+dy+'px)'});
+$('#forgotOtpPopupCard')?.addEventListener('pointerup',()=>{fpPopupDrag=null});
+$('#forgotOtpForm')?.addEventListener('submit',async e=>{e.preventDefault();const btn=$('#forgotVerifyButton');btn.disabled=true;btn.textContent=fpText('wait');try{await api('/api/auth/forgot/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:$('#forgotPhone').value.trim(),otp:$('#forgotOtp').value.trim()})});fpStatus(fpText('verifyRight'),true);$('#forgotPasswordForm').classList.remove('hidden');$('#forgotOtpPopup').classList.add('hidden')}catch(err){fpStatus(fpText('wrongOtp'))}finally{btn.disabled=false;btn.textContent=fpText('verify')}});
+$('#forgotPasswordForm')?.addEventListener('submit',async e=>{e.preventDefault();const password=$('#forgotNewPassword').value,confirm=$('#forgotConfirmPassword').value;if(password.length<8){fpStatus(fpText('min'));return}if(password!==confirm){fpStatus(fpText('mismatch'));return}const btn=$('#forgotPasswordOk');btn.disabled=true;btn.textContent=fpText('wait');try{await api('/api/auth/forgot/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:$('#forgotPhone').value.trim(),password,confirm_password:confirm})});fpStatus(fpText('changed'),true);const completedPhone=$('#forgotPhone').value.trim();setTimeout(()=>{closeForgotPassword();$('#authIdentifier').value=completedPhone;$('#authPassword').value=''},1400)}catch(err){fpStatus(err.message||fpText('mismatch'))}finally{btn.disabled=false;btn.textContent=fpText('ok')}});
+
 $('#logoutBtn').onclick=async()=>{
  try{await api('/api/auth/logout',{method:'POST'})}catch(e){}
  localStorage.removeItem('maya_uid');localStorage.removeItem('maya_remember_token');location.reload();
@@ -1079,7 +1106,7 @@ async function bootAuth(){
   catch(e){if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1200*(attempt+1)))}
  }
  if(session?.authenticated&&session.user_id&&!String(session.user_id).startsWith('guest_')){
-  uid=session.user_id;localStorage.maya_uid=uid;if(session.remember_token)localStorage.setItem('maya_remember_token',session.remember_token);displayName=session.name||displayName;
+  uid=session.user_id;localStorage.maya_uid=uid;if(session.remember_token)localStorage.setItem('maya_remember_token',session.remember_token);if(session.recovery_device_token)localStorage.setItem('maya_recovery_device_token',session.recovery_device_token);displayName=session.name||displayName;
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
   splash?.classList.add('hidden');await init();return;
  }
