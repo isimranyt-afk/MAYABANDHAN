@@ -68,6 +68,8 @@ async function send(e){
 function closeScreen(){$('#aiCompanionScreen').classList.add('hidden');activeGirl=null;session='';}
 window.addEventListener('storage',e=>{if(e.key==='maya_language'){render();}});
 const langSelect=$('#language');langSelect?.addEventListener('change',()=>setTimeout(render,0));
-const observer=new MutationObserver(()=>{if(!$('#homeView')?.classList.contains('hidden')&&!$('#aiCompanionScreen')?.classList.contains('hidden'))return;});
-mount();
+window.mountMayaAICompanions=()=>{mount();render();};
+const home=$('#homeView');
+if(home){const observer=new MutationObserver(()=>{if(!home.classList.contains('hidden'))window.mountMayaAICompanions();});observer.observe(home,{attributes:true,attributeFilter:['class']});}
+window.mountMayaAICompanions();
 })();
