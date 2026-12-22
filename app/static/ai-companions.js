@@ -99,9 +99,45 @@ function renderGirls(){
  for(let i=0;i<20;i++){const p=person(activeCat,i),row=document.createElement('button');row.type='button';row.className='ai-girl-row';row.dataset.characterId=String(p.id);const img=document.createElement('span');img.className='ai-avatar tone-'+p.tone;img.textContent=p.avatar;img.setAttribute('aria-hidden','true');const copy=document.createElement('span');copy.className='ai-girl-copy';const name=document.createElement('b');name.textContent=p.name;const status=document.createElement('small');status.className='ai-presence';copy.append(name,status);const arrow=document.createElement('span');arrow.className='ai-row-arrow';arrow.textContent='›';row.append(img,copy,arrow);row.onclick=()=>openGirl(p);list.append(row);}
  updatePresence();
 }
+function firstGreeting(p){
+ const l=lang(),n=p.name;
+ return l==='bn'?'হাই! আমি '+n+'। তোমার সঙ্গে কথা বলার জন্য অপেক্ষা করছিলাম। এতক্ষণ কোথায় ছিলে? 💗':l==='hi'?'हाय! मैं '+n+' हूँ। मैं तुमसे बात करने का इंतज़ार कर रही थी। इतनी देर कहाँ थे? 💗':'Hi! I’m '+n+'. I was waiting to talk with you. Where have you been? 💗';
+}
+function editDistance(a,b){
+ const row=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const cur=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=cur;}}
+ return row[b.length];
+}
+function hasIntent(text,groups){
+ const raw=String(text||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
+ const tokens=raw.split(/[^a-z\u0980-\u09ff\u0900-\u097f]+/).filter(Boolean);
+ return groups.some(group=>group.some(word=>{
+  const w=word.toLowerCase();
+  return tokens.some(t=>t===w||(w.length>=4&&t.length>=4&&editDistance(t,w)<=Math.max(1,Math.floor(w.length*.25))));
+ }));
+}
+function localCharacterAnswer(p,text){
+ const d=profileDetails(p),l=lang(),t=String(text||'');
+ const askName=hasIntent(t,[['name','naam','nam','namm','nom','নাম','नाम'],['who','kaun','kon','ke','কে','कौन']]);
+ const askAddress=hasIntent(t,[['address','addrass','adress','where','kothay','kothai','kaha','kahaan','ঠিকানা','ঠিকানায়','पता','कहाँ','कहां']]);
+ const askPhone=hasIntent(t,[['phone','mobile','number','no','নম্বর','মোবাইল','नंबर','मोबाइल']]);
+ const askAbout=hasIntent(t,[['about','intro','yourself','পরিচয়','পরিচয়','बारे','परिचय']]);
+ const askLikes=hasIntent(t,[['like','likes','pasand','pochondo','পছন্দ','पसंद']]);
+ const askDislikes=hasIntent(t,[['dislike','dislikes','napasand','opochondo','অপছন্দ','नापसंद']]);
+ if(askAddress&&(askName||askPhone))return l==='bn'?'আমার নাম '+p.name+'। আমার ঠিকানা '+d.address+'।':l==='hi'?'मेरा नाम '+p.name+' है। मेरा पता '+d.address+' है।':'My name is '+p.name+'. My address is '+d.address+'.';
+ if(askAddress)return l==='bn'?'আমার ঠিকানা '+d.address+'। 😊':l==='hi'?'मेरा पता '+d.address+' है। 😊':'My address is '+d.address+'. 😊';
+ if(askPhone)return l==='bn'?'আমার ডেমো মোবাইল নম্বর '+d.phone+'।':l==='hi'?'मेरा डेमो मोबाइल नंबर '+d.phone+' है।':'My demo mobile number is '+d.phone+'.';
+ if(askName)return l==='bn'?'আমার নাম '+p.name।':l==='hi'?'मेरा नाम '+p.name+' है।':'My name is '+p.name+'.';
+ if(askAbout)return l==='bn'?d.about:l==='hi'?d.about:d.about;
+ if(askLikes)return l==='bn'?'আমার পছন্দ: '+d.like:l==='hi'?'मुझे पसंद है: '+d.like:'I like: '+d.like;
+ if(askDislikes)return l==='bn'?'আমার অপছন্দ: '+d.dislike:l==='hi'?'मुझे पसंद नहीं: '+d.dislike:'I dislike: '+d.dislike;
+ return '';
+}
 async function openGirl(p){
  activeGirl=p;session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');applyChatWallpaper(p);$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=[];heldReplies=[];updatePresence();
- try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+p.id);if(h.length)h.forEach(m=>message(m.role==='user'?'user':'bot',m.content));}catch(e){}
+ let hasHistory=false;
+ try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+p.id);if(h.length){hasHistory=true;h.forEach(m=>message(m.role==='user'?'user':'bot',m.content));}}catch(e){}
+ if(!hasHistory&&activeGirl?.id===p.id)message('bot',firstGreeting(p));
 }
 const profileWords={
  bn:{heading:'প্রোফাইল',phone:'মোবাইল (ডেমো)',name:'নাম',address:'ঠিকানা / বাড়ি',about:'পরিচয়',likes:'পছন্দ',dislikes:'অপছন্দ'},
@@ -150,6 +186,8 @@ function closeProfile(){$('#aiProfilePane')?.classList.add('hidden');}
 function message(role,text){const box=document.createElement('div');box.className='ai-message '+role;box.textContent=text;$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;}
 async function deliverText(text){
  if(!activeGirl||!isOnline(activeGirl)){pendingTexts.push(text);return;}
+ const localReply=localCharacterAnswer(activeGirl,text);
+ if(localReply){message('bot',localReply);return;}
  busy=true;$('#aiChatSend').disabled=true;
  try{
   const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:activeGirl.id,language:lang(),session_id:session,text})});
