@@ -31,7 +31,7 @@ const words={
 let activeCat=0,activeGirl=null,session='',busy=false;
 const lang=()=>{const selected=document.querySelector('#language')?.value||localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(selected)?selected:'bn';};
 const tr=k=>words[lang()][k];
-function person(cat,i){const l=lang(),n=first[l][i],s=surnames[l][cat];return {id:20+cat*20+i,name:n+' '+s,cat,i,photo:'https://randomuser.me/api/portraits/women/'+((cat*20+i)%99+1)+'.jpg'};}
+function person(cat,i){const l=lang(),n=first[l][i],s=surnames[l][cat];return {id:20+cat*20+i,name:n+' '+s,cat,i,photo:'https://randomuser.me/api/portraits/women/'+(i+1)+'.jpg'};}
 function mount(){
  let host=$('#aiCompanionsHome');
  if(!host){host=document.createElement('section');host.id='aiCompanionsHome';host.innerHTML='<div class="ai-home-title" id="aiHomeTitle"></div><div class="ai-category-orbit" id="aiCategoryOrbit"></div>';const home=$('#homeView'),hero=home?.querySelector('.hero'),target=$('#characters');if(hero)hero.insertAdjacentElement('afterend',host);else if(target)target.insertAdjacentElement('beforebegin',host);else home?.prepend(host);}
@@ -44,16 +44,16 @@ function mount(){
  render();
 }
 function render(){
- const l=lang();$('#aiHomeTitle').textContent=l==='bn'?'তোমার পছন্দের AI সঙ্গী বেছে নাও':l==='hi'?'अपनी पसंद की AI साथी चुनें':'Choose your AI companion';
+ const l=lang(),homeTitle=$('#aiHomeTitle');if(!homeTitle)return;homeTitle.textContent=l==='bn'?'তোমার পছন্দের AI সঙ্গী বেছে নাও':l==='hi'?'अपनी पसंद की AI साथी चुनें':'Choose your AI companion';
  const orbit=$('#aiCategoryOrbit');if(!orbit)return;orbit.replaceChildren();
  cats.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='ai-category-button';b.style.setProperty('--float-delay',(i*.37)+'s');b.innerHTML='<span class="ai-cat-icon">'+c.icon+'</span><span class="ai-cat-woman">👩🏻</span><b></b>';b.querySelector('b').textContent=c[l];b.setAttribute('aria-label',c[l]);b.onclick=()=>openCategory(i);orbit.append(b);});
- const list=$('#aiGirlList');if(list&&!$('#aiCompanionScreen').classList.contains('hidden'))renderGirls();
+ const list=$('#aiGirlList'),screen=$('#aiCompanionScreen');if(list&&screen&&!screen.classList.contains('hidden'))renderGirls();
 }
 function openCategory(i){activeCat=i;$('#aiCompanionScreen').classList.remove('hidden');$('#aiGirlList').classList.remove('hidden');$('#aiChatPane').classList.add('hidden');$('#aiScreenTitle').textContent=cats[i][lang()];$('#aiScreenSub').textContent='20';renderGirls();}
 function renderGirls(){
  const list=$('#aiGirlList');if(!list)return;list.replaceChildren();const l=lang();
  const title=document.createElement('div');title.className='ai-list-intro';title.textContent=tr('choose');list.append(title);
- for(let i=0;i<20;i++){const p=person(activeCat,i),row=document.createElement('button');row.type='button';row.className='ai-girl-row';const img=document.createElement('img');img.src=p.photo;img.alt=p.name;img.loading='lazy';img.onerror=()=>{img.src='https://i.pravatar.cc/96?img='+(p.id%70+1)};const copy=document.createElement('span');copy.className='ai-girl-copy';const name=document.createElement('b');name.textContent=p.name;const status=document.createElement('small');status.textContent=tr('online');copy.append(name,status);const arrow=document.createElement('span');arrow.className='ai-row-arrow';arrow.textContent='›';row.append(img,copy,arrow);row.onclick=()=>openGirl(p);list.append(row);}
+ for(let i=0;i<20;i++){const p=person(activeCat,i),row=document.createElement('button');row.type='button';row.className='ai-girl-row';const img=document.createElement('img');img.src=p.photo;img.alt=p.name;img.loading='lazy';img.onerror=()=>{img.onerror=null;img.src='/static/photos/avatars.webp';img.classList.add('ai-avatar-fallback');};const copy=document.createElement('span');copy.className='ai-girl-copy';const name=document.createElement('b');name.textContent=p.name;const status=document.createElement('small');status.textContent=tr('online');copy.append(name,status);const arrow=document.createElement('span');arrow.className='ai-row-arrow';arrow.textContent='›';row.append(img,copy,arrow);row.onclick=()=>openGirl(p);list.append(row);}
 }
 async function openGirl(p){
  activeGirl=p;session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');$('#aiChatPhoto').src=p.photo;$('#aiChatName').textContent=p.name;$('#aiChatStatus').textContent=tr('online');$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();
