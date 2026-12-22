@@ -1079,7 +1079,7 @@ async function bootAuth(){
   catch(e){if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1200*(attempt+1)))}
  }
  if(session?.authenticated&&session.user_id&&!String(session.user_id).startsWith('guest_')){
-  uid=session.user_id;localStorage.maya_uid=uid;displayName=session.name||displayName;
+  uid=session.user_id;localStorage.maya_uid=uid;if(session.remember_token)localStorage.setItem('maya_remember_token',session.remember_token);displayName=session.name||displayName;
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
   splash?.classList.add('hidden');await init();return;
  }
