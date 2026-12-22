@@ -888,6 +888,7 @@ def auth_login(x:AuthLogin,response:Response):
     col='email' if kind=='email' else 'phone'
     row=c.execute(f'SELECT a.user_id,a.password_hash,u.name FROM auth_accounts a JOIN users u ON u.id=a.user_id WHERE a.{col}=?',(ident,)).fetchone()
     if not row:
+        c.close()
         raise HTTPException(401,'এই মোবাইল নম্বর/ইমেইলে কোনো অ্যাকাউন্ট নেই। নতুন অ্যাকাউন্ট তৈরি করুন।')
     if not _auth_password_verify(x.password,row['password_hash']):
         c.close()
