@@ -54,3 +54,16 @@
 .ai-home-address>span:first-child{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:12px;background:#75476f;color:#fff;font-size:27px}
 .ai-profile-about{margin:0;padding:14px;border-radius:13px;background:#130d24;border:1px solid #ffffff14;line-height:1.75;font-size:14px}
 .ai-profile-note{display:block;margin-top:16px;color:#bba9c7;line-height:1.5}
+
+/* Live presence indicators */
+.ai-presence{display:flex!important;align-items:center;gap:7px;margin-top:5px;font-size:12px;font-weight:700}
+.ai-presence::before{content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#89909c;box-shadow:0 0 0 3px #89909c22}
+.ai-presence.is-online{color:#55a8ff!important}
+.ai-presence.is-online::before{background:#28d17c;box-shadow:0 0 0 3px #28d17c28}
+.ai-presence.is-offline{color:#a6a0ad!important}
+#aiChatStatus.is-online{color:#55a8ff!important}
+#aiChatStatus.is-offline{color:#aaa2b1!important}
+#aiChatStatus.is-online::before,#aiChatStatus.is-offline::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
+#aiChatStatus.is-online::before{background:#28d17c;box-shadow:0 0 0 3px #28d17c28}
+#aiChatStatus.is-offline::before{background:#89909c}
+#aiChatPhoto{cursor:default!important}
