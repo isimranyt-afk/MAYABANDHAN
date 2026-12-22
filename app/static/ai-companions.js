@@ -131,7 +131,7 @@ const statusUniq=['আজকের ছোট্ট মুহূর্ত','আ�
 function currentStatus(p){
  const now=Date.now(),slot=Math.floor(now/900000),elapsed=now%900000;
  if(elapsed>=600000)return null;
- const k=((slot%5)+5)%5,base=statusLines[lang()][p.cat][k],tail=statusUniq[p.i];
+ const k=((slot%5)+5)%5,base=statusLines[lang()][p.cat][(k+p.i)%5],tail=statusUniq[p.i];
  const suffix=lang()==='bn'?' — '+tail+' '+(p.i+1):lang()==='hi'?' — '+['आज की बात','मेरी छोटी खुशी','अपना अंदाज़','दिल की खिड़की','आज की डायरी','मेरी कहानी','अपनी पसंद','एक मुस्कान','आज का ख़याल','अपना रंग','नई सुबह','मीठा एहसास','अपना आसमान','आज की हँसी','थोड़ा सुकून','मन का रंग','एक सपना','अपनी धुन','आज की रोशनी','छोटी खुशी'][p.i]+' '+(p.i+1):' — '+['My little moment','In my own colours','A different feeling','Window to my mind','Today’s diary','A bit of my day','My own little joy','A small delight','A thought for today','Just being me','A fresh touch','A sweet feeling','My own sky','Today’s smile','A little peace','Colours of my mind','A tiny dream','My own rhythm','Today’s light','A little happiness'][p.i]+' '+(p.i+1);
  return {text:base+suffix,slot,expiresAt:(slot*900000)+600000};
 }
