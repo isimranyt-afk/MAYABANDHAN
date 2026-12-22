@@ -1,5 +1,5 @@
 
-#aiCompanionsHome{margin:22px 0 26px;padding:16px 6px 22px;border:1px solid #ffffff16;border-radius:24px;background:linear-gradient(145deg,#281a3a88,#1b132b88);overflow:hidden}
+#aiCompanionsHome{display:block!important;visibility:visible!important;margin:22px 0 26px;padding:16px 6px 22px;border:1px solid #ffffff16;border-radius:24px;background:linear-gradient(145deg,#281a3a88,#1b132b88);overflow:hidden}
 .ai-home-title{text-align:center;color:#f7d4eb;font-weight:800;font-size:18px;margin:0 0 16px}
 .ai-category-orbit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 10px;justify-items:center;align-items:center}
 .ai-category-button{position:relative;width:clamp(94px,27vw,126px);height:clamp(94px,27vw,126px);border-radius:50%;border:1px solid #f7c9e65c;background:radial-gradient(circle at 30% 20%,#70466d,#372344 66%,#24172f);color:#fff;box-shadow:0 9px 24px #0005,inset 0 0 0 4px #ffffff09;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:8px;text-align:center;animation:aiFloat 4.8s ease-in-out infinite;animation-delay:var(--float-delay);cursor:pointer}
