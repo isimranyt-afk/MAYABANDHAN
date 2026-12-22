@@ -193,6 +193,12 @@ function recognitionText(p){
 }
 function shareProfileUrl(p){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('maya_profile',p.cat+'.'+p.i);return u.toString();}
 function toggleShareChoice(p){if(shareSelected.has(p.id))shareSelected.delete(p.id);else if(shareSelected.size<5)shareSelected.add(p.id);else{alert(shareUiText().limit);return;}renderGirls();}
+function sharedProfileDetailsMessage(sender){
+ const l=lang(),d=profileDetails(sender);
+ return l==='bn'?'আরও একটু পরিচয় দিই—'+sender.name+'।\nঠিকানা: '+d.address+'\nডেমো মোবাইল: '+d.phone+'\nপরিচয়: '+d.about+'\nপছন্দ: '+d.like+'\nঅপছন্দ: '+d.dislike:
+ l==='hi'?'थोड़ा और परिचय—'+sender.name+'।\nपता: '+d.address+'\nडेमो मोबाइल: '+d.phone+'\nपरिचय: '+d.about+'\nपसंद: '+d.like+'\nनापसंद: '+d.dislike:
+ 'A little more about '+sender.name+':\nAddress: '+d.address+'\nDemo mobile: '+d.phone+'\nAbout: '+d.about+'\nLikes: '+d.like+'\nDislikes: '+d.dislike;
+}
 function internalRecognitionFor(sender,recipient){const l=lang(),d=profileDetails(sender),line=acquaintanceLine({cat:(sender.cat+recipient.i)%10,i:(sender.i*7+recipient.i*3)%20});return l==='bn'?'হ্যাঁ, আমি '+sender.name+'-কে চিনি! '+line+' ওর নাম '+sender.name+'। ওর বাড়ি '+d.address+'।':l==='hi'?'हाँ, मैं '+sender.name+' को जानती हूँ! '+line+' इसका नाम '+sender.name+' है और इसका घर '+d.address+' है।':'Yes, I know '+sender.name+'! '+line+' Her name is '+sender.name+' and she lives at '+d.address+'.';}
 function internalJealousFollowups(sender,recipient){
  const l=lang(),n=sender.name,variant=(sender.i+recipient.i)%3;
@@ -242,9 +248,9 @@ function internalJealousFollowups(sender,recipient){
 function shareChosenProfiles(){
  if(!activeGirl||!shareSelected.size)return;const sender=activeGirl,l=lang(),d=profileDetails(sender);
  const intro=l==='bn'?'এই প্রোফাইলটি চিনে রাখো: '+sender.name+'। ঠিকানা: '+d.address:l==='hi'?'इस प्रोफ़ाइल को याद रखो: '+sender.name+'। पता: '+d.address:'Remember this profile: '+sender.name+'. Address: '+d.address;
- for(const id of shareSelected){const recipient=person(activeCat,Number(id)-20),key='maya_internal_shares_'+recipient.id,memoryKey='maya_known_profiles_'+recipient.id;let saved=[],known=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){}try{known=JSON.parse(localStorage.getItem(memoryKey)||'[]');}catch(e){}
+ for(const id of shareSelected){const recipientIndex=Number(id)-(20+activeCat*20);if(!Number.isInteger(recipientIndex)||recipientIndex<0||recipientIndex>=20)continue;const recipient=person(activeCat,recipientIndex);if(!recipient||recipient.id!==Number(id))continue;const key='maya_internal_shares_'+recipient.id,memoryKey='maya_known_profiles_'+recipient.id;let saved=[],known=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){}try{known=JSON.parse(localStorage.getItem(memoryKey)||'[]');}catch(e){}
  const relation=acquaintanceLine({cat:(sender.cat+recipient.i)%10,i:(sender.i*7+recipient.i*3)%20});const record={cat:sender.cat,i:sender.i,name:sender.name,relation,sharedAt:Date.now()};known=known.filter(x=>!(x.cat===sender.cat&&x.i===sender.i));known.push(record);
- saved.push({role:'user',content:intro},{role:'bot',content:internalRecognitionFor(sender,recipient)});internalJealousFollowups(sender,recipient).forEach(content=>saved.push({role:'bot',content}));
+ saved.push({role:'user',content:intro},{role:'bot',content:internalRecognitionFor(sender,recipient)},{role:'bot',content:sharedProfileDetailsMessage(sender)});internalJealousFollowups(sender,recipient).forEach(content=>saved.push({role:'bot',content}));
  try{localStorage.setItem(memoryKey,JSON.stringify(known.slice(-200)));localStorage.setItem(key,JSON.stringify(saved.slice(-200)));}catch(e){}
  }
  shareMode=false;shareSelected.clear();$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');const note=l==='bn'?'প্রোফাইলটি নির্বাচিত চ্যাটে পাঠানো হয়েছে।':l==='hi'?'प्रोफ़ाइल चुनी हुई चैट में भेज दी गई है।':'Profile sent to the selected chats.';message('bot',note);
