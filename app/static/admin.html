@@ -3,59 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MAYABANDHAN Admin</title>
+<title>Admin Login</title>
 <style>
-:root{color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;padding:18px;background:#160d27;color:#fff;font:16px system-ui,'Noto Sans Bengali',sans-serif}
-main{max-width:520px;margin:8vh auto}
-.card{background:#2a1b3b;border:1px solid #ffffff18;border-radius:14px;padding:18px;margin:12px 0}
-input,button{font:inherit;border-radius:10px;padding:12px;margin:6px 0;width:100%;border:1px solid #77668e}
-input{background:#211632;color:#fff}
-button{background:#e7a4ca;color:#24132e;font-weight:700;cursor:pointer}
+html,body{margin:0;min-height:100%;background:#fff;color:#111;font:16px system-ui,'Noto Sans Bengali',sans-serif}
+main{max-width:360px;margin:12vh auto;padding:16px}
+input,button{display:block;width:100%;font:inherit;padding:12px;margin:10px 0;border:1px solid #ccc;border-radius:6px;background:#fff;color:#111}
+button{cursor:pointer;background:#f5f5f5}
 .hidden{display:none!important}
-.muted{opacity:.72;font-size:13px}
+#panel{min-height:80vh}
 </style>
 </head>
 <body>
 <main>
-<header><h2>মায়াবন্ধন — অ্যাডমিন</h2></header>
-<section id="login" class="card">
-<h3 id="authTitle">অ্যাডমিন লগইন</h3>
-<div id="loginForm">
-<input id="email" type="email" autocomplete="username" value="imranzara100@gmail.com" placeholder="অ্যাডমিন ইমেইল">
-<input id="password" type="password" autocomplete="current-password" placeholder="অ্যাডমিন পাসওয়ার্ড লিখুন">
-<button id="loginBtn">লগইন</button>
-<button id="showCreate" type="button">Create New Password</button>
-</div>
-<div id="otpForm" class="hidden">
-<p class="muted">শুধু অনুমোদিত ইমেইলে OTP পাঠানো হবে।</p>
-<input id="otpEmail" type="email" value="imranzara100@gmail.com" placeholder="ইমেইল">
-<button id="sendOtp">OTP পাঠান</button>
-<input id="otpCode" inputmode="numeric" maxlength="6" placeholder="৬ সংখ্যার OTP">
-<button id="verifyOtp">OTP যাচাই</button>
-<div id="newPassBox" class="hidden">
-<input id="newPass" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)">
-<input id="confirmPass" type="password" autocomplete="new-password" placeholder="Confirm Password">
-<button id="saveNewPass">নতুন পাসওয়ার্ড তৈরি</button>
-</div>
-<button id="backLogin" type="button">লগইনে ফিরে যান</button>
-</div>
+<section id="login">
+<input id="email" type="email" autocomplete="username" value="imranzara100@gmail.com" aria-label="Admin email">
+<input id="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" aria-label="Admin password">
+<button id="loginBtn" type="button">লগইন</button>
 <p id="loginMsg" aria-live="polite"></p>
 </section>
-<section id="panel" class="card hidden" aria-label="অ্যাডমিন প্যানেল"></section>
+<section id="panel" class="hidden" aria-label="Admin panel"></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-async function req(url,opts={}){const r=await fetch(url,{...opts,credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{})}});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'অনুরোধ ব্যর্থ');return j}
+async function req(url,opts={}){const r=await fetch(url,{...opts,credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{})}});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'লগইন ব্যর্থ');return j}
 async function start(){try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('panel').classList.remove('hidden')}}catch(e){}}
-let verifiedOtpToken='';
-$('loginBtn').onclick=async()=>{try{await req('/api/admin/login',{method:'POST',body:JSON.stringify({email:$('email').value,password:$('password').value})});$('loginMsg').textContent='লগইন সফল';$('password').value='';await start()}catch(e){$('loginMsg').textContent=e.message}};
-$('showCreate').onclick=()=>{$('loginForm').classList.add('hidden');$('otpForm').classList.remove('hidden');$('authTitle').textContent='ইমেইল OTP দিয়ে নতুন পাসওয়ার্ড';$('loginMsg').textContent=''};
-$('backLogin').onclick=()=>{$('otpForm').classList.add('hidden');$('loginForm').classList.remove('hidden');$('authTitle').textContent='অ্যাডমিন লগইন';$('loginMsg').textContent='';verifiedOtpToken='';$('newPassBox').classList.add('hidden')};
-$('sendOtp').onclick=async()=>{try{await req('/api/admin/request-otp',{method:'POST',body:JSON.stringify({email:$('otpEmail').value})});$('loginMsg').textContent='OTP ইমেইলে পাঠানো হয়েছে'}catch(e){$('loginMsg').textContent=e.message}};
-$('verifyOtp').onclick=async()=>{try{const r=await req('/api/admin/verify-otp',{method:'POST',body:JSON.stringify({email:$('otpEmail').value,otp:$('otpCode').value})});verifiedOtpToken=r.token;$('newPassBox').classList.remove('hidden');$('loginMsg').textContent='ইমেইল যাচাই সফল। নতুন পাসওয়ার্ড দিন'}catch(e){$('loginMsg').textContent=e.message}};
-$('saveNewPass').onclick=async()=>{try{if($('newPass').value!==$('confirmPass').value)throw Error('দুটি পাসওয়ার্ড মিলছে না');await req('/api/admin/create-password',{method:'POST',body:JSON.stringify({email:$('otpEmail').value,token:verifiedOtpToken,new_password:$('newPass').value})});$('loginMsg').textContent='পাসওয়ার্ড তৈরি হয়েছে। এখন লগইন করুন';$('backLogin').click()}catch(e){$('loginMsg').textContent=e.message}};
+$('loginBtn').onclick=async()=>{try{await req('/api/admin/login',{method:'POST',body:JSON.stringify({email:$('email').value,password:$('password').value})});$('password').value='';$('loginMsg').textContent='';await start()}catch(e){$('loginMsg').textContent=e.message}};
 start();
 </script>
 </body>
