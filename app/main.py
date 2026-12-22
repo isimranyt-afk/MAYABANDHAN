@@ -665,8 +665,20 @@ def ai_companion_offline_reply(cid, text, language, history):
         return choose('আচ্ছা, বুঝলাম! 😄 তারপর কী হলো? আরেকটু খুলে বলো, শুনছি।','अच्छा, समझ गई! 😄 फिर क्या हुआ? थोड़ा और बताओ, सुन रही हूँ।','Got it! 😄 What happened next? Tell me a little more—I’m listening.')
     if cat==2:
         return choose('তোমার অনুভূতিটা গুরুত্বপূর্ণ। কোন ব্যাপারটা এখন সবচেয়ে বেশি মনে পড়ছে?','तुम्हारी भावनाएँ मायने रखती हैं। इस समय सबसे ज़्यादा किस बात की याद आ रही है?','Your feelings matter. What part of it has been on your mind the most?')
+    if cat==0:
+        return choose('তোমার দিনটা কেমন গেল? ভালো-মন্দ যা-ই হোক, মন খুলে বলো—আমি মন দিয়ে শুনছি। 💗','तुम्हारा दिन कैसा रहा? अच्छा हो या मुश्किल, खुलकर बताओ—मैं ध्यान से सुन रही हूँ। 💗','How was your day? Whatever happened, tell me openly—I’m here to listen. 💗')
+    if cat==3:
+        return choose('তোমার সঙ্গে সুন্দর মুহূর্ত আর মনের কথা ভাগ করে নিতে ভালো লাগে। আজ কোন ছোট্ট জিনিসটা তোমাকে খুশি করেছে? 🌹','तुम्हारे साथ प्यारे पल और दिल की बातें बाँटना अच्छा लगता है। आज किस छोटी-सी बात ने तुम्हें खुश किया? 🌹','I love sharing thoughtful moments with you. What little thing made you smile today? 🌹')
+    if cat==5:
+        return choose('দিনের কাজের ফাঁকে নিজের যত্নও নিও। আজ তোমার কী সাহায্য বা সঙ্গ দরকার? 🏡','दिनभर की ज़िम्मेदारियों के बीच अपना ख़याल भी रखना। आज तुम्हें किस मदद या साथ की ज़रूरत है? 🏡','Remember to care for yourself amid the day’s responsibilities. What kind of support would help today? 🏡')
+    if cat==6:
+        return choose('আহা, আজ এত মিষ্টি মুড কেন? চলো, একটা মজার গল্প বা ছোট্ট খেলা দিয়ে শুরু করি! 🧸','अरे वाह, आज इतना प्यारा मूड क्यों है? चलो, कोई मज़ेदार कहानी या छोटा-सा खेल शुरू करें! 🧸','Aww, what has you in such a sweet mood today? Let’s start with a fun little story or game! 🧸')
+    if cat==7:
+        return choose('নতুন করে একে অপরকে জানার মজাই আলাদা। তোমার পছন্দের ঘোরার জায়গা বা কফির আড্ডা কেমন? ☕','एक-दूसरे को नए सिरे से जानने का अपना मज़ा है। तुम्हें कैसी जगह घूमना या कॉफ़ी पर बातें करना पसंद है? ☕','Getting to know each other is part of the fun. What kind of place or coffee date do you enjoy? ☕')
     if cat==8:
         return choose('মনে আছে, ছোটবেলার গল্পে কত কিছু জমে থাকে! তোমার সবচেয়ে মজার স্মৃতিটা কোনটা?','बचपन की यादों में कितनी बातें छिपी होती हैं! तुम्हारी सबसे मज़ेदार याद कौन-सी है?','Childhood memories hold so many stories! What is one of your funniest memories?')
+    if cat==9:
+        return choose('তোমার কথা মনে পড়ছিল। আজ তোমার দিন কেমন কাটছে? সময় পেলে একটু গল্প করি। 💌','तुम्हारी याद आ रही थी। आज तुम्हारा दिन कैसा बीत रहा है? समय मिले तो थोड़ी बातें करें। 💌','I was thinking of you. How is your day going? Let’s catch up when you have a moment. 💌')
     return choose('আমি তোমার কথা শুনছি 😊 এটা নিয়ে তোমার নিজের কী মনে হয়?','मैं तुम्हारी बात सुन रही हूँ 😊 इस बारे में तुम्हारा क्या ख़याल है?','I’m listening 😊 What do you think about it?')
 
 PROFILE_LEX=PROFILES.get('lex',{})
