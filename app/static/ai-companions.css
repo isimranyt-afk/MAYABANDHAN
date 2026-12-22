@@ -81,3 +81,14 @@
 .ai-share-selection-bar button:disabled{opacity:.4}
 .ai-girl-row.ai-share-picked{background:#6c3c7055;outline:1px solid #e6a8d5;outline-offset:-2px;border-radius:12px}
 .ai-recognition-note{max-width:620px;margin:0 auto 14px;padding:15px;border:1px solid #e8a9d455;border-radius:16px;background:linear-gradient(135deg,#5b345d,#302044);color:#ffe7f5;font-size:14px;line-height:1.75;box-shadow:0 8px 22px #0003}
+
+.ai-avatar.has-story,.ai-profile-avatar.has-story{border:3px solid #25d366!important;box-shadow:0 0 0 3px #25d36655,0 0 14px #25d36688!important;cursor:pointer}
+.ai-status-viewer{display:none;position:absolute;inset:0;z-index:30;background:linear-gradient(180deg,#09070deF,#17101fee 28%,#17101fee);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;flex-direction:column}
+.ai-status-viewer.is-open{display:flex}
+.ai-status-progress{height:3px;background:#ffffff55;border-radius:5px;overflow:hidden;margin-bottom:15px}
+.ai-status-progress i{display:block;width:0;height:100%;background:#fff;border-radius:5px}
+.ai-status-person{display:flex;align-items:center;gap:10px}
+.ai-status-person .ai-avatar{width:38px;height:38px;flex-basis:38px;font-size:22px}
+.ai-status-person b{flex:1;font-size:14px}
+.ai-status-person button{border:0;background:transparent;color:white;font-size:30px;width:40px;height:40px}
+.ai-status-text{margin:auto 12px;text-align:center;font-size:clamp(21px,5vw,29px);line-height:1.55;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
