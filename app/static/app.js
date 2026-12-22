@@ -103,6 +103,21 @@ function updateLiveUnreadBadge(){const badge=$('#liveUnreadBadge');if(!badge)ret
 async function refreshLiveUnread(){if(!uid)return;try{const data=await api('/api/live/unread');liveUnreadTotal=Number(data.unread_count||0);if(liveUnreadTotal<liveBadgeDismissed)liveBadgeDismissed=liveUnreadTotal;updateLiveUnreadBadge()}catch(e){}}
 function startLiveUnreadPolling(){clearInterval(liveUnreadTimer);refreshLiveUnread();liveUnreadTimer=setInterval(refreshLiveUnread,4000)}
 function startLivePolling(){clearInterval(livePollTimer);refreshLiveUsers();livePollTimer=setInterval(()=>{refreshLiveUsers();refreshLiveUnread();if(liveOtherUser)pollLiveMessages()},4000)}
+function enableLiveButtonDrag(){
+ const button=$('#liveUsersButton');if(!button||button.dataset.dragReady)return;button.dataset.dragReady='1';
+ let startX=0,startY=0,originX=0,originY=0,moved=false,pointerId=null;
+ const place=(x,y)=>{button.style.setProperty('left',x+'px','important');button.style.setProperty('top',y+'px','important');button.style.setProperty('right','auto','important');button.style.setProperty('bottom','auto','important')};
+ const clamp=(x,y)=>({x:Math.max(0,Math.min(window.innerWidth-button.offsetWidth,x)),y:Math.max(0,Math.min(window.innerHeight-button.offsetHeight,y))});
+ const saved=(()=>{try{return JSON.parse(localStorage.getItem('maya_live_button_pos')||'null')}catch(e){return null}})();
+ if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){const p=clamp(saved.x,saved.y);place(p.x,p.y)}
+ button.style.setProperty('touch-action','none','important');
+ button.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;pointerId=e.pointerId;startX=e.clientX;startY=e.clientY;const r=button.getBoundingClientRect();originX=r.left;originY=r.top;moved=false;try{button.setPointerCapture(pointerId)}catch(err){}});
+ button.addEventListener('pointermove',e=>{if(pointerId!==e.pointerId)return;const dx=e.clientX-startX,dy=e.clientY-startY;if(!moved&&Math.hypot(dx,dy)<4)return;moved=true;const p=clamp(originX+dx,originY+dy);place(p.x,p.y);e.preventDefault()});
+ const finish=e=>{if(pointerId!==e.pointerId)return;if(moved){const r=button.getBoundingClientRect();localStorage.setItem('maya_live_button_pos',JSON.stringify({x:r.left,y:r.top}));button.dataset.dragged='1'}pointerId=null};
+ button.addEventListener('pointerup',finish);button.addEventListener('pointercancel',finish);
+ button.addEventListener('click',e=>{if(button.dataset.dragged==='1'){e.preventDefault();e.stopImmediatePropagation();button.dataset.dragged='0'}},true);
+}
+enableLiveButtonDrag();window.addEventListener('resize',()=>{const b=$('#liveUsersButton');if(!b)return;const r=b.getBoundingClientRect();const x=Math.max(0,Math.min(innerWidth-b.offsetWidth,r.left)),y=Math.max(0,Math.min(innerHeight-b.offsetHeight,r.top));b.style.setProperty('left',x+'px','important');b.style.setProperty('top',y+'px','important');b.style.setProperty('right','auto','important');b.style.setProperty('bottom','auto','important')});
 $('#liveUsersButton').onclick=()=>{liveBadgeDismissed=liveUnreadTotal;updateLiveUnreadBadge();$('#liveUsersModal').classList.remove('hidden');$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');liveOtherUser=null;startLivePolling()};
 $('#liveUsersClose').onclick=()=>{$('#liveUsersModal').classList.add('hidden');clearInterval(livePollTimer);liveOtherUser=null;updateLiveUnreadBadge()};
 $('#liveBackToUsers').onclick=()=>{liveOtherUser=null;$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');refreshLiveUsers();refreshLiveUnread()};
@@ -252,7 +267,7 @@ const statusMessages={
 
 function statusText(key,n){return (statusMessages[language]||statusMessages.en)[key].replace('{n}',n)}
 /* Gentle status soundtrack and spoken status narration. Starts only after the user opens a status. */
-let statusAudioContext=null,statusMusicNodes=[],statusNarrationKey='',statusMusicTimer=null,statusUtterance=null;
+let statusAudioContext=null,statusMusicNodes=[],statusNarrationKey='',statusMusicTimer=null,statusUtterance=null,statusMusicKey='';
 function stopStatusSound(){
  if('speechSynthesis'in window)window.speechSynthesis.cancel();
  statusUtterance=null;statusNarrationKey='';
@@ -265,7 +280,7 @@ function startStatusSound(item){
  if(!statusViewerChar||!item)return;
  const cleanText=String(item.text||'').replace(/[💗🌷✨🌙💕🌧️🥀💔🌫️🍂😄☕😂🍕😜😉💞🌟🌈🦋]/gu,'').trim();
  if(!cleanText)return;
- const key=language+'|'+statusViewerChar.id+'|'+cleanText;
+ const key=language+'|'+statusViewerChar.id+'|'+String(item.number||'')+'|'+cleanText;
  if(statusNarrationKey!==key&&'speechSynthesis'in window&&typeof SpeechSynthesisUtterance!=='undefined'){
   statusNarrationKey=key;
   window.speechSynthesis.cancel();
@@ -298,28 +313,27 @@ function startStatusSound(item){
    const waitTimer=setTimeout(ready,900);
   }
  }
- if(!statusAudioContext){
+ if(statusMusicKey!==key){
+  if(statusMusicTimer){clearInterval(statusMusicTimer);statusMusicTimer=null}
+  statusMusicNodes.forEach(node=>{try{node.stop?.()}catch(e){}try{node.disconnect?.()}catch(e){}});
+  statusMusicNodes=[];statusMusicKey=key;
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
   if(AudioCtx){
    try{
-    statusAudioContext=new AudioCtx();
-    const master=statusAudioContext.createGain();master.gain.value=0.12;master.connect(statusAudioContext.destination);
-    const pad=[220,277.18,329.63].map((hz,i)=>{
-     const osc=statusAudioContext.createOscillator(),gain=statusAudioContext.createGain();
-     osc.type='sine';osc.frequency.value=hz;gain.gain.value=[0.11,0.075,0.055][i];
-     osc.connect(gain);gain.connect(master);osc.start();statusMusicNodes.push(osc,gain);return osc;
-    });
-    const melody=statusAudioContext.createOscillator(),melodyGain=statusAudioContext.createGain();
-    melody.type='triangle';melodyGain.gain.value=0.12;melody.connect(melodyGain);melodyGain.connect(master);melody.start();
-    statusMusicNodes.push(melody,melodyGain);
-    const notes=[440,523.25,659.25,523.25,392,493.88,587.33,493.88];
-    let noteIndex=0;
-    melody.frequency.setValueAtTime(notes[0],statusAudioContext.currentTime);
-    statusMusicTimer=setInterval(()=>{
-     if(!statusAudioContext)return;
-     const now=statusAudioContext.currentTime;
-     melody.frequency.setTargetAtTime(notes[noteIndex++%notes.length],now,0.12);
-    },520);
+    if(!statusAudioContext)statusAudioContext=new AudioCtx();
+    const ctx=statusAudioContext,master=ctx.createGain();master.gain.value=0.12;master.connect(ctx.destination);
+    let seed=0;for(const ch of key)seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;
+    const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+    const roots=[174.61,185,196,207.65,220,233.08,246.94,261.63,277.18,293.66,311.13,329.63];
+    const root=roots[seed%roots.length];
+    const chordSets=[[0,4,7],[0,3,7],[0,5,9],[0,4,9],[0,3,8],[0,5,7],[0,2,7],[0,4,8]];
+    const scales=[[0,2,4,7,9,12],[0,2,3,7,9,12],[0,3,5,7,10,12],[0,2,5,7,9,12],[0,3,5,8,10,12],[0,2,4,7,11,12]];
+    const chord=chordSets[Math.floor(random()*chordSets.length)],scale=scales[Math.floor(random()*scales.length)];
+    chord.forEach((step,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=['sine','triangle','sine'][i];osc.frequency.value=root*Math.pow(2,step/12);gain.gain.value=[0.10,0.065,0.045][i];osc.connect(gain);gain.connect(master);osc.start();statusMusicNodes.push(osc,gain)});
+    const melody=ctx.createOscillator(),melodyGain=ctx.createGain();melody.type=['triangle','sine','sine','triangle'][Math.floor(random()*4)];melodyGain.gain.value=0.11;melody.connect(melodyGain);melodyGain.connect(master);melody.start();statusMusicNodes.push(melody,melodyGain);
+    const notes=Array.from({length:10},()=>scale[Math.floor(random()*scale.length)]+12);
+    let noteIndex=0;melody.frequency.setValueAtTime(root*Math.pow(2,notes[0]/12),ctx.currentTime);
+    statusMusicTimer=setInterval(()=>{if(statusAudioContext)melody.frequency.setTargetAtTime(root*Math.pow(2,notes[noteIndex++%notes.length]/12),ctx.currentTime,0.12)},380+Math.floor(random()*260));
    }catch(e){statusAudioContext=null;statusMusicNodes=[]}
   }
  }
