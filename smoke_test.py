@@ -9,11 +9,7 @@ def test_app():
     c=TestClient(app,base_url="https://testserver")
     assert c.get('/').status_code==200
     chars=c.get('/api/characters').json()
-    assert len(chars)==20
-    assert [ch['id'] for ch in chars]==list(range(20))
-    assert all('gender' not in ch and 'age' not in ch for ch in chars)
-    for ch in chars:
-        assert c.get(ch['image']).status_code==200
+    assert chars==[]
     created=c.post('/api/auth/register',json={
         'identifier':f"smoke-{uuid.uuid4().hex}@example.com",
         'password':'smoke-test-password','name':'পরীক্ষা'

@@ -242,6 +242,7 @@ function setCharacterAvatar(el,id){
 }
 function renderCards(){
  const host=$('#characters');host.innerHTML='';
+ if(!chars.length)return;
  const girls=chars.filter(c=>c.id<10),boys=chars.filter(c=>c.id>=10);
  const makeSide=(title,list,side)=>{
   const section=document.createElement('section');section.className='character-side '+side;

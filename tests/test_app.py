@@ -11,13 +11,10 @@ def legacy_route_auth_for_existing_tests(monkeypatch):
 
 client = TestClient(app)
 
-def test_health_and_all_twenty_character_profiles():
+def test_health_and_no_sample_character_profiles():
     assert client.get("/health").json()["ok"] is True
     chars = client.get("/api/characters").json()
-    assert len(chars) == 20
-    assert [c["id"] for c in chars] == list(range(20))
-    assert all(c["image"].endswith('profile-photos-50.webp') for c in chars)
-    assert all('gender' not in c and 'age' not in c for c in chars)
+    assert chars == []
 
 def test_character_histories_are_separate():
     uid = "ci_isolation_test_user"
@@ -64,13 +61,12 @@ def test_all_twenty_character_ids_accept_the_last_profile():
     assert "আকরাম" in response.json().get("reply", "")
 
 
-def test_expanded_qa_supports_bengali_romanized_hindi_and_english():
-    from app.main import multilingual_qa_answer
-    assert multilingual_qa_answer("প্রথম মেসেজ নিয়ে কথা শুরু করা কীভাবে করব?", "bn")
-    assert multilingual_qa_answer("prothom message niye kotha shuru kora kibhabe korbo?", "bn")
-    assert multilingual_qa_answer("agar the first message ko lekar starting a conversation ki dikkat aaye to ham kya karein?", "bn")
-    english = multilingual_qa_answer("How should I handle the first message when it comes to starting a conversation?", "en")
-    assert english and "relationship" in english.lower()
+def test_removed_saved_qa_returns_no_answer():
+    from app.main import multilingual_qa_answer, qa_answer, romantic_answer
+    assert multilingual_qa_answer("প্রথম মেসেজ নিয়ে কথা শুরু করা কীভাবে করব?", "bn") is None
+    assert multilingual_qa_answer("How should I handle the first message?", "en") is None
+    assert qa_answer("প্রথম মেসেজ নিয়ে কথা শুরু করা কীভাবে করব?") is None
+    assert romantic_answer("প্রথম মেসেজ নিয়ে কথা শুরু করা কীভাবে করব?") is None
 
 def test_saved_user_name_survives_setup():
     uid = "ci_name_memory_test_user"
