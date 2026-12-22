@@ -117,8 +117,8 @@ function hasIntent(text,groups){
   return tokens.some(t=>t===w||(w.length>=4&&t.length>=4&&editDistance(t,w)<=Math.max(1,Math.floor(w.length*.25))));
  }));
 }
-function knownProfiles(p){try{return JSON.parse(localStorage.getItem('maya_known_profiles_'+p.id)||'[]');}catch(e){return [];}}
-function rememberedProfileAnswer(p,text){const l=lang(),q=String(text||'').toLowerCase(),known=knownProfiles(p);if(!known.length)return '';for(const k of known){const sender=person(k.cat,k.i),name=sender.name.toLowerCase(),parts=name.split(/\\s+/);if(!q.includes(name)&&!parts.some(x=>x.length>2&&q.includes(x)))continue;const d=profileDetails(sender);const asksAddress=hasIntent(q,[['address','where','ঠিকানা','পता','কहाँ','কहां']]);const asksPhone=hasIntent(q,[['phone','mobile','number','নম্বর','মোবাইল','नंबर','मोबाइल']]);const asksLikes=hasIntent(q,[['like','likes','পছন্দ','पसंद']]);const asksDislikes=hasIntent(q,[['dislike','অপছন্দ','नापसंद']]);const asksAbout=hasIntent(q,[['about','পরিচয়','পরিচয়','बारे','परिचय']]);if(asksAddress)return l==='bn'?sender.name+'-এর ঠিকানা '+d.address+'।':l==='hi'?sender.name+' का पता '+d.address+' है।':sender.name+' lives at '+d.address+'.';if(asksPhone)return l==='bn'?sender.name+'-এর ডেমো নম্বর '+d.phone+'।':l==='hi'?sender.name+' का डेमो नंबर '+d.phone+' है।':sender.name+'’s demo number is '+d.phone+'.';if(asksLikes)return l==='bn'?sender.name+'-এর পছন্দ '+d.like+'।':l==='hi'?sender.name+' को '+d.like+' पसंद है।':sender.name+' likes '+d.like+'.';if(asksDislikes)return l==='bn'?sender.name+'-এর অপছন্দ '+d.dislike+'।':l==='hi'?sender.name+' को '+d.dislike+' पसंद नहीं है।':sender.name+' dislikes '+d.dislike+'.';if(asksAbout)return l==='bn'?sender.name+' সম্পর্কে: '+d.about: l==='hi'?sender.name+' के बारे में: '+d.about:'About '+sender.name+': '+d.about;return l==='bn'?'হ্যাঁ, '+sender.name+'-কে আমি চিনি। '+k.relation+' ওর ঠিকানা '+d.address+'।':l==='hi'?'हाँ, मैं '+sender.name+' को जानती हूँ। '+k.relation+' इसका पता '+d.address+' है।':'Yes, I know '+sender.name+'. '+k.relation+' Her address is '+d.address+'.';}return '';}
+function knownProfiles(p){try{const value=JSON.parse(localStorage.getItem('maya_known_profiles_'+p.id)||'[]');return Array.isArray(value)?value:[];}catch(e){return [];}}
+function rememberedProfileAnswer(p,text){const l=lang(),q=String(text||'').toLowerCase(),known=knownProfiles(p);if(!known.length)return '';for(const k of known){const sender=person(k.cat,k.i),name=String(k.name||sender.name).toLowerCase(),parts=name.split(/\s+/),d=k.details||profileDetails(sender);if(!q.includes(name)&&!parts.some(x=>x.length>2&&q.includes(x)))continue;const asksAddress=hasIntent(q,[['address','where','ঠিকানা','পता','কहाँ','কहां']]);const asksPhone=hasIntent(q,[['phone','mobile','number','নম্বর','মোবাইল','नंबर','मोबाइल']]);const asksLikes=hasIntent(q,[['like','likes','পছন্দ','पसंद']]);const asksDislikes=hasIntent(q,[['dislike','অপছন্দ','नापसंद']]);const asksAbout=hasIntent(q,[['about','পরিচয়','পরিচয়','बारे','परिचय']]);if(asksAddress)return l==='bn'?sender.name+'-এর ঠিকানা '+d.address+'।':l==='hi'?sender.name+' का पता '+d.address+' है।':sender.name+' lives at '+d.address+'.';if(asksPhone)return l==='bn'?sender.name+'-এর ডেমো নম্বর '+d.phone+'।':l==='hi'?sender.name+' का डेमो नंबर '+d.phone+' है।':sender.name+'’s demo number is '+d.phone+'.';if(asksLikes)return l==='bn'?sender.name+'-এর পছন্দ '+d.like+'।':l==='hi'?sender.name+' को '+d.like+' पसंद है।':sender.name+' likes '+d.like+'.';if(asksDislikes)return l==='bn'?sender.name+'-এর অপছন্দ '+d.dislike+'।':l==='hi'?sender.name+' को '+d.dislike+' पसंद नहीं है।':sender.name+' dislikes '+d.dislike+'.';if(asksAbout)return l==='bn'?sender.name+' সম্পর্কে: '+d.about: l==='hi'?sender.name+' के बारे में: '+d.about:'About '+sender.name+': '+d.about;return l==='bn'?'হ্যাঁ, '+sender.name+'-কে আমি চিনি। '+k.relation+' ওর ঠিকানা '+d.address+'।':l==='hi'?'हाँ, मैं '+sender.name+' को जानती हूँ। '+k.relation+' इसका पता '+d.address+' है।':'Yes, I know '+sender.name+'. '+k.relation+' Her address is '+d.address+'.';}return '';}
 function localCharacterAnswer(p,text){
  const remembered=rememberedProfileAnswer(p,text);if(remembered)return remembered;
  const d=profileDetails(p),l=lang(),t=String(text||'');
@@ -246,14 +246,45 @@ function internalJealousFollowups(sender,recipient){
  return set.map(group=>group[variant]);
 }
 function shareChosenProfiles(){
- if(!activeGirl||!shareSelected.size)return;const sender=activeGirl,l=lang(),d=profileDetails(sender);
- const intro=l==='bn'?'এই প্রোফাইলটি চিনে রাখো: '+sender.name+'। ঠিকানা: '+d.address:l==='hi'?'इस प्रोफ़ाइल को याद रखो: '+sender.name+'। पता: '+d.address:'Remember this profile: '+sender.name+'. Address: '+d.address;
- for(const id of shareSelected){const recipientIndex=Number(id)-(20+activeCat*20);if(!Number.isInteger(recipientIndex)||recipientIndex<0||recipientIndex>=20)continue;const recipient=person(activeCat,recipientIndex);if(!recipient||recipient.id!==Number(id))continue;const key='maya_internal_shares_'+recipient.id,memoryKey='maya_known_profiles_'+recipient.id;let saved=[],known=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){}try{known=JSON.parse(localStorage.getItem(memoryKey)||'[]');}catch(e){}
- const relation=acquaintanceLine({cat:(sender.cat+recipient.i)%10,i:(sender.i*7+recipient.i*3)%20});const record={cat:sender.cat,i:sender.i,name:sender.name,relation,sharedAt:Date.now()};known=known.filter(x=>!(x.cat===sender.cat&&x.i===sender.i));known.push(record);
- saved.push({role:'user',content:intro},{role:'bot',content:internalRecognitionFor(sender,recipient)},{role:'bot',content:sharedProfileDetailsMessage(sender)});internalJealousFollowups(sender,recipient).forEach(content=>saved.push({role:'bot',content}));
- try{localStorage.setItem(memoryKey,JSON.stringify(known.slice(-200)));localStorage.setItem(key,JSON.stringify(saved.slice(-200)));}catch(e){}
+ if(!activeGirl||!shareSelected.size)return;
+ const sender=activeGirl,l=lang(),details=profileDetails(sender),recipientIds=[...shareSelected],recipients=[];
+ const intro=l==='bn'?'এই প্রোফাইলটি চিনে রাখো: '+sender.name+'।':l==='hi'?'इस प्रोफ़ाइल को याद रखो: '+sender.name+'।':'Please remember this profile: '+sender.name+'.';
+ for(const id of recipientIds){
+  const recipientIndex=Number(id)-(20+activeCat*20);
+  if(!Number.isInteger(recipientIndex)||recipientIndex<0||recipientIndex>=20)continue;
+  const recipient=person(activeCat,recipientIndex);
+  if(!recipient||recipient.id!==Number(id))continue;
+  const key='maya_internal_shares_'+recipient.id,memoryKey='maya_known_profiles_'+recipient.id;
+  let saved=[],known=[];
+  try{const v=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(v))saved=v;}catch(e){}
+  try{const v=JSON.parse(localStorage.getItem(memoryKey)||'[]');if(Array.isArray(v))known=v;}catch(e){}
+  const relation=acquaintanceLine({cat:(sender.cat+recipient.i)%10,i:(sender.i*7+recipient.i*3)%20});
+  const record={cat:sender.cat,i:sender.i,name:sender.name,relation,details,sharedAt:Date.now()};
+  known=known.filter(x=>!(x.cat===sender.cat&&x.i===sender.i));
+  known.push(record);
+  const incoming=[
+   {role:'user',content:intro},
+   {role:'bot',content:internalRecognitionFor(sender,recipient)},
+   {role:'bot',content:sharedProfileDetailsMessage(sender)}
+  ];
+  internalJealousFollowups(sender,recipient).forEach(content=>incoming.push({role:'bot',content}));
+  try{
+   localStorage.setItem(memoryKey,JSON.stringify(known.slice(-200)));
+   localStorage.setItem(key,JSON.stringify([...saved,...incoming].slice(-300)));
+   recipients.push(recipient);
+  }catch(e){}
  }
- shareMode=false;shareSelected.clear();$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');const note=l==='bn'?'প্রোফাইলটি নির্বাচিত চ্যাটে পাঠানো হয়েছে।':l==='hi'?'प्रोफ़ाइल चुनी हुई चैट में भेज दी गई है।':'Profile sent to the selected chats.';message('bot',note);
+ shareMode=false;shareSelected.clear();
+ if(recipients.length){
+  $('#aiGirlList').classList.add('hidden');
+  $('#aiChatPane').classList.remove('hidden');
+  openGirl(recipients[0]);
+ }else{
+  $('#aiGirlList').classList.remove('hidden');
+  renderGirls();
+  const note=l==='bn'?'প্রোফাইল সংরক্ষণ করা যায়নি। ব্রাউজারের স্টোরেজ খালি করে আবার চেষ্টা করো।':l==='hi'?'प्रोफ़ाइल सेव नहीं हुई। ब्राउज़र स्टोरेज खाली करके फिर कोशिश करें।':'Could not save the profile. Clear browser storage and try again.';
+  alert(note);
+ }
 }
 function openSharedProfileFromLink(){
  if(handledSharedProfile)return;const value=new URLSearchParams(location.search).get('maya_profile');if(!value)return;
