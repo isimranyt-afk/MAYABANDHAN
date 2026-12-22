@@ -651,10 +651,12 @@ def ai_companion_offline_reply(cid, text, language, history):
         return None
     cat=profile['category_id']
     en=language=='en'; hi=language=='hi'
+    lang_key=language if language in ('bn','hi','en') else 'en'
+    display_name=_AI_FIRST_NAMES[lang_key][(cid-20)%20]+' '+_AI_SURNAMES[lang_key][cat]
     def choose(bn, hindi, english):
         return english if en else hindi if hi else bn
     if re.search(r'(?:তোমার নাম|তোর নাম|তুমি কে|তুই কে|your name|who are you|तुम्हारा नाम|तुम कौन)',text,re.I):
-        return choose(f"আমার নাম {profile['name']}। আমি {AI_COMPANION_CATEGORIES[cat]['bn']} বিভাগের কাল্পনিক AI সঙ্গী 😊",f"मेरा नाम {profile['name']} है। मैं {AI_COMPANION_CATEGORIES[cat]['hi']} श्रेणी की एक काल्पनिक AI साथी हूँ 😊",f"My name is {profile['name']}. I’m a fictional AI companion in the {AI_COMPANION_CATEGORIES[cat]['en']} category. 😊")
+        return choose(f"আমার নাম {display_name}। আমি {AI_COMPANION_CATEGORIES[cat]['bn']} বিভাগের কাল্পনিক AI সঙ্গী 😊",f"मेरा नाम {display_name} है। मैं {AI_COMPANION_CATEGORIES[cat]['hi']} श्रेणी की एक काल्पनिक AI साथी हूँ 😊",f"My name is {display_name}. I’m a fictional AI companion in the {AI_COMPANION_CATEGORIES[cat]['en']} category. 😊")
     if re.search(r'(মন খারাপ|কষ্ট|দুঃখ|একাকী|একা লাগ|sad|upset|lonely|hurt|परेशान|उदास|अकेला)',text,re.I):
         return choose('শুনে মনে হচ্ছে তোমার মনটা ভালো নেই। চাইলে ধীরে ধীরে বলো—আমি মন দিয়ে শুনছি। 💗','लगता है तुम्हारा मन ठीक नहीं है। चाहो तो धीरे-धीरे बताओ—मैं ध्यान से सुन रही हूँ। 💗','It sounds like you’re having a hard time. If you want, tell me at your own pace—I’m listening. 💗')
     if re.search(r'^(হাই|হ্যালো|নমস্কার|হ্যালো|hi|hello|hey|नमस्ते|हाय)\b',text.strip(),re.I):
