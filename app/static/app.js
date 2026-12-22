@@ -116,7 +116,7 @@ function renderLiveUsers(users){
  });
 }
 function openLiveChat(user){
- liveOtherUser=user;liveLastMessageId=0;$('#liveChatName').textContent=user.name;const chatAvatar=$('#liveChatAvatar');chatAvatar.replaceChildren();if(user.is_official){const logo=document.createElement('img');logo.src=liveAvatarFor(user.id);logo.alt='Love Is Everything';chatAvatar.appendChild(logo)}else chatAvatar.textContent=liveAvatarFor(user.id);chatAvatar.classList.toggle('has-character-status',!!user.has_status);chatAvatar.onclick=user.has_status?()=>openUserStories(user.id,user.name):null;chatAvatar.style.cursor=user.has_status?'pointer':'default';$('#liveChatForm').classList.toggle('hidden',!!user.is_official);
+ liveOtherUser=user;liveLastMessageId=0;const chatName=$('#liveChatName');chatName.replaceChildren(document.createTextNode(user.name));if(user.is_official){const verified=document.createElement('i');verified.className='live-verified-badge';verified.textContent='✓';chatName.appendChild(verified)}const chatAvatar=$('#liveChatAvatar');chatAvatar.replaceChildren();if(user.is_official){const logo=document.createElement('img');logo.src=liveAvatarFor(user.id);logo.alt='Love Is Everything';chatAvatar.appendChild(logo)}else chatAvatar.textContent=liveAvatarFor(user.id);chatAvatar.classList.toggle('has-character-status',!!user.has_status);chatAvatar.onclick=user.has_status?()=>openUserStories(user.id,user.name):null;chatAvatar.style.cursor=user.has_status?'pointer':'default';$('#liveChatForm').classList.toggle('hidden',!!user.is_official);
  $('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages();
 }
 function renderLiveMessage(message){
