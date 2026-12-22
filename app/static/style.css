@@ -539,7 +539,7 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
 .live-user-name-line{display:flex;align-items:center;gap:6px;min-width:0}
 .live-user-name-line>b{min-width:0;overflow-wrap:anywhere}
 .live-verified-badge,.live-normal-check{display:inline-grid;place-items:center;flex:0 0 auto;width:17px;height:17px;border-radius:50%;font:900 11px/1 Arial,sans-serif}
-.live-verified-badge{background:#16c96a;color:#fff;box-shadow:0 0 0 2px #16c96a30}
+.live-verified-badge{background:#1d9bf0;color:#fff;box-shadow:0 0 0 2px #1d9bf030}
 .live-normal-check{color:#111;background:#e7e7e7;font-size:10px}
 .live-user-official{background:linear-gradient(90deg,#f5b4d51a,transparent)}
 .live-chat-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
