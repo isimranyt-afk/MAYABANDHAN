@@ -137,11 +137,12 @@ function localCharacterAnswer(p,text){
  if(askDislikes)return l==='bn'?'আমার অপছন্দ: '+d.dislike:l==='hi'?'मुझे पसंद नहीं: '+d.dislike:'I dislike: '+d.dislike;
  return '';
 }
+function isCurrentShareMessage(m){return !!(m&&typeof m.shareId==='string'&&m.shareId.length>0&&(m.role==='profile-card'||(m.role==='bot'&&typeof m.content==='string'&&m.content.length<=280)));}
 async function openGirl(p){
  activeGirl=p;shareMode=false;shareSelected.clear();session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');applyChatWallpaper(p);$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=[];heldReplies=[];if(isOnline(p))deliverPendingShares(p);updatePresence();
  let hasHistory=false;
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+p.id);if(h.length){hasHistory=true;h.forEach(m=>message(m.role==='user'?'user':'bot',m.content));}}catch(e){}
- try{const saved=JSON.parse(localStorage.getItem('maya_internal_shares_'+p.id)||'[]');if(saved.length){hasHistory=true;await renderSharedMessages(saved,p.id);}}catch(e){}
+ try{const key='maya_internal_shares_'+p.id;const saved=JSON.parse(localStorage.getItem(key)||'[]');const clean=Array.isArray(saved)?saved.filter(isCurrentShareMessage):[];if(clean.length!==saved.length)localStorage.setItem(key,JSON.stringify(clean));if(clean.length){hasHistory=true;await renderSharedMessages(clean,p.id);}}catch(e){}
  if(!hasHistory&&activeGirl?.id===p.id)message('bot',firstGreeting(p));
 }
 const profileWords={
@@ -281,6 +282,7 @@ function openProfile(p){
 }
 function closeProfile(){$('#aiProfilePane')?.classList.add('hidden');}
 function message(role,text){const box=document.createElement('div');box.className='ai-message '+role;box.textContent=text;$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;}
+function showTyping(){return message('bot typing',tr('typing'));}
 function profileCardMessage(profile){
  const box=document.createElement('button');box.type='button';box.className='ai-message user ai-shared-profile-card';box.style.display='flex';box.style.alignItems='center';box.style.gap='10px';box.style.padding='10px 14px';box.style.width='100%';box.style.textAlign='left';box.style.cursor='pointer';box.setAttribute('aria-label',lang()==='bn'?'শেয়ার করা প্রোফাইল দেখুন':lang()==='hi'?'शेयर की गई प्रोफ़ाइल देखें':'View shared profile');box.onclick=()=>{if(Number.isInteger(profile.cat)&&Number.isInteger(profile.i))openProfile(person(profile.cat,profile.i));};
  const avatar=document.createElement('span');avatar.className='ai-avatar tone-'+(profile.tone||0);avatar.textContent=profile.avatar||'👩🏻';
@@ -291,7 +293,7 @@ function profileCardMessage(profile){
 }
 function renderSharedMessages(messages,recipientId){
  let chain=shareRenderChains.get(recipientId)||Promise.resolve();
- (messages||[]).forEach(m=>{const key=m.shareId?recipientId+':'+m.shareId+':'+(m.role==='profile-card'?'card':m.content):'';if(key&&renderedShareMessages.has(key))return;if(key)renderedShareMessages.add(key);chain=chain.then(()=>new Promise(resolve=>{const draw=()=>{if(activeGirl&&activeGirl.id===recipientId){m.role==='profile-card'?profileCardMessage(m.profile||{}):message(m.role,m.content);}resolve();};if(m.role==='profile-card')draw();else setTimeout(draw,2000);}));});
+ (messages||[]).filter(isCurrentShareMessage).forEach(m=>{const key=recipientId+':'+m.shareId+':'+(m.role==='profile-card'?'card':m.content);if(renderedShareMessages.has(key))return;renderedShareMessages.add(key);chain=chain.then(()=>new Promise(resolve=>{const draw=()=>{if(activeGirl&&activeGirl.id===recipientId){m.role==='profile-card'?profileCardMessage(m.profile||{}):message(m.role,m.content);}resolve();};if(m.role==='profile-card')draw();else setTimeout(draw,2000);}));});
  shareRenderChains.set(recipientId,chain);return chain;
 }
 function deliverPendingShares(recipient){
@@ -300,25 +302,27 @@ function deliverPendingShares(recipient){
  try{const value=JSON.parse(localStorage.getItem(queueKey)||'[]');if(Array.isArray(value))queue=value;}catch(e){}
  if(!queue.length)return;
  let transcript=[],known=[];
- try{const value=JSON.parse(localStorage.getItem('maya_internal_shares_'+recipient.id)||'[]');if(Array.isArray(value))transcript=value;}catch(e){}
+ try{const value=JSON.parse(localStorage.getItem('maya_internal_shares_'+recipient.id)||'[]');if(Array.isArray(value))transcript=value.filter(isCurrentShareMessage);}catch(e){}
  try{const value=JSON.parse(localStorage.getItem('maya_known_profiles_'+recipient.id)||'[]');if(Array.isArray(value))known=value;}catch(e){}
- queue.forEach(item=>{if(!item||!item.record||!Array.isArray(item.messages))return;known=known.filter(x=>!(x.cat===item.record.cat&&x.i===item.record.i));known.push(item.record);transcript.push(...item.messages);});
+ queue.forEach(item=>{if(!item||!item.record||!Array.isArray(item.messages))return;item.messages=item.messages.filter(isCurrentShareMessage);if(!item.messages.length)return;known=known.filter(x=>!(x.cat===item.record.cat&&x.i===item.record.i));known.push(item.record);transcript.push(...item.messages);});
  try{localStorage.setItem('maya_known_profiles_'+recipient.id,JSON.stringify(known.slice(-200)));localStorage.setItem('maya_internal_shares_'+recipient.id,JSON.stringify(transcript.slice(-300)));localStorage.removeItem(queueKey);if(activeGirl&&activeGirl.id===recipient.id)queue.forEach(item=>renderSharedMessages(item.messages||[],recipient.id));}catch(e){}
 }
 async function deliverText(text){
  if(!activeGirl||!isOnline(activeGirl)){pendingTexts.push(text);return;}
+ const targetId=activeGirl.id,indicator=showTyping();
+ const clearTyping=()=>{if(indicator.isConnected)indicator.remove();};
  const localReply=localCharacterAnswer(activeGirl,text);
- if(localReply){await new Promise(resolve=>setTimeout(resolve,2000));if(activeGirl&&isOnline(activeGirl))message('bot',localReply);else heldReplies.push(localReply);return;}
+ if(localReply){await new Promise(resolve=>setTimeout(resolve,2000));clearTyping();if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl))message('bot',localReply);else heldReplies.push(localReply);return;}
  busy=true;$('#aiChatSend').disabled=true;
  try{
-  const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:activeGirl.id,language:lang(),session_id:session,text})});
-  if(activeGirl&&isOnline(activeGirl)){await new Promise(resolve=>setTimeout(resolve,2000));if(activeGirl&&isOnline(activeGirl))message('bot',r.reply||tr('fail'));else heldReplies.push(r.reply||tr('fail'));}else heldReplies.push(r.reply||tr('fail'));
- }catch(err){if(activeGirl&&isOnline(activeGirl)){await new Promise(resolve=>setTimeout(resolve,2000));if(activeGirl&&isOnline(activeGirl))message('bot',tr('fail'));else heldReplies.push(tr('fail'));}else heldReplies.push(tr('fail'));}
- finally{busy=false;$('#aiChatSend').disabled=false;if(activeGirl&&isOnline(activeGirl))processPending();}
+  const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
+  if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl)){await new Promise(resolve=>setTimeout(resolve,2000));clearTyping();if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl))message('bot',r.reply||tr('fail'));else heldReplies.push(r.reply||tr('fail'));}else heldReplies.push(r.reply||tr('fail'));
+ }catch(err){if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl)){await new Promise(resolve=>setTimeout(resolve,2000));clearTyping();if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl))message('bot',tr('fail'));else heldReplies.push(tr('fail'));}else heldReplies.push(tr('fail'));}
+ finally{clearTyping();busy=false;$('#aiChatSend').disabled=false;if(activeGirl&&isOnline(activeGirl))processPending();}
 }
 async function processPending(){
  if(busy||!activeGirl||!isOnline(activeGirl))return;
- while(heldReplies.length&&activeGirl&&isOnline(activeGirl)){const reply=heldReplies.shift();await new Promise(resolve=>setTimeout(resolve,2000));if(activeGirl&&isOnline(activeGirl))message('bot',reply);else{heldReplies.unshift(reply);break;}}
+ while(heldReplies.length&&activeGirl&&isOnline(activeGirl)){const reply=heldReplies.shift(),indicator=showTyping();await new Promise(resolve=>setTimeout(resolve,2000));indicator.remove();if(activeGirl&&isOnline(activeGirl))message('bot',reply);else{heldReplies.unshift(reply);break;}}
  if(pendingTexts.length&&activeGirl&&isOnline(activeGirl)){const next=pendingTexts.shift();await deliverText(next);}
 }
 async function send(e){
