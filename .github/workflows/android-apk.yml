@@ -1,8 +1,8 @@
-name: Build Android APK
+name: Build Android APKs
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, admin-dashboard-phase1]
     paths:
       - 'android/**'
       - 'app/**'
@@ -22,11 +22,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
+      - name: Build user and admin APKs
         run: gradle --no-daemon -p android assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: mayabandhan-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: mayabandhan-apks
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/admin/build/outputs/apk/debug/admin-debug.apk
           if-no-files-found: error
           retention-days: 30
