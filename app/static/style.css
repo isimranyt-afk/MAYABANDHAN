@@ -504,7 +504,7 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
 
 
 /* Unread Live messages and timed personal-story controls. */
-.live-users-fab{position:relative}
+.live-users-fab{position:fixed}
 .live-unread-badge{display:inline-flex!important;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 4px;border:2px solid #21152f;border-radius:999px;background:#f20d36;color:#fff;font:800 10px/1 Arial,sans-serif;box-shadow:0 2px 8px #0008;z-index:4}
 .live-users-fab>.live-unread-badge{position:absolute;right:-3px;top:-4px}
 .live-user-unread{flex:0 0 auto;margin-left:auto;font-style:normal}
