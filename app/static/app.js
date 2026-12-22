@@ -42,7 +42,7 @@ function tr(k){const w=words[language]||words.en;return w[k]??words.en[k]??words
 function charName(id){return (names[language]||names.en)[id]||(names.en||[])[id]||' '}
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
 async function refreshAdultMode(){try{const m=await api('/api/mode/'+encodeURIComponent(uid));if(!m.adult_mode){await api('/api/mode/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({adult:true})})}adultMode=true}catch(e){console.warn('Could not enable Adult Plus mode:',e)}}
-async function api(url,opts){const r=await fetch(url,{credentials:'same-origin',...(opts||{})});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
+async function api(url,opts){const headers=new Headers((opts||{}).headers||{});const remember=localStorage.getItem('maya_remember_token');if(remember)headers.set('X-Maya-Remember',remember);const r=await fetch(url,{credentials:'same-origin',...(opts||{}),headers});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'Request failed');return j}
 function showComingSoon(selected,source='app'){
  const screen=$('#comingSoonScreen');if(!screen)return;
  const label=$('#comingSoonLanguage');if(label)label.textContent=COMING_SOON_LANGUAGES[selected]||'This language';
@@ -197,8 +197,8 @@ function applyLanguage(){
  }[language]||localizedUiCopy[language]||{eyebrow:'YOUR LITTLE WORLD OF CONVERSATIONS',home:'Home',back:'Back',clear:'Clear chat',voice:'Tap to speak',profile:'View status',wall:'Chat wallpaper',delete:'Delete all my chats and data'};
  const set=(id,key)=>{const el=$(id);if(el&&w[key])el.textContent=w[key]};
  set('#logoutBtn','logout');set('#shareApp','shareApp');const shareAppBtn=$('#shareApp');if(shareAppBtn)shareAppBtn.setAttribute('aria-label',tr('shareApp'));set('#installApp','install');set('#deleteAccount','deleteAccount');
- const liveLabels=language==='bn'?{button:'লাইভ',aria:'লাইভ ইউজার',heading:'🌐 লাইভ ইউজার',sub:'অ্যাপের অন্যান্য ইউজারের সঙ্গে কথা বলুন',chat:'চ্যাট',send:'পাঠান',story:'স্টোরি',myStory:'আমার স্টোরি',addStory:'স্ট্যাটাস লিখে শেয়ার করো',viewStory:'আমার স্টোরি দেখো',nameEdit:'নাম পরিবর্তন',storyPlaceholder:'তোমার স্ট্যাটাস লিখো…',profileTitle:'আমার প্রোফাইল',phone:'মোবাইল নম্বর'}:language==='hi'?{button:'लाइव',aria:'लाइव यूज़र',heading:'🌐 लाइव यूज़र',sub:'ऐप के दूसरे यूज़र्स से बात करें',chat:'चैट',send:'भेजें',story:'स्टोरी',myStory:'मेरी स्टोरी',addStory:'स्टेटस लिखकर शेयर करें',viewStory:'मेरी स्टोरी देखें',nameEdit:'नाम बदलें',storyPlaceholder:'अपना स्टेटस लिखें…',profileTitle:'मेरी प्रोफ़ाइल',phone:'मोबाइल नंबर'}:{button:'Live',aria:'Live users',heading:'🌐 Live users',sub:'Chat with other app users',chat:'Chat',send:'Send',story:'Story',myStory:'My Story',addStory:'Write and share a status',viewStory:'View my story',nameEdit:'Edit name',storyPlaceholder:'Write your status…',profileTitle:'My profile',phone:'Phone number'};
-  $('#userProfileHeading').textContent=liveLabels.profileTitle;$('#userProfilePhoneLabel').textContent=liveLabels.phone;
+ const liveLabels=language==='bn'?{button:'লাইভ',aria:'লাইভ ইউজার',heading:'🌐 লাইভ ইউজার',sub:'অ্যাপের অন্যান্য ইউজারের সঙ্গে কথা বলুন',chat:'চ্যাট',send:'পাঠান',story:'স্টোরি',myStory:'আমার স্টোরি',addStory:'স্ট্যাটাস লিখে শেয়ার করো',viewStory:'আমার স্টোরি দেখো',nameEdit:'নাম পরিবর্তন',storyPlaceholder:'তোমার স্ট্যাটাস লিখো…',profileTitle:'আমার প্রোফাইল',phone:'মোবাইল নম্বর',cancelAccount:'অ্যাকাউন্ট বাতিল'}:language==='hi'?{button:'लाइव',aria:'लाइव यूज़र',heading:'🌐 लाइव यूज़र',sub:'ऐप के दूसरे यूज़र्स से बात करें',chat:'चैट',send:'भेजें',story:'स्टोरी',myStory:'मेरी स्टोरी',addStory:'स्टेटस लिखकर शेयर करें',viewStory:'मेरी स्टोरी देखें',nameEdit:'नाम बदलें',storyPlaceholder:'अपना स्टेटस लिखें…',profileTitle:'मेरी प्रोफ़ाइल',phone:'मोबाइल नंबर',cancelAccount:'अकाउंट रद्द करें'}:{button:'Live',aria:'Live users',heading:'🌐 Live users',sub:'Chat with other app users',chat:'Chat',send:'Send',story:'Story',myStory:'My Story',addStory:'Write and share a status',viewStory:'View my story',nameEdit:'Edit name',storyPlaceholder:'Write your status…',profileTitle:'My profile',phone:'Phone number',cancelAccount:'Cancel account'};
+  $('#userProfileHeading').textContent=liveLabels.profileTitle;$('#userProfilePhoneLabel').textContent=liveLabels.phone;const cancelAccount=$('#cancelAccount');if(cancelAccount){cancelAccount.textContent=liveLabels.cancelAccount;cancelAccount.setAttribute('aria-label',liveLabels.cancelAccount)}
  const liveBtn=$('#liveUsersButton');if(liveBtn){liveBtn.querySelector('small').textContent=liveLabels.button;liveBtn.setAttribute('aria-label',liveLabels.aria)}
  const liveHead=$('.live-users-head b'),liveSub=$('.live-users-head small');if(liveHead)liveHead.textContent=liveLabels.heading;if(liveSub)liveSub.textContent=liveLabels.sub;
  const storyHead=$('#userStoryHeading'),storyPost=$('#userStoryPost'),storyOpen=$('#userStoryOpen'),nameEdit=$('#userProfileNameEdit');if(storyHead)storyHead.textContent=liveLabels.myStory;if(storyPost)storyPost.textContent=liveLabels.addStory;if(storyOpen)storyOpen.textContent=liveLabels.viewStory;if(nameEdit)nameEdit.setAttribute('aria-label',liveLabels.nameEdit);
@@ -866,6 +866,7 @@ if(mayaIsStandalone&&'serviceWorker'in navigator){
 }
 $('#mayaAppUpdate')?.addEventListener('click',showMayaUpdate);
 
+$('#cancelAccount')?.addEventListener('click',async()=>{const confirmText=language==='bn'?'আপনি কি নিশ্চিত? অ্যাকাউন্ট বাতিল করলে আপনার লগইন, চ্যাট ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে যাবে। পরে একই নম্বর দিয়ে নতুন অ্যাকাউন্ট খুলতে পারবেন।':language==='hi'?'क्या आप निश्चित हैं? अकाउंट रद्द करने पर आपका लॉगिन, चैट और सहेजी गई जानकारी हमेशा के लिए मिट जाएगी। बाद में उसी नंबर से नया अकाउंट बना सकते हैं।':'Are you sure? Cancelling your account permanently deletes your login, chats and saved data. You can create a new account later with the same number.';if(!window.confirm(confirmText))return;const button=$('#cancelAccount');if(button)button.disabled=true;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});try{await api('/api/auth/logout',{method:'POST'})}catch(e){}['maya_uid','maya_remember_token','maya_name'].forEach(k=>localStorage.removeItem(k));location.reload()}catch(e){if(button)button.disabled=false;toast(e.message||'Could not cancel account')}});
 $('#deleteAccount').onclick=async()=>{if(!confirm(language==='bn'?'সব চ্যাট, নাম ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে ফেলবে?':language==='hi'?'क्या आप सभी चैट, नाम और सहेजी गई जानकारी हमेशा के लिए मिटाना चाहते हैं?':'Permanently delete all chats, name and saved data?'))return;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});localStorage.removeItem('maya_name');localStorage.removeItem('maya_uid');toast(language==='bn'?'তথ্য মুছে ফেলা হয়েছে':language==='hi'?'जानकारी मिटा दी गई':'Data deleted');setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}};
 
 
@@ -1047,7 +1048,7 @@ $('#authForm').addEventListener('submit',async e=>{
  const body=authMode==='register'?{identifier,password,name:$('#authName').value.trim()}:{identifier,password};
  try{
   const result=await api(authMode==='register'?'/api/auth/register':'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  uid=result.user_id;localStorage.maya_uid=uid;displayName=result.name||'বন্ধু';localStorage.maya_name=displayName;
+  uid=result.user_id;localStorage.maya_uid=uid;if(result.remember_token)localStorage.setItem('maya_remember_token',result.remember_token);displayName=result.name||'বন্ধু';localStorage.maya_name=displayName;
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
   await init();
  }catch(err){$('#authError').textContent=err.message||(authLocales[language]||authLocales.bn).error}
@@ -1055,7 +1056,7 @@ $('#authForm').addEventListener('submit',async e=>{
 });
 $('#logoutBtn').onclick=async()=>{
  try{await api('/api/auth/logout',{method:'POST'})}catch(e){}
- localStorage.removeItem('maya_uid');location.reload();
+ localStorage.removeItem('maya_uid');localStorage.removeItem('maya_remember_token');location.reload();
 };
 async function bootAuth(){
  const installed=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
