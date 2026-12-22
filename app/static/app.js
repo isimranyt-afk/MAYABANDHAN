@@ -1093,7 +1093,7 @@ $('#forgotPhoneForm')?.addEventListener('submit',async e=>{
 });
 let fpPointer=null,fpDragged=false,fpSuppressClick=false;
 const fpFab=$('#forgotOtpFab');
-fpFab?.addEventListener('pointerdown',e=>{fpPointer={x:e.clientX,y:e.clientY,left:fpFab.getBoundingClientRect().left,top:fpFab.getBoundingClientRect().top};fpDragged=false;fpFab.setPointerCapture(e.pointerId);e.preventDefault()});
+fpFab?.addEventListener('pointerdown',e=>{fpPointer={x:e.clientX,y:e.clientY,left:fpFab.getBoundingClientRect().left,top:fpFab.getBoundingClientRect().top};fpDragged=false;fpFab.setPointerCapture(e.pointerId)});
 fpFab?.addEventListener('pointermove',e=>{
  if(!fpPointer)return;const dx=e.clientX-fpPointer.x,dy=e.clientY-fpPointer.y;
  if(Math.abs(dx)>5||Math.abs(dy)>5)fpDragged=true;
