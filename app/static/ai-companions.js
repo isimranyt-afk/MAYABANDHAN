@@ -29,17 +29,18 @@ const words={
  en:{choose:'Choose someone to chat with',online:'Ready to chat',chat:'Start chatting',type:'Write a message…',send:'Send',back:'Back',close:'Close',empty:'Hello! I’d love to chat with you. 💗',typing:'Typing…',fail:'Could not get a reply. Please try again shortly.',privacy:'These are fictional AI-powered characters, not real people.'}
 };
 let activeCat=0,activeGirl=null,session='',busy=false;
-const lang=()=>['bn','hi','en'].includes(language)?language:'bn';
+const lang=()=>{const selected=document.querySelector('#language')?.value||localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(selected)?selected:'bn';};
 const tr=k=>words[lang()][k];
 function person(cat,i){const l=lang(),n=first[l][i],s=surnames[l][cat];return {id:20+cat*20+i,name:n+' '+s,cat,i,photo:'https://randomuser.me/api/portraits/women/'+((cat*20+i)%99+1)+'.jpg'};}
 function mount(){
- if($('#aiCompanionsHome'))return;
- const host=document.createElement('section');host.id='aiCompanionsHome';host.innerHTML='<div class="ai-home-title" id="aiHomeTitle"></div><div class="ai-category-orbit" id="aiCategoryOrbit"></div>';
- const target=$('#characters');if(target)target.insertAdjacentElement('beforebegin',host);else $('#homeView')?.prepend(host);
+ let host=$('#aiCompanionsHome');
+ if(!host){host=document.createElement('section');host.id='aiCompanionsHome';host.innerHTML='<div class="ai-home-title" id="aiHomeTitle"></div><div class="ai-category-orbit" id="aiCategoryOrbit"></div>';const home=$('#homeView'),hero=home?.querySelector('.hero'),target=$('#characters');if(hero)hero.insertAdjacentElement('afterend',host);else if(target)target.insertAdjacentElement('beforebegin',host);else home?.prepend(host);}
+ if(!$('#aiCompanionScreen')){
  const modal=document.createElement('section');modal.id='aiCompanionScreen';modal.className='ai-screen hidden';modal.innerHTML='<div class="ai-screen-panel"><header class="ai-screen-head"><div class="ai-screen-heading"><b id="aiScreenTitle"></b><small id="aiScreenSub"></small></div><button id="aiScreenClose" type="button" aria-label="Close">×</button></header><div id="aiGirlList" class="ai-girl-list"></div><section id="aiChatPane" class="ai-chat-pane hidden"><header class="ai-chat-head"><img id="aiChatPhoto" alt=""><div><b id="aiChatName"></b><small id="aiChatStatus"></small></div><button id="aiChatBack" type="button" aria-label="Back">×</button></header><div id="aiChatMessages" class="ai-chat-messages"></div><form id="aiChatForm"><input id="aiChatInput" maxlength="4000" autocomplete="off"><button id="aiChatSend" type="submit" aria-label="Send">➤</button></form></section></div></section>';
  document.body.append(modal);
  $('#aiScreenClose').onclick=closeScreen;$('#aiChatBack').onclick=()=>{$('#aiChatPane').classList.add('hidden');$('#aiGirlList').classList.remove('hidden');};
  $('#aiChatForm').onsubmit=send;
+ }
  render();
 }
 function render(){
@@ -68,7 +69,11 @@ async function send(e){
 function closeScreen(){$('#aiCompanionScreen').classList.add('hidden');activeGirl=null;session='';}
 window.addEventListener('storage',e=>{if(e.key==='maya_language'){render();}});
 const langSelect=$('#language');langSelect?.addEventListener('change',()=>setTimeout(render,0));
-window.mountMayaAICompanions=()=>{mount();render();};
+window.mountMayaAICompanions=()=>{mount();};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>window.mountMayaAICompanions(),{once:true});
+window.addEventListener('load',()=>window.mountMayaAICompanions(),{once:true});
+setTimeout(()=>window.mountMayaAICompanions(),500);
+setTimeout(()=>window.mountMayaAICompanions(),1800);
 const home=$('#homeView');
 if(home){const observer=new MutationObserver(()=>{if(!home.classList.contains('hidden'))window.mountMayaAICompanions();});observer.observe(home,{attributes:true,attributeFilter:['class']});}
 window.mountMayaAICompanions();
