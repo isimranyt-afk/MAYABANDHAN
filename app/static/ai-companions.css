@@ -67,3 +67,7 @@
 #aiChatStatus.is-online::before{background:#28d17c;box-shadow:0 0 0 3px #28d17c28}
 #aiChatStatus.is-offline::before{background:#89909c}
 #aiChatPhoto{cursor:default!important}
+
+/* Category- and character-specific chat wallpapers */
+.ai-chat-messages{background-color:#21172c;background-attachment:local;transition:background-color .25s ease,background-image .25s ease}
+.ai-message{box-shadow:0 2px 9px #0002}
