@@ -514,3 +514,6 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
 #userStoryDelete.hidden{display:none!important}
 .user-story-viewer .status-viewer-head{gap:9px}
 .user-story-viewer .status-artwork{touch-action:pan-y}
+
+/* The Live control belongs only to the authenticated home view, never the login screen. */
+.shell:has(#authView:not(.hidden)) #liveUsersButton,#homeView.hidden #liveUsersButton{display:none!important}
