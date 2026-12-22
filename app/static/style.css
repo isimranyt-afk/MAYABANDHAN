@@ -563,3 +563,19 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
 @media(max-width:620px){
  #homeView{border-radius:14px;background-position:center 34%;background-attachment:scroll}
 }
+
+/* Minimal homepage: retain header/profile and move Live control to the top */
+#homeView .home-options{display:none!important}
+#homeView .live-users-fab{
+ position:fixed!important;
+ top:calc(env(safe-area-inset-top) + 92px)!important;
+ bottom:auto!important;
+ right:14px!important;
+ z-index:120!important;
+}
+@media(max-width:620px){
+ #homeView .live-users-fab{
+  top:calc(env(safe-area-inset-top) + 88px)!important;
+  right:12px!important;
+ }
+}
