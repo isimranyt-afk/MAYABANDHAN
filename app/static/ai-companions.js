@@ -73,7 +73,7 @@ function mount(){
  render();
 }
 function render(){
- const l=lang(),homeTitle=$('#aiHomeTitle');if(!homeTitle)return;homeTitle.textContent=l==='bn'?'কথা বলার জন্য কাউকে বেছে নাও':l==='hi'?'बात करने के लिए किसी को चुनें':'Choose someone to talk to';
+ const l=lang(),homeTitle=$('#aiHomeTitle');$('#aiChatShare')?.setAttribute('aria-label',l==='bn'?'শেয়ার':l==='hi'?'शेयर':'Share');if(!homeTitle)return;homeTitle.textContent=l==='bn'?'কথা বলার জন্য কাউকে বেছে নাও':l==='hi'?'बात करने के लिए किसी को चुनें':'Choose someone to talk to';
  const orbit=$('#aiCategoryOrbit');if(!orbit)return;orbit.replaceChildren();
  cats.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='ai-category-button';b.style.setProperty('--float-delay',(i*.37)+'s');b.innerHTML='<span class="ai-cat-icon">'+c.icon+'</span><span class="ai-cat-woman" aria-hidden="true">👩🏻</span><b></b>';b.setAttribute('data-category',String(i));b.querySelector('b').textContent=c[l];b.setAttribute('aria-label',c[l]);b.onclick=()=>openCategory(i);orbit.append(b);});
  const list=$('#aiGirlList'),screen=$('#aiCompanionScreen');if(list&&screen&&!screen.classList.contains('hidden'))renderGirls();
@@ -204,7 +204,7 @@ async function shareChosenProfiles(){
 }
 function openSharedProfileFromLink(){
  if(handledSharedProfile)return;const value=new URLSearchParams(location.search).get('maya_profile');if(!value)return;
- const match=value.match(/^(\\d+)\\.(\\d+)$/);if(!match)return;
+ const match=value.match(/^(\d+)\.(\d+)$/);if(!match)return;
  const cat=Number(match[1]),i=Number(match[2]);if(cat<0||cat>=10||i<0||i>=20)return;
  handledSharedProfile=true;openCategory(cat);const p=person(cat,i);$('#aiGirlList').classList.add('hidden');$('#aiProfilePane').classList.remove('hidden');openProfile(p);
 }
