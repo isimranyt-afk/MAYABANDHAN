@@ -57,6 +57,7 @@ def init_db():
     con.execute('CREATE INDEX IF NOT EXISTS idx_qa_key ON qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT, mode TEXT, character_id INTEGER, adult INTEGER DEFAULT 0, created REAL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_accounts (user_id TEXT PRIMARY KEY, email TEXT UNIQUE, phone TEXT UNIQUE, password_hash TEXT NOT NULL, created REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS auth_remember_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_attempts (identity TEXT NOT NULL, attempted REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_presence (user_id TEXT PRIMARY KEY, last_seen REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL)')
@@ -776,15 +777,29 @@ def _auth_issue(response,uid):
     sig=hmac.new(_auth_secret(),body.encode(),hashlib.sha256).hexdigest()
     response.set_cookie('maya_session',body+'.'+sig,max_age=lifetime,httponly=True,secure=True,samesite='lax',path='/')
 
+def _auth_remember_issue(uid):
+    token=secrets.token_urlsafe(48)
+    digest=hashlib.sha256(token.encode()).hexdigest()
+    c=db(); c.execute('INSERT INTO auth_remember_tokens(token_hash,user_id,created) VALUES(?,?,?)',(digest,uid,time.time())); c.commit(); c.close()
+    return token
+
 def _auth_session(request):
     raw=request.cookies.get('maya_session','')
     try:
         uid,exp_s,sig=raw.rsplit('.',2); exp=int(exp_s)
-        if exp<time.time(): return None
-        body=uid+'.'+exp_s
-        expected=hmac.new(_auth_secret(),body.encode(),hashlib.sha256).hexdigest()
-        return uid if hmac.compare_digest(sig,expected) else None
-    except Exception: return None
+        if exp>=time.time():
+            body=uid+'.'+exp_s
+            expected=hmac.new(_auth_secret(),body.encode(),hashlib.sha256).hexdigest()
+            if hmac.compare_digest(sig,expected): return uid
+    except Exception: pass
+    token=request.headers.get('x-maya-remember','').strip()
+    if token:
+        digest=hashlib.sha256(token.encode()).hexdigest()
+        try:
+            c=db(); row=c.execute('SELECT user_id FROM auth_remember_tokens WHERE token_hash=?',(digest,)).fetchone(); c.close()
+            if row: return row['user_id']
+        except Exception: pass
+    return None
 
 def require_user(request,user_id):
     session_uid=_auth_session(request)
@@ -817,7 +832,8 @@ def auth_register(x:AuthRegister,response:Response):
     except sqlite3.IntegrityError:
         c.rollback(); c.close(); raise HTTPException(409,'এই ইমেইল বা মোবাইল নম্বরে অ্যাকাউন্ট আছে। লগইন করুন')
     c.close(); _auth_issue(response,uid)
-    return {'ok':True,'user_id':uid,'name':name}
+    remember_token=_auth_remember_issue(uid)
+    return {'ok':True,'user_id':uid,'name':name,'remember_token':remember_token}
 
 @app.post('/api/auth/login')
 def auth_login(x:AuthLogin,response:Response):
@@ -834,7 +850,8 @@ def auth_login(x:AuthLogin,response:Response):
     if not _auth_password_verify(x.password,row['password_hash']):
         raise HTTPException(401,'ভুল পাসওয়ার্ড। আগে যে পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খুলেছিলেন, সেটি লিখুন। পাসওয়ার্ড রিসেটের অপশন নেই।')
     _auth_issue(response,row['user_id'])
-    return {'ok':True,'user_id':row['user_id'],'name':row['name'] or 'বন্ধু'}
+    remember_token=_auth_remember_issue(row['user_id'])
+    return {'ok':True,'user_id':row['user_id'],'name':row['name'] or 'বন্ধু','remember_token':remember_token}
 
 @app.get('/api/auth/session')
 def auth_session(request:Request,response:Response):
@@ -2300,6 +2317,7 @@ def delete_account(user_id:str,request:Request):
     require_user(request,user_id)
     c=db()
     c.execute('DELETE FROM messages WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM auth_remember_tokens WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM auth_accounts WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM users WHERE id=?',(user_id,))
     c.execute('DELETE FROM photo_state WHERE user_id=?',(user_id,))
