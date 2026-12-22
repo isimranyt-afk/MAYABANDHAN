@@ -96,8 +96,8 @@ function updatePresence(){
 function renderGirls(){
  const list=$('#aiGirlList');if(!list)return;list.replaceChildren();const l=lang();
  const title=document.createElement('div');title.className='ai-list-intro';title.textContent=shareMode?shareUiText().choose:tr('choose');list.append(title);
- if(shareMode){const bar=document.createElement('div');bar.className='ai-share-selection-bar';const count=document.createElement('span');count.id='aiShareCount';count.textContent=shareUiText().count(shareSelected.size);const cancel=document.createElement('button');cancel.type='button';cancel.textContent=shareUiText().cancel;cancel.onclick=()=>{shareMode=false;shareSelected.clear();renderGirls();};const go=document.createElement('button');go.type='button';go.textContent=shareUiText().share;go.disabled=!shareSelected.size;go.onclick=shareChosenProfiles;bar.append(count,cancel,go);list.append(bar);}
- for(let i=0;i<20;i++){const p=person(activeCat,i),row=document.createElement('button');row.type='button';row.className='ai-girl-row';row.dataset.characterId=String(p.id);if(shareSelected.has(p.id))row.classList.add('ai-share-picked');const img=document.createElement('span');img.className='ai-avatar tone-'+p.tone;img.textContent=p.avatar;img.setAttribute('aria-hidden','true');const copy=document.createElement('span');copy.className='ai-girl-copy';const name=document.createElement('b');name.textContent=p.name;const status=document.createElement('small');status.className='ai-presence';copy.append(name,status);const arrow=document.createElement('span');arrow.className='ai-row-arrow';arrow.textContent=shareMode?(shareSelected.has(p.id)?'✓':'+'):'›';row.append(img,copy,arrow);row.onclick=()=>{if(shareMode){toggleShareChoice(p);return;}openGirl(p);};list.append(row);}
+ if(shareMode){const bar=document.createElement('div');bar.className='ai-share-selection-bar';const count=document.createElement('span');count.id='aiShareCount';count.textContent=shareUiText().count(shareSelected.size);const cancel=document.createElement('button');cancel.type='button';cancel.textContent=shareUiText().cancel;cancel.onclick=()=>{shareMode=false;shareSelected.clear();$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');};const go=document.createElement('button');go.type='button';go.textContent=shareUiText().share;go.disabled=!shareSelected.size;go.onclick=shareChosenProfiles;bar.append(count,cancel,go);list.append(bar);}
+ for(let i=0;i<20;i++){const p=person(activeCat,i);if(shareMode&&activeGirl&&p.id===activeGirl.id)continue;const row=document.createElement('button');row.type='button';row.className='ai-girl-row';row.dataset.characterId=String(p.id);if(shareSelected.has(p.id))row.classList.add('ai-share-picked');const img=document.createElement('span');img.className='ai-avatar tone-'+p.tone;img.textContent=p.avatar;img.setAttribute('aria-hidden','true');const copy=document.createElement('span');copy.className='ai-girl-copy';const name=document.createElement('b');name.textContent=p.name;const status=document.createElement('small');status.className='ai-presence';copy.append(name,status);const arrow=document.createElement('span');arrow.className='ai-row-arrow';arrow.textContent=shareMode?(shareSelected.has(p.id)?'✓':'+'):'›';row.append(img,copy,arrow);row.onclick=()=>{if(shareMode){toggleShareChoice(p);return;}openGirl(p);};list.append(row);}
  updatePresence();
 }
 function firstGreeting(p){
@@ -135,9 +135,10 @@ function localCharacterAnswer(p,text){
  return '';
 }
 async function openGirl(p){
- activeGirl=p;session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');applyChatWallpaper(p);$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=[];heldReplies=[];updatePresence();
+ activeGirl=p;shareMode=false;shareSelected.clear();session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');applyChatWallpaper(p);$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=[];heldReplies=[];updatePresence();
  let hasHistory=false;
  try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+p.id);if(h.length){hasHistory=true;h.forEach(m=>message(m.role==='user'?'user':'bot',m.content));}}catch(e){}
+ try{const saved=JSON.parse(localStorage.getItem('maya_internal_shares_'+p.id)||'[]');if(saved.length){hasHistory=true;saved.forEach(m=>message(m.role,m.content));}}catch(e){}
  if(!hasHistory&&activeGirl?.id===p.id)message('bot',firstGreeting(p));
 }
 const profileWords={
@@ -174,7 +175,7 @@ en:['Unnecessary delays','Very loud noise','Cluttered spaces','Food that is too 
  const like=cat+' · '+likes[l][p.i],dislike=cat+' · '+dislikes[l][(p.i*7+p.cat)%20];
  return {labels,cat,phone:'4848'+String(10000000+p.id).slice(-8),address,about:aboutLines[l][p.cat]+' '+extra+' '+personalNotes[l][p.i],like,dislike};
 }
-function shareUiText(){const l=lang();return l==='bn'?{choose:'শেয়ার করার জন্য সর্বোচ্চ ৫ জনকে বেছে নাও',count:n=>'বেছে নেওয়া হয়েছে '+n+'/৫',cancel:'বাতিল',share:'শেয়ার করো',limit:'একসাথে সর্বোচ্চ ৫টি প্রোফাইল শেয়ার করা যাবে।',title:'মায়াবন্ধন — পরিচিত প্রোফাইল'}:l==='hi'?{choose:'शेयर करने के लिए अधिकतम 5 किरदार चुनें',count:n=>'चुने गए '+n+'/5',cancel:'रद्द करें',share:'शेयर करें',limit:'एक बार में अधिकतम 5 प्रोफ़ाइल शेयर कर सकते हैं।',title:'मायाबंधन — परिचित प्रोफ़ाइल'}:{choose:'Choose up to 5 profiles to share',count:n=>'Selected '+n+'/5',cancel:'Cancel',share:'Share',limit:'You can share up to 5 profiles at once.',title:'Mayabandhan — Profile introductions'};}
+function shareUiText(){const l=lang();return l==='bn'?{choose:'এই প্রোফাইলটি যাদের চ্যাটে পাঠাবে, সর্বোচ্চ ৫ জনকে বেছে নাও',count:n=>'নির্বাচিত '+n+'/৫',cancel:'ফিরে যাও',share:'চ্যাটে পাঠাও',limit:'একসঙ্গে সর্বোচ্চ ৫ জনের চ্যাটে পাঠানো যাবে।',title:'প্রোফাইল শেয়ার'}:l==='hi'?{choose:'यह प्रोफ़ाइल जिनकी चैट में भेजनी है, ऐसे अधिकतम 5 लोगों को चुनें',count:n=>'चुने गए '+n+'/5',cancel:'वापस जाएँ',share:'चैट में भेजें',limit:'एक बार में अधिकतम 5 चैट में भेज सकते हैं।',title:'प्रोफ़ाइल शेयर'}:{choose:'Choose up to 5 chats to send this profile to',count:n=>'Selected '+n+'/5',cancel:'Back',share:'Send to chats',limit:'You can send to up to 5 chats at once.',title:'Profile share'};}
 function acquaintanceLine(p){
  const l=lang(),i=p.cat*20+p.i;
  const lines={
@@ -188,19 +189,13 @@ function recognitionText(p){
  return l==='bn'?'হ্যাঁ, আমি '+p.name+'-কে চিনি! '+line+' ওর বাড়ি '+d.address+'। '+cats[p.cat][l]+' ক্যাটাগরির পরিচিত মুখ।':l==='hi'?'हाँ, मैं '+p.name+' को जानती हूँ! '+line+' इसका घर '+d.address+' है। यह '+cats[p.cat][l]+' श्रेणी की है।':'Yes, I know '+p.name+'! '+line+' She lives at '+d.address+'. She is a '+cats[p.cat][l]+'.';
 }
 function shareProfileUrl(p){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('maya_profile',p.cat+'.'+p.i);return u.toString();}
-function toggleShareChoice(p){
- if(shareSelected.has(p.id))shareSelected.delete(p.id);
- else if(shareSelected.size<5)shareSelected.add(p.id);
- else{alert(shareUiText().limit);return;}
- renderGirls();
-}
-async function shareChosenProfiles(){
- const chosen=Array.from(shareSelected).map(id=>{const cat=Math.floor((id-20)/20),i=(id-20)%20;return person(cat,i);});
- if(!chosen.length)return;
- const l=lang(),blocks=chosen.map(p=>{const d=profileDetails(p),url=shareProfileUrl(p);return l==='bn'?'👩🏻 '+p.name+'\n'+cats[p.cat][l]+'\n'+d.address+'\n'+recognitionText(p)+'\n'+url:l==='hi'?'👩🏻 '+p.name+'\n'+cats[p.cat][l]+'\n'+d.address+'\n'+recognitionText(p)+'\n'+url:'👩🏻 '+p.name+'\n'+cats[p.cat][l]+'\n'+d.address+'\n'+recognitionText(p)+'\n'+url;});
- const payload={title:shareUiText().title,text:blocks.join('\n\n')};
- try{if(navigator.share)await navigator.share(payload);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(payload.text);alert(l==='bn'?'প্রোফাইলের তথ্য কপি হয়েছে।':l==='hi'?'प्रोफ़ाइल कॉपी हो गई।':'Profile details copied.');}else{prompt(shareUiText().title,payload.text);}}
- catch(e){if(e?.name!=='AbortError')alert(l==='bn'?'শেয়ার করা যায়নি। আবার চেষ্টা করো।':l==='hi'?'शेयर नहीं हो पाया। फिर कोशिश करें।':'Could not share. Please try again.');}
+function toggleShareChoice(p){if(shareSelected.has(p.id))shareSelected.delete(p.id);else if(shareSelected.size<5)shareSelected.add(p.id);else{alert(shareUiText().limit);return;}renderGirls();}
+function internalRecognitionFor(sender,recipient){const l=lang(),d=profileDetails(sender),line=acquaintanceLine({cat:(sender.cat+recipient.i)%10,i:(sender.i*7+recipient.i*3)%20});return l==='bn'?'হ্যাঁ, আমি '+sender.name+'-কে চিনি! '+line+' ওর ঠিকানা '+d.address+'।':l==='hi'?'हाँ, मैं '+sender.name+' को जानती हूँ! '+line+' इसका पता '+d.address+' है।':'Yes, I know '+sender.name+'! '+line+' Her address is '+d.address+'.';}
+function shareChosenProfiles(){
+ if(!activeGirl||!shareSelected.size)return;const sender=activeGirl,l=lang(),d=profileDetails(sender);
+ const intro=l==='bn'?'এই প্রোফাইলটি আমার পরিচিত: '+sender.name+'। ঠিকানা: '+d.address:l==='hi'?'यह मेरी परिचित की प्रोफ़ाइल है: '+sender.name+'। पता: '+d.address:'Here is a profile I know: '+sender.name+'. Address: '+d.address;
+ for(const id of shareSelected){const recipient=person(activeCat,Number(id)-20);const key='maya_internal_shares_'+recipient.id;let saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){}saved.push({role:'user',content:intro},{role:'bot',content:internalRecognitionFor(sender,recipient)});try{localStorage.setItem(key,JSON.stringify(saved.slice(-100)));}catch(e){}}
+ shareMode=false;shareSelected.clear();$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');const note=l==='bn'?'প্রোফাইলটি '+(l==='bn'?'নির্বাচিত ':'')+'চ্যাটে পাঠানো হয়েছে।':l==='hi'?'प्रोफ़ाइल चुनी हुई चैट में भेज दी गई है।':'Profile sent to the selected chats.';message('bot',note);
 }
 function openSharedProfileFromLink(){
  if(handledSharedProfile)return;const value=new URLSearchParams(location.search).get('maya_profile');if(!value)return;
