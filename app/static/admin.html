@@ -6,13 +6,27 @@
 <title>Admin Login</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:#fff;color:#111;font:16px system-ui,'Noto Sans Bengali',sans-serif}
-main{max-width:360px;margin:12vh auto;padding:16px}
-input,button{display:block;width:100%;font:inherit;padding:12px;margin:10px 0;border:1px solid #ccc;border-radius:6px;background:#fff;color:#111}
-button{cursor:pointer;background:#f5f5f5}
+html,body{margin:0;min-height:100%;color:#fff;font:16px system-ui,'Noto Sans Bengali',sans-serif}
+body{min-height:100svh;overflow-x:hidden;background:radial-gradient(ellipse at 14% 18%,rgba(41,213,194,.28),transparent 34%),radial-gradient(ellipse at 85% 15%,rgba(173,87,255,.34),transparent 38%),radial-gradient(ellipse at 72% 88%,rgba(55,111,255,.30),transparent 40%),linear-gradient(135deg,#080d22 0%,#151334 48%,#090d21 100%);position:relative;isolation:isolate}
+body:before,body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1}
+body:before{opacity:.42;background-image:radial-gradient(2px 2px at 12% 22%,#fff 45%,transparent 55%),radial-gradient(1.5px 1.5px at 28% 76%,#fff 45%,transparent 55%),radial-gradient(2px 2px at 71% 32%,#fff 45%,transparent 55%),radial-gradient(1.5px 1.5px at 89% 68%,#fff 45%,transparent 55%),radial-gradient(1px 1px at 53% 12%,#fff 45%,transparent 55%),radial-gradient(1.5px 1.5px at 42% 48%,#fff 45%,transparent 55%);background-size:320px 320px,410px 410px,370px 370px,460px 460px,290px 290px,520px 520px}
+body:after{background:radial-gradient(ellipse at center,transparent 35%,rgba(2,5,18,.45) 100%)}
+main{width:min(100% - 32px,410px);margin:0 auto;min-height:100svh;display:grid;place-items:center;padding:28px 0}
+#login,#setup{width:100%;padding:clamp(24px,6vw,34px);border:1px solid rgba(255,255,255,.20);border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.055));box-shadow:0 24px 80px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.18);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+input,button{display:block;width:100%;font:inherit;padding:15px 16px;margin:13px 0;border-radius:13px}
+input{color:#fff;background:rgba(5,10,30,.46);border:1px solid rgba(220,230,255,.25);outline:none;transition:border-color .2s,box-shadow .2s}
+input::placeholder{color:rgba(235,240,255,.62)}
+input:focus{border-color:#78e5df;box-shadow:0 0 0 3px rgba(91,224,213,.14)}
+button{cursor:pointer;color:#10152e;font-weight:750;letter-spacing:.2px;border:0;background:linear-gradient(110deg,#8cf3df,#a9baff 55%,#e2b5ff);box-shadow:0 9px 24px rgba(111,157,255,.24);transition:transform .18s,filter .18s}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button:active{transform:translateY(0)}
+#showSetup,#backLogin{color:#eef0ff;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);box-shadow:none}
+p{font-size:14px;line-height:1.55;margin:12px 2px;color:#dce4ff}
 .hidden{display:none!important}
-#panel{min-height:80vh}
-p{font-size:14px;margin:8px 0}
+#panel{width:100%;min-height:100svh}
+body.admin-open main{width:100%;max-width:none;min-height:100svh;padding:0;margin:0;display:block}
+body.admin-open #panel{min-height:100svh}
+@media(max-width:480px){main{width:min(100% - 28px,410px)}#login,#setup{border-radius:22px}}
 </style>
 </head>
 <body>
@@ -44,7 +58,7 @@ p{font-size:14px;margin:8px 0}
 const $=id=>document.getElementById(id);
 let verifiedToken='';
 async function req(url,opts={}){const r=await fetch(url,{...opts,credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{})}});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'অনুরোধ সফল হয়নি');return j}
-async function start(){try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden')}}catch(e){}}
+async function start(){try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open')}}catch(e){}}
 $('loginBtn').onclick=async()=>{try{await req('/api/admin/login',{method:'POST',body:JSON.stringify({email:$('email').value,password:$('password').value})});$('password').value='';$('loginMsg').textContent='';await start()}catch(e){$('loginMsg').textContent=e.message}};
 $('showSetup').onclick=()=>{$('login').classList.add('hidden');$('setup').classList.remove('hidden');$('setupEmail').value=$('email').value;$('setupMsg').textContent=''};
 $('backLogin').onclick=()=>{$('setup').classList.add('hidden');$('login').classList.remove('hidden');$('loginMsg').textContent=''};
