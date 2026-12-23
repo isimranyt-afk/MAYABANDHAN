@@ -1574,7 +1574,10 @@ def _natural_conversation_reply(cid, text, language, history):
     def choose(key):
         options=banks[L].get(key,banks[L]['generic'])
         fresh=[v for v in options if v not in recent]
-        return random.choice(fresh or options)
+        reply=random.choice(fresh or options)
+        if L=='en' and reply.isascii():
+            reply += ' 😊'
+        return reply
     if re.fullmatch(r'(?:ও আচ্ছা|আচ্ছা|হুম|হ্যাঁ|তাই নাকি|সত্যি|বাহ|ঠিক আছে|বুঝলাম|accha|hmm|ha|haan|thik ache|tai naki|oh really|oh okay|okay|ok|yes|right|got it|hmm+)[.! ]*',q,re.I):
         return choose('ack')
     patterns=[
