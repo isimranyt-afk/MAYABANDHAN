@@ -1681,6 +1681,8 @@ def _natural_conversation_reply(cid, text, language, history):
     for key,pattern in patterns:
         if re.search(pattern,q,re.I): return choose(key)
     # Simple user updates should receive a context-appropriate acknowledgement.
+    if L=='hi' and re.search(r'(क्या कर रही|क्या कर रहे|अभी क्या कर|तुम.*क्या कर|tum.*kya kar|abhi kya kar)',str(text),re.I):
+        return choose('doing')
     if re.search(r'\b(?:ami|amar|main|mera|i am|im)\b.*\b(?:bari|barite|ghar|home|school|college|busy|free)\b',q):
         return choose('generic')
     if len(q.split())<=4: return choose('generic')
@@ -1874,6 +1876,8 @@ def profile_reply(text, cid, adult=False, language='bn'):
             re.search(r'\b(maa|ma|mother)\b',q) and
             re.search(r'\b(ki kore|ki kaj|what does|work|kaj kore)\b',q)):
             return 'আমার মায়ের পেশা সম্পর্কে নির্ভরযোগ্য তথ্য এখানে সংরক্ষিত নেই, তাই ভুল তথ্য দিতে চাই না।'
+        if re.search(r'\b(your|tomar|tomader)\b',q) and re.search(r'\b(favourite|favorite|food|khabar)\b',q):
+            return 'আমার পছন্দের খাবার সম্পর্কে নির্ভরযোগ্য তথ্য এখানে সংরক্ষিত নেই, তাই ভুল তথ্য দিতে চাই না।'
     return None
 
 
