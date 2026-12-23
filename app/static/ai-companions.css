@@ -134,3 +134,6 @@
 .ai-category-suggestion-card b{font-size:12px;text-align:center;line-height:1.25}
 .ai-category-suggestion-card small{font-size:10px;opacity:.78;text-align:center}
 .ai-category-suggestion-card:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* Character identity beside the live typing indicator. */
+.ai-typing-with-avatar{display:flex;align-items:center;gap:9px;max-width:90%;padding:7px 12px!important;min-height:42px}.ai-typing-avatar{width:28px;height:28px;min-width:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-size:17px;box-shadow:0 0 0 2px #ffffff35}.ai-typing-label{display:inline-block}.ai-message.typing::after{margin-left:2px}
