@@ -62,7 +62,7 @@ function closeComingSoon(){const screen=$('#comingSoonScreen');if(!screen)return
 $('#comingSoonBack')?.addEventListener('click',closeComingSoon);
 function setSupportedLanguage(selected){
  if(!ACTIVE_LANGUAGES.includes(selected)){showComingSoon(selected,'app');return}
- language=selected;localStorage.maya_language=language;$('#language').value=language;closeComingSoon();applyLanguage();renderCards();
+ language=selected;localStorage.maya_language=language;$('#language').value=language;closeComingSoon();applyLanguage();renderCards();window.mountMayaAICompanions?.();if(userStoryItems.length&&userStoryOwner)renderUserStory();if(liveOtherUser)refreshLiveUsers();
  if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}
 }
 // Bengali, Hindi, and English are active; the remaining ten choices open Coming Soon.
