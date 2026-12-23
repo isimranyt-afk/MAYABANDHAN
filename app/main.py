@@ -29,16 +29,16 @@ def configure_data_dir():
     DB=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'maya.db'
     DB.parent.mkdir(parents=True,exist_ok=True)
     init_db()
-    # Preserve every user's chat history and live messages across restarts.
-    # Only disposable answer-learning caches are rebuilt at startup.
+    # Keep saved/approved Q&A and pending admin questions across restarts.
+    # Rebuild only derived matching caches, then ensure the curated starter pack exists.
     con=sqlite3.connect(DB)
-    for table in ('unknown','answer_cache','qa','romantic_qa',
-                  'multilingual_qa','multilingual_qa_rotation','learned_match',
-                  'qa_features','qa_feature_df','admin_drafts'):
+    for table in ('answer_cache','multilingual_qa_rotation','learned_match',
+                  'qa_features','qa_feature_df'):
         if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
             con.execute(f'DELETE FROM "{table}"')
     con.commit()
     con.close()
+    _install_curated_chat_pack()
 
 def norm(s):
     s=unicodedata.normalize('NFC',str(s or '').lower())
@@ -108,15 +108,19 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS qa_features (feature TEXT NOT NULL, qa_key TEXT NOT NULL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_qa_features_feature ON qa_features(feature)')
     con.execute('CREATE TABLE IF NOT EXISTS qa_feature_df (feature TEXT PRIMARY KEY, n INTEGER NOT NULL)')
-    # Permanently clear only the removed sample-character knowledge and saved Q&A.
-    for table in ('qa','romantic_qa','multilingual_qa','multilingual_qa_rotation',
-                  'answer_cache','learned_match','qa_features','qa_feature_df','admin_drafts'):
-        con.execute(f'DELETE FROM "{table}"')
-    # Legacy imported Q&A/profile caches are cleared when present; translation caches stay intact.
-    for table in ('legacy_profile_translations','legacy_ai_cache',
-                  'legacy_smart_q','legacy_smart_t','legacy_smart_df'):
-        if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
+    # Remove obsolete imported sample data once, not on every process restart.
+    # Thereafter admin-approved and user-saved Q&A must remain durable.
+    cleanup_name='remove_obsolete_sample_qa_v1'
+    if not con.execute('SELECT 1 FROM dataset_migrations WHERE name=?',(cleanup_name,)).fetchone():
+        for table in ('qa','romantic_qa','multilingual_qa','multilingual_qa_rotation',
+                      'answer_cache','learned_match','qa_features','qa_feature_df'):
             con.execute(f'DELETE FROM "{table}"')
+        # Legacy imported profile/AI caches are obsolete; clear them only once.
+        for table in ('legacy_profile_translations','legacy_ai_cache',
+                      'legacy_smart_q','legacy_smart_t','legacy_smart_df'):
+            if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
+                con.execute(f'DELETE FROM "{table}"')
+        con.execute('INSERT INTO dataset_migrations(name,applied) VALUES(?,?)',(cleanup_name,time.time()))
     con.commit()
     con.close()
 init_db()
