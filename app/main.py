@@ -981,14 +981,19 @@ def ai_category_unknown_reply(category_id, text, language, history, character_id
         'I want to understand what you mean, not simply rush to reply. 🌸'
       ]
     }
-    # 16 x 16 x 16 = 4,096 distinct, fluent combinations for every category,
-    # language and character voice. Each category has its own story material.
-    expanded = [
-      f"{voice} {opener} {story} {followup}"
-      for opener in openers[language]
-      for story in stories
-      for followup in followups[language]
-    ]
+    # Twentyfold expansion without building a huge Cartesian-product list.
+    # Each existing follow-up can be paired with 20 new conversational wrappers:
+    # 20,000 x 20 = 400,000 virtual follow-up variants per language.
+    _twentyfold_wrappers = {"bn":["আরেকটু ভেবে দেখলে—","অন্যভাবে বললে—","তোমার কথার সূত্র ধরে—","একটু গভীরে গেলে—","একটা নতুন দিক থেকে—","নিজের অভিজ্ঞতা মিলিয়ে—","সহজ করে জানতে চাই—","খোলামেলা আলাপে—","একটু কল্পনা করে—","বাস্তব দিকটা ধরলে—","মনোযোগ দিয়ে শুনছি—","তোমার মতকে গুরুত্ব দিয়ে—","একটু সময় নিয়ে ভাবলে—","স্মৃতির কথা মনে করে—","সামনের দিনের কথা ভেবে—","একটা উদাহরণ ধরে—","নিজের অনুভূতি বুঝে—","বন্ধুর মতো জানতে চাই—","হালকা মেজাজে বলি—","সব দিক বিবেচনা করে—"],"hi":["थोड़ा और सोचें तो—","दूसरे तरीके से कहूँ तो—","तुम्हारी बात से आगे बढ़ते हुए—","थोड़ा गहराई में जाएँ तो—","एक नए नज़रिए से—","अपने अनुभव से जोड़कर—","आसान शब्दों में पूछूँ तो—","खुली बातचीत में—","ज़रा कल्पना करके—","व्यावहारिक पहलू देखें तो—","मैं ध्यान से सुन रही हूँ—","तुम्हारी राय को अहमियत देते हुए—","थोड़ा समय लेकर सोचें तो—","पुरानी यादों को याद करके—","आने वाले समय के बारे में सोचकर—","एक उदाहरण के साथ—","अपनी भावना समझकर—","दोस्त की तरह पूछूँ तो—","हल्के अंदाज़ में कहूँ तो—","हर पहलू पर गौर करके—"],"en":["Looking at it another way—","To put it differently—","Building on what you said—","Going a little deeper—","From a fresh perspective—","Connecting it to your experience—","Let me ask simply—","In an open conversation—","Imagine this for a moment—","Considering the practical side—","I am listening closely—","Giving your view its due—","Taking a moment to think—","Remembering past experiences—","Thinking about what comes next—","Using an example—","Understanding your feelings—","As a friend, I would ask—","Keeping it light—","Considering every angle—"]}
+    _wrapper_bank = _twentyfold_wrappers[language]
+    # Sample only a small set per reply so request time and memory stay bounded.
+    expanded = []
+    for _ in range(64):
+        _opener = random.choice(openers[language])
+        _story = random.choice(stories)
+        _followup = random.choice(followups[language])
+        _wrapper = random.choice(_wrapper_bank)
+        expanded.append(f"{voice} {_opener} {_story} {_wrapper} {_followup}")
     recent = {
       str(row.get('content', '')).strip()
       for row in (history or [])
