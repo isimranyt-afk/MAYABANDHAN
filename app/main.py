@@ -1654,22 +1654,19 @@ def ai_category_qa_answer(category_id, text, language, character_id=None, includ
         picks = [_AI_FIRST_NAMES[language][idx] + ' ' + _AI_SURNAMES[language][target] for idx in selected]
         suggestions = {
           'bn': [
-            f'তোমার প্রশ্নটা {cat_name} ক্যাটাগরির সঙ্গে বেশি মানানসই। চাইলে {", ".join(picks)}-এর কাছে যেতে পারো। 😊',
-            f'এই বিষয়টা {cat_name} ক্যাটাগরিতে ভালোভাবে আলোচনা করা যাবে। সেখানে {", ".join(picks)}-এর সঙ্গে কথা বলে দেখো। 💗',
-            f'মনে হচ্ছে {cat_name} ক্যাটাগরির চরিত্ররা তোমাকে ভালোভাবে সাহায্য করতে পারবে—{", ".join(picks)}-এর সঙ্গে কথা বলতে পারো। 🌷',
-            f'এই প্রশ্নের জন্য {cat_name} বেশি উপযুক্ত। ওই ক্যাটাগরিতে {", ".join(picks)} তোমার সঙ্গে কথা বলতে প্রস্তুত। 😊'
+            f'মনে হচ্ছে তোমার প্রশ্নটা {cat_name} ক্যাটাগরির 😊 ওই বিষয়টা নিয়ে সেখানে আরও সুন্দর করে গল্প করা যাবে। নিচে পাঁচজনের মধ্যে যাকে ভালো লাগে, তার সঙ্গেই কথা শুরু করো। 💗',
+            f'এই কথাটার জন্য {cat_name} ক্যাটাগরিটাই বেশি মানাবে। 🌷 নিচে কয়েকজনকে সাজিয়ে দিলাম—পছন্দের DP-তে ট্যাপ করলেই সরাসরি চ্যাটে চলে যাবে।',
+            f'তোমার এই বিষয়টা {cat_name} ক্যাটাগরির সঙ্গে বেশি মেলে। 💕 নিচের যেকোনো একজনকে বেছে নাও, একদম সরাসরি কথা বলতে পারবে।'
           ],
           'hi': [
-            f'तुम्हारा सवाल {cat_name} श्रेणी से ज़्यादा जुड़ा है। चाहो तो {", ".join(picks)} से बात कर सकते हो। 😊',
-            f'इस विषय पर {cat_name} श्रेणी में बेहतर बातचीत होगी। वहाँ {", ".join(picks)} से मिलकर देखो। 💗',
-            f'लगता है {cat_name} के किरदार तुम्हारी बात बेहतर समझ पाएँगे—{", ".join(picks)} से बात कर सकते हो। 🌷',
-            f'इस सवाल के लिए {cat_name} ज़्यादा सही है। उस श्रेणी में {", ".join(picks)} तुम्हारे लिए हैं। 😊'
+            f'लगता है तुम्हारा सवाल {cat_name} श्रेणी से जुड़ा है। 😊 वहाँ इस विषय पर और अच्छी बातचीत होगी। नीचे दिए गए पाँच में से किसी एक को चुनो और बात शुरू करो। 💗',
+            f'इस बात के लिए {cat_name} श्रेणी ज़्यादा सही रहेगी। 🌷 किसी की DP पर टैप करते ही सीधे चैट खुल जाएगी।',
+            f'तुम्हारी यह बात {cat_name} श्रेणी से बेहतर मेल खाती है। 💕 नीचे से अपना पसंदीदा किरदार चुन लो और सीधे बात करो।'
           ],
           'en': [
-            f'Your question fits the {cat_name} category better. You could talk with {", ".join(picks)} there. 😊',
-            f'This topic belongs more naturally in {cat_name}. Try chatting with {", ".join(picks)}. 💗',
-            f'The characters in {cat_name} may understand this better—{", ".join(picks)} are there to chat. 🌷',
-            f'{cat_name} is a better match for this question. You can visit {", ".join(picks)} in that category. 😊'
+            f'Your question sounds like a better fit for {cat_name}. 😊 You’ll find a more natural conversation there. Choose anyone below to jump straight into their chat. 💗',
+            f'This topic belongs more naturally in {cat_name}. 🌷 Tap a character below and you’ll go directly to their chat.',
+            f'{cat_name} may be just the right place for this conversation. 💕 Pick one of the five characters below and start chatting.'
           ]
         }
         reply = random.choice(suggestions[language])
