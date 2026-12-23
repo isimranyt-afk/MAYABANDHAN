@@ -1060,7 +1060,7 @@ def _conversation_input(text):
     return compact_map.get(compact,q)
 
 def _relationship_corpus_reply(cid, text, language, history):
-    """Select the next short reply from the 20,000-record relationship dialogue corpus."""
+    """Select the next short reply from the 40,000-record relationship dialogue corpus."""
     if not isinstance(cid, int) or not 20 <= cid < 220:
         return None
     data = REL_DIALOGUES
@@ -1090,9 +1090,6 @@ def _relationship_corpus_reply(cid, text, language, history):
     topic = next((name for pattern, name in patterns if re.search(pattern, q, re.I)), None)
     if topic is None:
         return None
-    # Hindi and English use corpus phrases only where a fully translated phrase bank exists.
-    if L in ('hi', 'en') and topic not in ('miss', 'love', 'food', 'sleep'):
-        return None
     names = data['topics']
     topic_index = names.index(topic)
     width = len(names)
@@ -1113,7 +1110,7 @@ def _relationship_corpus_reply(cid, text, language, history):
     if not bank:
         return None
     reply_bank = bank[1] if stage in (0, 2) else bank[3]
-    return reply_bank[int(digits[stage * 2 + 1])]
+    return reply_bank[int(digits[stage * 2 + 1], 16)]
 
 
 def _relationship_short_turn(cid, text, language, history):
