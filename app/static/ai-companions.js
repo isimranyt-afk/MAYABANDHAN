@@ -33,7 +33,7 @@ let activeCat=0,activeGirl=null,session='',busy=false,pendingTexts=[],heldReplie
 const lang=()=>{const selected=document.querySelector('#language')?.value||localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(selected)?selected:'bn';};
 const tr=k=>words[lang()][k];
 function person(cat,i){const l=lang(),n=first[l][cat*20+i],s=surnames[l][cat],portrait=((cat*20+i)*37+13)%100;return {id:20+cat*20+i,name:n+' '+s,cat,i,avatar:'👩🏻',avatarUrl:'https://randomuser.me/api/portraits/women/'+portrait+'.jpg',tone:(cat*7+i*3)%12};}
-function setPersonAvatar(el,p){if(!el||!p)return;el.replaceChildren();const img=document.createElement('img');img.className='ai-person-avatar-img';img.src=p.avatarUrl||person(p.cat,p.i).avatarUrl;img.alt=p.name||'';img.loading='lazy';img.decoding='async';img.onerror=()=>{img.remove();el.textContent=p.avatar||'👩🏻';};el.append(img);}
+function setPersonAvatar(el,p){if(!el||!p)return;el.replaceChildren();const img=document.createElement('img');img.className='ai-person-avatar-img';img.src=p.avatarUrl||person(p.cat,p.i).avatarUrl;img.alt=p.name||'';img.loading='eager';img.decoding='async';img.referrerPolicy='no-referrer';img.fetchPriority='high';img.onerror=()=>{img.remove();el.textContent=p.avatar||'👩🏻';};el.append(img);}
 
 const chatWallpaperMotifs=[
  '<path d="M50 78C42 68 18 54 18 35C18 13 45 10 50 29C55 10 82 13 82 35C82 54 58 68 50 78Z"/>',
