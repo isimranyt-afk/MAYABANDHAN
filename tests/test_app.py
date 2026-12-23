@@ -210,7 +210,7 @@ def test_ai_personalized_replies_are_not_shared_between_users(monkeypatch):
         calls.append(1)
         return f"personalized AI reply {len(calls)}", "Gemini"
     monkeypatch.setattr(main, "qa_answer", lambda text: None)
-    monkeypatch.setattr(main, "profile_reply", lambda text, cid: None)
+    monkeypatch.setattr(main, "profile_reply", lambda *args, **kwargs: None)
     monkeypatch.setattr(main, "ask_provider", fake_provider)
     question = "unique cross-user cache isolation phrase zqv 20261220"
     for uid, name in [("ci_cache_user_one", "Asha"), ("ci_cache_user_two", "Ravi")]:
