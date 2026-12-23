@@ -214,10 +214,11 @@ function shareCurrentStatus(){
 }
 function isSharedStoryLive(record){return Number(record.expiresAt||0)>Date.now();}
 function removeSharedStoryFromHistory(id){if(!activeGirl)return;const history=readChatHistory(activeGirl.id);const next=history.filter(m=>!(m.role==='user'&&String(m.content||'').startsWith('MAYA_SHARED_STORY:')&&(()=>{try{return JSON.parse(m.content.slice('MAYA_SHARED_STORY:'.length)).id===id;}catch(e){return false;}})()));if(next.length!==history.length)writeChatHistory(activeGirl.id,next);}
+let sharedStoryPreviewTimer=null;
 function openSharedStoryPreview(record){
  if(!isSharedStoryLive(record)){removeSharedStoryFromHistory(record.id);return;}
  let modal=$('#aiSharedStoryPreview');if(!modal){modal=document.createElement('section');modal.id='aiSharedStoryPreview';modal.className='ai-shared-story-preview';modal.innerHTML='<div class="ai-shared-story-preview-box"><header><img><b>Story</b><button type="button" aria-label="Close">×</button></header><div class="ai-shared-story-preview-content"><span></span><p></p></div></div>';document.body.append(modal);modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('button'))modal.classList.remove('is-open');});}
- const p=person(record.cat,record.index),img=modal.querySelector('header img');img.src=record.avatarUrl||p.avatarUrl;img.alt=record.author||p.name;modal.querySelector('header b').textContent=(lang()==='bn'?'স্টোরি':lang()==='hi'?'स्टोरी':'Story');modal.querySelector('.ai-shared-story-preview-content span').textContent=record.emoji||'💗';modal.querySelector('.ai-shared-story-preview-content p').textContent=record.text;modal.classList.add('is-open');
+ const p=person(record.cat,record.index),img=modal.querySelector('header img');img.src=record.avatarUrl||p.avatarUrl;img.alt=record.author||p.name;modal.querySelector('header b').textContent=(lang()==='bn'?'স্টোরি':lang()==='hi'?'स्टोरी':'Story');modal.querySelector('.ai-shared-story-preview-content span').textContent=record.emoji||'💗';modal.querySelector('.ai-shared-story-preview-content p').textContent=record.text;modal.classList.add('is-open');clearTimeout(sharedStoryPreviewTimer);sharedStoryPreviewTimer=setTimeout(()=>{modal.classList.remove('is-open');removeSharedStoryFromHistory(record.id);},Math.max(0,Number(record.expiresAt)-Date.now()));
 }
 function renderStoredStoryCard(record){
  if(!isSharedStoryLive(record))return null;
@@ -231,9 +232,9 @@ function renderStoredStoryCard(record){
 function storyCardMessage(record){if(!isSharedStoryLive(record))return;renderStoredStoryCard(record);if(activeGirl){const history=readChatHistory(activeGirl.id);history.push({id:'story-'+record.id,role:'user',content:'MAYA_SHARED_STORY:'+JSON.stringify(record),time:Date.now()});writeChatHistory(activeGirl.id,history);}}
 async function deliverPendingStoryShares(recipient){
  if(!recipient||!isOnline(recipient)||storyShareProcessing.has(recipient.id))return;const key='maya_pending_story_shares_'+recipient.id;storyShareProcessing.add(recipient.id);
- try{while(activeGirl&&activeGirl.id===recipient.id){const queue=readStoredList(key);if(!queue.length)break;const item=queue[0];if(!item.cardSent){storyCardMessage(item);item.cardSent=true;queue[0]=item;localStorage.setItem(key,JSON.stringify(queue));}
+ try{while(activeGirl&&activeGirl.id===recipient.id){const queue=readStoredList(key);if(!queue.length)break;const item=queue[0];if(!isSharedStoryLive(item)){queue.shift();localStorage.setItem(key,JSON.stringify(queue));continue;}if(!item.cardSent){storyCardMessage(item);item.cardSent=true;queue[0]=item;localStorage.setItem(key,JSON.stringify(queue));}
   const replies=Array.isArray(item.replies)?item.replies:[];let interrupted=false;
-  while(Number(item.replyIndex||0)<replies.length){await new Promise(resolve=>setTimeout(resolve,2000));if(!activeGirl||activeGirl.id!==recipient.id){interrupted=true;break;}const stillQueued=readStoredList(key);if(!stillQueued.length||stillQueued[0].id!==item.id){interrupted=true;break;}const index=Number(item.replyIndex||0);message('bot',replies[index]);item.replyIndex=index+1;queue[0]=item;localStorage.setItem(key,JSON.stringify(queue));}
+  while(Number(item.replyIndex||0)<replies.length){await new Promise(resolve=>setTimeout(resolve,2000));if(!isSharedStoryLive(item)){interrupted=true;break;}if(!activeGirl||activeGirl.id!==recipient.id){interrupted=true;break;}const stillQueued=readStoredList(key);if(!stillQueued.length||stillQueued[0].id!==item.id){interrupted=true;break;}const index=Number(item.replyIndex||0);message('bot',replies[index]);item.replyIndex=index+1;queue[0]=item;localStorage.setItem(key,JSON.stringify(queue));}
   if(interrupted)break;queue.shift();localStorage.setItem(key,JSON.stringify(queue));
  }}catch(e){console.warn('Story share delivery failed',e);}finally{storyShareProcessing.delete(recipient.id);}
 }
