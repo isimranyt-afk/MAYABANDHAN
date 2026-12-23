@@ -3225,24 +3225,41 @@ async def chat(x:Chat,request:Request):
             elif x.language=='bn': local='ও আচ্ছা 😊 বলো, তারপর কী হলো?'
             elif x.language=='hi': local='अच्छा 😊 फिर बताओ, उसके बाद क्या हुआ?'
             else: local='Oh, okay 😊 Tell me, what happened next?'
-        elif previous and re.search(r'(এখন কী করব|এখন কি করব|তাহলে কী করব|তাহলে কি করব|তারপর কী|তারপর কি|ওকে কী বলব|ওকে কি বলব|কীভাবে ঠিক করব|কি ভাবে ঠিক করব|what should i do|what do i do now|what should i say|then what|how do i fix|अब क्या करूं|अब क्या करूँ|फिर क्या करूं|उसे क्या कहूं)',text,re.I):
-            # Resolve follow-up questions against the preceding conversation, not as isolated FAQs.
-            topic=last_user.strip() or last_bot.strip()
-            topic=re.sub(r'\\s+',' ',topic)[:110]
-            relationship=bool(re.search(r'(প্রেমিকা|প্রেমিক|গার্লফ্রেন্ড|বয়ফ্রেন্ড|বয়ফ্রেন্ড|girlfriend|boyfriend|partner|পছন্দের মানুষ|সে রাগ|রাগ করেছে)',(last_user+' '+last_bot),re.I))
-            upset=bool(re.search(r'(মন খারাপ|কষ্ট|দুঃখ|একা লাগ|চিন্তা|sad|upset|lonely|worried|परेशान|उदास)',(last_user+' '+last_bot),re.I))
-            if x.language=='bn':
-                if relationship: local='আগের কথায় তুমি বলেছিলে সম্পর্কের মানুষটি তোমার ওপর রাগ করেছে। আগে শান্তভাবে ওর কথা শোনো, তারপর নিজের দিকটা দোষারোপ না করে বুঝিয়ে বলো। চাইলে কীভাবে মেসেজ করবে, সেটা একসঙ্গে লিখে দিই।'
-                elif upset: local='তুমি একটু আগে মন খারাপের কথা বলেছিলে। এখন তাড়াহুড়ো করে সিদ্ধান্ত নিও না—কী কারণে এমন লাগছে সেটা একটু গুছিয়ে বলো। আমরা একসঙ্গে পরের পদক্ষেপ ভাবতে পারি।'
-                else: local=f'তুমি একটু আগে বলছিলে: “{topic}”। সেই প্রসঙ্গ ধরেই বলছি—আগে বিষয়টা ধীরে ধীরে পরিষ্কার করি। কোন অংশটা নিয়ে তুমি সবচেয়ে বেশি দ্বিধায় আছো?'
-            elif x.language=='hi':
-                if relationship: local='तुमने पहले बताया था कि तुम्हारा पार्टनर नाराज़ है। पहले शांति से उनकी बात सुनो, फिर अपनी बात बिना आरोप लगाए समझाओ। चाहो तो हम साथ में एक संदेश लिख सकते हैं।'
-                elif upset: local='तुमने अभी मन उदास होने की बात कही थी। जल्दबाज़ी में फैसला मत लो। बताओ, सबसे ज़्यादा परेशानी किस बात से हो रही है?'
-                else: local=f'तुम थोड़ी देर पहले कह रहे थे: “{topic}”। उसी संदर्भ में, पहले बात को साफ़ करते हैं। तुम्हें किस हिस्से में सबसे ज़्यादा उलझन है?'
-            else:
-                if relationship: local='Earlier you said your partner was upset with you. Start by listening calmly, then explain your side without blaming them. If you want, we can draft a message together.'
-                elif upset: local='You mentioned feeling low a moment ago. Try not to rush into a decision. What is weighing on you most right now? We can work through the next step together.'
-                else: local=f'You were just telling me: “{topic}”. Keeping that context in mind, let’s work through it. Which part are you most unsure about?'
+        elif previous and (
+            re.search(r'(এখন|তাহলে|তারপর|এরপর|ওটা|এটা|সেটা|ওকে|তাকে|তার|ওর|সেই|আগের|বললাম|করলাম|হলো|হয়েছে|কেন|কীভাবে|কিভাবে|কী করব|কি করব|কি করা উচিত|কী করা উচিত|কী বলব|কি বলব|আর কী|আর কি|what|why|how|then|now|that|this|it|he|she|they|him|her|them|there|again|about it|what next|what should|how can|क्यों|कैसे|अब|फिर|उसका|उसकी|उसे|वह|यह|इसके बाद|क्या करूं|क्या करूँ)',text,re.I)
+            or (len(text.split()) <= 7 and re.search(r'[?？]|করব|বলব|হবে|হয়েছে|হয়েছে|হुआ|होगा|करूं|करूँ',text,re.I))
+        ):
+            # General offline context resolver: link short, referential and follow-up
+            # messages to the conversation topic instead of a canned FAQ hit.
+            recent_users=[str(r['content'] or '').strip() for r in reversed(previous) if r['role']=='user' and str(r['content'] or '').strip()]
+            topic=next((v for v in reversed(recent_users) if len(v.split())>=3), recent_users[-1] if recent_users else '')
+            context_text=' '.join(recent_users[-12:])
+            topic=re.sub(r'\\s+',' ',topic)[:140]
+            relationship=bool(re.search(r'(প্রেমিকা|প্রেমিক|গার্লফ্রেন্ড|বয়ফ্রেন্ড|বয়ফ্রেন্ড|স্বামী|স্ত্রী|বর|বউ|crush|girlfriend|boyfriend|husband|wife|partner|प्रेमिका|प्रेमी|पति|पत्नी)',context_text,re.I))
+            upset=bool(re.search(r'(মন খারাপ|কষ্ট|দুঃখ|একা লাগ|চিন্তা|রাগ করেছে|sad|upset|lonely|worried|angry|hurt|परेशान|उदास|नाराज़|नाराज)',context_text,re.I))
+            if topic:
+                answer=None  # Context must take priority over a generic category match.
+                if x.language=='bn':
+                    if relationship and re.search(r'(কী করব|কি করব|কী বলব|কি বলব|এখন|তাহলে|তারপর|what|how)',text,re.I):
+                        local='আগের কথায় তুমি সম্পর্কের মানুষটির কথা বলছিলে। সেই প্রসঙ্গ ধরেই বলছি—আগে ওর দিকটা শান্তভাবে বোঝার চেষ্টা করো, তারপর নিজের কথাটা পরিষ্কার করে বলো। ঠিক কোন কথাটা বা ঘটনাটা নিয়ে এখন সিদ্ধান্ত নিতে চাইছ?'
+                    elif upset:
+                        local=f'তুমি আগে বলেছিলে “{topic}”। সেই কথাটাই মাথায় রেখে বলছি—আমি তোমার কথা শুনছি। এরপর কী ঘটেছে, বা এখন কোন বিষয়টা তোমাকে সবচেয়ে বেশি ভাবাচ্ছে?'
+                    else:
+                        local=f'তুমি একটু আগে বলছিলে “{topic}”। আমি সেই প্রসঙ্গ ধরেই উত্তর দিতে চাই। তুমি কি ওই বিষয়টার পরের ঘটনাটা বলছ, নাকি নতুন কিছু যোগ হয়েছে?'
+                elif x.language=='hi':
+                    if relationship and re.search(r'(क्या|करूं|करूँ|अब|फिर|कैसे|बोलूं)',text,re.I):
+                        local='तुम पहले अपने रिश्ते वाले व्यक्ति की बात कर रहे थे। उसी संदर्भ में, पहले उनकी बात शांति से समझो और फिर अपनी बात साफ़ कहो। अभी किस बात या घटना पर फैसला लेना चाहते हो?'
+                    elif upset:
+                        local=f'तुमने पहले कहा था “{topic}”। उसी बात को ध्यान में रखकर कह रही हूँ—मैं सुन रही हूँ। उसके बाद क्या हुआ, या अभी कौन-सी बात सबसे ज़्यादा परेशान कर रही है?'
+                    else:
+                        local=f'तुम थोड़ी देर पहले “{topic}” के बारे में बता रहे थे। मैं उसी संदर्भ में जवाब देना चाहती हूँ। क्या तुम उसी बात को आगे बढ़ा रहे हो या कुछ नया हुआ है?'
+                else:
+                    if relationship and re.search(r'(what|how|now|then|should|say|do)',text,re.I):
+                        local='You were talking about your partner earlier. In that context, try to understand their side calmly, then explain yours clearly. What exact part or event are you trying to decide about now?'
+                    elif upset:
+                        local=f'You mentioned “{topic}” earlier. Keeping that in mind, I’m listening. What happened after that, or what is weighing on you most right now?'
+                    else:
+                        local=f'You were just talking about “{topic}”. I want to keep that context in mind. Are you continuing that situation, or has something new happened?'
         elif re.search(r'(রাস্তায়|রাস্তায়|রাস্তা|road|street|বাড়িতে|বাড়িতে|বাসায়|বাসায়|বাজারে|অফিসে|স্কুলে|কলেজে|বাসে|ট্রেনে)',text,re.I):
             if x.language=='bn': local='ও আচ্ছা, তুমি রাস্তায় আছো! কোথায় যাচ্ছো বলো তো? 😊'
             elif x.language=='hi': local='अच्छा, तुम रास्ते में हो! कहाँ जा रहे हो? 😊'
