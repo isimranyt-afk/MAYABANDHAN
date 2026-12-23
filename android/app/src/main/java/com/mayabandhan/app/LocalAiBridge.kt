@@ -52,7 +52,7 @@ class LocalAiBridge(private val activity: MainActivity) {
                     loadedPath = path
                 }
                 val conversation = engine!!.createConversation()
-                val answer = try { conversation.sendMessage(prompt).text } finally { conversation.close() }
+                val answer = try { conversation.sendMessage(prompt).toString() } finally { conversation.close() }
                 if (answer.isNullOrBlank()) throw IllegalStateException("মডেল কোনো উত্তর দেয়নি।")
                 callback("window.onLocalAIResult && window.onLocalAIResult(" + JSONObject.quote(requestId) + ",true," + JSONObject.quote(answer) + ")")
             } catch (e: Exception) {
