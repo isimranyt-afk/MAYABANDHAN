@@ -202,7 +202,39 @@ function knownProfiles(p){
   return normalized;
  }catch(e){return [];}
 }
-function rememberedProfileAnswer(p,text){const l=lang(),q=String(text||'').toLowerCase(),known=knownProfiles(p);if(!known.length)return '';for(const k of known){const sender=person(k.cat,k.i),name=String(k.name||sender.name).toLowerCase(),parts=name.split(/\s+/),d=k.details||profileDetails(sender);if(!q.includes(name)&&!parts.some(x=>x.length>2&&q.includes(x)))continue;const asksAddress=hasIntent(q,[['address','where','ঠিকানা','পता','কहाँ','কहां']]);const asksPhone=hasIntent(q,[['phone','mobile','number','নম্বর','মোবাইল','नंबर','मोबाइल']]);const asksLikes=hasIntent(q,[['like','likes','পছন্দ','पसंद']]);const asksDislikes=hasIntent(q,[['dislike','অপছন্দ','नापसंद']]);const asksAbout=hasIntent(q,[['about','পরিচয়','পরিচয়','बारे','परिचय']]);if(asksAddress)return l==='bn'?sender.name+'-এর ঠিকানা '+d.address+'।':l==='hi'?sender.name+' का पता '+d.address+' है।':sender.name+' lives at '+d.address+'.';if(asksPhone)return l==='bn'?sender.name+'-এর ডেমো নম্বর '+d.phone+'।':l==='hi'?sender.name+' का डेमो नंबर '+d.phone+' है।':sender.name+'’s demo number is '+d.phone+'.';if(asksLikes)return l==='bn'?sender.name+'-এর পছন্দ '+d.like+'।':l==='hi'?sender.name+' को '+d.like+' पसंद है।':sender.name+' likes '+d.like+'.';if(asksDislikes)return l==='bn'?sender.name+'-এর অপছন্দ '+d.dislike+'।':l==='hi'?sender.name+' को '+d.dislike+' पसंद नहीं है।':sender.name+' dislikes '+d.dislike+'.';if(asksAbout)return l==='bn'?sender.name+' সম্পর্কে: '+d.about: l==='hi'?sender.name+' के बारे में: '+d.about:'About '+sender.name+': '+d.about;return l==='bn'?'হ্যাঁ, '+sender.name+'-কে আমি চিনি। '+k.relation+' ওর ঠিকানা '+d.address+'।':l==='hi'?'हाँ, मैं '+sender.name+' को जानती हूँ। '+k.relation+' इसका पता '+d.address+' है।':'Yes, I know '+sender.name+'. '+k.relation+' Her address is '+d.address+'.';}return '';}
+function rememberedProfileAnswer(p,text){
+ const l=lang(),q=String(text||'').toLowerCase(),known=knownProfiles(p);
+ if(!known.length)return '';
+ for(const k of known){
+  if(!k||!Number.isInteger(Number(k.cat))||!Number.isInteger(Number(k.i)))continue;
+  const sender=person(Number(k.cat),Number(k.i)),name=sender.name.toLowerCase(),parts=name.split(/\\s+/),d=profileDetails(sender);
+  const mentions=q.includes(name)||parts.some(x=>x.length>2&&q.includes(x));
+  const refersToShared=/\\b(her|she|that girl|that person|this girl|who is she|what is her)\\b|ওর|তার|তাকে|ওকে|ওর নাম|তার নাম|उसका|उसकी|उसे|वह|ये|यह|उसके/i.test(q);
+  if(!mentions&&!(known.length===1&&refersToShared))continue;
+  const category=cats[sender.cat][l];
+  const asksAll=/(সব(কিছু|কটা| তথ্য| বল| জান)|সবই বল|পুরো প্রোফাইল|ডিটেইলস|বিস্তারিত|everything|full profile|all details|tell me all|पूरा परिचय|सब कुछ|सारी जानकारी|सब बताओ|पूरी प्रोफ़ाइल)/i.test(q);
+  const asksAddress=hasIntent(q,[['address','where','ঠিকানা','কোথায়','কোথায়','বাড়ি','বাড়ি','বাসা','पता','कहाँ','कहां','घर']]);
+  const asksPhone=hasIntent(q,[['phone','mobile','number','নম্বর','মোবাইল','ফোন','नंबर','मोबाइल','फोन']]);
+  const asksLikes=hasIntent(q,[['like','likes','পছন্দ','ভালো লাগে','पसंद','अच्छा लगता']]);
+  const asksDislikes=hasIntent(q,[['dislike','অপছন্দ','পছন্দ নয়','नापसंद','पसंद नहीं']]);
+  const asksAbout=hasIntent(q,[['about','intro','পরিচয়','পরিচয়','সম্পর্কে','বলো','বর্ণনা','बारे','परिचय','बताओ','कौन']]);
+  const asksName=hasIntent(q,[['name','naam','নাম','नाम']]);
+  const intro=l==='bn'?'হ্যাঁ, আমি '+sender.name+'-কে চিনি। '+k.relation+' ও '+category+' ক্যাটাগরির চরিত্র।':
+   l==='hi'?'हाँ, मैं '+sender.name+' को जानती हूँ। '+k.relation+' यह '+category+' श्रेणी की किरदार है।':
+   'Yes, I know '+sender.name+'. '+k.relation+' She belongs to the '+category+' category.';
+  if(asksAll)return l==='bn'?intro+'\\nঠিকানা: '+d.address+'\\nডেমো মোবাইল: '+d.phone+'\\nপরিচয়: '+d.about+'\\nপছন্দ: '+d.like+'\\nঅপছন্দ: '+d.dislike:
+   l==='hi'?intro+'\\nपता: '+d.address+'\\nडेमो मोबाइल: '+d.phone+'\\nपरिचय: '+d.about+'\\nपसंद: '+d.like+'\\nनापसंद: '+d.dislike:
+   intro+'\\nAddress: '+d.address+'\\nDemo mobile: '+d.phone+'\\nAbout: '+d.about+'\\nLikes: '+d.like+'\\nDislikes: '+d.dislike;
+  if(asksAddress)return l==='bn'?sender.name+'-এর ঠিকানা '+d.address+'।':l==='hi'?sender.name+' का पता '+d.address+' है।':sender.name+' lives at '+d.address+'.';
+  if(asksPhone)return l==='bn'?sender.name+'-এর ডেমো নম্বর '+d.phone+'।':l==='hi'?sender.name+' का डेमो नंबर '+d.phone+' है।':sender.name+'’s demo number is '+d.phone+'.';
+  if(asksLikes)return l==='bn'?sender.name+'-এর পছন্দ '+d.like+'।':l==='hi'?sender.name+' को '+d.like+' पसंद है।':sender.name+' likes '+d.like+'.';
+  if(asksDislikes)return l==='bn'?sender.name+'-এর অপছন্দ '+d.dislike+'।':l==='hi'?sender.name+' को '+d.dislike+' पसंद नहीं है।':sender.name+' dislikes '+d.dislike+'.';
+  if(asksAbout)return l==='bn'?intro+' '+d.about:l==='hi'?intro+' '+d.about:intro+' '+d.about;
+  if(asksName)return l==='bn'?'ওর নাম '+sender.name+'। '+category+' ক্যাটাগরির চরিত্র।':l==='hi'?'इसका नाम '+sender.name+' है। यह '+category+' श्रेणी की किरदार है।':'Her name is '+sender.name+'. She is in the '+category+' category.';
+  return intro+' '+(l==='bn'?'ওর বাড়ি '+d.address+'।':l==='hi'?'इसका घर '+d.address+' है।':'She lives at '+d.address+'.');
+ }
+ return '';
+}
 function buildLocalCharacterAnswer(p,text){
  const remembered=rememberedProfileAnswer(p,text);if(remembered)return remembered;
  const d=profileDetails(p),l=lang(),t=String(text||'');
@@ -294,7 +326,7 @@ function sharedProfileDetailsMessage(sender){
  l==='hi'?'थोड़ा और परिचय—'+sender.name+'।\nपता: '+d.address+'\nडेमो मोबाइल: '+d.phone+'\nपरिचय: '+d.about+'\nपसंद: '+d.like+'\nनापसंद: '+d.dislike:
  'A little more about '+sender.name+':\nAddress: '+d.address+'\nDemo mobile: '+d.phone+'\nAbout: '+d.about+'\nLikes: '+d.like+'\nDislikes: '+d.dislike;
 }
-function internalRecognitionFor(sender,recipient){const l=lang(),d=profileDetails(sender),line=acquaintanceLine({cat:(sender.cat+recipient.i)%10,i:(sender.i*7+recipient.i*3)%20});return l==='bn'?'হ্যাঁ, আমি '+sender.name+'-কে চিনি! '+line+' ওর নাম '+sender.name+'। ওর বাড়ি '+d.address+'।':l==='hi'?'हाँ, मैं '+sender.name+' को जानती हूँ! '+line+' इसका नाम '+sender.name+' है और इसका घर '+d.address+' है।':'Yes, I know '+sender.name+'! '+line+' Her name is '+sender.name+' and she lives at '+d.address+'.';}
+function internalRecognitionFor(sender,recipient){const l=lang(),d=profileDetails(sender),line=acquaintanceLine({cat:(sender.cat+recipient.i)%10,i:(sender.i*7+recipient.i*3)%20}),category=cats[sender.cat][l];return l==='bn'?'হ্যাঁ, আমি '+sender.name+'-কে চিনি! '+line+' ওর নাম '+sender.name+'। ও '+category+' ক্যাটাগরির চরিত্র। ওর বাড়ি '+d.address+'।':l==='hi'?'हाँ, मैं '+sender.name+' को जानती हूँ! '+line+' इसका नाम '+sender.name+' है। यह '+category+' श्रेणी की किरदार है और इसका घर '+d.address+' है।':'Yes, I know '+sender.name+'! '+line+' Her name is '+sender.name+'. She is in the '+category+' category and lives at '+d.address+'.';}
 function internalJealousFollowups(sender,recipient){
  const l=lang(),n=sender.name,variant=(sender.i+recipient.i)%3;
  const bn=[
@@ -405,7 +437,7 @@ function profileCardMessage(profile){
  const avatar=document.createElement('span');avatar.className='ai-avatar tone-'+(profile.tone||0);avatar.textContent=profile.avatar||'👩🏻';avatar.dataset.statusCat=String(profile.cat);avatar.dataset.statusIndex=String(profile.i);if(Number.isInteger(profile.cat)&&Number.isInteger(profile.i))addStoryRing(avatar,person(profile.cat,profile.i));
  const copy=document.createElement('span');copy.style.display='flex';copy.style.flexDirection='column';copy.style.gap='3px';
  const name=document.createElement('b');name.textContent=profile.name;
- const caption=document.createElement('small');caption.textContent=lang()==='bn'?'সফলভাবে পাঠানো হয়েছে':lang()==='hi'?'सफलतापूर्वक भेजा गया':'Sent successfully';
+ const caption=document.createElement('small');caption.textContent=(cats[Number(profile.cat)]?.[lang()]||'')+' · '+(lang()==='bn'?'সফলভাবে পাঠানো হয়েছে':lang()==='hi'?'सफलतापूर्वक भेजा गया':'Sent successfully');
  copy.append(name,caption);box.append(avatar,copy);$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;
 }
 function renderSharedMessages(messages,recipientId){
@@ -438,7 +470,7 @@ async function deliverText(text,fromQueue=false){
  const targetId=activeGirl.id,indicator=showTyping(),clearTyping=()=>{if(indicator.isConnected)indicator.remove();};
  busy=true;$('#aiChatSend').disabled=true;$('#aiChatInput').disabled=true;
  try{
-  const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
+  const remembered=rememberedProfileAnswer(activeGirl,text);\n  if(remembered){await new Promise(resolve=>setTimeout(resolve,1100));clearTyping();if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl))message('bot',remembered);if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}\n  const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
   await new Promise(resolve=>setTimeout(resolve,1600));clearTyping();
   const reply=String(r.reply||tr('fail'));
   if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl))message('bot',reply);
