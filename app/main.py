@@ -1097,7 +1097,7 @@ def _category_redirect_target(text):
       (5, r'\b(wife|marriage|married life|husband|spouse|shaadi|shadi|biye|biya|bou|bouma|patni|biwi|grihostho|sangsar)\b|বিয়ে|বিয়ে|বউ|স্ত্রী|স্বামী|সংসার|शादी|पत्नी|पति|विवाह'),
       (2, r'\b(breakup|break up|ex partner|ex boyfriend|ex girlfriend|heartbreak|separation|tuta dil|mon bhanga|alag ho gaye|chhod diya)\b|ব্রেকআপ|বিচ্ছেদ|প্রাক্তন|সম্পর্ক ভেঙে|दिल टूट|ब्रेकअप|अलग हो गए'),
       (7, r'\b(dating partner|first date|dating|date e jawa|date par|ask out|propose|pehli date|pehli mulaqat)\b|ডেটিং|প্রথম ডেট|প্রথম দেখা|প্রপোজ|डेटिंग|पहली डेट|पहली मुलाक़ात|डेट पर'),
-      (8, r'\b(childhood friend|childhood|school days|old school friend|bachpan|chotobela|school er bondhu|purono school)\b|ছোটবেলা|শৈশব|স্কুলের বন্ধু|স্কুলজীবন|बचपन|स्कूल के दिन|बचपन का दोस्त'),
+      (8, r'\b(childhood friend|childhood|school days|old school friend|bachpan|chotobela|school er bondhu|purono school|chotobelar bondhu)\b|ছোটবেলা|শৈশব|স্কুলের বন্ধু|স্কুলজীবন|बचपन|स्कूल के दिन|बचपन का दोस्त'),
       (1, r'\b(best friend|bestie|friendship|bondhutto|dosti|yaari|close friend)\b|বন্ধুত্ব|বেস্ট ফ্রেন্ড|ঘনিষ্ঠ বন্ধু|दोस्ती|यारी|सबसे अच्छा दोस्त|सबसे अच्छी दोस्त'),
       (4, r'\b(funny friend|joke|funny|make me laugh|hasao|moja|mojar kotha|chutkula)\b|জোক|কৌতুক|হাসাও|মজা|মজার কথা|मज़ाक|चुटकुला|हँसाओ'),
       (9, r'\b(miss you|missing you|long distance|durutto|miss korchi|mone pore|yaad aati|yaad aa rahi|tumhari yaad)\b|মিস করছি|মনে পড়ে|দূরত্বের সম্পর্ক|দূরে থাকি|याद आती|याद आ रही|लॉन्ग डिस्टेंस'),

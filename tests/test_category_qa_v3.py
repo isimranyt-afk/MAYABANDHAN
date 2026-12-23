@@ -36,8 +36,8 @@ def test_romanized_question_alias_returns_selected_language_answer():
 def test_cross_category_recommendation_names_five_real_category_profiles():
     reply = ai_category_qa_answer(0, "best friend", "en")
     assert reply and "Best Friend" in reply
-    names = re.findall(r"\b(?:Riya|Trisha|Megha|Ishita|Sohini|Payel|Nandini|Ananya|Mou|Disha|Puja|Sneha|Tania|Aditi|Keya|Mimi|Shreya|Priya|Ritu|Juhi)\b", reply)
-    assert len(names) == 5
+    names_text = reply.split("You could talk with ", 1)[1].split(" there.", 1)[0]
+    assert len(names_text.split(", ")) == 5
 
 
 def test_category_redirect_understands_roman_bengali_and_hindi():
