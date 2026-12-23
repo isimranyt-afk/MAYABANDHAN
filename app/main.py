@@ -1061,6 +1061,18 @@ def _qa_question_matches(user_text, candidate):
     token = next(iter(query_tokens))
     return len(token) >= 6 and token_matches(token)
 
+@lru_cache(maxsize=1)
+def _load_ai_category_seed():
+    path = BASE / 'category_qa_v3_seed.json'
+    if not path.is_file():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding='utf-8'))
+    except Exception as exc:
+        print('[CATEGORY_QA_V3] seed load failed:', type(exc).__name__)
+        return {}
+
+
 def _load_ai_category_file(category_id):
     if not isinstance(category_id, int) or not 0 <= category_id < 10:
         return {}
@@ -1068,7 +1080,7 @@ def _load_ai_category_file(category_id):
     v3_path = BASE / 'category_qa_v3_seed.json'
     if v3_path.is_file():
         try:
-            bank = json.loads(v3_path.read_text(encoding='utf-8'))
+            bank = _load_ai_category_seed()
             cat = bank['categories'][category_id]
             qa = {'bn': [], 'hi': [], 'en': []}
             for lang in ('bn', 'hi', 'en'):
@@ -1158,16 +1170,85 @@ _CATEGORY_CHARACTER_VOICES = {
  ]
 }
 
+@lru_cache(maxsize=6)
+def _category_qa_search_index(category_id, language):
+    """Build a compact, cached lookup index for one category and language."""
+    if not isinstance(category_id, int) or not 0 <= category_id < 10 or language not in ('bn', 'hi', 'en'):
+        return {}, (), {}
+    bank = _load_ai_category_seed()
+    try:
+        cat = bank['categories'][category_id]
+        entries = []
+        exact = {}
+        postings = {}
+        for theme in cat['themes'][language]:
+            for context in bank['contexts'][language]:
+                topic = f"{theme} — {context}"
+                for qi, template in enumerate(bank['questions'][language]):
+                    question = template.replace('{t}', topic)
+                    action = bank['actions'][language][qi]
+                    bridge = {'bn': 'এই পরিস্থিতিতে', 'hi': 'इस परिस्थिति में', 'en': 'In this situation'}[language]
+                    followup = {
+                        'bn': f"{topic} নিয়ে তোমার নিজের ভাবনাটাও জানতে চাই।",
+                        'hi': f"{topic} के बारे में तुम्हारी अपनी राय भी जानना चाहूँगा।",
+                        'en': f"I'd also like to hear what you think about {topic}."
+                    }[language]
+                    answer = f"{cat['voice'][language]} {action} {bridge}, {followup}"
+                    roman = _indic_to_roman(question)
+                    idx = len(entries)
+                    entries.append((question, roman, answer))
+                    exact[norm(question)] = idx
+                    exact[norm(roman)] = idx
+                    for token in set(re.findall(r'[a-z0-9]{3,}', norm(roman))):
+                        if token not in {'the','and','you','your','are','for','with','what','when','where','how','can','could','would','this','that','from','into'}:
+                            postings.setdefault(token, []).append(idx)
+        if len(entries) != 15000:
+            return {}, (), {}
+        return exact, tuple(entries), {token: tuple(ids) for token, ids in postings.items()}
+    except Exception as exc:
+        print('[CATEGORY_QA_INDEX] build failed:', type(exc).__name__)
+        return {}, (), {}
+
+
+def _find_category_qa_entry(category_id, language, text):
+    exact, entries, postings = _category_qa_search_index(category_id, language)
+    if not entries:
+        return None
+    query = norm(text)
+    has_indic = bool(re.search(r'[\u0980-\u09ff\u0900-\u097f]', query))
+    roman_query = norm(_indic_to_roman(query)) if has_indic else query
+    idx = exact.get(query, exact.get(roman_query))
+    if idx is not None:
+        return entries[idx][2]
+    stop = {'the','and','you','your','are','for','with','what','when','where','how','can','could','would','this','that','from','into'}
+    tokens = {t for t in re.findall(r'[a-z0-9]{3,}', roman_query) if t not in stop}
+    if not tokens:
+        return None
+    scores = {}
+    vocabulary = postings.keys()
+    for token in tokens:
+        matches = postings.get(token)
+        if not matches and len(token) >= 4:
+            close = difflib.get_close_matches(token, vocabulary, n=4, cutoff=0.78)
+            matches = tuple(idx for word in close for idx in postings.get(word, ()))
+        for candidate_id in matches or ():
+            scores[candidate_id] = scores.get(candidate_id, 0) + 1
+    minimum = 2 if len(tokens) >= 2 else 1
+    candidates = sorted(((score, candidate_id) for candidate_id, score in scores.items() if score >= minimum), reverse=True)
+    for _, candidate_id in candidates[:250]:
+        question, roman, answer = entries[candidate_id]
+        if _qa_question_matches(text, question) or _qa_question_matches(roman_query, roman):
+            return answer
+    return None
+
+
 def ai_category_qa_answer(category_id, text, language, character_id=None, include_metadata=False):
-    data = _load_ai_category_file(category_id)
-    if not data or language not in ('bn', 'hi', 'en'):
+    if not isinstance(category_id, int) or not 0 <= category_id < 10 or language not in ('bn', 'hi', 'en'):
         return None
     key = norm(text)
     target = _category_redirect_target(text)
     if target is not None and target != category_id:
-        target_data = _load_ai_category_file(target)
-        target_names = target_data.get('category_names', {})
-        cat_name = str(target_names.get(language, AI_COMPANION_CATEGORIES[target][language])).strip()
+        cat_name = str(AI_COMPANION_CATEGORIES[target][language]).strip()
         # These are the actual 20 generated character profiles assigned to this category.
         selected = random.sample(range(target * 20, target * 20 + 20), 5)
         picks = [_AI_FIRST_NAMES[language][idx] + ' ' + _AI_SURNAMES[language][target] for idx in selected]
@@ -1198,20 +1279,14 @@ def ai_category_qa_answer(category_id, text, language, character_id=None, includ
                 'character_ids': [20 + idx for idx in selected]
             }}
         return reply
-    entries = data.get('qa', {}).get(language, [])
-    for entry in entries:
-        if not isinstance(entry, dict):
-            continue
-        candidates = [entry.get('question', '')] + list(entry.get('aliases', []))
-        if any(_qa_question_matches(text, candidate) for candidate in candidates if candidate):
-            answer = str(entry.get('answer', '')).strip()
-            if answer and _reply_matches_language(answer, language):
-                if isinstance(character_id, int) and 20 <= character_id < 220:
-                    style = _CATEGORY_CHARACTER_VOICES[language][(character_id - 20) % 20]
-                    answer = f"{style} {answer}"
-                if include_metadata:
-                    return {'reply': answer, 'category_suggestion': None}
-                return answer
+    answer = _find_category_qa_entry(category_id, language, text)
+    if answer and _reply_matches_language(answer, language):
+        if isinstance(character_id, int) and 20 <= character_id < 220:
+            style = _CATEGORY_CHARACTER_VOICES[language][(character_id - 20) % 20]
+            answer = f"{style} {answer}"
+        if include_metadata:
+            return {'reply': answer, 'category_suggestion': None}
+        return answer
     return {'reply': None, 'category_suggestion': None} if include_metadata else None
 
 def romantic_unknown_reply(language, history):
