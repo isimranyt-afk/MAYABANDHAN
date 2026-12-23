@@ -703,14 +703,19 @@ def _identity_answer(text,cid,language='bn'):
     # Avoid answering questions about the user's own relatives as if they belonged to the character.
     if re.search(r'\b(?:amar|amr|my|mere|meri|mera|hamare|hamari)\b|আমার|আমাদের|मेरे|मेरी|मेरा|हमारे|हमारी',q) and not re.search(r'\b(?:tomar|tomar|tor|tui|tumi|your|yours|tumhara|tumhari|tumhare|tera|teri|aapka|aapki|aapke)\b|তোমার|তোর|তুমি|তোমাদের|तुम्हारा|तुम्हारी|आपका|आपकी|आपके',q):
         return None
+    qcompact=re.sub(r'[^a-z0-9]+','',q)
     def hit(words):
         for w in words:
             w=norm(w)
             if re.search(r'[a-z]',w):
                 if re.search(r'(?<![a-z0-9])'+re.escape(w)+r'(?![a-z0-9])',q): return True
+                # Letter-by-letter chat such as T-U-M-I B-A-B-A R N-A-M:
+                # punctuation removal can merge the whole sentence, so also
+                # match distinctive 3+ character intent words in the compact form.
+                if len(w)>=3 and w in qcompact: return True
             elif w and w in q: return True
         return False
-    ask=hit(['ki','kya','what','who','where','how many','bolo','bol','tell','name','kothay','kothay','kon','কী','কি','কোথায়','কোথায়','বল','জানাও','কত','কয়জন','कौन','क्या','कहाँ','कितने','बताओ','नाम'])
+    ask=hit(['ki','kya','what','who','where','how many','bolo','bol','tell','name','kothay','kon','কী','কি','কোথায়','কোথায়','বল','জানাও','কত','কয়জন','कौन','क्या','कहाँ','कितने','बताओ','नाम']) or qcompact.endswith(('ki','kya','hai','he','kaise'))
     groups=[
       ('phone_saved_name',['phone e ki name','phone e ki name e save','contact name','saved name','ফোনে কী নামে','ফোনে সেভ','কন্টাক্টে','ফোনে আমার নাম','फोन में किस नाम','कॉन्टैक्ट में','सेव नाम']),
       ('nickname',['daknam','nick name','nickname','pet name','ডাকনাম','আদরের নাম','निकनेम','पुकारने का नाम']),
