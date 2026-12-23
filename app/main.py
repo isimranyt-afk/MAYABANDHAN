@@ -4680,7 +4680,7 @@ def save_chat_event(x:ChatEvent,request:Request):
           ['स्कूल के दिनों में कितनी यादें बनती हैं, है ना! तुम्हारा पसंदीदा विषय कौन सा है?','परीक्षा से पहले थोड़ी घबराहट होती है, लेकिन थोड़ा-थोड़ा पढ़ना अच्छा रहता है। तुम्हारी परीक्षा कब है?','स्कूल में दोस्तों के साथ लंच ब्रेक सबसे मजेदार लगता था। तुम्हारे स्कूल में क्या मजा आता है?','कौन सा विषय तुम्हें सबसे अच्छा लगता है?'],
           ['School days create so many memories, don’t they? What’s your favourite subject?','Exams can be stressful, but studying in small chunks helps. When is your next exam?','Break time with school friends used to be the best part. What do you enjoy at school?','Which subject do you enjoy the most?'])
     # Home, neighbourhood, directions and travel-to-home questions.
-    if has(r'(বাড়ি|বাড়ি|বাসা|ঠিকানা|কোথায় থাক|কোথায় থাক|কীভাবে যাব|কিভাবে যাব|কোন রাস্তা|কোন পথে|বাসস্ট্যান্ড|স্টেশন থেকে|তোমাদের বাড়ি|তোমাদের বাড়ি|তোমার বাড়ি|তোমার বাড়ি|where do you live|your address|how do i get|how to reach|which road|bus stop|railway station|घर कहाँ|कहाँ रहती|कहाँ रहते|घर कैसे पहुंच|कौन सा रास्ता|बस स्टैंड)'):
+    if has(r'(বাড়ি|বাড়ি|বাসা|ঠিকানা|কোথায় থাক|কোথায় থাক|কীভাবে যাব|কিভাবে যাব|কোন রাস্তা|কোন পথে|বাসস্ট্যান্ড|স্টেশন থেকে|তোমাদের বাড়ি|তোমাদের বাড়ি|তোমার বাড়ি|তোমার বাড়ি|tomader bari|tomar bari|bari jete gele|kibhabe jabo|kivabe jabo|kon rasta|bus stand|where do you live|your address|how do i get|how to reach|which road|bus stop|railway station|घर कहाँ|कहाँ रहती|कहाँ रहते|घर कैसे पहुंच|कौन सा रास्ता|बस स्टैंड)'):
         home=d.get('home') or d.get('loc') or p.get('city','')
         return pick(
           [f'আমি {home} এলাকায় থাকি। 😊 ঠিক কোথা থেকে আসবে বললে রাস্তা বুঝিয়ে বলতে পারব।','আমাদের বাড়ি {0} দিকেই। কাছাকাছি একটা বাজার আর বাসস্ট্যান্ড আছে। তুমি কোন জায়গা থেকে আসবে?'.format(d.get('town') or p.get('city','')),'আগে তোমার শুরুর জায়গাটা বলো, তাহলে কোন রাস্তা দিয়ে আসা সুবিধা হবে সেটা বলি।'],
@@ -4711,8 +4711,6 @@ def save_chat_event(x:ChatEvent,request:Request):
     ]
     for rule,variants in topic_rules:
         if re.search(rule,q,re.I):
-            if len(variants)==2:
-                variants=[variants[0]+variants[0][:1],variants[1]+variants[1][:1],variants[0]+variants[0][:1]]
             return random.choice(variants[{'bn':0,'hi':1,'en':2}.get(language,0)])
     # Open-ended everyday chat: use the previous turn as a light conversational bridge.
     if len(q.split())<=3:
