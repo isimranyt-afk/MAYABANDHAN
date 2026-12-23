@@ -32,7 +32,7 @@ const words={
 let activeCat=0,activeGirl=null,session='',busy=false,pendingTexts=[],heldReplies=[],presenceTimer=null,shareMode=false,shareSelected=new Set(),handledSharedProfile=false;const renderedShareMessages=new Set(),shareRenderChains=new Map();
 const lang=()=>{const selected=document.querySelector('#language')?.value||localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(selected)?selected:'bn';};
 const tr=k=>words[lang()][k];
-function person(cat,i){const l=lang(),n=first[l][cat*20+i],s=surnames[l][cat],portraits=[10,14,17,21,25,32,37,44,51,59];return {id:20+cat*20+i,name:n+' '+s,cat,i,avatar:'👩🏻',avatarUrl:'https://randomuser.me/api/portraits/women/'+portraits[(cat*7+i*3)%portraits.length]+'.jpg',tone:(cat*7+i*3)%12};}
+function person(cat,i){const l=lang(),n=first[l][cat*20+i],s=surnames[l][cat],portrait=((cat*20+i)*37+13)%100;return {id:20+cat*20+i,name:n+' '+s,cat,i,avatar:'👩🏻',avatarUrl:'https://randomuser.me/api/portraits/women/'+portrait+'.jpg',tone:(cat*7+i*3)%12};}
 function setPersonAvatar(el,p){if(!el||!p)return;el.replaceChildren();const img=document.createElement('img');img.className='ai-person-avatar-img';img.src=p.avatarUrl||person(p.cat,p.i).avatarUrl;img.alt=p.name||'';img.loading='lazy';img.decoding='async';img.onerror=()=>{img.remove();el.textContent=p.avatar||'👩🏻';};el.append(img);}
 
 const chatWallpaperMotifs=[
@@ -489,7 +489,6 @@ function deliverPendingShares(recipient){
  try{localStorage.setItem('maya_known_profiles_'+recipient.id,JSON.stringify(known.slice(-200)));localStorage.setItem('maya_internal_shares_'+recipient.id,JSON.stringify(transcript.slice(-300)));localStorage.removeItem(queueKey);if(activeGirl&&activeGirl.id===recipient.id)queue.forEach(item=>renderSharedMessages(item.messages||[],recipient.id));}catch(e){}
 }
 let processingPending=false;
-function fastCategoryReply(p,text){const l=lang(),line=(statusLines[l]?.[p.cat]||statusLines.en[p.cat])[((p.i+String(text).length)%5)];return l==='bn'?'তোমার কথাটা বুঝেছি 😊 '+line+' তোমার প্রশ্নটা নিয়ে আর একটু কথা বলি?':l==='hi'?'तुम्हारी बात समझ गई 😊 '+line+' इस बारे में थोड़ा और बताओ?':'I understand what you mean 😊 '+line+' Tell me a little more about it?';}
 async function deliverText(text,fromQueue=false){
  if(!activeGirl||!isOnline(activeGirl)){if(activeGirl){pendingTexts.push(text);savePendingTexts(activeGirl.id,pendingTexts);}return false;}
  const targetId=activeGirl.id,indicator=showTyping(),clearTyping=()=>{if(indicator.isConnected)indicator.remove();};
@@ -497,10 +496,8 @@ async function deliverText(text,fromQueue=false){
  try{
   const instantAnswer=localCharacterAnswer(activeGirl,text);
   if(instantAnswer){clearTyping();if(activeGirl&&activeGirl.id===targetId)message('bot',instantAnswer);if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}
-  const request=api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})}).then(value=>({value}),error=>({error}));
-  const outcome=await Promise.race([request,new Promise(resolve=>setTimeout(()=>resolve({timeout:true}),2200))]);
-  if(outcome.timeout){clearTyping();const quick=fastCategoryReply(activeGirl,text);const quickBox=activeGirl&&activeGirl.id===targetId?message('bot',quick):null;request.then(result=>{if(result.error||!result.value||!quickBox||!quickBox.isConnected)return;const lateReply=String(result.value.reply||'');if(!lateReply)return;const avatar=quickBox.querySelector('.ai-reply-avatar');quickBox.replaceChildren(...(avatar?[avatar]:[]),document.createTextNode(lateReply));const saved=readChatHistory(targetId);const entry=saved.find(m=>m.id===quickBox.dataset.chatMessageId);if(entry){entry.content=lateReply;writeChatHistory(targetId,saved);}if(result.value.category_suggestion)renderCategorySuggestionCards(result.value.category_suggestion);});if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}
-  if(outcome.error)throw outcome.error;const r=outcome.value;clearTyping();
+  const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
+  clearTyping();
   const reply=String(r.reply||tr('fail'));
   if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl)){
    message('bot',reply);
