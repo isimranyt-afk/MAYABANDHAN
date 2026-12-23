@@ -1000,10 +1000,13 @@ def ai_category_qa_answer(category_id, text, language):
     key = norm(text)
     # Temporary category readiness check: type C / সি / सी in this category chat.
     if key in {'c', 'সি', 'सी'}:
+        category_name = str(data.get('category_names', {}).get(language, '')).strip()
+        if not category_name:
+            return None
         return {
-            'bn': 'হ্যাঁ, এই ক্যাটাগরির প্রশ্ন-উত্তর আলাদা করা হয়েছে। এই ক্যাটাগরির নিজস্ব প্রশ্ন-উত্তর শিগগিরই আসছে।',
-            'hi': 'हाँ, इस श्रेणी के सवाल-जवाब अलग कर दिए गए हैं। इस श्रेणी के अपने सवाल-जवाब जल्द आ रहे हैं।',
-            'en': 'Yes, this category has its own separate Q&A file. Category-specific questions and answers are coming soon.'
+            'bn': f'হ্যাঁ, আমি {category_name} ক্যাটাগরির প্রশ্ন-উত্তর আলাদা করেছি। এই ক্যাটাগরির নিজস্ব প্রশ্ন-উত্তর এখনো আসছে।',
+            'hi': f'हाँ, मैंने {category_name} श्रेणी के सवाल-जवाब अलग कर दिए हैं। इस श्रेणी के अपने सवाल-जवाब अभी आने वाले हैं।',
+            'en': f'Yes, I have separated the Q&A for the {category_name} category. This category’s own questions and answers are coming soon.'
         }[language]
     entries = data.get('qa', {}).get(language, [])
     for entry in entries:
