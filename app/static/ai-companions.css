@@ -187,16 +187,15 @@
 .ai-shared-story-copy{display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
 .ai-shared-story-copy b{font-size:13px!important;line-height:1.2!important;font-weight:800!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .ai-shared-story-copy small{font-size:11px!important;line-height:1.2!important;opacity:.8!important}
-.ai-shared-story-preview{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:22px;background:#080510d9}
-.ai-shared-story-preview.is-open{display:flex}
-.ai-shared-story-preview-box{width:min(310px,88vw);min-height:260px;padding:14px;border-radius:20px;background:linear-gradient(145deg,#352044,#191327);color:#fff;box-shadow:0 18px 55px #0009}
-.ai-shared-story-preview-box header{display:flex;align-items:center;gap:9px;margin-bottom:22px}
-.ai-shared-story-preview-box header img{width:34px;height:34px;border-radius:50%;object-fit:cover}
-.ai-shared-story-preview-box header b{font-size:13px;flex:1}
-.ai-shared-story-preview-box header button{border:0;background:#ffffff18;color:#fff;border-radius:50%;width:30px;height:30px;font-size:21px}
-.ai-shared-story-preview-content{min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
-.ai-shared-story-preview-content span{font-size:34px}
-.ai-shared-story-preview-content p{margin:0;font-size:17px;line-height:1.55;overflow-wrap:anywhere}
+.ai-shared-story-preview{position:fixed;inset:0;z-index:10050;display:none;align-items:stretch;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box;background:linear-gradient(180deg,#09070def,#17101fee 28%,#17101fee);color:#fff;touch-action:manipulation}
+.ai-shared-story-preview.is-open{display:flex;animation:mayaStatusIn .24s ease-out both}
+.ai-shared-story-preview-box{display:flex;flex-direction:column;width:100%;min-height:0;padding:0;border:0;border-radius:0;background:transparent;color:#fff;box-shadow:none}
+.ai-shared-story-preview-box header{display:flex;align-items:center;gap:10px;min-height:42px;margin:0 0 14px}
+.ai-shared-story-preview-box header img{width:38px;height:38px;border-radius:50%;object-fit:cover}
+.ai-shared-story-preview-box header b{font-size:15px;flex:1}
+.ai-shared-story-preview-content{position:relative;display:flex;flex:1;min-height:0;align-items:center;justify-content:center;flex-direction:column;gap:20px;padding:24px 18px;text-align:center;border-radius:24px;background:radial-gradient(circle at 18% 20%,#ffffff35,transparent 35%),linear-gradient(145deg,#9b477c,#392653 62%,#17152f);box-shadow:inset 0 0 70px #0003,0 12px 35px #0004}
+.ai-shared-story-preview-content span{font-size:clamp(48px,14vw,76px);filter:drop-shadow(0 8px 14px #0004)}
+.ai-shared-story-preview-content p{max-width:620px;margin:0 12px;font-size:clamp(21px,5vw,29px);line-height:1.65;font-weight:800;white-space:pre-wrap;overflow-wrap:anywhere;text-shadow:0 3px 18px #0005}
 
 
 /* Compact, polished category character shortcuts: every card remains a direct-chat button. */
