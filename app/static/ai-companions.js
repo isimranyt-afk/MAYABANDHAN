@@ -443,7 +443,7 @@ function renderCategorySuggestionCards(suggestion){
  });
  if(wrap.children.length){const last=$('#aiChatMessages').lastElementChild;if(last?.classList.contains('ai-message')&&last.classList.contains('bot'))last.append(wrap);else $('#aiChatMessages').append(wrap);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;}
 }
-function restoreChatHistory(p){const saved=readChatHistory(p.id);restoringChat=true;try{saved.forEach(m=>{const box=message(m.role,m.content,false);box.dataset.chatMessageId=m.id||'';});}finally{restoringChat=false;}return saved.length;}
+function restoreChatHistory(p){const saved=readChatHistory(p.id);restoringChat=true;try{saved.forEach(m=>{const box=message(m.role,m.content,false);box.dataset.chatMessageId=m.id||'';if(m.category_suggestion)renderCategorySuggestionCards(m.category_suggestion);});}finally{restoringChat=false;}return saved.length;}
 function deleteChatMessage(id){if(!activeGirl||!id)return;const items=readChatHistory(activeGirl.id).filter(m=>m.id!==id);writeChatHistory(activeGirl.id,items);$('#aiChatMessages [data-chat-message-id="'+CSS.escape(id)+'"]')?.remove();}
 async function clearCurrentChat(){if(!activeGirl)return;const id=activeGirl.id;localStorage.setItem(chatHistoryReadyKey(id),'1');localStorage.setItem(chatHistoryKey(id),'[]');localStorage.removeItem('maya_internal_shares_'+id);localStorage.removeItem('maya_pending_profile_shares_'+id);localStorage.removeItem(pendingTextKey(id));localStorage.removeItem(heldReplyKey(id));clearCompanionUnread(id);pendingTexts=[];heldReplies=[];renderedShareMessages.forEach(k=>{if(k.startsWith(id+':'))renderedShareMessages.delete(k);});$('#aiChatMessages').replaceChildren();try{await api('/api/history/'+encodeURIComponent(uid)+'/'+id,{method:'DELETE'});}catch(e){console.warn('Server chat clear did not sync:',e);}}
 function chatMenuText(key){const l=lang();return ({menu:{bn:'মেনু',hi:'मेन्यू',en:'Menu'},clear:{bn:'চ্যাট ক্লিয়ার করো',hi:'चैट साफ़ करें',en:'Clear chat'},confirm:{bn:'এই চ্যাটের সব মেসেজ মুছে ফেলবে?',hi:'क्या आप इस चैट के सभी संदेश हटाना चाहते हैं?',en:'Delete all messages in this chat?'},deleteOne:{bn:'এই মেসেজটি মুছে ফেলবে?',hi:'क्या यह संदेश हटाना है?',en:'Delete this message?'},ok:{bn:'ওকে',hi:'ठीक है',en:'OK'}})[key][l];}
@@ -493,7 +493,10 @@ async function deliverText(text,fromQueue=false){
   const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
   await new Promise(resolve=>setTimeout(resolve,1600));clearTyping();
   const reply=String(r.reply||tr('fail'));
-  if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl)){message('bot',reply);renderCategorySuggestionCards(r.category_suggestion);}
+  if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl)){
+   message('bot',reply);
+   if(r.category_suggestion){const saved=readChatHistory(targetId);const last=saved[saved.length-1];if(last&&last.role==='bot'&&last.content===reply){last.category_suggestion=r.category_suggestion;writeChatHistory(targetId,saved);}renderCategorySuggestionCards(r.category_suggestion);}
+  }
   if(fromQueue){markCompanionUnread(targetId);updatePresence();}
   return true;
  }catch(err){
