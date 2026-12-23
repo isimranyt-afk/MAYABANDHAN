@@ -1,0 +1,15 @@
+{
+  "category_id": 8,
+  "category_key": "childhood_friend",
+  "category_names": {
+    "bn": "ছোটবেলার বন্ধু",
+    "hi": "बचपन की दोस्त",
+    "en": "Childhood Friend"
+  },
+  "status": "coming_soon",
+  "qa": {
+    "bn": [],
+    "hi": [],
+    "en": []
+  }
+}
