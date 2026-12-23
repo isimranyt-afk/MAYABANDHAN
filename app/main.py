@@ -2563,7 +2563,7 @@ def micro_conversation_reply(text, language, history):
     """Short, turn-by-turn companion replies; input script never overrides app language."""
     lang = language if language in ('bn', 'hi', 'en') else 'en'
     q = _conversation_input(text)
-    q = re.sub(r'[^a-z0-9\\u0980-\\u09ff\\u0900-\\u097f ]+', ' ', q.lower())
+    q = re.sub(r'[^a-z0-9\u0980-\u09ff\u0900-\u097f ]+', ' ', q.lower())
     q = ' '.join(q.split())
     patterns = [
       ('greet', r'^(hi|hello|hey|হাই|হ্যালো|নমস্কার|नमस्ते|हाय)( |$)'),
@@ -2639,7 +2639,7 @@ def micro_conversation_reply(text, language, history):
         'open':['Hmm, tell me what happened next 😊','I see. What is going through your mind now? 💗','Oh really? Tell me a little more.','And what did you say after that? 😄']
       }
     }
-    recent = {str(row.get('content','')).strip() for row in (history or []) if isinstance(row,dict) and row.get('role')=='assistant'}
+    recent = {str(row['content']).strip() for row in (history or []) if row['role']=='assistant' and row['content']}
     options = [line for line in banks[lang][topic] if line not in recent]
     return random.choice(options or banks[lang][topic])
 
