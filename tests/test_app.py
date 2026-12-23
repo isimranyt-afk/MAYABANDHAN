@@ -320,3 +320,21 @@ def test_personal_identity_answers_continue_with_related_followups_in_selected_l
     assert bn and "বাবার নাম" in bn and "স্মৃতি" in bn
     assert hi and "माँ" in hi and ("याद" in hi or "बात" in hi)
     assert en and "village" in en and "favourite memory" in en
+
+
+def test_ai_companion_natural_conversation_covers_daily_school_home_and_acknowledgements():
+    from app.main import _natural_conversation_reply
+    history=[]
+    assert _natural_conversation_reply(20, "তুমি এখন কী করছ?", "bn", history)
+    assert _natural_conversation_reply(20, "তুমি কোন ক্লাসে পড়ো?", "bn", history)
+    assert _natural_conversation_reply(20, "তোমাদের বাড়ি যেতে হলে কীভাবে যাব?", "bn", history)
+    assert _natural_conversation_reply(20, "ও আচ্ছা", "bn", history)
+    assert _natural_conversation_reply(21, "What are you doing?", "en", history)
+    assert _natural_conversation_reply(21, "Which class are you in?", "en", history)
+    assert _natural_conversation_reply(22, "तुम किस कक्षा में पढ़ती हो?", "hi", history)
+
+
+def test_ai_companion_natural_conversation_handles_romanized_bengali():
+    from app.main import _natural_conversation_reply
+    assert _natural_conversation_reply(20, "Ekhon ki korcho?", "bn", [])
+    assert _natural_conversation_reply(20, "Tomader bari jete hole kivabe jabo?", "bn", [])
