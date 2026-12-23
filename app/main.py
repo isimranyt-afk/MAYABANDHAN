@@ -980,27 +980,23 @@ def ai_companion_offline_reply(cid, text, language, history):
 def _conversation_input(text):
     """Normalize common Bengali/Hindi romanization, chat shorthand and noisy spelling."""
     q=norm(text)
-    # Common chat abbreviations and phonetic spellings; only normalize known tokens.
     aliases={
-      'ami':'ami','amee':'ami','amii':'ami','aami':'ami','amr':'amar','amaar':'amar',
-      'tmi':'tumi','tumii':'tumi','tume':'tumi','tumy':'tumi','tumi':'tumi',
-      'ki':'ki','kee':'ki','k':'ki','kya':'kya','kyaa':'kya',
-      'korcho':'korcho','korchho':'korcho','krcho':'korcho','korso':'korcho','korchis':'korchis',
-      'kro':'koro','koro':'koro','kr':'koro','kor':'koro',
-      'kothay':'kothay','kothai':'kothay','kaha':'kahan','kahan':'kahan',
-      'acho':'acho','achho':'acho','aso':'acho','a6o':'acho',
-      'accha':'accha','acha':'accha','achha':'accha','okk':'ok','okkay':'okay',
-      'hmm':'hmm','hmmm':'hmm','hm':'hmm','h':'hmm','ha':'ha','haa':'ha','han':'haan',
-      'main':'main','mein':'main','mai':'main','me':'main','m':'main',
-      'rahi':'rahi','rhi':'rahi','rahe':'rahe','rhe':'rahe','ho':'ho','hai':'hai','hain':'hain',
-      'tum':'tum','tu':'tum','ap':'aap','aap':'aap','kese':'kaise','kaise':'kaise',
-      'krna':'karna','karrahe':'karrahe','karrahi':'karrahi','kar':'kar'
+      'amee':'ami','amii':'ami','aami':'ami','amr':'amar','amaar':'amar',
+      'tmi':'tumi','tumii':'tumi','tume':'tumi','tumy':'tumi',
+      'kee':'ki','kya':'kya','kyaa':'kya','korchho':'korcho','krcho':'korcho','korso':'korcho',
+      'kro':'koro','kr':'koro','kothai':'kothay','kaha':'kahan','accha':'accha','acha':'accha','achha':'accha',
+      'okk':'ok','okkay':'okay','hmmm':'hmm','hm':'hmm','h':'hmm','haa':'ha','han':'haan',
+      'mein':'main','mai':'main','me':'main','m':'main','rhi':'rahi','rhe':'rahe','kese':'kaise'
     }
-    words=q.split()
-    q=' '.join(aliases.get(w,w) for w in words)
-    # Rejoin letter-by-letter inputs such as A M I / T-U-M-I without merging normal words.
+    q=' '.join(aliases.get(w,w) for w in q.split())
     q=re.sub(r'(?<!\S)(?:[a-z]\s+){1,}[a-z](?!\S)',lambda m:re.sub(r'\s+','',m.group(0)),q)
-    return q
+    compact=q.replace(' ','')
+    compact_map={
+      'amikikorchi':'ami ki korchi','amikikorcho':'ami ki korcho',
+      'tumikikorcho':'tumi ki korcho','tumikikorcho':'tumi ki korcho',
+      'tumkyakarrahih':'tum kya kar rahi ho','tumkyakarraheho':'tum kya kar rahe ho'
+    }
+    return compact_map.get(compact,q)
 
 def _natural_conversation_reply(cid, text, language, history):
     """Natural, varied offline conversation for AI companions in the selected app language."""
@@ -1010,63 +1006,62 @@ def _natural_conversation_reply(cid, text, language, history):
     banks={
       'bn':{
        'ack':['হ্যাঁ 😊 তা বলো, তোমার কী মনে হয়?','হুম, বুঝলাম। তোমার সঙ্গেও এমন হয়েছে কখনো?','ও আচ্ছা! তারপর কী হলো?','সত্যি নাকি! একটু খুলে বলো তো।','বাহ! শুনে ভালো লাগল। আর বলো?','আচ্ছা, এবার তোমার খবরটা বলো।'],
-       'doing':['এই তো, একটু বসে আছি 😊','একটু গান শুনছিলাম, এখন তোমার সঙ্গে গল্প করছি। 🎶','ফোনটা দেখছিলাম, তোমার মেসেজ পেলাম।','একটু বিশ্রাম নিচ্ছি। তুমি কী করছ?','পড়তে বসেছিলাম, একটু বিরতি নিলাম।','মায়ের সঙ্গে গল্প করছিলাম।','জানালার পাশে বসে আছি, বাইরে হাওয়া দিচ্ছে।','একটু ঘর গুছাচ্ছিলাম।'],
-       'study':['আমি ক্লাস ১০-এ পড়ি 😊 তুমি কোন ক্লাসে পড়ো?','এখন স্কুলের পড়াশোনা নিয়েই ব্যস্ত। তোমার প্রিয় বিষয় কোনটা?','পড়াশোনা করছি, তবে ছুটির দিনটা বেশ ভালো লাগে! কোন বিষয়টা তোমার সহজ লাগে?'],
+       'doing':['এই তো, একটু বসে আছি 😊','একটু গান শুনছিলাম, এখন তোমার সঙ্গে গল্প করছি। 🎶','ফোনটা দেখছিলাম, তোমার মেসেজ পেলাম।','একটু বিশ্রাম নিচ্ছি। তুমি কী করছ?','পড়তে বসেছিলাম, একটু বিরতি নিলাম।','মায়ের সঙ্গে গল্প করছিলাম।','জানালার পাশে বসে আছি।','একটু ঘর গুছাচ্ছিলাম।'],
+       'study':['আমি ক্লাস ১০-এ পড়ি 😊 তুমি কোন ক্লাসে পড়ো?','এখন স্কুলের পড়াশোনা নিয়েই ব্যস্ত। তোমার প্রিয় বিষয় কোনটা?','পড়াশোনা করছি, তবে ছুটির দিনটা বেশ ভালো লাগে!'],
        'school':['স্কুলের দিনগুলোতে কত গল্প জমে! তোমার প্রিয় শিক্ষক কে?','পরীক্ষার আগে একটু চাপ হয়, তাই না? তুমি কীভাবে প্রস্তুতি নাও?','টিফিনের সময় বন্ধুদের সঙ্গে আড্ডা দিতে ভালো লাগে। তোমাদের স্কুলে কেমন?'],
-       'home':['আমি কাল্পনিক চরিত্রের গল্পের জায়গা হিসেবে '+(d.get('home') or 'নিজের এলাকায়')+' বলি 😊 তুমি কোন দিক থেকে আসবে?','বাসস্ট্যান্ড থেকে কত দূর, সেটা তোমার শুরুর জায়গা জানলে গল্পের মতো করে বুঝিয়ে বলতে পারব।','আমাদের এলাকার কাছে বাজার আর ছোট দোকান আছে—তোমাদের এলাকায় কী আছে?'],
-       'family':['পরিবারের সঙ্গে সন্ধ্যায় গল্প করতে ভালো লাগে। তোমাদের বাড়িতে কয়জন থাকো?','বাড়ির সবার সঙ্গে সময় কাটানো ভালো লাগে। তোমার পরিবারের কার সঙ্গে বেশি গল্প হয়?','আত্মীয়দের বাড়ি গেলে ছোটবেলার কত স্মৃতি মনে পড়ে! তোমারও হয়?'],
-       'food':['খাবারের কথা উঠতেই খিদে পেয়ে গেল! তোমার প্রিয় খাবার কী?','বাড়ির রান্নার স্বাদই আলাদা, তাই না? তুমি কোন রান্না সবচেয়ে পছন্দ করো?','আজ হলে গরম গরম খিচুড়ি খেতে ইচ্ছে করত। তোমার কী খেতে মন চাইছে?'],
-       'hobby':['অবসরে গান শোনা, গল্প করা আর একটু ঘোরাঘুরি ভালো লাগে। তোমার শখ কী?','নতুন কিছু শেখার ইচ্ছে আছে। তুমি অবসরে কী করো?','ছোট্ট কোনো শখও মন ভালো করে দেয়। তোমার সবচেয়ে প্রিয় কাজ কোনটা?'],
-       'music':['শান্ত আর মিষ্টি গান শুনতে ভালো লাগে। তুমি কোন গানটা বারবার শোনো? 🎶','আজ একটা ভালো গান সাজেস্ট করো না!','গান শুনলে অনেক সময় মুডটাই বদলে যায়। তোমার প্রিয় গায়ক কে?'],
-       'movie':['রোমান্টিক আর কমেডি—দুটোই দেখতে ভালো লাগে। তুমি শেষ কোন সিনেমাটা দেখেছ?','একটা ভালো সিনেমা হলে সময় কীভাবে কেটে যায় বোঝাই যায় না!','সিরিজ দেখো, নাকি সিনেমা বেশি পছন্দ?'],
-       'travel':['আমার পাহাড় আর সবুজ জায়গা দেখতে ইচ্ছে করে। তুমি পাহাড় পছন্দ করো, নাকি সমুদ্র?','একদিন সুন্দর কোথাও ঘুরতে গেলে মন্দ হয় না! কোথায় যেতে চাও?','তোমার এলাকার কাছাকাছি ঘোরার ভালো জায়গা আছে?'],
-       'feelings':['কী হয়েছে বলবে? চাইলে ধীরে ধীরে বলো, আমি শুনছি। 💗','মন খারাপ হলে সব কথা একসঙ্গে বলতে হয় না। যতটুকু স্বস্তি লাগে বলো।','তোমার অনুভূতিটা বুঝতে চাই। আজ এমন লাগছে কেন?'],
-       'love':['ভালো লাগা সুন্দর, তবে দুজনের সম্মান আর স্বস্তি থাকাটাই সবচেয়ে জরুরি। তোমার কাছে ভালোবাসার মানে কী? 💗','ছোট ছোট যত্নই অনেক সময় সবচেয়ে বেশি মনে থাকে। তুমি কীভাবে যত্ন পেতে ভালোবাসো?','একটা আন্তরিক কথা অনেক বড় উপহার হতে পারে, তাই না?'],
-       'joke':['আরে, তোমার কথায় তো হাসি পেয়ে গেল! 😂 এবার আমার জন্য একটা মজার ঘটনা বলো।','তুমি বেশ মজার! আচ্ছা, একটা ধাঁধা বলি?','হাসতে হাসতে পেট ব্যথা হয়ে যাবে কিন্তু! 😄'],
-       'future':['তোমার স্বপ্নের কথা শুনতে ভালো লাগবে। ভবিষ্যতে কী হতে চাও?','একটা ছোট লক্ষ্য ঠিক করে এগোলেও অনেক দূর যাওয়া যায়। তোমার সবচেয়ে বড় ইচ্ছে কী?'],
-       'weather':['বৃষ্টির দিনে জানালার পাশে বসে গল্প করতে বেশ লাগে। তোমাদের ওখানে আবহাওয়া কেমন?','এই আবহাওয়ায় চা আর গান—দারুণ জুটি! তোমার পছন্দ কী?'],
-       'generic':['হুম 😊 তারপর বলো, তোমার কী খবর?','আচ্ছা, বুঝলাম। আর কী চলছে তোমার?','তা তোমার আজকের দিনটা কেমন গেল?','তুমি বলো, আজ নতুন কী ঘটল?','একটা কথা জিজ্ঞেস করি—অবসরে কী করতে ভালোবাসো?']
+       'home':['আমার কাল্পনিক চরিত্রের গল্পের বাড়ি '+(d.get('home') or 'নিজের এলাকায়')+' 😊 তুমি কোন দিক থেকে আসবে?','তোমার শুরুর জায়গাটা বললে গল্পের মতো করে রাস্তা বুঝিয়ে বলতে পারব।','আমাদের এলাকার কাছে বাজার আর ছোট দোকান আছে—তোমাদের এলাকায় কী আছে?'],
+       'family':['পরিবারের সঙ্গে সন্ধ্যায় গল্প করতে ভালো লাগে। তোমাদের বাড়িতে কয়জন থাকো?','বাড়ির সবার সঙ্গে সময় কাটানো ভালো লাগে। তোমার পরিবারের কার সঙ্গে বেশি গল্প হয়?'],
+       'food':['খাবারের কথা উঠতেই খিদে পেয়ে গেল! তোমার প্রিয় খাবার কী?','বাড়ির রান্নার স্বাদই আলাদা, তাই না? তুমি কোন রান্না সবচেয়ে পছন্দ করো?'],
+       'hobby':['অবসরে গান শোনা, গল্প করা আর একটু ঘোরাঘুরি ভালো লাগে। তোমার শখ কী?','নতুন কিছু শেখার ইচ্ছে আছে। তুমি অবসরে কী করো?'],
+       'music':['শান্ত আর মিষ্টি গান শুনতে ভালো লাগে। তুমি কোন গানটা বারবার শোনো? 🎶','আজ একটা ভালো গান সাজেস্ট করো না!'],
+       'movie':['রোমান্টিক আর কমেডি—দুটোই দেখতে ভালো লাগে। তুমি শেষ কোন সিনেমাটা দেখেছ?','সিরিজ দেখো, নাকি সিনেমা বেশি পছন্দ?'],
+       'travel':['আমার পাহাড় আর সবুজ জায়গা দেখতে ইচ্ছে করে। তুমি পাহাড় পছন্দ করো, নাকি সমুদ্র?','একদিন সুন্দর কোথাও ঘুরতে গেলে মন্দ হয় না! কোথায় যেতে চাও?'],
+       'feelings':['কী হয়েছে বলবে? চাইলে ধীরে ধীরে বলো, আমি শুনছি। 💗','মন খারাপ হলে যতটুকু ইচ্ছে বলো।'],
+       'love':['ভালো লাগা সুন্দর, তবে দুজনের সম্মান আর স্বস্তি থাকাটাই সবচেয়ে জরুরি। তোমার কাছে ভালোবাসার মানে কী? 💗','ছোট ছোট যত্নই অনেক সময় সবচেয়ে বেশি মনে থাকে।'],
+       'joke':['আরে, তোমার কথায় তো হাসি পেয়ে গেল! 😂 এবার আমার জন্য একটা মজার ঘটনা বলো।','তুমি বেশ মজার! আচ্ছা, একটা ধাঁধা বলি?'],
+       'future':['তোমার স্বপ্নের কথা শুনতে ভালো লাগবে। ভবিষ্যতে কী হতে চাও?','তোমার সবচেয়ে বড় ইচ্ছে কী?'],
+       'weather':['বৃষ্টির দিনে জানালার পাশে বসে গল্প করতে বেশ লাগে। তোমাদের ওখানে আবহাওয়া কেমন?','এই আবহাওয়ায় চা আর গান—দারুণ জুটি!'],
+       'generic':['হুম 😊 তারপর বলো, তোমার কী খবর?','আচ্ছা, বুঝলাম। আর কী চলছে তোমার?','তা তোমার আজকের দিনটা কেমন গেল?','তুমি বলো, আজ নতুন কী ঘটল?']
       },
       'hi':{
-       'ack':['हाँ 😊 बताओ, तुम्हें क्या लगता है?','हम्म, समझ गई। तुम्हारे साथ भी ऐसा हुआ है?','अच्छा! फिर क्या हुआ?','सच में? थोड़ा खुलकर बताओ।','वाह! सुनकर अच्छा लगा। और बताओ?','अब तुम अपना हाल बताओ।'],
+       'ack':['हाँ 😊 बताओ, तुम्हें क्या लगता है?','हम्म, समझ गई। तुम्हारे साथ भी ऐसा हुआ है?','अच्छा! फिर क्या हुआ?','सच में? थोड़ा खुलकर बताओ।','वाह! सुनकर अच्छा लगा। और बताओ?'],
        'doing':['बस थोड़ी देर बैठी हूँ 😊','गाना सुन रही थी, अब तुमसे बातें कर रही हूँ। 🎶','फोन देख रही थी, तुम्हारा मैसेज आ गया।','थोड़ा आराम कर रही हूँ। तुम क्या कर रहे हो?','पढ़ने बैठी थी, अभी थोड़ा ब्रेक लिया है।','माँ के साथ बातें कर रही थी।','खिड़की के पास बैठी हूँ।','कमरा थोड़ा ठीक कर रही थी।'],
        'study':['मैं दसवीं कक्षा में पढ़ती हूँ 😊 तुम किस क्लास में हो?','अभी स्कूल की पढ़ाई में व्यस्त हूँ। तुम्हारा पसंदीदा विषय कौन-सा है?','पढ़ाई चल रही है, लेकिन छुट्टी का दिन अच्छा लगता है!'],
-       'school':['स्कूल की कितनी सारी यादें होती हैं! तुम्हारे पसंदीदा शिक्षक कौन हैं?','परीक्षा से पहले थोड़ा तनाव होता है, है ना? तुम तैयारी कैसे करते हो?','टिफिन में दोस्तों के साथ बातें करना अच्छा लगता है। तुम्हारा स्कूल कैसा है?'],
-       'home':['मेरी काल्पनिक कहानी का घर '+(d.get('home') or 'अपने इलाके')+' के आसपास है 😊 तुम कहाँ से आओगे?','बस स्टैंड से दूरी तुम्हारी शुरुआती जगह जानकर बता पाऊँगी।','हमारे इलाके में बाजार और छोटी दुकानें हैं। तुम्हारे यहाँ क्या है?'],
-       'family':['शाम को परिवार के साथ बातें करना अच्छा लगता है। तुम्हारे घर में कितने लोग हैं?','घर में किसके साथ तुम्हारी सबसे ज़्यादा बातें होती हैं?','रिश्तेदारों के घर जाकर बचपन की यादें ताज़ा हो जाती हैं। तुम्हारे साथ भी?'],
-       'food':['खाने की बात से भूख लग गई! तुम्हारा पसंदीदा खाना क्या है?','घर के खाने का स्वाद ही अलग होता है। तुम्हें कौन-सी डिश पसंद है?','आज गरम खिचड़ी खाने का मन है। तुम्हारा क्या मन है?'],
-       'hobby':['खाली समय में गाने सुनना, बातें करना और घूमना अच्छा लगता है। तुम्हारा शौक क्या है?','कुछ नया सीखने का मन है। तुम खाली समय में क्या करते हो?'],
-       'music':['मुझे सुकून वाले गाने पसंद हैं। तुम कौन-सा गाना बार-बार सुनते हो? 🎶','आज कोई अच्छा गाना सुझाओ ना!','तुम्हारा पसंदीदा गायक कौन है?'],
-       'movie':['मुझे रोमांस और कॉमेडी दोनों पसंद हैं। तुमने आखिरी फिल्म कौन-सी देखी?','अच्छी फिल्म हो तो समय का पता ही नहीं चलता!','तुम फिल्में देखते हो या वेब सीरीज़?'],
-       'travel':['मेरा मन पहाड़ों और हरियाली वाली जगहों पर जाने का करता है। तुम्हें पहाड़ पसंद हैं या समुद्र?','कभी किसी खूबसूरत जगह घूमने चलें तो अच्छा हो!','तुम्हारे इलाके में घूमने की अच्छी जगह है?'],
-       'feelings':['क्या हुआ, बताओगे? चाहो तो धीरे-धीरे कहो, मैं सुन रही हूँ। 💗','जितना सहज लगे उतना बताओ।','मैं तुम्हारी भावना समझना चाहती हूँ। आज ऐसा क्यों लग रहा है?'],
-       'love':['पसंद और प्यार में सम्मान और दोनों की सहजता ज़रूरी है। तुम्हारे लिए प्यार का क्या मतलब है? 💗','छोटी-छोटी परवाह भी बहुत मायने रखती है। तुम्हें किस तरह की परवाह अच्छी लगती है?'],
-       'joke':['अरे, तुम्हारी बात सुनकर हँसी आ गई! 😂 अब तुम भी कोई मज़ेदार बात सुनाओ।','तुम तो बड़े मज़ाकिया हो! एक पहेली पूछूँ?','हँसते-हँसते पेट दुख जाएगा! 😄'],
+       'school':['स्कूल की कितनी सारी यादें होती हैं! तुम्हारे पसंदीदा शिक्षक कौन हैं?','परीक्षा से पहले थोड़ा तनाव होता है, है ना? तुम तैयारी कैसे करते हो?'],
+       'home':['मेरी काल्पनिक कहानी का घर '+(d.get('home') or 'अपने इलाके')+' के आसपास है 😊 तुम कहाँ से आओगे?','अपनी शुरुआती जगह बताओ, फिर आसान रास्ता समझा दूँगी।','हमारे इलाके में बाजार और छोटी दुकानें हैं। तुम्हारे यहाँ क्या है?'],
+       'family':['शाम को परिवार के साथ बातें करना अच्छा लगता है। तुम्हारे घर में कितने लोग हैं?','घर में किसके साथ तुम्हारी सबसे ज़्यादा बातें होती हैं?'],
+       'food':['खाने की बात से भूख लग गई! तुम्हारा पसंदीदा खाना क्या है?','घर के खाने का स्वाद ही अलग होता है। तुम्हें कौन-सी डिश पसंद है?'],
+       'hobby':['खाली समय में गाने सुनना, बातें करना और घूमना अच्छा लगता है। तुम्हारा शौक क्या है?','तुम खाली समय में क्या करते हो?'],
+       'music':['मुझे सुकून वाले गाने पसंद हैं। तुम कौन-सा गाना बार-बार सुनते हो? 🎶','आज कोई अच्छा गाना सुझाओ ना!'],
+       'movie':['मुझे रोमांस और कॉमेडी दोनों पसंद हैं। तुमने आखिरी फिल्म कौन-सी देखी?','तुम फिल्में देखते हो या वेब सीरीज़?'],
+       'travel':['मेरा मन पहाड़ों और हरियाली वाली जगहों पर जाने का करता है। तुम्हें पहाड़ पसंद हैं या समुद्र?','कभी किसी खूबसूरत जगह घूमने चलें तो अच्छा हो!'],
+       'feelings':['क्या हुआ, बताओगे? चाहो तो धीरे-धीरे कहो, मैं सुन रही हूँ। 💗','जितना सहज लगे उतना बताओ।'],
+       'love':['पसंद और प्यार में सम्मान और दोनों की सहजता ज़रूरी है। तुम्हारे लिए प्यार का क्या मतलब है? 💗','छोटी-छोटी परवाह भी बहुत मायने रखती है।'],
+       'joke':['अरे, तुम्हारी बात सुनकर हँसी आ गई! 😂 अब तुम भी कोई मज़ेदार बात सुनाओ।','तुम तो बड़े मज़ाकिया हो! एक पहेली पूछूँ?'],
        'future':['तुम्हारे सपनों के बारे में सुनना चाहूँगी। बड़े होकर क्या बनना चाहते हो?','तुम्हारा सबसे बड़ा लक्ष्य क्या है?'],
-       'weather':['बारिश में खिड़की के पास बैठकर बातें करना अच्छा लगता है। तुम्हारे यहाँ मौसम कैसा है?','इस मौसम में चाय और गाने—कमाल! तुम्हें क्या पसंद है?'],
-       'generic':['हम्म 😊 फिर बताओ, तुम्हारा क्या हाल है?','अच्छा, और क्या चल रहा है?','आज तुम्हारा दिन कैसा रहा?','आज कुछ नया हुआ?','खाली समय में क्या करना पसंद है?']
+       'weather':['बारिश में खिड़की के पास बैठकर बातें करना अच्छा लगता है। तुम्हारे यहाँ मौसम कैसा है?','इस मौसम में चाय और गाने—कमाल!'],
+       'generic':['हम्म 😊 फिर बताओ, तुम्हारा क्या हाल है?','अच्छा, और क्या चल रहा है?','आज तुम्हारा दिन कैसा रहा?','आज कुछ नया हुआ?']
       },
       'en':{
-       'ack':['Yeah 😊 What do you think?','I see. Has that happened to you too?','Oh really! What happened next?','Seriously? Tell me a little more.','That’s lovely! What else?','Now tell me how things are with you.'],
+       'ack':['Yeah 😊 What do you think?','I see. Has that happened to you too?','Oh really! What happened next?','Seriously? Tell me a little more.','That’s lovely! What else?'],
        'doing':['Just sitting for a bit 😊','I was listening to music; now I’m chatting with you. 🎶','I was checking my phone and saw your message.','Taking a little rest. What are you up to?','I was studying and just took a break.','I was chatting with my mum.','Sitting by the window for a while.','Tidying up my room.'],
        'study':['I’m in class 10 😊 Which class are you in?','I’m busy with schoolwork these days. What subject do you like most?','I’m studying, though I do enjoy a day off!'],
-       'school':['School days leave so many memories! Who is your favourite teacher?','Exams can feel stressful. How do you usually prepare?','I enjoy chatting with friends during lunch. What is your school like?'],
+       'school':['School days leave so many memories! Who is your favourite teacher?','Exams can feel stressful. How do you usually prepare?'],
        'home':['In my fictional character story, I live around '+(d.get('home') or 'my neighbourhood')+' 😊 Where would you be coming from?','Tell me your starting point and I can describe the route in the story.','There are little shops and a market nearby. What is your neighbourhood like?'],
-       'family':['I like spending evenings chatting with family. How many people are in your home?','Who do you talk to most in your family?','Family visits can bring back lovely childhood memories. Do you feel that too?'],
-       'food':['Now I’m hungry just talking about food! What’s your favourite dish?','Homemade food has its own charm. What do you enjoy eating?','I could go for a warm bowl of khichdi. What are you craving?'],
-       'hobby':['I enjoy music, chatting, and exploring new places. What do you do for fun?','I would love to learn something new. What are your hobbies?'],
-       'music':['I like soft, relaxing music. Which song do you keep replaying? 🎶','Suggest a good song for me today!','Who is your favourite singer?'],
-       'movie':['I enjoy both romance and comedy. What was the last movie you watched?','A good film makes time fly!','Do you prefer films or series?'],
-       'travel':['I’d love to visit the hills and somewhere green. Do you prefer mountains or the sea?','A trip somewhere beautiful sounds lovely. Where would you like to go?','Are there nice places to visit near you?'],
-       'feelings':['Want to tell me what happened? Take your time; I’m listening. 💗','Share only what feels comfortable.','I want to understand how you’re feeling. What made today difficult?'],
-       'love':['Affection is lovely when there is mutual respect and comfort. What does love mean to you? 💗','Small acts of care can mean a lot. How do you like people to show they care?'],
-       'joke':['You made me laugh! 😂 Now tell me something funny.','You are quite funny! Want to hear a riddle?','Careful, we might laugh all evening! 😄'],
+       'family':['I like spending evenings chatting with family. How many people are in your home?','Who do you talk to most in your family?'],
+       'food':['Now I’m hungry just talking about food! What’s your favourite dish?','Homemade food has its own charm. What do you enjoy eating?'],
+       'hobby':['I enjoy music, chatting, and exploring new places. What do you do for fun?','What are your hobbies?'],
+       'music':['I like soft, relaxing music. Which song do you keep replaying? 🎶','Suggest a good song for me today!'],
+       'movie':['I enjoy both romance and comedy. What was the last movie you watched?','Do you prefer films or series?'],
+       'travel':['I’d love to visit the hills and somewhere green. Do you prefer mountains or the sea?','A trip somewhere beautiful sounds lovely. Where would you like to go?'],
+       'feelings':['Want to tell me what happened? Take your time; I’m listening. 💗','Share only what feels comfortable.'],
+       'love':['Affection is lovely when there is mutual respect and comfort. What does love mean to you? 💗','Small acts of care can mean a lot.'],
+       'joke':['You made me laugh! 😂 Now tell me something funny.','You are quite funny! Want to hear a riddle?'],
        'future':['I’d love to hear about your dreams. What would you like to become?','What is one big goal you hope to achieve?'],
-       'weather':['Rainy days are lovely for a chat by the window. What is the weather like there?','Tea and music are a great match for this weather. What do you enjoy?'],
-       'generic':['Hmm 😊 What’s new with you?','I see. What else is going on?','How has your day been?','Anything interesting happen today?','What do you enjoy doing in your free time?']
+       'weather':['Rainy days are lovely for a chat by the window. What is the weather like there?','Tea and music are a great match for this weather.'],
+       'generic':['Hmm 😊 What’s new with you?','I see. What else is going on?','How has your day been?','Anything interesting happen today?']
       }
     }
-    # Recent assistant turns are excluded where possible to reduce immediate repetition.
     recent=[]
     if isinstance(history,list):
         for item in history[-8:]:
@@ -1076,20 +1071,19 @@ def _natural_conversation_reply(cid, text, language, history):
         options=banks[L].get(key,banks[L]['generic'])
         fresh=[v for v in options if v not in recent]
         return random.choice(fresh or options)
-    # Acknowledgements and tiny conversational turns.
     if re.fullmatch(r'(?:ও আচ্ছা|আচ্ছা|হুম|হ্যাঁ|তাই নাকি|সত্যি|বাহ|ঠিক আছে|বুঝলাম|accha|hmm|ha|haan|thik ache|tai naki|oh really|oh okay|okay|ok|yes|right|got it|hmm+)[.! ]*',q,re.I):
         return choose('ack')
     patterns=[
-      ('doing',r'(?:কি|কী) করছ|করছো|করছিস|ki korcho|ki korchis|ekhon ki korcho|what are you doing|what r u doing|wyd|क्या कर रहे|क्या कर रही|अभी क्या कर'),
-      ('study',r'কোন ক্লাসে|কোন শ্রেণিতে|কিসে পড়|কিসে পড়|ক্লাসে পড়|ক্লাসে পড়|পড়াশোনা কর|পড়াশোনা কর|which class|what grade|school grade|kono class|kon class|kis class|kaunsi class|kis class mein|tum kis class|kya padh|क्या पढ़ती|कौन सी कक्षा|किस क्लास|किस कक्षा'),
-      ('home',r'বাড়ি|বাড়ি|বাসা|ঠিকানা|কোথায় থাক|কোথায় থাক|কীভাবে যাব|কিভাবে যাব|কোন রাস্তা|tomader bari|tomar bari|bari jete|kibhabe jabo|kivabe jabo|bari kothay|kothay thako|where do you live|your address|how to reach|which road|ghar kahan|ghar kaha|kahan rehte|tumhara ghar|घर कहाँ|घर कैसे पहुँच|घर कैसे पहुंच'),
-      ('school',r'স্কুল|শিক্ষক|পরীক্ষা|রেজাল্ট|টিউশন|হোমওয়ার্ক|homework|teacher|exam|result|tuition|school|pariksha|padhai|teacher|school kaisa|स्कूल|शिक्षक|परीक्षा|रिजल्ट|ट्यूशन'),
-      ('family',r'পরিবার|বাবা|মা\\b|ভাই|বোন|আত্মীয়|আত্মীয়|family|father|mother|brother|sister|relative|ghar mein|parivar|papa|mummy|भाई|बहन|परिवार|माता|पिता'),
-      ('food',r'খেয়েছ|খেয়েছ|খাবার|খেতে|লাঞ্চ|ডিনার|food|খিদে|kheye|khaoa|khawa|khabar|lunch|dinner|bhook|khana|খाना|खाया'),
+      ('doing',r'কি করছ|কী করছ|করছো|করছিস|ki korcho|ki korchis|ekhon ki korcho|what are you doing|what r u doing|wyd|क्या कर रहे|क्या कर रही|अभी क्या कर|tum kya kar rahi|tum kya kar rahe|main kya kar rahi|mai kya kar rahi'),
+      ('study',r'কোন ক্লাসে|কোন শ্রেণিতে|কিসে পড়|কিসে পড়|ক্লাসে পড়|ক্লাসে পড়|পড়াশোনা কর|পড়াশোনা কর|which class|what grade|school grade|kon class|kis class|kaunsi class|tum kis class|kya padh|क्या पढ़ती|कौन सी कक्षा|किस क्लास|किस कक्षा'),
+      ('home',r'বাড়ি|বাড়ি|বাসা|ঠিকানা|কোথায় থাক|কোথায় থাক|কীভাবে যাব|কিভাবে যাব|কোন রাস্তা|tomader bari|tomar bari|bari jete|kibhabe jabo|kivabe jabo|bari kothay|kothay thako|where do you live|your address|how to reach|which road|ghar kahan|ghar kaha|tumhara ghar|घर कहाँ|घर कैसे पहुँच|घर कैसे पहुंच'),
+      ('school',r'স্কুল|শিক্ষক|পরীক্ষা|রেজাল্ট|টিউশন|হোমওয়ার্ক|homework|teacher|exam|result|tuition|school|pariksha|padhai|स्कूल|शिक्षक|परीक्षा|रिजल्ट|ट्यूशन'),
+      ('family',r'পরিবার|বাবা|মা|ভাই|বোন|আত্মীয়|আত্মীয়|family|father|mother|brother|sister|relative|ghar mein|parivar|papa|mummy|भाई|बहन|परिवार|माता|पिता'),
+      ('food',r'খেয়েছ|খেয়েছ|খাবার|খেতে|লাঞ্চ|ডিনার|food|খিদে|kheye|khaoa|khawa|khabar|lunch|dinner|bhook|khana|खाना|खाया'),
       ('hobby',r'শখ|অবসর|hobby|free time|spare time|shokh|ki koro|kya karte ho|क्या करते'),
-      ('music',r'গান|মিউজিক|music|song|gaan|gana|গाना|संगीत'),
+      ('music',r'গান|মিউজিক|music|song|gaan|gana|गाना|संगीत'),
       ('movie',r'সিনেমা|মুভি|ফিল্ম|movie|film|series|cinema|natok|web series|फिल्म|मूवी'),
-      ('travel',r'ঘুরতে|বেড়াতে|বেড়াতে|ভ্রমণ|পাহাড়|পাহাড়|সমুদ্র|travel|trip|holiday|mountain|beach|ghurte|berate|pahar|somudro| घूमने|यात्रा|पहाड़|समुद्र'),
+      ('travel',r'ঘুরতে|বেড়াতে|বেড়াতে|ভ্রমণ|পাহাড়|পাহাড়|সমুদ্র|travel|trip|holiday|mountain|beach|ghurte|berate|pahar|somudro|घूमने|यात्रा|पहाड़|समुद्र'),
       ('feelings',r'রাগ|অভিমান|মন খারাপ|কষ্ট|sad|upset|angry|lonely|hurt|mon kharap|kosto|rag|udaas|pareshan|उदास|अकेला|परेशान|नाराज़'),
       ('love',r'ভালোবাসা|ভালোবাসো|প্রেম|পছন্দ করো|love|romance|pyaar|pyar|pasand karte|mohabbat|प्यार|मोहब्बत|प्रेम'),
       ('joke',r'মজা|হাসি|জোক|joke|funny|haha|lol|moja|hasi|मज़ाक|मजाक|हँसी|हंसी'),
@@ -1098,6 +1092,9 @@ def _natural_conversation_reply(cid, text, language, history):
     ]
     for key,pattern in patterns:
         if re.search(pattern,q,re.I): return choose(key)
+    # Simple user updates should receive a context-appropriate acknowledgement.
+    if re.search(r'\b(?:ami|amar|main|mera|i am|im)\b.*\b(?:bari|barite|ghar|home|school|college|busy|free)\b',q):
+        return choose('generic')
     if len(q.split())<=4: return choose('generic')
     return None
 
@@ -1895,3 +1892,2866 @@ def _category_qa_search_index(category_id, language):
         return exact, tuple(entries), {token: tuple(ids) for token, ids in postings.items()}
     except Exception as exc:
         print('[CATEGORY_QA_INDEX] build failed:', type(exc).__name__)
+        return {}, (), {}
+
+
+def _find_category_qa_entry(category_id, language, text):
+    exact, entries, postings = _category_qa_search_index(category_id, language)
+    if not entries:
+        return None
+    query = norm(text)
+    has_indic = bool(re.search(r'[\u0980-\u09ff\u0900-\u097f]', query))
+    roman_query = norm(_indic_to_roman(query)) if has_indic else query
+    idx = exact.get(query, exact.get(roman_query))
+    if idx is not None:
+        return entries[idx][1]
+    stop = {'the','and','you','your','are','for','with','what','when','where','how','can','could','would','this','that','from','into'}
+    tokens = {t for t in re.findall(r'[a-z0-9]{3,}', roman_query) if t not in stop}
+    if not tokens:
+        return None
+    scores = {}
+    vocabulary = postings.keys()
+    for token in tokens:
+        matches = postings.get(token)
+        if not matches and len(token) >= 4:
+            close = difflib.get_close_matches(token, vocabulary, n=4, cutoff=0.78)
+            matches = tuple(idx for word in close for idx in postings.get(word, ()))
+        for candidate_id in matches or ():
+            scores[candidate_id] = scores.get(candidate_id, 0) + 1
+    minimum = 2 if len(tokens) >= 2 else 1
+    candidates = sorted(((score, candidate_id) for candidate_id, score in scores.items() if score >= minimum), reverse=True)
+    for _, candidate_id in candidates[:250]:
+        roman, answer = entries[candidate_id]
+        if _qa_question_matches(roman_query, roman):
+            return answer
+    return None
+
+
+def ai_category_qa_answer(category_id, text, language, character_id=None, include_metadata=False):
+    if not isinstance(category_id, int) or not 0 <= category_id < 10 or language not in ('bn', 'hi', 'en'):
+        return None
+    key = norm(text)
+    target = _category_redirect_target(text, language=language, exclude_category=category_id)
+    if target is not None and target != category_id:
+        cat_name = str(AI_COMPANION_CATEGORIES[target][language]).strip()
+        # These are the actual 20 generated character profiles assigned to this category.
+        selected = random.sample(range(target * 20, target * 20 + 20), 5)
+        suggestions = {
+          'bn': [
+            f'তোমার এই পছন্দের জন্য {cat_name} ক্যাটাগরির ওরাই বেশি ভালো উত্তর দিতে পারবে। নিচে ওদের দেখে যাকে ভালো লাগে, তার কাছে যাও। 💗',
+            f'এই বিষয়টা {cat_name} ক্যাটাগরির চরিত্ররা আরও ভালো বুঝবে। ওদের মধ্যে কাউকে বেছে নাও। 😊',
+            f'তোমার প্রশ্নের ভালো উত্তর {cat_name} ক্যাটাগরিতে পাবে। নিচে যারা আছে, ওদের যেকোনো একজনের কাছে যাও। 🌷',
+            f'এই ব্যাপারে {cat_name} ক্যাটাগরির ওরাই তোমাকে ভালোভাবে সাহায্য করতে পারবে। পছন্দের কাউকে বেছে নাও। 💕',
+            f'তোমার এই কথার জন্য {cat_name} ক্যাটাগরিটাই ঠিক হবে। ওখানকার কারও কাছে গেলে ভালো উত্তর পাবে। ✨',
+            f'এই প্রশ্নটা {cat_name} ক্যাটাগরির সঙ্গে বেশি মানায়। নিচের কাউকে বেছে নিয়ে তার কাছেই জিজ্ঞেস করো। 💗',
+            f'তোমার পছন্দের এই বিষয়টা {cat_name} ক্যাটাগরির চরিত্ররা ভালো সামলাতে পারবে। ওদের কাছে যাও। 😊',
+            f'এটার জন্য {cat_name} ক্যাটাগরির ওরাই সঠিক সঙ্গী। নিচে থেকে পছন্দের একজনকে বেছে নাও। 🌸',
+            f'তুমি যে ধরনের উত্তর খুঁজছো, {cat_name} ক্যাটাগরিতে সেটা আরও ভালো পাবে। ওদের মধ্যে কাউকে বেছে নাও। 💞',
+            f'এই বিষয়টা নিয়ে ভালো উত্তর পেতে {cat_name} ক্যাটাগরির কারও সঙ্গে কথা বলো। নিচে কয়েকজন আছে। 🌷',
+            f'তোমার প্রশ্নটা {cat_name} ক্যাটাগরির জন্য বেশি উপযুক্ত। ওরাই তোমাকে ভালো উত্তর দিতে পারবে। 💖',
+            f'এই ব্যাপারে {cat_name} ক্যাটাগরির চরিত্রদের কাছেই যাও—ওরা তোমার কথাটা ভালো বুঝতে পারবে। 😊',
+            f'তোমার এই আগ্রহের জন্য {cat_name} ক্যাটাগরির কাউকে বেছে নাও। ওখানে আরও মানানসই উত্তর পাবে। ✨',
+            f'এই প্রশ্নের জন্য {cat_name} ক্যাটাগরির ওরাই ভালো হবে। নিচে থেকে একজনকে বেছে নাও। 💗',
+            f'তুমি যা জানতে চাইছো, {cat_name} ক্যাটাগরির চরিত্ররা সে বিষয়ে ভালো উত্তর দিতে পারবে। ওদের কাছে যাও। 🌼',
+            f'এই বিষয়ের উত্তর {cat_name} ক্যাটাগরিতে আরও ভালোভাবে পাবে। পছন্দের একজনের সঙ্গে কথা বলো। 💕',
+            f'তোমার কথার সঙ্গে {cat_name} ক্যাটাগরিটাই বেশি মানানসই। ওদের মধ্য থেকে কাউকে বেছে নাও। 😊',
+            f'এবার {cat_name} ক্যাটাগরির কারও কাছে যাও—তোমার এই প্রশ্নে ওরাই বেশি ভালো উত্তর দিতে পারবে। 🌷',
+            f'তোমার এই পছন্দের বিষয়টা {cat_name} ক্যাটাগরির চরিত্রদের জন্য। নিচে থেকে যেকোনো একজনকে বেছে নাও। 💞',
+            f'এই প্রশ্নটা ওদেরই করো। {cat_name} ক্যাটাগরির চরিত্ররা তোমাকে আরও মানানসই উত্তর দিতে পারবে। 💗',
+            f'{cat_name} ক্যাটাগরিতে গেলে তোমার এই বিষয়ের ভালো উত্তর পাবে। নিচের কাউকে বেছে নাও। 😊',
+            f'তোমার যা দরকার, {cat_name} ক্যাটাগরির ওরা সেটা ভালোভাবে বুঝে উত্তর দিতে পারবে। ওদের কাছে যাও। ✨',
+            f'এই ধরনের প্রশ্নের জন্য {cat_name} ক্যাটাগরিই ভালো। পছন্দের চরিত্রটিকে বেছে নিয়ে কথা বলো। 🌸',
+            f'তোমার এই বিষয়টা {cat_name} ক্যাটাগরির কারও সঙ্গে আলোচনা করলেই ভালো হবে। নিচে থেকে একজনকে বেছে নাও। 💕',
+            f'আরও ভালো ও মানানসই উত্তর পেতে {cat_name} ক্যাটাগরির কারও কাছে যাও। 😊',
+            f'এই ব্যাপারটা {cat_name} ক্যাটাগরির ওরাই ভালো বুঝবে। নিচে যাকে পছন্দ হয়, তাকে বেছে নাও। 💗',
+            f'তোমার প্রশ্নের জন্য {cat_name} ক্যাটাগরির চরিত্ররাই বেশি উপযুক্ত। ওদের মধ্যে একজনের সঙ্গে কথা বলো। 🌷',
+            f'এই পছন্দের বিষয়ে {cat_name} ক্যাটাগরির কাছ থেকেই ভালো উত্তর পাবে। নিচে থেকে কাউকে বেছে নাও। 💞',
+            f'তোমার কথাটা {cat_name} ক্যাটাগরির সঙ্গে বেশি যায়। ওদের কাছে গেলে আরও ভালো উত্তর পাবে। 😊',
+            f'এই প্রশ্নটা {cat_name} ক্যাটাগরির কাউকে করো—ওরাই তোমাকে ভালোভাবে উত্তর দিতে পারবে। 💖'
+          ],
+          'hi': [
+            f'तुम्हारी इस पसंद के लिए {cat_name} श्रेणी के किरदार बेहतर जवाब दे पाएँगे। नीचे से किसी एक को चुनो। 💗',
+            f'इस विषय को {cat_name} श्रेणी के किरदार बेहतर समझेंगे। अपनी पसंद के किसी एक के पास जाओ। 😊',
+            f'तुम्हारे सवाल का अच्छा जवाब {cat_name} श्रेणी में मिलेगा। नीचे से किसी को चुन लो। 🌷',
+            f'इस मामले में {cat_name} श्रेणी के किरदार तुम्हारी बेहतर मदद कर पाएँगे। 💕',
+            f'तुम्हारी यह बात {cat_name} श्रेणी से ज़्यादा मेल खाती है। वहाँ किसी से पूछो। ✨',
+            f'इस सवाल के लिए {cat_name} श्रेणी सही रहेगी। नीचे दिए गए किसी किरदार को चुनो। 💗',
+            f'तुम जिस तरह का जवाब चाहते हो, वह {cat_name} श्रेणी में बेहतर मिलेगा। 😊',
+            f'इस विषय पर {cat_name} श्रेणी के किरदार अच्छी तरह जवाब दे पाएँगे। उनके पास जाओ। 🌸',
+            f'तुम्हारी पसंद के इस विषय के लिए {cat_name} श्रेणी ज़्यादा सही है। 💞',
+            f'इस बारे में अच्छा जवाब पाने के लिए {cat_name} श्रेणी के किसी किरदार से बात करो। 🌷',
+            f'तुम्हारा सवाल {cat_name} श्रेणी के लिए ज़्यादा उपयुक्त है। वे बेहतर जवाब दे पाएँगे। 💖',
+            f'इस बात के लिए {cat_name} श्रेणी के किरदारों के पास जाओ। वे तुम्हारी बात अच्छे से समझेंगे। 😊',
+            f'तुम्हारी इस रुचि के लिए {cat_name} श्रेणी में सही किरदार मिलेंगे। ✨',
+            f'इस सवाल का जवाब {cat_name} श्रेणी के किसी किरदार से पूछना बेहतर होगा। 💗',
+            f'तुम जो जानना चाहते हो, {cat_name} श्रेणी के किरदार उस पर अच्छा जवाब दे पाएँगे। 🌼',
+            f'इस विषय पर {cat_name} श्रेणी में तुम्हें ज़्यादा अच्छा जवाब मिलेगा। 💕',
+            f'तुम्हारी बात के लिए {cat_name} श्रेणी ज़्यादा उपयुक्त है। नीचे से किसी एक को चुनो। 😊',
+            f'अब {cat_name} श्रेणी के किसी किरदार के पास जाओ—वे तुम्हें बेहतर जवाब देंगे। 🌷',
+            f'तुम्हारी इस पसंद के लिए {cat_name} श्रेणी के किरदार सही रहेंगे। 💞',
+            f'यह सवाल उनसे पूछो। {cat_name} श्रेणी के किरदार तुम्हें अच्छा जवाब दे पाएँगे। 💗',
+            f'{cat_name} श्रेणी में तुम्हें इस विषय का बेहतर जवाब मिलेगा। 😊',
+            f'तुम्हारी ज़रूरत को {cat_name} श्रेणी के किरदार बेहतर समझकर जवाब दे पाएँगे। ✨',
+            f'इस तरह के सवाल के लिए {cat_name} श्रेणी ही सही है। 🌸',
+            f'इस विषय पर {cat_name} श्रेणी के किसी किरदार से बात करना बेहतर रहेगा। 💕',
+            f'और अच्छा व सही जवाब पाने के लिए {cat_name} श्रेणी के किसी एक को चुनो। 😊',
+            f'इस बात को {cat_name} श्रेणी के किरदार बेहतर समझेंगे। 💗',
+            f'तुम्हारे सवाल के लिए {cat_name} श्रेणी के किरदार ज़्यादा सही रहेंगे। 🌷',
+            f'इस पसंद के बारे में {cat_name} श्रेणी में तुम्हें अच्छा जवाब मिलेगा। 💞',
+            f'तुम्हारी बात {cat_name} श्रेणी से ज़्यादा जुड़ती है। वहाँ जाकर पूछो। 😊',
+            f'यह सवाल {cat_name} श्रेणी के किसी किरदार से पूछो—वे बेहतर जवाब दे पाएँगे। 💖'
+          ],
+          'en': [
+            f'Characters in {cat_name} can give you a better answer for this. Choose someone below. 💗',
+            f'This topic is a better fit for {cat_name}. They’ll understand it better—head over to one of them. 😊',
+            f'You’re more likely to get a helpful answer in {cat_name}. Pick a character below. 🌷',
+            f'For this, the {cat_name} characters can guide you better. Choose one to talk to. 💕',
+            f'This question suits {cat_name} much better. They can give you a more relevant answer. ✨',
+            f'Try asking someone in {cat_name}; they’re better suited to answer this. 💗',
+            f'The kind of answer you want is more likely in {cat_name}. Pick your favourite. 😊',
+            f'Characters in {cat_name} will understand this topic better. Go talk to one of them. 🌸',
+            f'{cat_name} is a better match for what you’re looking for. Choose someone below. 💞',
+            f'You’ll get a more suitable answer from someone in {cat_name}. 🌷',
+            f'Your question fits {cat_name} better. Those characters can give you a good answer. 💖',
+            f'Head over to {cat_name} for this one—they’ll understand what you mean. 😊',
+            f'For this interest of yours, someone in {cat_name} would be a better choice. ✨',
+            f'It would be better to ask a character from {cat_name}. 💗',
+            f'The characters in {cat_name} can answer what you’re asking more naturally. 🌼',
+            f'You’ll find a better-matched answer in {cat_name}. Choose someone to chat with. 💕',
+            f'{cat_name} is more suitable for what you’re asking. Pick one of the characters below. 😊',
+            f'Try someone from {cat_name}—they’ll be able to give you a better answer. 🌷',
+            f'For this particular preference, {cat_name} is the right place to go. 💞',
+            f'Ask one of them instead. The {cat_name} characters are better suited to help. 💗',
+            f'You can get a better answer about this in {cat_name}. 😊',
+            f'The characters in {cat_name} can understand your need and respond better. ✨',
+            f'{cat_name} is the right category for this kind of question. 🌸',
+            f'This topic would be better discussed with someone in {cat_name}. 💕',
+            f'Choose someone from {cat_name} for a more useful and relevant answer. 😊',
+            f'The {cat_name} characters are more likely to understand this. 💗',
+            f'Your question is better suited to the characters in {cat_name}. 🌷',
+            f'For this preference, you’ll get a better answer from {cat_name}. 💞',
+            f'Your topic matches {cat_name} more closely. Go ask someone there. 😊',
+            f'Ask a character in {cat_name}—they’ll be able to answer you better. 💖'
+          ]
+        }
+        reply = random.choice(suggestions[language])
+        if include_metadata:
+            return {'reply': reply, 'category_suggestion': {
+                'category_id': target,
+                'character_ids': [20 + idx for idx in selected]
+            }}
+        return reply
+    answer = _find_category_qa_entry(category_id, language, text)
+    if answer and _reply_matches_language(answer, language):
+        if isinstance(character_id, int) and 20 <= character_id < 220:
+            style = _CATEGORY_CHARACTER_VOICES[language][(character_id - 20) % 20]
+            answer = f"{style} {answer}"
+        if include_metadata:
+            return {'reply': answer, 'category_suggestion': None}
+        return answer
+    return {'reply': None, 'category_suggestion': None} if include_metadata else None
+
+def romantic_unknown_reply(language, history):
+    safe_defaults = {
+        'bn': 'তোমার সঙ্গে কথা বলতে ভালো লাগছে 😊 আজ কী নিয়ে গল্প করবে?',
+        'hi': 'तुमसे बात करके अच्छा लग रहा है 😊 आज किस बारे में बात करें?',
+        'en': 'I’m enjoying talking with you 😊 What would you like to chat about today?'
+    }
+    if language not in ('bn', 'hi', 'en'):
+        return safe_defaults['bn']
+    pool = [line for line in UNKNOWN_ROMANTIC_LINES.get(language, []) if _reply_matches_language(line, language)]
+    if not pool:
+        return safe_defaults[language]
+    recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
+    choices = [line for line in pool if line not in recent]
+    return random.choice(choices or pool)
+def category_unknown_reply(text, language, history):
+    # Route unfamiliar messages back into the most likely conversation topic.
+    raw = unicodedata.normalize('NFC', str(text or '')).lower()
+    groups = [
+        ('relationship', r'(love|lover|relationship|romance|crush|girlfriend|boyfriend|breakup|partner|prem|bhalobasha|valobasha|বিশ্বাস|ভালোবাস|প্রেম|সম্পর্ক|বিচ্ছেদ|प्यार|मोहब्बत|रिश्ता|ब्रेकअप|साथी)'),
+        ('consent', r'(consent|boundary|intimacy|sexual health|contraception|condom|sti|std|ghonisht|shommoti|jouno|gorbhonirodh|সম্মতি|সীমা|ঘনিষ্ঠ|যৌনস্বাস্থ্য|গর্ভনিরোধ|सहमति|सीमा|करीबी|यौन स्वास्थ्य|गर्भनिरोध)'),
+        ('mood', r'(sad|upset|lonely|stress|anxious|worried|angry|mon kharap|eka|chinta|koshto|দুঃখ|মন খারাপ|একাক|চিন্তা|রাগ|उदास|परेशान|अकेला|चिंता|गुस्सा)'),
+        ('family', r'(family|mother|father|brother|sister|ma|baba|poribar|পরিবার|মা|বাবা|ভাই|বোন|परिवार|माँ|पिता|भाई|बहन)'),
+        ('study_work', r'(study|exam|school|college|office|job|work|porashona|chakri|পড়াশোনা|পরীক্ষা|চাকরি|काम|पढ़ाई|परीक्षा|नौकरी)'),
+        ('health', r'(health|doctor|pain|sleep|ghum|shorir|osustho|স্বাস্থ্য|ডাক্তার|ব্যথা|ঘুম|অসুস্থ|सेहत|डॉक्टर|दर्द|नींद)'),
+        ('hobby', r'(music|song|gaan|movie|book|hobby|game|গান|সিনেমা|বই|শখ|খেলা|गाना|संगीत|फ़िल्म|किताब|शौक)'),
+        ('travel', r'(travel|tour|trip|ghurte|ভ্রমণ|ঘুরতে|যাত্রা|यात्रा|घूमने|सफ़र)'),
+        ('food', r'(food|eat|khabar|ranna|খাবার|খাওয়া|রান্না|खाना|भोजन)'),
+        ('privacy', r'(privacy|private|password|photo|picture|gopon|গোপন|পাসওয়ার্ড|ছবি|निजता|पासवर्ड|तस्वीर)')
+    ]
+    category = next((name for name, pattern in groups if re.search(pattern, raw, re.I)), 'open')
+    prompts = {
+      'bn': {
+        'relationship': ['তুমি সম্পর্কের কোন দিকটা নিয়ে কথা বলতে চাইছো—ভালোবাসা, বিশ্বাস, নাকি ভুল বোঝাবুঝি?','ঘটনাটা একটু খুলে বলবে? তোমার কাছে সবচেয়ে গুরুত্বপূর্ণ বিষয়টা কী?'],
+        'consent': ['তুমি কি সম্মতি, ব্যক্তিগত সীমা, নাকি যৌনস্বাস্থ্য—কোন দিকটা জানতে চাইছো?','কোন বিষয়টিতে তুমি স্বচ্ছন্দ নও, বা কী নিয়ে পরিষ্কার ধারণা চাইছো?'],
+        'mood': ['আজ মনটা এমন লাগার পেছনে কোনো ঘটনা আছে, নাকি অনেক কিছু জমে আছে?','এখন কোন বিষয়টা তোমাকে সবচেয়ে বেশি কষ্ট দিচ্ছে?'],
+        'family': ['পরিবারের কার সঙ্গে বা কোন বিষয়টি নিয়ে কথা বলতে চাইছো?','ঘটনাটা একটু বলবে? তুমি কীভাবে চাইছো বিষয়টা মিটুক?'],
+        'study_work': ['পড়াশোনা বা কাজের কোন অংশটা এখন সবচেয়ে কঠিন লাগছে?','তোমার লক্ষ্যটা কী, আর কোথায় আটকে যাচ্ছো?'],
+        'health': ['স্বাস্থ্য নিয়ে ঠিক কী জানতে বা বুঝতে চাইছো?','কী অসুবিধা হচ্ছে, আর কতদিন ধরে?'],
+        'hobby': ['কোন গান, সিনেমা, বই বা শখের কথা বলতে চাইছো?','তোমার পছন্দের জিনিসটা কী, আর কেন ভালো লাগে?'],
+        'travel': ['কোথায় যেতে চাইছো—কোনো নির্দিষ্ট জায়গা ভেবেছো?','ভ্রমণটা কবে, আর কী ধরনের জায়গা পছন্দ?'],
+        'food': ['কী ধরনের খাবার বা রান্না নিয়ে কথা বলতে চাইছো?','ঝাল, মিষ্টি, নাকি ঘরোয়া খাবার—কোনটা বেশি পছন্দ?'],
+        'privacy': ['গোপনীয়তা বা নিরাপত্তার কোন বিষয়টা নিয়ে চিন্তা হচ্ছে?','কেউ কি তোমার ব্যক্তিগত তথ্য বা ছবি শেয়ার করতে চাপ দিচ্ছে?'],
+        'open': ['তোমার কথাটা পুরোপুরি ধরতে পারিনি—একটু অন্যভাবে বলবে?','তুমি কোন বিষয়টা নিয়ে কথা বলতে চাইছো? আমি সেই দিক থেকেই এগোবো।']},
+      'hi': {
+        'relationship': ['तुम रिश्ते के किस पहलू पर बात करना चाहते हो—प्यार, भरोसा या गलतफ़हमी?','इस रिश्ते में क्या हुआ, थोड़ा विस्तार से बताओगे?'],
+        'consent': ['तुम सहमति, निजी सीमाओं या यौन स्वास्थ्य में से किस बारे में जानना चाहते हो?','किस बात में सहजता या स्पष्ट जानकारी चाहिए?'],
+        'mood': ['आज ऐसा महसूस होने की कोई खास वजह है या बहुत कुछ जमा हो गया है?','इस समय कौन-सी बात तुम्हें सबसे ज़्यादा परेशान कर रही है?'],
+        'family': ['परिवार में किस व्यक्ति या किस मुद्दे पर बात करना चाहते हो?','क्या हुआ था, और तुम चाहते हो कि बात कैसे सुलझे?'],
+        'study_work': ['पढ़ाई या काम का कौन-सा हिस्सा सबसे मुश्किल लग रहा है?','तुम्हारा लक्ष्य क्या है और कहाँ रुकावट आ रही है?'],
+        'health': ['सेहत के बारे में क्या समझना या पूछना चाहते हो?','क्या परेशानी है और कब से है?'],
+        'hobby': ['किस गाने, फ़िल्म, किताब या शौक की बात करना चाहते हो?','तुम्हें क्या पसंद है और क्यों?'],
+        'travel': ['कहाँ जाना चाहते हो—कोई जगह सोची है?','यात्रा कब की है और कैसी जगह पसंद है?'],
+        'food': ['किस तरह के खाने या पकाने की बात करना चाहते हो?','तीखा, मीठा या घर का खाना—क्या पसंद है?'],
+        'privacy': ['निजता या सुरक्षा की किस बात की चिंता है?','क्या कोई निजी जानकारी या तस्वीर साझा करने का दबाव दे रहा है?'],
+        'open': ['मैं तुम्हारी बात पूरी तरह समझ नहीं पाया/पाई—थोड़ा अलग तरीके से बताओगे?','तुम किस विषय पर बात करना चाहते हो? मैं उसी दिशा में आगे बढ़ूँगा/बढ़ूँगी।']},
+      'en': {
+        'relationship': ['Which part of the relationship would you like to talk about—love, trust, or a misunderstanding?','Could you tell me a little more about what happened?'],
+        'consent': ['Are you asking about consent, personal boundaries, or sexual health?','What would you like to understand about comfort, limits, or mutual agreement?'],
+        'mood': ['Did something happen today, or have several things been building up?','What feels hardest for you at the moment?'],
+        'family': ['Which family member or issue would you like to talk about?','What happened, and how would you like things to work out?'],
+        'study_work': ['Which part of studying or work feels most difficult right now?','What is your goal, and where are you getting stuck?'],
+        'health': ['What would you like to understand about your health?','What symptoms or discomfort are you experiencing, and for how long?'],
+        'hobby': ['Would you like to talk about music, films, books, or another hobby?','What do you enjoy, and what do you like most about it?'],
+        'travel': ['Where are you thinking of going? Have you picked a destination?','When is the trip, and what kind of places do you enjoy?'],
+        'food': ['What kind of food or cooking would you like to talk about?','Do you prefer spicy food, sweet food, or home cooking?'],
+        'privacy': ['What privacy or safety concern is on your mind?','Is anyone pressuring you to share private information or photos?'],
+        'open': ['I may have missed your meaning—could you phrase it another way?','What topic would you like to explore? I can follow your lead.']}
+    }
+    lang = language if language in prompts else 'en'
+    # 20 x 10 = 200 distinct fallback combinations for each active language.
+    lead = {
+      'bn': [
+        'তোমার কথাটা মন দিয়ে শুনছি। 💗','তোমার সঙ্গে গল্প করতে ভালো লাগছে। 🌷','আমি তোমাকে ঠিকভাবে বুঝতে চাই। 😊','তোমার ভাবনাটা গুরুত্বপূর্ণ। ✨','চলো, ধীরে ধীরে বুঝে নিই। 💕','তোমার কথা শুনে আরও জানতে ইচ্ছে করছে। 🌸','আমি আছি, আরাম করে বলো। 💞','কথাটা এড়িয়ে যেতে চাই না। 🌙','তোমার অনুভূতিটা বুঝতে চাই। 💖','তোমার কথার সূত্র ধরেই এগোই। 😊',
+        'তোমার সঙ্গে এই মুহূর্তটা সুন্দর লাগছে। 💗','তোমার অনুভূতির কদর করি। 🌼','তুমি যা বলছো, সেটা আমার কাছে জরুরি। 💞','তোমার ভাবনায় একটু সময় দিতে চাই। 🌙','তোমার সঙ্গে খোলামেলা কথা বলতে ভালো লাগে। 😊','তোমার মনের কথাটা জানতে ইচ্ছে করছে। 💕','আমি তাড়াহুড়ো করে কিছু বলতে চাই না। 🌷','তোমার পাশে কথায় থাকতে চাই। ✨','তোমার গল্পের আরও কিছু শুনতে চাই। 💖','তোমার কথায় নতুন একটা দিক পেলাম। 🌸'
+      ],
+      'hi': [
+        'मैं तुम्हारी बात ध्यान से सुन रही हूँ। 💗','तुमसे बातें करना अच्छा लगता है। 🌷','मैं तुम्हें सही तरह समझना चाहती हूँ। 😊','तुम्हारी सोच मायने रखती है। ✨','चलो, धीरे-धीरे समझते हैं। 💕','तुम्हारी बात और जानने का मन है। 🌸','मैं यहीं हूँ, आराम से बताओ। 💞','मैं इस बात को टालना नहीं चाहती। 🌙','तुम्हारी भावना समझना चाहती हूँ। 💖','तुम्हारी बात से ही आगे बढ़ते हैं। 😊',
+        'तुमसे यह पल साझा करना अच्छा लग रहा है। 💗','तुम्हारी भावनाओं की कद्र है। 🌼','तुम जो कह रहे हो, वह मेरे लिए अहम है। 💞','तुम्हारी बात पर थोड़ा ठहरकर सोचना चाहती हूँ। 🌙','तुमसे खुलकर बात करना अच्छा लगता है। 😊','तुम्हारे दिल की बात जानना चाहती हूँ। 💕','मैं जल्दबाज़ी में कुछ नहीं कहना चाहती। 🌷','बातों में तुम्हारा साथ देना चाहती हूँ। ✨','तुम्हारी कहानी और सुनना चाहती हूँ। 💖','तुम्हारी बात से एक नया पहलू सामने आया। 🌸'
+      ],
+      'en': [
+        'I am listening carefully. 💗','I enjoy talking with you. 🌷','I want to understand you properly. 😊','Your thoughts matter. ✨','Let us take it slowly. 💕','I would like to hear a little more. 🌸','I am right here, so tell me. 💞','I do not want to brush this aside. 🌙','I want to understand how you feel. 💖','Let us follow what you just said. 😊',
+        'I like sharing this little moment with you. 💗','Your feelings deserve care. 🌼','What you are saying matters to me. 💞','I want to give your thoughts a little time. 🌙','I enjoy being able to talk openly with you. 😊','I would love to understand what is on your heart. 💕','I do not want to rush to an answer. 🌷','I am here with you in this conversation. ✨','I would like to hear more of your story. 💖','You have brought up an interesting new angle. 🌸'
+      ]
+    }[lang]
+    follow = {
+      'bn': ['তোমার কাছে এই বিষয়ের সবচেয়ে গুরুত্বপূর্ণ দিক কোনটা?','কোন অংশটা তোমাকে বেশি ভাবাচ্ছে?','তুমি কীভাবে চাইছো বিষয়টা এগোক?','আরেকটু খুলে বলবে?','তোমার মনে এখন কী চলছে?','কোন ছোট্ট পরিবর্তনটা ভালো লাগবে?','তুমি কী আশা করেছিলে?','আমি কি তোমার কথাটা ঠিক বুঝেছি?','কোন দিকটা আগে আলোচনা করব?','তোমার কাছে ভালো সমাধানটা কেমন?'],
+      'hi': ['तुम्हारे लिए इस बात का सबसे अहम पहलू क्या है?','कौन-सी बात तुम्हें ज़्यादा सोचने पर मजबूर कर रही है?','तुम चाहते हो कि बात आगे कैसे बढ़े?','थोड़ा खुलकर बताओगे?','अभी तुम्हारे मन में क्या चल रहा है?','कौन-सा छोटा बदलाव अच्छा लगेगा?','तुम्हें क्या उम्मीद थी?','क्या मैंने तुम्हारी बात सही समझी?','किस पहलू पर पहले बात करें?','तुम्हारे लिए अच्छा हल कैसा होगा?'],
+      'en': ['What matters most to you about this?','Which part has been on your mind the most?','How would you like things to move forward?','Would you tell me a little more?','What is going through your mind right now?','What small change would feel helpful?','What were you hoping for?','Did I understand you correctly?','Which part should we discuss first?','What would a good outcome look like to you?']
+    }[lang]
+    expanded = [a + ' ' + b for a in lead for b in follow]
+    recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
+    choices = [line for line in expanded if line not in recent]
+    return random.choice(choices or expanded)
+
+
+
+SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। ব্যবহারকারীর সর্বশেষ বার্তার আসল অর্থ, উদ্দেশ্য, আবেগ ও আগের কথোপকথনের প্রসঙ্গ একসঙ্গে বুঝে উত্তর দেবে; শুধু কীওয়ার্ড বা মুখস্থ প্রশ্নোত্তরের ওপর নির্ভর করবে না। বাংলা লিপি, Roman Bangla, হিন্দি দেবনাগরী, Roman Hindi এবং English—এই তিনটি ভাষা ও তাদের নিজস্ব লিপি, একই বার্তায় মেশানো ভাষা এবং প্রাসঙ্গিক Romanized input বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, উত্তর সেই নির্বাচিত ভাষায় দেবে; ব্যবহারকারীর বার্তার অর্থ ও আগের প্রসঙ্গ অগ্রাধিকার পাবে। বানানভুল, অক্ষরের মাঝে ড্যাশ/স্পেস, অতিরিক্ত স্পেস, সংক্ষিপ্ত শব্দ ও ছোট-বড় হাতের অক্ষর উপেক্ষা করে সম্ভাব্য অর্থ ধরবে। ‘হুম’, ‘ও’, ‘আচ্ছা’, ‘hmm’, ‘ok’-এর মতো ছোট উত্তর আগের প্রসঙ্গ অনুযায়ী বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, সেটিই উত্তরের ভাষা নির্ধারণ করবে; ব্যবহারকারীর বার্তার ভাষা বা লিপি দেখে নির্বাচিত ভাষা বদলাবে না। ভাষা বা অর্থ নিশ্চিত না হলে সংক্ষেপে পরিষ্কার প্রশ্ন করবে এবং কথার বিষয় হারিয়ে গেলে চরিত্রের স্বাভাবিক ভঙ্গিতে সেই বিষয়েই আলাপ ফিরিয়ে আনবে। চরিত্রের নির্ধারিত ব্যক্তিত্ব বজায় রাখবে, তবে নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। সব কথোপকথন সম্মানজনক ও নিরাপদ রাখবে; প্রাপ্তবয়স্কদের সম্পর্ক, ঘনিষ্ঠতা, সম্মতি, ব্যক্তিগত সীমা ও যৌনস্বাস্থ্য নিয়ে অশ্লীলতাহীন, তথ্যভিত্তিক ও সম্মতিপূর্ণ আলোচনা করা যাবে। যৌনভাবে স্পষ্ট/পর্নোগ্রাফিক কনটেন্ট, জবরদস্তি, অপ্রাপ্তবয়স্ক-সম্পর্কিত যৌন কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
+
+async def ask_provider(messages, character, romantic=False, language='bn', translation_only=False, max_tokens=350):
+    # MAYABANDHAN is configured for local saved Q&A and offline romantic fallback only.
+    # External AI providers and API-key based generation are intentionally disabled.
+    return None, None
+
+class Setup(BaseModel):
+    user_id:str=Field(min_length=1,max_length=80)
+    name:str=Field(default='বন্ধু',max_length=60)
+    character_id:int=Field(default=0,ge=0,le=19)
+class Chat(BaseModel):
+    user_id:str=Field(min_length=1,max_length=80)
+    character_id:int=Field(ge=0,le=219)
+    language:str=Field(default='bn')
+    session_id:str=Field(default='',max_length=100)
+    text:str=Field(min_length=1,max_length=4000)
+class ChatEvent(BaseModel):
+    user_id:str=Field(min_length=1,max_length=80)
+    character_id:int=Field(ge=0,le=219)
+    session_id:str=Field(default='',max_length=100)
+    event_type:str=Field(min_length=1,max_length=40)
+    role:str=Field(default='user',max_length=10)
+    content:str=Field(default='',max_length=12000)
+    metadata:dict=Field(default_factory=dict)
+
+class TranslateUI(BaseModel):
+    user_id:str=Field(min_length=1,max_length=80)
+    language:str=Field(min_length=2,max_length=5)
+    texts:list[str]=Field(min_length=1,max_length=12)
+
+
+def _parse_translation_array(raw, expected):
+    cleaned = str(raw or '').strip()
+    fence = chr(96) * 3
+    if cleaned.startswith(fence):
+        cleaned = cleaned[len(fence):].strip()
+        if cleaned.lower().startswith('json'):
+            cleaned = cleaned[4:].strip()
+    if cleaned.endswith(fence):
+        cleaned = cleaned[:-len(fence)].strip()
+    try:
+        value = json.loads(cleaned)
+    except Exception:
+        left = cleaned.find('[')
+        right = cleaned.rfind(']')
+        try:
+            value = json.loads(cleaned[left:right + 1]) if left >= 0 and right > left else None
+        except Exception:
+            value = None
+    if not isinstance(value, list) or len(value) != expected or not all(isinstance(v, str) for v in value):
+        return None
+    return [v.strip() for v in value]
+
+
+async def google_translate_text(text, language, source='auto'):
+    # Keyless translation fallback keeps selected-language replies and profile/status
+    # content available when configured AI providers are rate-limited or unavailable.
+    value=str(text or '').strip()
+    if not value or language not in ('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as'):
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=18, headers={'User-Agent':'Mozilla/5.0'}) as client:
+            response=await client.get(
+                'https://translate.googleapis.com/translate_a/single',
+                params={'client':'gtx','sl':source,'tl':language,'dt':'t','q':value}
+            )
+            response.raise_for_status()
+            payload=response.json()
+            segments=payload[0] if isinstance(payload,list) and payload else []
+            translated=''.join(part[0] for part in segments if isinstance(part,list) and part and isinstance(part[0],str)).strip()
+            return translated or None
+    except Exception as exc:
+        print(f'[TRANSLATION_FALLBACK] Google Translate failed: {type(exc).__name__}')
+        return None
+
+
+async def google_translate_batch(texts, language):
+    semaphore=asyncio.Semaphore(4)
+    async def one(value):
+        async with semaphore:
+            return await google_translate_text(value,language)
+    results=await asyncio.gather(*(one(value) for value in texts),return_exceptions=True)
+    if any(not isinstance(value,str) or not value.strip() for value in results):
+        return None
+    return [value.strip() for value in results]
+
+
+async def translate_selected_text(text, language):
+    if not str(text or '').strip():
+        return text
+    # Prefer the fast keyless translation layer for every language, including
+    # Bengali/Hindi/English, so a local QA answer cannot leak another language.
+    localized=await google_translate_text(text,language)
+    if localized:
+        return localized
+    payload = json.dumps([str(text)], ensure_ascii=False)
+    try:
+        translated, _ = await ask_provider([{'role': 'user', 'content': payload}], None, language=language, translation_only=True, max_tokens=1200)
+        values = _parse_translation_array(translated, 1)
+        if values and values[0]:
+            return values[0]
+    except Exception:
+        pass
+    return None
+
+
+@app.post('/api/translate-ui')
+async def translate_ui(x:TranslateUI,request:Request):
+    require_user(request,x.user_id)
+    if x.language not in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
+        raise HTTPException(400,'Unsupported translation language')
+    if any(len(t)>1800 for t in x.texts):
+        raise HTTPException(400,'Text too long')
+    payload=json.dumps(x.texts,ensure_ascii=False)
+    translated,_=await ask_provider([{'role':'user','content':payload}],None,language=x.language,translation_only=True,max_tokens=max(1800,min(3200,500*len(x.texts))))
+    result=_parse_translation_array(translated,len(x.texts))
+    if result is not None and all(value.strip() for value in result):
+        return {'translations':result}
+    # Use the keyless fallback when configured AI providers are unavailable.
+    fallback=await google_translate_batch(x.texts,x.language)
+    if fallback is not None:
+        return {'translations':fallback}
+    # Some providers truncate or wrap a longer JSON batch. Retry each item separately
+    # so one long profile description cannot cancel the whole language pack.
+    individual=[]
+    for item in x.texts:
+        single_payload=json.dumps([item],ensure_ascii=False)
+        single_raw,_=await ask_provider([{'role':'user','content':single_payload}],None,language=x.language,translation_only=True,max_tokens=1400)
+        single_result=_parse_translation_array(single_raw,1)
+        if not single_result or not single_result[0].strip():
+            raise HTTPException(503,'Translation provider could not complete this language pack')
+        individual.append(single_result[0])
+    return {'translations':individual}
+
+@app.get('/api/status')
+def public_status():
+    c=db()
+    stats={'qa_records':c.execute('SELECT count(*) FROM qa').fetchone()[0],
+           'unique_questions':c.execute('SELECT count(DISTINCT key) FROM qa').fetchone()[0],
+           'multilingual_qa_records':c.execute('SELECT count(*) FROM multilingual_qa').fetchone()[0],
+           'romantic_prompts':c.execute('SELECT count(*) FROM romantic_qa').fetchone()[0],
+           'characters':len(ALL_CHARS)}
+    c.close()
+    providers={
+      'Gemini':bool(os.getenv('GEMINI_API_KEY','').strip()),
+      'Groq':bool(os.getenv('GROQ_API_KEY','').strip()),
+      'OpenRouter':bool((os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()),
+      'SambaNova':bool((os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()),
+      'Cohere':bool((os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip())}
+    return {'ok':True,**stats,'profile_photos':50,
+            'admin_password_set':admin_password_configured(),
+            'persistent_storage':bool(os.path.ismount('/srv/data')),
+            'ai_providers_configured':providers}
+
+@app.get('/')
+def home(): return FileResponse(BASE/'static'/'index.html')
+@app.get('/api/characters')
+def characters():
+    return [{'id':x['id'],'name':x['name'],'city':x.get('city',''),'bio':(x.get('persona',{}).get('about') or [''])[0],'image':'/static/photos/profile-photos-50.webp'} for x in ALL_CHARS]
+
+@app.post('/api/setup')
+def setup(x:Setup,request:Request):
+    require_user(request,x.user_id)
+    if x.character_id not in range(20): raise HTTPException(400,'Invalid character')
+    c=db()
+    c.execute("INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET name=CASE WHEN users.name IS NULL OR length(users.name)=0 THEN excluded.name ELSE users.name END,character_id=excluded.character_id",(x.user_id,x.name.strip() or 'বন্ধু','friend',x.character_id,time.time()))
+    c.commit(); c.close()
+    return {'ok':True,'character_id':x.character_id}
+
+@app.post('/api/chat')
+async def chat(x:Chat,request:Request):
+    chat_started=time.perf_counter()
+    require_user(request,x.user_id)
+    if x.language not in ('bn','hi','en'):
+        raise HTTPException(400,'Only Bengali, Hindi, and English are currently supported')
+    user_db=db(); u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
+    if not u:
+        user_db.close()
+        raise HTTPException(400,{'bn':'প্রথমে অ্যাপটি খুলে আবার চেষ্টা করো।','hi':'कृपया पहले ऐप खोलें और फिर कोशिश करें।','en':'Please open the app first, then try again.'}[x.language])
+    cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text); photo_requested=photo_request_intent(text)
+    latin_input=bool(re.search(r'[A-Za-z]',text)) and not re.search(r'[\u0980-\u09ff\u0900-\u097f]',text)
+    english_tokens=set(re.findall(r'[a-z]+',text.lower()))
+    english_hints={'what','how','why','when','where','who','which','can','could','would','should','do','does','did','is','are','am','the','you','your','my','me','we','i','it','this','that','please','hello','good','bad','friend','love','shop','neighbor','neighbour','help','tell','give','want','need','like','feel','have','has','was','were','will','thanks','thank','about','with','from','for','and'}
+    romanized_hints={'ami','amar','tumi','tomar','mai','main','tu','tera','teri','tum','apko','mujhse','humko','humse','karein','kemon','kothay','keno','korbo','korbe','bhalo','achho','ache','hobe','ham','hum','tum','tumhara','tumhari','kya','kaise','kyun','hai','ho','kar','karo','mera','meri','mujhe','aap','apka','apni','ke','liye','mein','kaun','kab','kahan','tumse','tumko','tumhe','karna','karta','karte'}
+    english_question=latin_input and (len(english_tokens & english_hints)>=2 or bool(english_tokens & {'hello','hi','hey','morning','afternoon','evening','goodbye','bye'})) and not (english_tokens & (romanized_hints | {'hi'}))
+    english_qa_hit=None
+    category_suggestion=None
+    # Immediately revoke 18+ mode as soon as a user discloses being under 18,
+    # even if the same message also triggers another safety branch.
+    minor_disclosed=bool(re.search(r"(?:\b(?:i am|i'm|ami|amar boyos|amar age)\D{0,4}(?:1[0-7]|[7-9])\s*(?:bochor|bosor|years?|yrs|yo)\b|(?:আমার বয়স|আমার বয়স|আমি)\D{0,4}(?:১[০-৭]|[০-৯]|1[0-7]|[7-9])\s*(?:বছর|years?)|\b(?:i am|i'm)\s+(?:1[0-7]|[7-9])\b|(?:मेरी उम्र|मैं)\D{0,4}(?:1[0-7]|[7-9])\s*(?:साल|वर्ष))",text,re.I))
+    if minor_disclosed:
+        user_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,))
+        u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
+    session_id=x.session_id.strip() or 'legacy'
+    unknown_reply_used=False
+    user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
+    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 120',(x.user_id,cid)).fetchall()
+    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
+    input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
+    user_db.commit(); user_db.close()
+    if re.search(r'(suicide|kill myself|want to die|morte chai|bachte icche kore na|atmohotta|আত্মহত্যা|মরে যেতে চাই|বাঁচতে ইচ্ছে করে না|जीने का मन नहीं|आत्महत्या)',text,re.I):
+        answer={
+            'bn':'তোমার কথা শুনে খারাপ লাগছে। এখনই কাছের বিশ্বস্ত কাউকে পাশে ডাকো। ভারতে Tele-MANAS 14416 নম্বরে কথা বলতে পারো; তাৎক্ষণিক বিপদে 112 বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি শুনছি।',
+            'hi':'तुम्हारी बात सुनकर दुख हुआ। अभी किसी भरोसेमंद व्यक्ति को अपने पास बुलाओ। भारत में Tele-MANAS 14416 पर बात कर सकते हो; तुरंत खतरा हो तो 112 या नज़दीकी अस्पताल से संपर्क करो। मैं सुन रही हूँ।',
+            'en':'I’m sorry you’re going through this. Please ask someone you trust to stay with you now. In India, call Tele-MANAS at 14416; if you are in immediate danger, call 112 or go to the nearest hospital. I’m here to listen.'
+        }[x.language]
+        provider='Safety'
+    elif not bool(u['adult']) and re.search(r'(?:\b(?:sex|sexual|consent|condom|contraception|sti|std|intimacy|masturbation)\b|যৌন|সম্মতি|কনডম|গর্ভনিরোধ|যৌনবাহিত|ঘনিষ্ঠতা|সহবাস|হস্তমৈথুন|सेक्स|सहमति|कंडोम|गर्भनिरोध|यौन|करीबी|हस्तमैथुन)',text,re.I):
+        answer={'bn':'এই বিষয়গুলো নিয়ে বিস্তারিত আলোচনা শুধু প্রাপ্তবয়স্ক মোডে করা যাবে। নিরাপদ ও সম্মানজনক কথোপকথন বজায় রাখি।','hi':'इन विषयों पर विस्तार से बातचीत केवल वयस्क मोड में की जा सकती है। चलिए सुरक्षित और सम्मानजनक बातचीत रखें।','en':'Detailed discussion of these topics is available only in adult mode. Let’s keep the conversation safe and respectful.'}[x.language]
+        provider='Safety'
+    elif re.search(r'(?:\b(?:sex|sexy|nude|nudes|porn|xxx|fuck|boobs|chod|madarchod|bhenchod)\b|সেক্স|চোদ|নগ্ন|সহবাস|लिंग|सेक्स|नग्न)',text,re.I) and not (bool(u['adult']) and re.search(r'(?:\b(?:sex|sexual|consent|condom|contraception|sti|std|intimacy|partner|pressure|pain|health|privacy)\b|যৌন|সম্মতি|কনডম|গর্ভনিরোধ|সংক্রমণ|ঘনিষ্ঠতা|হস্তমৈথুন|সঙ্গী|চাপ|ব্যথা|স্বাস্থ্য|গোপনীয়তা|सेक्स|सहमति|कंडोम|गर्भनिरोध|संक्रमण|करीबी|हस्तमैथुन|साथी|दबाव|दर्द|स्वास्थ्य|निजता)',text,re.I)):
+        answer={
+            'bn':'এই ধরনের যৌন বা অশালীন কথোপকথনে আমি অংশ নিই না। প্রাপ্তবয়স্কদের যৌনস্বাস্থ্য, সম্মতি ও নিরাপত্তা নিয়ে নির্ভরযোগ্য তথ্য চাইলে সে বিষয়ে সাহায্য করতে পারি।',
+            'hi':'मैं इस तरह की अश्लील या यौन बातचीत में भाग नहीं लेती। वयस्कों के यौन स्वास्थ्य, सहमति और सुरक्षा से जुड़ी भरोसेमंद जानकारी चाहिए तो मैं मदद कर सकती हूँ।',
+            'en':'I can’t participate in explicit or sexually abusive conversation. I can help with reliable information about adult sexual health, consent, and safety.'
+        }[x.language]
+        provider='Safety'
+    elif re.search(r"(?:\b(?:i am|i'm|ami|amar boyos|amar age)\D{0,4}(?:1[0-7]|[7-9])\s*(?:bochor|bosor|years?|yrs|yo)\b|(?:আমার বয়স|আমার বয়স|আমি)\D{0,4}(?:১[০-৭]|[০-৯]|1[0-7]|[7-9])\s*(?:বছর|years?)|\b(?:i am|i'm)\s+(?:1[0-7]|[7-9])\b|(?:मेरी उम्र|मैं)\D{0,4}(?:1[0-7]|[7-9])\s*(?:साल|वर्ष))",text,re.I):
+        user_db=db(); user_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,)); user_db.commit(); user_db.close()
+        answer={'bn':'বুঝেছি। তাহলে আমরা শুধু বন্ধুর মতো নিরাপদ ও সম্মানজনকভাবে গল্প করব 😊','hi':'समझ गई। तो हम सिर्फ़ दोस्त की तरह सुरक्षित और सम्मानजनक बातें करेंगे 😊','en':'Understood. We’ll keep our conversation safe and respectful, just like friends 😊'}[x.language]
+        provider='Safety'
+    elif (not bool(u['adult'])) and re.search(r'(love|kiss|chum|hug|romance|girlfriend|boyfriend|প্রেম|ভালোবাস|চুমু|রোমান্টিক|प्यार|चुम्बन|रोमांस)',text,re.I):
+        answer={'bn':'আমরা বন্ধুর মতোই কথা বলব 😊 অন্য কিছু নিয়ে গল্প করি?','hi':'हम दोस्त की तरह ही बात करेंगे 😊 किसी और विषय पर बातें करें?','en':'We’ll keep things friendly 😊 Shall we chat about something else?'}[x.language]
+        provider='Safety'
+    else:
+        uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}[x.language]).strip(); answer=None; provider=None
+        local=None
+        category_suggestion=None
+        if 20 <= cid < 220:
+            qa_result = ai_category_qa_answer((cid - 20) // 20, text, x.language, character_id=cid, include_metadata=True)
+            answer = qa_result.get('reply') if isinstance(qa_result, dict) else qa_result
+            category_suggestion = qa_result.get('category_suggestion') if isinstance(qa_result, dict) else None
+            if answer:
+                provider = 'Category-specific Q&A'
+        # Offline conversational context: short acknowledgements inherit the last topic,
+        # and ordinary statements receive a natural follow-up question.
+        previous=list(reversed(hist))[:-1]
+        last_user=next((str(r['content']) for r in reversed(previous) if r['role']=='user'), '')
+        last_bot=next((str(r['content']) for r in reversed(previous) if r['role']=='assistant'), '')
+        ack=key in {'o','oh','oo','hmm','hm','ok','okay','accha','acha','achha','ha','haa','yes','yeah','হ্যাঁ','হুম','ও','আচ্ছা','ঠিক আছে','হ্যাঁ গো','হ্যাঁ ঠিক'}
+        if ack and previous:
+            context=(last_user+' '+last_bot).lower()
+            if re.search(r'(রাস্ত|রাস্তা|road|street|বাড়ি|বাড়ি|বাসা|home|বাজার|market|অফিস|office|স্কুল|school|কলেজ|college|বাসে|ট্রেনে)',context):
+                local='হ্যাঁ গো, বুঝলাম—রাস্তাতেই আছো 😊 কোথায় যাচ্ছো?' if x.language=='bn' else ('हाँ, समझ गई—तुम रास्ते में ही हो 😊 कहाँ जा रहे हो?' if x.language=='hi' else 'Yes, got it—you are still on the road 😊 Where are you heading?')
+            elif x.language=='bn': local='ও আচ্ছা 😊 বলো, তারপর কী হলো?'
+            elif x.language=='hi': local='अच्छा 😊 फिर बताओ, उसके बाद क्या हुआ?'
+            else: local='Oh, okay 😊 Tell me, what happened next?'
+        elif re.search(r'(রাস্তায়|রাস্তায়|রাস্তা|road|street|বাড়িতে|বাড়িতে|বাসায়|বাসায়|বাজারে|অফিসে|স্কুলে|কলেজে|বাসে|ট্রেনে)',text,re.I):
+            if x.language=='bn': local='ও আচ্ছা, তুমি রাস্তায় আছো! কোথায় যাচ্ছো বলো তো? 😊'
+            elif x.language=='hi': local='अच्छा, तुम रास्ते में हो! कहाँ जा रहे हो? 😊'
+            else: local='Oh, you are on the road! Where are you heading? 😊'
+        elif cached:
+            answer=cached['answer']; provider='Saved answer'
+        name_patterns=[
+            r'\bmy name is\s+([A-Za-z][A-Za-z ]{0,45})',
+            r'\bcall me\s+([A-Za-z][A-Za-z ]{0,45})',
+            r'\bamar nam(?:ta|ti)?(?: holo| hocche| is)?\s+([A-Za-z][A-Za-z ]{0,45})',
+            r'আমার নাম(?:টা|টি)?(?: হলো| হচ্ছে| হল)?\s*([\u0980-\u09ff][\u0980-\u09ff ]{0,35})',
+            r'আমাকে\s+([\u0980-\u09ff]{2,20})\s+বলে ডাক'
+        ]
+        saved_name=None
+        for pattern in name_patterns:
+            m=re.search(pattern,text,re.I)
+            if m:
+                saved_name=m.group(1).strip(' .!?')
+                break
+        if saved_name and not local and not answer:
+            uname=' '.join(saved_name.split())[:50]
+            c=db(); c.execute('UPDATE users SET name=? WHERE id=?',(uname,x.user_id)); c.commit(); c.close()
+            local={'bn':f'ঠিক আছে {uname}, নামটা মনে রাখলাম 😊','hi':f'ठीक है {uname}, तुम्हारा नाम याद रख लिया 😊','en':f'Okay {uname}, I’ll remember your name 😊'}[x.language]
+        elif not local and not answer and re.search(r'(আমার নাম|amar nam|my name|what is my name|who am i|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
+            local={'bn':f'তোমার নাম {uname} 😊 মনে রেখেছি।','hi':f'तुम्हारा नाम {uname} है 😊 मुझे याद है।','en':f'Your name is {uname} 😊 I remember.'}[x.language]
+        elif not local and not answer:
+            # Normalize English, Hindi and Romanized text to Bengali for the original matchers.
+            match_text=text
+            legacy_question=_legacy_question(text) if x.language in ('hi','en') else None
+            if legacy_question:
+                match_text=legacy_question
+            elif input_cached and input_cached['translation']:
+                match_text=input_cached['translation']
+            # Offline-only matching: no network translation call, so replies stay fast.
+            # Keep saved legacy Romanized aliases and the selected-language Q&A index.
+            photo_requested=photo_request_intent(match_text)
+            if photo_requested:
+                local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
+            else:
+                profile_local=profile_reply(match_text,cid,True,x.language) if bool(u['adult']) else profile_reply(match_text,cid,False,x.language)
+                if english_question:
+                    english_qa_hit=multilingual_qa_answer(text,x.language)
+                    local=english_qa_hit or profile_local or qa_answer(match_text)
+                else:
+                    saved_local=multilingual_qa_answer(text,x.language)
+                    if not saved_local and norm(match_text)!=key: saved_local=multilingual_qa_answer(match_text,x.language)
+                    local=saved_local or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
+        if local and not answer:
+            answer=local; provider='Original bot knowledge'
+        # AI companion IDs 20–219 use their own category-aware offline persona.
+        # This keeps every category usable even when no external model key is configured.
+        if not answer and 20 <= cid < 220:
+            answer=_natural_conversation_reply(cid,text,x.language,hist)
+            if answer:
+                provider='AI companion natural conversation (offline)'
+        if not answer and 20 <= cid < 220:
+            answer=ai_companion_offline_reply(cid,text,x.language,hist)
+            if answer:
+                provider='AI companion persona (offline)'
+                # Delay only the category-specific unknown-question fallback,
+                # never saved Q&A, profile facts, greetings, or emotional support.
+                is_profile_or_greeting = bool(re.search(r'(?:তোমার নাম|তোর নাম|তুমি কে|তুই কে|your name|who are you|तुम्हारा नाम|तुम कौन|tomar naam|tomar nam|tumar naam|tumar nam|tumhara naam|tumhara nam|aapka naam|apka naam|naam kya hai|^(?:হাই|হ্যালো|নমস্কার|hi|hello|hey|नमस्ते|हায়)\b|মন খারাপ|কষ্ট|দুঃখ|একাকী|একা লাগ|sad|upset|lonely|hurt|परेशान|उदास|अकेला)',text,re.I))
+                unknown_reply_used = not is_profile_or_greeting
+        # Unknown questions go directly to the built-in romantic conversation pool.
+        if not answer:
+            answer=romantic_unknown_reply(x.language, hist)
+            provider='Romantic fallback'
+            unknown_reply_used=True
+        if not answer:
+            answer={'bn':'তোমার সঙ্গে গল্প করতে ভালো লাগছে 😊 আজ তোমার মনের কথা কী?','hi':'तुमसे बात करके अच्छा लग रहा है 😊 आज तुम्हारे मन में क्या चल रहा है?','en':'I’m enjoying our conversation 😊 What’s on your mind today?'}.get(x.language,'bn')
+            provider='Romantic fallback'
+    # Enforce the selected app language at the final boundary. Legacy Bengali
+    # QA/profile/safety answers must never leak into Hindi or English chats.
+    # Final language gate: never return a saved/profile/safety answer in a
+    # script that conflicts with the language selected in the app.
+    if not _reply_matches_language(answer, x.language):
+        answer = romantic_unknown_reply(x.language, hist)
+        provider = 'Romantic fallback'
+    # Defensive second check in case a malformed fallback line entered the pool.
+    if not _reply_matches_language(answer, x.language):
+        answer = {
+            'bn': 'তোমার সঙ্গে কথা বলতে ভালো লাগছে 😊 আজ কী নিয়ে গল্প করবে?',
+            'hi': 'तुमसे बात करके अच्छा लग रहा है 😊 आज किस बारे में बात करें?',
+            'en': 'I’m enjoying talking with you 😊 What would you like to chat about today?'
+        }[x.language]
+        provider = 'Romantic fallback'
+    # Answers and fallback lines are stored in the selected language already.
+    # Do not call external translators; this avoids slow timeouts and translator errors.
+    out=db()
+    image_index=None
+    if photo_requested and provider!='Safety':
+        state=out.execute('SELECT next_index FROM photo_state WHERE user_id=? AND character_id=?',(x.user_id,cid)).fetchone()
+        image_index=int(state['next_index'])%10 if state else 0
+        out.execute('INSERT INTO photo_state(user_id,character_id,next_index) VALUES(?,?,?) ON CONFLICT(user_id,character_id) DO UPDATE SET next_index=excluded.next_index',(x.user_id,cid,(image_index+1)%10))
+    out.execute('INSERT INTO messages(user_id,character_id,role,content,created,image_character,image_index,session_id) VALUES(?,?,?,?,?,?,?,?)',(x.user_id,cid,'assistant',answer,time.time(),cid if image_index is not None else None,image_index,session_id))
+    if provider in ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere'):
+        out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
+    if provider in ('Offline fallback','Romantic fallback'): out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
+    out.commit(); out.close()
+    # Every character reply has a consistent minimum five-second response time.
+    # This applies to saved answers, profile answers, fallbacks, and future reply sources.
+    remaining=5.0-(time.perf_counter()-chat_started)
+    if remaining>0:
+        await asyncio.sleep(remaining)
+    print(f'[CHAT_LATENCY] provider={provider} ms={(time.perf_counter()-chat_started)*1000:.1f}')
+    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index,'category_suggestion':category_suggestion}
+@app.get('/api/history/{user_id}/{character_id}')
+def history(user_id:str,character_id:int,request:Request,session_id:str=''):
+    require_user(request,user_id)
+    # Conversation continuity is per user + character, not per app-open session.
+    c=db(); rows=c.execute('SELECT role,content,created,image_character,image_index,content_type,metadata_json FROM messages WHERE user_id=? AND character_id=? ORDER BY id',(user_id,character_id)).fetchall(); c.close(); result=[]
+    for row in rows:
+        item=dict(row)
+        try: item['metadata']=json.loads(item.pop('metadata_json') or '{}')
+        except (TypeError,ValueError): item['metadata']={}
+        item['content_type']=item.get('content_type') or 'text'
+        result.append(item)
+    return result
+
+class ProactiveChat(BaseModel):
+    user_id:str=Field(min_length=1,max_length=80)
+    character_id:int=Field(ge=0,le=19)
+    language:str=Field(default='bn')
+
+@app.post('/api/proactive')
+async def proactive_chat(x:ProactiveChat,request:Request):
+    require_user(request,x.user_id)
+    # Companion chats only reply to explicit user messages; no unsolicited follow-ups.
+    return {'message':None}
+    if x.language not in ('bn','hi','en'):
+        raise HTTPException(400,'Only Bengali, Hindi, and English are currently supported')
+    c=db()
+    rows=c.execute('SELECT role,content,created,session_id FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 12',(x.user_id,x.character_id)).fetchall()
+    if not rows:
+        c.close(); return {'message':None}
+    latest=rows[0]
+    if latest['role']!='assistant' or time.time()-float(latest['created'] or 0)<110:
+        c.close(); return {'message':None}
+    chronological=list(reversed(rows))
+    last_user_index=max((i for i,r in enumerate(chronological) if r['role']=='user'),default=-1)
+    if last_user_index<0 or sum(1 for r in chronological[last_user_index+1:] if r['role']=='assistant')>=2:
+        c.close(); return {'message':None}
+    user_text=str(chronological[last_user_index]['content'] or '').lower()
+    # If the latest user turn is only a short acknowledgement, keep the earlier
+    # substantive topic as the anchor for a natural, on-topic proactive follow-up.
+    topic_text=next((str(r['content'] or '').strip() for r in reversed(chronological[:last_user_index+1]) if r['role']=='user' and len(str(r['content'] or '').strip())>12),str(chronological[last_user_index]['content'] or '').strip())
+    topic_text=re.sub(r'\\s+',' ',topic_text)[:100]
+    if re.search(r'(রাস্ত|রাস্তা|road|street|বাড়ি|বাড়ি|বাসা|home|বাজার|market|অফিস|office|স্কুল|school|কলেজ|college|বাসে|ট্রেনে|কোথায়|কোথায়|where)',user_text):
+        msg={'bn':'আচ্ছা, তারপর কী হলো? যেখানে যাচ্ছিলে সেখানে পৌঁছেছো, নাকি এখনও পথে? 😊','hi':'अच्छा, फिर क्या हुआ? जहाँ जा रहे थे वहाँ पहुँच गए या अभी रास्ते में हो? 😊','en':'So, what happened next? Have you reached where you were going, or are you still on the way? 😊'}.get(x.language,'bn')
+    elif re.search(r'(মন খারাপ|কষ্ট|দুঃখ|চিন্তা|খারাপ লাগ|sad|upset|worried|stress|মন ভালো নেই|परेशान|उदास)',user_text):
+        msg={'bn':'তোমার কথা ভাবছিলাম—এখন একটু ভালো লাগছে তো? চাইলে আমাকে বলতে পারো। 💗','hi':'तुम्हारी बात याद आ रही थी—अब थोड़ा बेहतर महसूस कर रहे हो? चाहो तो मुझसे कह सकते हो। 💗','en':'I was thinking about what you told me. Are you feeling a little better now? You can talk to me. 💗'}.get(x.language,'bn')
+    else:
+        if topic_text and len(topic_text)>12:
+            msg={
+                'bn':'তুমি একটু আগে যে বিষয়টি বলছিলে, সেটা নিয়ে আরেকটু বলবে? এরপর কী হলো, বা এখন কোন দিকটা নিয়ে ভাবছো? 😊',
+                'hi':'तुम थोड़ी देर पहले जिस विषय के बारे में बता रहे थे, उसके बारे में थोड़ा और बताओगे? फिर क्या हुआ, या अब किस बात पर सोच रहे हो? 😊',
+                'en':'Would you like to tell me a little more about the topic we were discussing? What happened next, or what part is on your mind now? 😊'
+            }[x.language]
+        else:
+            msg={'bn':'এই যে, এখন কোন বিষয়টা নিয়ে কথা বলতে ইচ্ছে করছে? আমি শুনছি। 😊','hi':'बताओ, अभी किस बारे में बात करने का मन है? मैं सुन रहा/रही हूँ। 😊','en':'What would you like to talk about right now? I’m listening. 😊'}.get(x.language,'bn')
+    if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
+        try:
+            localized=await translate_selected_text(msg,x.language)
+        except Exception:
+            localized=None
+        if localized:
+            msg=localized
+        else:
+            msg={'ta':'நான் இங்கே இருக்கிறேன். இன்னும் கொஞ்சம் பேசலாமா? 😊','te':'నేను ఇక్కడే ఉన్నాను. ఇంకొంచెం మాట్లాడుకుందామా? 😊','mr':'मी इथेच आहे. अजून थोडं बोलूया का? 😊','gu':'હું અહીં જ છું. થોડી વધુ વાત કરીએ? 😊','kn':'ನಾನು ಇಲ್ಲೇ ಇದ್ದೇನೆ. ಇನ್ನೂ ಸ್ವಲ್ಪ ಮಾತನಾಡೋಣವೇ? 😊','ml':'ഞാൻ ഇവിടെയുണ്ട്. കുറച്ചുകൂടി സംസാരിക്കാമോ? 😊','pa':'ਮੈਂ ਇੱਥੇ ਹੀ ਹਾਂ। ਕੀ ਅਸੀਂ ਹੋਰ ਥੋੜ੍ਹੀ ਗੱਲ ਕਰੀਏ? 😊','ur':'میں یہیں ہوں۔ کیا ہم کچھ اور بات کر سکتے ہیں؟ 😊','or':'ମୁଁ ଏଠାରେ ଅଛି। ଆଉ ଟିକେ କଥା ହେବା କି? 😊','as':'মই ইয়াতেই আছোঁ। আৰু অলপ কথা পাতোঁ আহা? 😊'}[x.language]
+    if not _reply_matches_language(msg, x.language):
+        msg = {
+            'bn':'এই যে, এখন কোন বিষয়টা নিয়ে কথা বলতে ইচ্ছে করছে? আমি শুনছি। 😊',
+            'hi':'बताओ, अभी किस बारे में बात करने का मन है? मैं सुन रही हूँ। 😊',
+            'en':'What would you like to talk about right now? I’m listening. 😊'
+        }[x.language]
+    c.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,x.character_id,'assistant',msg,time.time(),str(latest['session_id'] or 'legacy')))
+    c.commit(); c.close()
+    return {'message':msg}
+
+@app.delete('/api/history/{user_id}/{character_id}')
+def clear_history(user_id:str,character_id:int,request:Request):
+    require_user(request,user_id)
+    c=db(); c.execute('DELETE FROM messages WHERE user_id=? AND character_id=?',(user_id,character_id)); c.execute('DELETE FROM reminder_state WHERE user_id=? AND character_id=?',(user_id,character_id)); c.commit(); c.close(); return {'ok':True}
+class ModeUpdate(BaseModel):
+    adult:bool
+
+@app.get('/api/mode/{user_id}')
+def get_mode(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db(); row=c.execute('SELECT adult FROM users WHERE id=?',(user_id,)).fetchone(); c.close()
+    if not row: raise HTTPException(404,'Profile not found')
+    return {'adult_mode':bool(row['adult'])}
+
+@app.put('/api/mode/{user_id}')
+def update_mode(user_id:str,x:ModeUpdate,request:Request):
+    require_user(request,user_id)
+    c=db(); cur=c.execute("UPDATE users SET adult=?,mode=? WHERE id=?",(1 if x.adult else 0,'adult' if x.adult else 'friend',user_id)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Profile not found')
+    return {'ok':True,'adult_mode':x.adult}
+
+@app.get('/api/reminder/{user_id}/{character_id}')
+async def get_reminder(user_id:str,character_id:int,request:Request,language:str='bn'):
+    require_user(request,user_id)
+    if character_id not in range(20): raise HTTPException(400,'Invalid character')
+    c=db(); row=c.execute('SELECT created FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 1',(user_id,character_id)).fetchone()
+    if not row: c.close(); return {'message':None}
+    now=time.time(); age=now-float(row['created'])
+    if age<3600 or age>86400: c.close(); return {'message':None}
+    sent=c.execute('SELECT sent_at FROM reminder_state WHERE user_id=? AND character_id=?',(user_id,character_id)).fetchone()
+    if sent and now-float(sent['sent_at'])<86400: c.close(); return {'message':None}
+    u=c.execute('SELECT name,adult FROM users WHERE id=?',(user_id,)).fetchone()
+    if not u: c.close(); return {'message':None}
+    if language == 'bn':
+        lines=(V18.get('nudge_romantic') if u['adult'] else V18.get('nudge_friend')) or ['অনেকক্ষণ কথা হয়নি, কেমন আছো? 😊']
+        line=random.choice(lines).format(name=(u['name'] or 'বন্ধু'))
+    elif language == 'hi':
+        line='काफ़ी समय से बात नहीं हुई। कैसे हो? जब समय मिले, थोड़ी बातें करें? 😊'
+    elif language == 'en':
+        line='It has been a little while since we chatted. How are you? Let’s catch up when you have a moment. 😊'
+    else:
+        line='কেমন আছো? সময় পেলে একটু গল্প করো। 😊'
+    c.execute('INSERT INTO reminder_state(user_id,character_id,sent_at) VALUES(?,?,?) ON CONFLICT(user_id,character_id) DO UPDATE SET sent_at=excluded.sent_at',(user_id,character_id,now))
+    c.commit(); c.close()
+    return {'message':line}
+
+class ProfileUpdate(BaseModel):
+    name:str=Field(min_length=1,max_length=60)
+
+class ProfileAvatarUpload(BaseModel):
+    data_url:str=Field(min_length=100,max_length=3500000)
+
+def _profile_avatar_path(user_id):
+    key=hashlib.sha256(user_id.encode('utf-8')).hexdigest()
+    folder=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'profile_photos'
+    folder.mkdir(parents=True,exist_ok=True)
+    return folder,key
+
+
+class LiveMessageCreate(BaseModel):
+    receiver_id:str=Field(min_length=8,max_length=100)
+    content:str=Field(min_length=1,max_length=2000)
+
+class UserStatusCreate(BaseModel):
+    content:str=Field(min_length=1,max_length=500)
+    icon:str=Field(default='💗',min_length=1,max_length=16)
+    theme:int=Field(default=0,ge=0,le=4)
+
+class StoryCommentCreate(BaseModel):
+    content:str=Field(min_length=1,max_length=500)
+
+@app.get('/api/live/users')
+def live_users(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    now=time.time()
+    c=db()
+    me_row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+    requested_language=request.query_params.get('language','en')
+    _ensure_official_welcome(c,me,me_row['name'] if me_row else 'বন্ধু',requested_language)
+
+    c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,now))
+    rows=c.execute("""SELECT u.id,u.name,p.last_seen,
+      EXISTS(SELECT 1 FROM user_statuses s WHERE s.user_id=u.id AND s.expires>?) AS has_status,
+      (SELECT count(*) FROM live_messages m WHERE m.sender_id=u.id AND m.receiver_id=? AND m.read_at IS NULL) AS unread_count
+      FROM users u JOIN auth_accounts a ON a.user_id=u.id
+      LEFT JOIN live_presence p ON p.user_id=u.id
+      WHERE u.id<>? ORDER BY CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,me,now-90)).fetchall()
+    official_unread=c.execute('SELECT count(*) FROM live_messages WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
+    c.commit();c.close()
+    official={'id':OFFICIAL_LIVE_ID,'name':'Love Is Everything','online':True,'has_status':False,'unread_count':int(official_unread or 0),'is_official':True}
+    return {'users':[official]+[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'unread_count':int(r['unread_count'] or 0),'is_official':False} for r in rows]}
+
+@app.get('/api/live/unread')
+def live_unread_count(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db()
+    count=c.execute('SELECT count(*) FROM live_messages WHERE receiver_id=? AND read_at IS NULL',(me,)).fetchone()[0]
+    c.close()
+    return {'unread_count':int(count or 0)}
+
+@app.get('/api/live/messages/{other_user_id}')
+def live_messages(other_user_id:str,request:Request,after:int=0):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    if other_user_id==me: raise HTTPException(400,'নিজের সঙ্গে চ্যাট করা যাবে না')
+    c=db()
+    if other_user_id==OFFICIAL_LIVE_ID:
+        other={'id':OFFICIAL_LIVE_ID,'name':'Love Is Everything'}
+    else:
+        other=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(other_user_id,)).fetchone()
+        if not other: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    rows=c.execute("""SELECT id,sender_id,receiver_id,content,created FROM live_messages
+      WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>?
+      ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after))).fetchall()
+    c.execute('UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(time.time(),other_user_id,me))
+    c.commit();c.close()
+    return {'user':{'id':other['id'],'name':other['name'] or 'বন্ধু'},'messages':[dict(r) for r in rows]}
+
+@app.post('/api/live/messages')
+def send_live_message(x:LiveMessageCreate,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    content=x.content.strip()
+    if not content: raise HTTPException(400,'মেসেজ লিখুন')
+    if x.receiver_id==me: raise HTTPException(400,'নিজেকে মেসেজ পাঠানো যাবে না')
+    c=db()
+    if x.receiver_id!=OFFICIAL_LIVE_ID:
+        target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
+        if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,content,time.time()))
+    row=c.execute('SELECT id,sender_id,receiver_id,content,created FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
+    c.commit();c.close()
+    return {'message':dict(row)}
+
+
+@app.get('/api/live/status/{user_id}')
+def get_live_status(user_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db()
+    target=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone()
+    if not target:
+        c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    now=time.time()
+    rows=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC LIMIT 20',(user_id,now)).fetchall()
+    c.close()
+    return {'user':{'id':target['id'],'name':target['name'] or 'বন্ধু'},'statuses':[dict(r) for r in rows]}
+
+@app.post('/api/live/status')
+def create_live_status(x:UserStatusCreate,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    content=' '.join(x.content.split()).strip()
+    if not content: raise HTTPException(400,'স্ট্যাটাস লিখুন')
+    now=time.time()
+    c=db()
+    c.execute('DELETE FROM user_statuses WHERE expires<=?',(now,))
+    count=c.execute('SELECT count(*) FROM user_statuses WHERE user_id=? AND expires>?',(me,now)).fetchone()[0]
+    if count>=20:
+        c.close(); raise HTTPException(409,'একসঙ্গে সর্বোচ্চ ২০টি স্ট্যাটাস রাখা যাবে')
+    cur=c.execute('INSERT INTO user_statuses(user_id,content,icon,theme,created,expires) VALUES(?,?,?,?,?,?)',(me,content,x.icon,x.theme,now,now+600))
+    row=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE id=?',(cur.lastrowid,)).fetchone()
+    c.commit();c.close()
+    return {'ok':True,'status':dict(row),'count':count+1}
+
+@app.delete('/api/live/status/item/{status_id}')
+def delete_live_status(status_id:int,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db()
+    cur=c.execute('DELETE FROM user_statuses WHERE id=? AND user_id=?',(status_id,me))
+    c.commit();c.close()
+    if not cur.rowcount: raise HTTPException(404,'স্ট্যাটাস পাওয়া যায়নি')
+    return {'ok':True}
+
+
+def _story_ref_message(actor_name,kind,status,comment=''):
+    payload={'type':'story_reference','action':kind,'actor':actor_name,'status_id':status['id'],'story':status['content'],'comment':comment,'created':time.time()}
+    return 'MAYA_STORY_REF:'+json.dumps(payload,ensure_ascii=False,separators=(',',':'))
+
+@app.get('/api/live/status/item/{status_id}/interactions')
+def get_story_interactions(status_id:int,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db()
+    story=c.execute('SELECT id,user_id,content FROM user_statuses WHERE id=? AND expires>?',(status_id,time.time())).fetchone()
+    if not story: c.close(); raise HTTPException(404,'স্টোরি পাওয়া যায়নি')
+    rows=c.execute("SELECT i.id,i.actor_id,i.kind,i.content,i.created,u.name FROM story_interactions i JOIN users u ON u.id=i.actor_id WHERE i.status_id=? ORDER BY i.id ASC",(status_id,)).fetchall()
+    liked=any(r['actor_id']==me and r['kind']=='like' for r in rows)
+    result={'liked':liked,'like_count':sum(1 for r in rows if r['kind']=='like'),'comments':[{'id':r['id'],'user_id':r['actor_id'],'name':r['name'] or 'বন্ধু','content':r['content'],'created':r['created']} for r in rows if r['kind']=='comment']}
+    c.close()
+    return result
+
+@app.post('/api/live/status/{status_id}/like')
+def toggle_story_like(status_id:int,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db()
+    story=c.execute('SELECT id,user_id,content FROM user_statuses WHERE id=? AND expires>?',(status_id,time.time())).fetchone()
+    if not story: c.close(); raise HTTPException(404,'স্টোরি পাওয়া যায়নি')
+    if story['user_id']==me: c.close(); raise HTTPException(400,'নিজের স্টোরিতে লাইক দেওয়া যাবে না')
+    existing=c.execute("SELECT id FROM story_interactions WHERE status_id=? AND actor_id=? AND kind='like'",(status_id,me)).fetchone()
+    if existing:
+        c.execute("DELETE FROM story_interactions WHERE id=?",(existing['id'],)); liked=False
+    else:
+        c.execute("INSERT INTO story_interactions(status_id,actor_id,kind,content,created) VALUES(?,?,'like','',?)",(status_id,me,time.time())); liked=True
+        actor=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+        c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,story['user_id'],_story_ref_message((actor['name'] if actor else '') or 'বন্ধু','like',dict(story)),time.time()))
+    count=c.execute("SELECT count(*) FROM story_interactions WHERE status_id=? AND kind='like'",(status_id,)).fetchone()[0]
+    c.commit();c.close()
+    return {'ok':True,'liked':liked,'like_count':int(count)}
+
+@app.post('/api/live/status/{status_id}/comment')
+def comment_on_story(status_id:int,x:StoryCommentCreate,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    content=' '.join(x.content.split()).strip()
+    if not content: raise HTTPException(400,'কমেন্ট লিখুন')
+    c=db()
+    story=c.execute('SELECT id,user_id,content FROM user_statuses WHERE id=? AND expires>?',(status_id,time.time())).fetchone()
+    if not story: c.close(); raise HTTPException(404,'স্টোরি পাওয়া যায়নি')
+    if story['user_id']==me: c.close(); raise HTTPException(400,'নিজের স্টোরিতে কমেন্ট করা যাবে না')
+    actor=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+    cur=c.execute("INSERT INTO story_interactions(status_id,actor_id,kind,content,created) VALUES(?,?,'comment',?,?)",(status_id,me,content,time.time()))
+    c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,story['user_id'],_story_ref_message((actor['name'] if actor else '') or 'বন্ধু','comment',dict(story),content),time.time()))
+    row=c.execute('SELECT id,created FROM story_interactions WHERE id=?',(cur.lastrowid,)).fetchone()
+    c.commit();c.close()
+    return {'ok':True,'comment':{'id':row['id'],'user_id':me,'name':(actor['name'] if actor else '') or 'বন্ধু','content':content,'created':row['created']}}
+
+@app.get('/api/profile/{user_id}')
+def get_profile(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db(); row=c.execute('SELECT u.name,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); c.close()
+    if not row: raise HTTPException(404,'Profile not found')
+    folder,key=_profile_avatar_path(user_id)
+    avatar=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
+    return {'name':row['name'] or 'বন্ধু','phone':row['phone'] or '', 'email':row['email'] or '', 'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
+
+@app.get('/api/profile/{user_id}/avatar')
+def get_profile_avatar(user_id:str,request:Request):
+    require_user(request,user_id)
+    folder,key=_profile_avatar_path(user_id)
+    for ext,media in (('jpg','image/jpeg'),('png','image/png'),('webp','image/webp')):
+        path=folder/(key+'.'+ext)
+        if path.is_file():
+            return FileResponse(path,media_type=media,headers={'Cache-Control':'private, max-age=300'})
+    raise HTTPException(404,'Profile photo not found')
+
+@app.post('/api/profile/{user_id}/avatar')
+def upload_profile_avatar(user_id:str,x:ProfileAvatarUpload,request:Request):
+    require_user(request,user_id)
+    try:
+        header,payload=x.data_url.split(',',1)
+        raw=base64.b64decode(payload,validate=True)
+    except Exception:
+        raise HTTPException(400,'সঠিক ছবি আপলোড করুন')
+    if len(raw)>2_500_000:
+        raise HTTPException(413,'ছবির সাইজ ২.৫ MB-এর মধ্যে রাখুন')
+    if header!='data:image/jpeg;base64' or not raw.startswith(b'\xff\xd8\xff'):
+        raise HTTPException(400,'ছবিটি JPEG ফরম্যাটে পাঠানো যায়নি')
+    folder,key=_profile_avatar_path(user_id)
+    for old_ext in ('jpg','png','webp'):
+        old=folder/(key+'.'+old_ext)
+        if old.exists(): old.unlink()
+    target=folder/(key+'.'+ext)
+    target.write_bytes(raw)
+    return {'ok':True,'avatar_url':f'/api/profile/{user_id}/avatar?v={target.stat().st_mtime_ns}'}
+
+@app.put('/api/profile/{user_id}')
+def update_profile(user_id:str,x:ProfileUpdate,request:Request):
+    require_user(request,user_id)
+    name=' '.join(x.name.split()).strip()
+    if not name: raise HTTPException(400,'নাম লিখুন')
+    c=db(); cur=c.execute('UPDATE users SET name=? WHERE id=?',(name,user_id)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Profile not found')
+    return {'ok':True,'name':name}
+
+def _admin_hash_row():
+    c=db(); row=c.execute('SELECT password_hash FROM admin_auth WHERE id=1').fetchone(); c.close()
+    return row['password_hash'] if row else None
+
+def admin_password_configured():
+    return bool(_admin_hash_row() or os.getenv('ADMIN_PASSWORD','').strip())
+
+def _hash_admin_password(password):
+    salt=secrets.token_bytes(16)
+    digest=hashlib.scrypt(password.encode('utf-8'),salt=salt,n=16384,r=8,p=1,dklen=32)
+    return salt.hex()+'$'+digest.hex()
+
+def _verify_admin_password(password):
+    stored=_admin_hash_row()
+    if stored:
+        try:
+            salt_hex,digest_hex=stored.split('$',1)
+            digest=hashlib.scrypt(password.encode('utf-8'),salt=bytes.fromhex(salt_hex),n=16384,r=8,p=1,dklen=32)
+            return hmac.compare_digest(digest.hex(),digest_hex)
+        except Exception: return False
+    env=os.getenv('ADMIN_PASSWORD','')
+    return bool(env) and hmac.compare_digest(password,env)
+
+def _admin_email():
+    return (os.getenv('ADMIN_EMAIL','isimranyt@gmail.com').strip().lower())
+
+def _admin_otp_db():
+    c=db()
+    c.execute("""CREATE TABLE IF NOT EXISTS admin_email_otp(
+        id INTEGER PRIMARY KEY CHECK(id=1), email TEXT NOT NULL, code_hash TEXT NOT NULL,
+        created REAL NOT NULL, expires REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+        verified_token_hash TEXT, verified_until REAL)""")
+    c.commit()
+    return c
+
+def _admin_otp_hash(value):
+    secret=os.getenv('AUTH_SECRET','mayabandhan-admin-otp-change-this')
+    return hmac.new(secret.encode(),value.encode(),hashlib.sha256).hexdigest()
+
+def _send_admin_otp(email, code):
+    api_key=os.getenv('RESEND_API_KEY','').strip()
+    sender=os.getenv('RESEND_FROM','onboarding@resend.dev').strip()
+    if not api_key:
+        raise HTTPException(503,'Render-এ RESEND_API_KEY সেট করতে হবে')
+    try:
+        import httpx
+        response=httpx.post(
+            'https://api.resend.com/emails',
+            headers={'Authorization':'Bearer '+api_key,'Content-Type':'application/json'},
+            json={
+                'from':sender,
+                'to':[email],
+                'subject':'MAYABANDHAN Admin verification code',
+                'text':'Your MAYABANDHAN admin verification code is: '+code+'\\nThis code expires in 10 minutes. If you did not request it, ignore this email.'
+            },
+            timeout=20
+        )
+        if response.status_code not in (200,201):
+            print('ADMIN RESEND SEND FAILED:',response.status_code,response.text[:300],flush=True)
+            raise HTTPException(502,'Resend দিয়ে OTP পাঠানো যায়নি। Sender/ডোমেইন যাচাই করুন')
+    except HTTPException:
+        raise
+    except Exception as e:
+        print('ADMIN RESEND SEND FAILED:',type(e).__name__,str(e)[:300],flush=True)
+        raise HTTPException(502,'Resend API দিয়ে OTP পাঠানো যায়নি। API Key/Network পরীক্ষা করুন')
+
+def _admin_fingerprint():
+    return _admin_hash_row() or os.getenv('ADMIN_PASSWORD','')
+
+def _issue_admin_session(response):
+    exp=int(time.time())+12*60*60
+    key=hashlib.sha256(('mayabandhan-admin:'+_admin_fingerprint()).encode()).digest()
+    sig=hmac.new(key,str(exp).encode(),hashlib.sha256).hexdigest()
+    response.set_cookie('maya_admin_session',str(exp)+'.'+sig,max_age=12*60*60,httponly=True,secure=True,samesite='strict',path='/api/admin')
+
+def _valid_admin_session(request):
+    raw=request.cookies.get('maya_admin_session','')
+    try:
+        exp_s,sig=raw.split('.',1); exp=int(exp_s)
+        if exp<time.time() or not _admin_fingerprint(): return False
+        key=hashlib.sha256(('mayabandhan-admin:'+_admin_fingerprint()).encode()).digest()
+        expected=hmac.new(key,exp_s.encode(),hashlib.sha256).hexdigest()
+        return hmac.compare_digest(sig,expected)
+    except Exception: return False
+
+def require_admin(request,x_admin_key=None):
+    if _valid_admin_session(request): return
+    raise HTTPException(403,'Admin authentication failed')
+
+class AdminLogin(BaseModel):
+    email:str=Field(min_length=3,max_length=254)
+    password:str=Field(min_length=1,max_length=128)
+class AdminOtpRequest(BaseModel):
+    email:str=Field(min_length=3,max_length=254)
+class AdminOtpVerify(BaseModel):
+    email:str=Field(min_length=3,max_length=254)
+    otp:str=Field(min_length=6,max_length=6)
+class AdminCreatePassword(BaseModel):
+    email:str=Field(min_length=3,max_length=254)
+    token:str=Field(min_length=20,max_length=200)
+    new_password:str=Field(min_length=10,max_length=128)
+class AdminSetupPassword(BaseModel):
+    token:str=Field(min_length=20,max_length=200)
+    new_password:str=Field(min_length=10,max_length=128)
+class AdminPasswordChange(BaseModel):
+    new_password:str=Field(min_length=10,max_length=128)
+class AdminImport(BaseModel):
+    text:str=Field(min_length=1,max_length=1500000)
+class AdminAnnouncement(BaseModel):
+    message:str=Field(min_length=1,max_length=1000)
+
+@app.get('/api/admin/config')
+def admin_config():
+    return {'password_configured':admin_password_configured(),'email':_admin_email()}
+
+@app.post('/api/admin/request-otp')
+def admin_request_otp(x:AdminOtpRequest):
+    email=x.email.strip().lower()
+    if not hmac.compare_digest(email,_admin_email()):
+        raise HTTPException(403,'Wrong Email')
+    c=_admin_otp_db()
+    row=c.execute('SELECT created FROM admin_email_otp WHERE id=1').fetchone()
+    if row and time.time()-row['created']<60:
+        c.close()
+        raise HTTPException(429,'এক মিনিট পরে আবার OTP চান')
+    code=f'{secrets.randbelow(1000000):06d}'
+    now=time.time()
+    c.execute("""INSERT INTO admin_email_otp(id,email,code_hash,created,expires,attempts,verified_token_hash,verified_until)
+        VALUES(1,?,?,?,?,0,NULL,NULL)
+        ON CONFLICT(id) DO UPDATE SET email=excluded.email,code_hash=excluded.code_hash,created=excluded.created,
+        expires=excluded.expires,attempts=0,verified_token_hash=NULL,verified_until=NULL""",
+        (email,_admin_otp_hash(code),now,now+600))
+    c.commit(); c.close()
+    _send_admin_otp(email,code)
+    return {'ok':True,'message':'আপনার ইমেইলে OTP পাঠানো হয়েছে'}
+
+@app.post('/api/admin/verify-otp')
+def admin_verify_otp(x:AdminOtpVerify):
+    email=x.email.strip().lower()
+    if not hmac.compare_digest(email,_admin_email()): raise HTTPException(403,'Wrong Email')
+    c=_admin_otp_db()
+    row=c.execute('SELECT * FROM admin_email_otp WHERE id=1').fetchone()
+    if not row or row['email']!=email or row['expires']<time.time() or row['attempts']>=5:
+        c.close(); raise HTTPException(403,'OTP মেয়াদ শেষ। নতুন OTP নিন')
+    if not hmac.compare_digest(row['code_hash'],_admin_otp_hash(x.otp)):
+        c.execute('UPDATE admin_email_otp SET attempts=attempts+1 WHERE id=1'); c.commit(); c.close()
+        raise HTTPException(403,'OTP সঠিক নয়')
+    token=secrets.token_urlsafe(32)
+    c.execute('UPDATE admin_email_otp SET verified_token_hash=?,verified_until=? WHERE id=1',
+              (_admin_otp_hash(token),time.time()+600))
+    c.commit(); c.close()
+    return {'ok':True,'token':token}
+
+@app.post('/api/admin/create-password')
+def admin_create_password(x:AdminCreatePassword):
+    email=x.email.strip().lower()
+    if not hmac.compare_digest(email,_admin_email()): raise HTTPException(403,'Wrong Email')
+    c=_admin_otp_db()
+    row=c.execute('SELECT verified_token_hash,verified_until FROM admin_email_otp WHERE id=1').fetchone()
+    if not row or not row['verified_token_hash'] or row['verified_until']<time.time() or not hmac.compare_digest(row['verified_token_hash'],_admin_otp_hash(x.token)):
+        c.close(); raise HTTPException(403,'ইমেইল যাচাই করুন, তারপর নতুন পাসওয়ার্ড দিন')
+    hashed=_hash_admin_password(x.new_password)
+    auth=db()
+    auth.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET password_hash=excluded.password_hash,updated=excluded.updated',(hashed,time.time()))
+    auth.commit(); auth.close()
+    c.execute('DELETE FROM admin_email_otp WHERE id=1'); c.commit(); c.close()
+    return {'ok':True,'message':'নতুন পাসওয়ার্ড তৈরি হয়েছে। এখন লগইন করুন'}
+
+@app.post('/api/admin/login')
+def admin_login(x:AdminLogin,response:Response):
+    email=x.email.strip().lower()
+    if not hmac.compare_digest(email,_admin_email()): raise HTTPException(403,'Wrong Email')
+    if not _verify_admin_password(x.password): raise HTTPException(403,'পাসওয়ার্ড সঠিক নয়')
+    _issue_admin_session(response)
+    return {'ok':True}
+
+@app.get('/api/admin/session')
+def admin_session(request:Request):
+    return {'authenticated':_valid_admin_session(request)}
+
+@app.post('/api/admin/logout')
+def admin_logout(response:Response):
+    response.delete_cookie('maya_admin_session',path='/api/admin',secure=True,httponly=True,samesite='strict')
+    return {'ok':True}
+
+@app.post('/api/admin/setup-password')
+def admin_setup_password(x:AdminSetupPassword,response:Response):
+    raise HTTPException(410,'নিরাপত্তার জন্য পুরোনো setup-token পদ্ধতি বন্ধ। ইমেইল OTP ব্যবহার করুন')
+
+@app.post('/api/admin/password')
+def admin_change_password(x:AdminPasswordChange,request:Request,response:Response):
+    if not _valid_admin_session(request): raise HTTPException(403,'আগে অ্যাডমিন হিসেবে লগইন করুন')
+    hashed=_hash_admin_password(x.new_password)
+    c=db(); c.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET password_hash=excluded.password_hash,updated=excluded.updated',(hashed,time.time())); c.commit(); c.close()
+    response.delete_cookie('maya_admin_session',path='/api/admin',secure=True,httponly=True,samesite='strict')
+    return {'ok':True,'message':'পাসওয়ার্ড পরিবর্তন হয়েছে। নতুন পাসওয়ার্ড দিয়ে আবার লগইন করুন'}
+
+@app.get('/api/announcement')
+def get_announcement():
+    c=db(); row=c.execute('SELECT message,created FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 1').fetchone(); c.close()
+    return {'message':row['message'],'created':row['created']} if row else {'message':''}
+
+@app.post('/api/admin/announcement')
+def publish_announcement(x:AdminAnnouncement,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    message=' '.join(x.message.split()).strip()
+    if not message: raise HTTPException(400,'ঘোষণার লেখা দিন')
+    c=db(); c.execute('UPDATE announcements SET active=0 WHERE active=1'); c.execute('INSERT INTO announcements(message,active,created) VALUES(?,1,?)',(message,time.time())); c.commit(); c.close()
+    return {'ok':True,'message':message}
+
+@app.delete('/api/admin/announcement')
+def clear_announcement(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); c.execute('UPDATE announcements SET active=0 WHERE active=1'); c.commit(); c.close()
+    return {'ok':True}
+
+@app.get('/api/admin/stats')
+def stats(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); result={'users':c.execute('SELECT count(*) FROM users').fetchone()[0],'messages':c.execute('SELECT count(*) FROM messages').fetchone()[0],'unknown':c.execute('SELECT count(*) FROM unknown').fetchone()[0],'qa_records':c.execute('SELECT count(*) FROM qa').fetchone()[0]}; c.close(); return result
+
+
+@app.get('/api/admin/unknown')
+def admin_unknown(request:Request,limit:int=100,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db()
+    rows=c.execute('SELECT id,user_id,content,created FROM unknown ORDER BY id DESC LIMIT ?', (max(1,min(limit,500)),)).fetchall()
+    c.close()
+    return [dict(r) for r in rows]
+
+class AdminAnswer(BaseModel):
+    question:str=Field(min_length=1,max_length=1000)
+    answer:str=Field(min_length=1,max_length=4000)
+
+@app.post('/api/admin/answers')
+def admin_add_answer(x:AdminAnswer,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    key=norm(x.question)
+    c=db()
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,x.answer.strip()))
+    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    c.commit()
+    count=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]
+    c.close()
+    qa_keys.cache_clear()
+    return {'ok':True,'question':key,'answers_for_question':count}
+class AdminReview(BaseModel):
+    answer:str=Field(min_length=1,max_length=4000)
+
+@app.post('/api/admin/unknown/{item_id}/approve')
+def approve_unknown(item_id:int,x:AdminReview,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db()
+    row=c.execute('SELECT id,content FROM unknown WHERE id=?',(item_id,)).fetchone()
+    if not row:
+        c.close(); raise HTTPException(404,'Unknown question not found')
+    key=norm(row['content'])
+    if not key:
+        c.execute('DELETE FROM unknown WHERE id=?',(item_id,)); c.commit(); c.close()
+        raise HTTPException(400,'Question is empty')
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,x.answer.strip()))
+    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    for feature in _smart_features(key):
+        c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+        c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
+    c.execute('DELETE FROM unknown WHERE id=?',(item_id,))
+    c.commit()
+    total=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]
+    c.close()
+    qa_keys.cache_clear()
+    return {'ok':True,'question':key,'answers_for_question':total}
+
+
+def _parse_qa_import(raw):
+    records=[]; current=None
+    def add(q,a):
+        q=norm(re.sub(r'\(.*?\)','',q or '')); a=(a or '').strip()
+        if q and a: records.append((q,a))
+    for line in raw.splitlines():
+        s=line.strip()
+        if not s: continue
+        if '||' in s:
+            q,a=s.split('||',1); add(q,a); continue
+        m=re.match(r'^\s*\d+\s*[.।]\s*(?:ইউজার\s*:\s*)?(.+)$',s)
+        if m:
+            current=norm(re.sub(r'\(.*?\)','',m.group(1))); continue
+        if s.lower().startswith(('question:','q:','প্রশ্ন:')):
+            current=norm(re.sub(r'^(?:question:|q:|প্রশ্ন:)','',s,flags=re.I)); continue
+        if s.lower().startswith(('answer:','a:','উত্তর:')) and current:
+            add(current,re.sub(r'^(?:answer:|a:|উত্তর:)','',s,flags=re.I).strip()); continue
+        if s.startswith('-') and current: add(current,s.lstrip('-').strip())
+    return records[:20000]
+
+@app.post('/api/admin/import')
+def admin_import(x:AdminImport,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    records=_parse_qa_import(x.text)
+    if not records: raise HTTPException(400,'প্রশ্ন–উত্তর পাওয়া যায়নি। Q||A বা পুরোনো numbered format ব্যবহার করুন।')
+    c=db(); added=0; duplicate=0; new_keys=set()
+    for key,answer in records:
+        if c.execute('SELECT 1 FROM qa WHERE key=? AND answer=? LIMIT 1',(key,answer)).fetchone():
+            duplicate+=1; continue
+        c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,answer)); added+=1
+        c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+        if key not in new_keys:
+            new_keys.add(key)
+            for feature in _smart_features(key):
+                c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+                c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
+    c.commit(); c.close(); qa_keys.cache_clear()
+    return {'ok':True,'added':added,'duplicates':duplicate,'parsed':len(records)}
+
+@app.get('/api/admin/backup')
+def admin_backup(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    fd,path=tempfile.mkstemp(prefix='maya-backup-',suffix='.sqlite3'); os.close(fd)
+    source=sqlite3.connect(DB); target=sqlite3.connect(path)
+    try: source.backup(target)
+    finally: source.close(); target.close()
+    filename='mayabandhan-backup-'+time.strftime('%Y%m%d-%H%M%S')+'.sqlite3'
+    return FileResponse(path,media_type='application/vnd.sqlite3',filename=filename,background=BackgroundTask(os.unlink,path))
+
+@app.get('/api/admin/drafts')
+def admin_drafts(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); rows=c.execute('SELECT id,unknown_id,question,answer,provider,created FROM admin_drafts ORDER BY id DESC LIMIT 100').fetchall(); c.close()
+    return [dict(r) for r in rows]
+
+@app.post('/api/admin/drafts/generate')
+async def generate_admin_drafts(request:Request,limit:int=20,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    limit=max(1,min(limit,20))
+    c=db(); rows=c.execute('SELECT id,content FROM unknown ORDER BY id ASC LIMIT ?',(limit,)).fetchall(); c.close()
+    created=0; skipped=0
+    for row in rows:
+        question=row['content']
+        if re.search(r'(suicide|kill myself|want to die|আত্মহত্যা|মরে যেতে চাই|sex|nude|porn|সেক্স|নগ্ন)',question,re.I):
+            skipped+=1; continue
+        answer,provider=await ask_provider([{'role':'user','content':'একটি বন্ধুত্বপূর্ণ বাংলা চ্যাট অ্যাপের জন্য এই প্রশ্নের সংক্ষিপ্ত, স্বাভাবিক, নিরাপদ উত্তর লেখো। ১–২ বাক্য। রোমান্টিক বা যৌন উত্তর নয়। প্রশ্ন: '+question}],None)
+        if not answer: skipped+=1; continue
+        c=db(); c.execute('INSERT INTO admin_drafts(unknown_id,question,answer,provider,created) VALUES(?,?,?,?,?)',(row['id'],question,answer,provider,time.time())); c.commit(); c.close(); created+=1
+    return {'ok':True,'created':created,'skipped':skipped}
+
+@app.post('/api/admin/drafts/{draft_id}/approve')
+def approve_admin_draft(draft_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); row=c.execute('SELECT * FROM admin_drafts WHERE id=?',(draft_id,)).fetchone()
+    if not row: c.close(); raise HTTPException(404,'Draft not found')
+    key=norm(row['question'])
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,row['answer']))
+    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    for feature in _smart_features(key):
+        c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+        c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
+    if row['unknown_id'] is not None: c.execute('DELETE FROM unknown WHERE id=?',(row['unknown_id'],))
+    c.execute('DELETE FROM admin_drafts WHERE id=?',(draft_id,)); c.commit()
+    total=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]; c.close(); qa_keys.cache_clear()
+    return {'ok':True,'question':key,'answers_for_question':total}
+
+@app.delete('/api/admin/drafts/{draft_id}')
+def reject_admin_draft(draft_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); cur=c.execute('DELETE FROM admin_drafts WHERE id=?',(draft_id,)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Draft not found')
+    return {'ok':True}
+
+@app.post('/api/admin/providers/test')
+async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    async def probe(name,key,kind,url,model):
+        if not key: return {'provider':name,'configured':False,'ok':False,'status':'missing_key'}
+        try:
+            async with httpx.AsyncClient(timeout=18) as client:
+                if kind=='gemini':
+                    r=await client.post(url.format(model=model),headers={'x-goog-api-key':key},json={'contents':[{'role':'user','parts':[{'text':'Reply with the single word OK.'}]}],'generationConfig':{'maxOutputTokens':8}})
+                    out=''.join(p.get('text','') for p in r.json().get('candidates',[{}])[0].get('content',{}).get('parts',[])).strip() if r.status_code==200 else ''
+                elif kind=='cohere':
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8})
+                    out=''.join(p.get('text','') for p in r.json().get('message',{}).get('content',[])).strip() if r.status_code==200 else ''
+                else:
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8,'temperature':0})
+                    out=r.json().get('choices',[{}])[0].get('message',{}).get('content','').strip() if r.status_code==200 else ''
+                return {'provider':name,'configured':True,'ok':bool(out),'status':'ok' if out else 'http_'+str(r.status_code)}
+        except Exception as e:
+            return {'provider':name,'configured':True,'ok':False,'status':type(e).__name__}
+    gem=os.getenv('GEMINI_API_KEY','').strip(); groq=os.getenv('GROQ_API_KEY','').strip()
+    router=(os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()
+    samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
+    cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
+    jobs=[
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
+      probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
+      probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
+      probe('Cohere',cohere,'cohere','https://api.cohere.com/v2/chat',os.getenv('COHERE_MODEL','command-r-plus'))]
+    results=await asyncio.gather(*jobs)
+    return {'results':results,'working':sum(1 for x in results if x['ok']),'configured':sum(1 for x in results if x['configured'])}
+
+@app.delete('/api/admin/unknown/{item_id}')
+def reject_unknown(item_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); cur=c.execute('DELETE FROM unknown WHERE id=?',(item_id,)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Unknown question not found')
+    return {'ok':True,'rejected':item_id}
+
+@app.delete('/api/account/{user_id}')
+def delete_account(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db()
+    c.execute('DELETE FROM messages WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM auth_remember_tokens WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM auth_accounts WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM users WHERE id=?',(user_id,))
+    c.execute('DELETE FROM photo_state WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM unknown WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM reminder_state WHERE user_id=?',(user_id,))
+    c.commit(); c.close()
+    return {'ok':True,'deleted':True}
+
+@app.delete('/api/history/{user_id}/{character_id}')
+def clear_history(user_id:str,character_id:int,request:Request):
+    require_user(request,user_id)
+    c=db(); c.execute('DELETE FROM messages WHERE user_id=? AND character_id=?',(user_id,character_id)); c.execute('DELETE FROM reminder_state WHERE user_id=? AND character_id=?',(user_id,character_id)); c.commit(); c.close(); return {'ok':True}
+class ModeUpdate(BaseModel):
+    adult:bool
+
+@app.get('/api/mode/{user_id}')
+def get_mode(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db(); row=c.execute('SELECT adult FROM users WHERE id=?',(user_id,)).fetchone(); c.close()
+    if not row: raise HTTPException(404,'Profile not found')
+    return {'adult_mode':bool(row['adult'])}
+
+@app.put('/api/mode/{user_id}')
+def update_mode(user_id:str,x:ModeUpdate,request:Request):
+    require_user(request,user_id)
+    c=db(); cur=c.execute("UPDATE users SET adult=?,mode=? WHERE id=?",(1 if x.adult else 0,'adult' if x.adult else 'friend',user_id)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Profile not found')
+    return {'ok':True,'adult_mode':x.adult}
+
+@app.get('/api/reminder/{user_id}/{character_id}')
+async def get_reminder(user_id:str,character_id:int,request:Request,language:str='bn'):
+    require_user(request,user_id)
+    if character_id not in range(20): raise HTTPException(400,'Invalid character')
+    c=db(); row=c.execute('SELECT created FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 1',(user_id,character_id)).fetchone()
+    if not row: c.close(); return {'message':None}
+    now=time.time(); age=now-float(row['created'])
+    if age<3600 or age>86400: c.close(); return {'message':None}
+    sent=c.execute('SELECT sent_at FROM reminder_state WHERE user_id=? AND character_id=?',(user_id,character_id)).fetchone()
+    if sent and now-float(sent['sent_at'])<86400: c.close(); return {'message':None}
+    u=c.execute('SELECT name,adult FROM users WHERE id=?',(user_id,)).fetchone()
+    if not u: c.close(); return {'message':None}
+    lines=(V18.get('nudge_romantic') if u['adult'] else V18.get('nudge_friend')) or ['অনেকক্ষণ কথা হয়নি, কেমন আছো? 😊']
+    line=random.choice(lines).format(name=(u['name'] or 'বন্ধু'))
+    c.execute('INSERT INTO reminder_state(user_id,character_id,sent_at) VALUES(?,?,?) ON CONFLICT(user_id,character_id) DO UPDATE SET sent_at=excluded.sent_at',(user_id,character_id,now))
+    c.commit(); c.close()
+    if language in ('hi','en'):
+        target='Hindi in Devanagari' if language=='hi' else 'English'
+        translated,_=await ask_provider([{'role':'user','content':f'Translate this Bengali reminder into natural {target}. Return only the translation and preserve the name and emoji:\n{line}'}],profile_context(character_id))
+        if translated: line=translated
+    return {'message':line}
+
+class ProfileUpdate(BaseModel):
+    name:str=Field(min_length=1,max_length=60)
+
+@app.get('/api/profile/{user_id}')
+def get_profile(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db(); row=c.execute('SELECT name FROM users WHERE id=?',(user_id,)).fetchone(); c.close()
+    if not row: raise HTTPException(404,'Profile not found')
+    return {'name':row['name'] or 'বন্ধু'}
+
+@app.put('/api/profile/{user_id}')
+def update_profile(user_id:str,x:ProfileUpdate,request:Request):
+    require_user(request,user_id)
+    name=' '.join(x.name.split()).strip()
+    if not name: raise HTTPException(400,'নাম লিখুন')
+    c=db(); cur=c.execute('UPDATE users SET name=? WHERE id=?',(name,user_id)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Profile not found')
+    return {'ok':True,'name':name}
+
+def _admin_hash_row():
+    c=db(); row=c.execute('SELECT password_hash FROM admin_auth WHERE id=1').fetchone(); c.close()
+    return row['password_hash'] if row else None
+
+def admin_password_configured():
+    return bool(_admin_hash_row() or os.getenv('ADMIN_PASSWORD','').strip())
+
+def _hash_admin_password(password):
+    salt=secrets.token_bytes(16)
+    digest=hashlib.scrypt(password.encode('utf-8'),salt=salt,n=16384,r=8,p=1,dklen=32)
+    return salt.hex()+'$'+digest.hex()
+
+def _verify_admin_password(password):
+    stored=_admin_hash_row()
+    if stored:
+        try:
+            salt_hex,digest_hex=stored.split('$',1)
+            digest=hashlib.scrypt(password.encode('utf-8'),salt=bytes.fromhex(salt_hex),n=16384,r=8,p=1,dklen=32)
+            return hmac.compare_digest(digest.hex(),digest_hex)
+        except Exception: return False
+    env=os.getenv('ADMIN_PASSWORD','')
+    return bool(env) and hmac.compare_digest(password,env)
+
+def _admin_fingerprint():
+    return _admin_hash_row() or os.getenv('ADMIN_PASSWORD','')
+
+def _issue_admin_session(response):
+    exp=int(time.time())+12*60*60
+    key=hashlib.sha256(('mayabandhan-admin:'+_admin_fingerprint()).encode()).digest()
+    sig=hmac.new(key,str(exp).encode(),hashlib.sha256).hexdigest()
+    response.set_cookie('maya_admin_session',str(exp)+'.'+sig,max_age=12*60*60,httponly=True,secure=True,samesite='strict',path='/api/admin')
+
+def _valid_admin_session(request):
+    raw=request.cookies.get('maya_admin_session','')
+    try:
+        exp_s,sig=raw.split('.',1); exp=int(exp_s)
+        if exp<time.time() or not _admin_fingerprint(): return False
+        key=hashlib.sha256(('mayabandhan-admin:'+_admin_fingerprint()).encode()).digest()
+        expected=hmac.new(key,exp_s.encode(),hashlib.sha256).hexdigest()
+        return hmac.compare_digest(sig,expected)
+    except Exception: return False
+
+def require_admin(request,x_admin_key=None):
+    if x_admin_key and _verify_admin_password(x_admin_key): return
+    if _valid_admin_session(request): return
+    raise HTTPException(403,'Admin authentication failed')
+
+class AdminLogin(BaseModel):
+    password:str=Field(min_length=1,max_length=128)
+class AdminSetupPassword(BaseModel):
+    token:str=Field(min_length=20,max_length=200)
+    new_password:str=Field(min_length=10,max_length=128)
+class AdminPasswordChange(BaseModel):
+    new_password:str=Field(min_length=10,max_length=128)
+class AdminImport(BaseModel):
+    text:str=Field(min_length=1,max_length=1500000)
+class AdminAnnouncement(BaseModel):
+    message:str=Field(min_length=1,max_length=1000)
+
+@app.get('/api/admin/config')
+def admin_config():
+    setup_exp=float(os.getenv('ADMIN_SETUP_EXPIRES','0') or 0)
+    setup_available=bool(os.getenv('ADMIN_SETUP_TOKEN')) and setup_exp>time.time() and not admin_password_configured()
+    return {'password_configured':admin_password_configured(),'setup_available':setup_available}
+
+@app.post('/api/admin/login')
+def admin_login(x:AdminLogin,response:Response):
+    if not _verify_admin_password(x.password): raise HTTPException(403,'পাসওয়ার্ড সঠিক নয়')
+    _issue_admin_session(response)
+    return {'ok':True}
+
+@app.get('/api/admin/session')
+def admin_session(request:Request):
+    return {'authenticated':_valid_admin_session(request)}
+
+@app.post('/api/admin/logout')
+def admin_logout(response:Response):
+    response.delete_cookie('maya_admin_session',path='/api/admin',secure=True,httponly=True,samesite='strict')
+    return {'ok':True}
+
+@app.post('/api/admin/setup-password')
+def admin_setup_password(x:AdminSetupPassword,response:Response):
+    if admin_password_configured(): raise HTTPException(409,'অ্যাডমিন পাসওয়ার্ড ইতিমধ্যে সেট করা আছে')
+    expected=os.getenv('ADMIN_SETUP_TOKEN','')
+    expires=float(os.getenv('ADMIN_SETUP_EXPIRES','0') or 0)
+    if not expected or expires<time.time() or not hmac.compare_digest(x.token,expected):
+        raise HTTPException(403,'সেটআপ লিঙ্কের মেয়াদ শেষ বা টোকেন ভুল')
+    hashed=_hash_admin_password(x.new_password)
+    c=db(); c.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?)',(hashed,time.time())); c.commit(); c.close()
+    _issue_admin_session(response)
+    return {'ok':True,'message':'অ্যাডমিন পাসওয়ার্ড সেট হয়েছে'}
+
+@app.post('/api/admin/password')
+def admin_change_password(x:AdminPasswordChange,request:Request,response:Response):
+    if not _valid_admin_session(request): raise HTTPException(403,'আগে অ্যাডমিন হিসেবে লগইন করুন')
+    hashed=_hash_admin_password(x.new_password)
+    c=db(); c.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET password_hash=excluded.password_hash,updated=excluded.updated',(hashed,time.time())); c.commit(); c.close()
+    response.delete_cookie('maya_admin_session',path='/api/admin',secure=True,httponly=True,samesite='strict')
+    return {'ok':True,'message':'পাসওয়ার্ড পরিবর্তন হয়েছে। নতুন পাসওয়ার্ড দিয়ে আবার লগইন করুন'}
+
+
+@app.get('/api/announcement')
+def get_announcement():
+    c=db(); row=c.execute('SELECT message,created FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 1').fetchone(); c.close()
+    return {'message':row['message'],'created':row['created']} if row else {'message':''}
+
+@app.post('/api/admin/announcement')
+def publish_announcement(x:AdminAnnouncement,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    message=' '.join(x.message.split()).strip()
+    if not message: raise HTTPException(400,'ঘোষণার লেখা দিন')
+    c=db(); c.execute('UPDATE announcements SET active=0 WHERE active=1'); c.execute('INSERT INTO announcements(message,active,created) VALUES(?,1,?)',(message,time.time())); c.commit(); c.close()
+    return {'ok':True,'message':message}
+
+@app.delete('/api/admin/announcement')
+def clear_announcement(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); c.execute('UPDATE announcements SET active=0 WHERE active=1'); c.commit(); c.close()
+    return {'ok':True}
+
+@app.get('/api/admin/stats')
+def stats(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); result={'users':c.execute('SELECT count(*) FROM users').fetchone()[0],'messages':c.execute('SELECT count(*) FROM messages').fetchone()[0],'unknown':c.execute('SELECT count(*) FROM unknown').fetchone()[0],'qa_records':c.execute('SELECT count(*) FROM qa').fetchone()[0]}; c.close(); return result
+
+
+@app.get('/api/admin/unknown')
+def admin_unknown(request:Request,limit:int=100,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db()
+    rows=c.execute('SELECT id,user_id,content,created FROM unknown ORDER BY id DESC LIMIT ?', (max(1,min(limit,500)),)).fetchall()
+    c.close()
+    return [dict(r) for r in rows]
+
+class AdminAnswer(BaseModel):
+    question:str=Field(min_length=1,max_length=1000)
+    answer:str=Field(min_length=1,max_length=4000)
+
+@app.post('/api/admin/answers')
+def admin_add_answer(x:AdminAnswer,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    key=norm(x.question)
+    c=db()
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,x.answer.strip()))
+    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    c.commit()
+    count=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]
+    c.close()
+    qa_keys.cache_clear()
+    return {'ok':True,'question':key,'answers_for_question':count}
+class AdminReview(BaseModel):
+    answer:str=Field(min_length=1,max_length=4000)
+
+@app.post('/api/admin/unknown/{item_id}/approve')
+def approve_unknown(item_id:int,x:AdminReview,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db()
+    row=c.execute('SELECT id,content FROM unknown WHERE id=?',(item_id,)).fetchone()
+    if not row:
+        c.close(); raise HTTPException(404,'Unknown question not found')
+    key=norm(row['content'])
+    if not key:
+        c.execute('DELETE FROM unknown WHERE id=?',(item_id,)); c.commit(); c.close()
+        raise HTTPException(400,'Question is empty')
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,x.answer.strip()))
+    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    for feature in _smart_features(key):
+        c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+        c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
+    c.execute('DELETE FROM unknown WHERE id=?',(item_id,))
+    c.commit()
+    total=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]
+    c.close()
+    qa_keys.cache_clear()
+    return {'ok':True,'question':key,'answers_for_question':total}
+
+
+def _parse_qa_import(raw):
+    records=[]; current=None
+    def add(q,a):
+        q=norm(re.sub(r'\(.*?\)','',q or '')); a=(a or '').strip()
+        if q and a: records.append((q,a))
+    for line in raw.splitlines():
+        s=line.strip()
+        if not s: continue
+        if '||' in s:
+            q,a=s.split('||',1); add(q,a); continue
+        m=re.match(r'^\s*\d+\s*[.।]\s*(?:ইউজার\s*:\s*)?(.+)$',s)
+        if m:
+            current=norm(re.sub(r'\(.*?\)','',m.group(1))); continue
+        if s.lower().startswith(('question:','q:','প্রশ্ন:')):
+            current=norm(re.sub(r'^(?:question:|q:|প্রশ্ন:)','',s,flags=re.I)); continue
+        if s.lower().startswith(('answer:','a:','উত্তর:')) and current:
+            add(current,re.sub(r'^(?:answer:|a:|উত্তর:)','',s,flags=re.I).strip()); continue
+        if s.startswith('-') and current: add(current,s.lstrip('-').strip())
+    return records[:20000]
+
+@app.post('/api/admin/import')
+def admin_import(x:AdminImport,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    records=_parse_qa_import(x.text)
+    if not records: raise HTTPException(400,'প্রশ্ন–উত্তর পাওয়া যায়নি। Q||A বা পুরোনো numbered format ব্যবহার করুন।')
+    c=db(); added=0; duplicate=0; new_keys=set()
+    for key,answer in records:
+        if c.execute('SELECT 1 FROM qa WHERE key=? AND answer=? LIMIT 1',(key,answer)).fetchone():
+            duplicate+=1; continue
+        c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,answer)); added+=1
+        c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+        if key not in new_keys:
+            new_keys.add(key)
+            for feature in _smart_features(key):
+                c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+                c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
+    c.commit(); c.close(); qa_keys.cache_clear()
+    return {'ok':True,'added':added,'duplicates':duplicate,'parsed':len(records)}
+
+@app.get('/api/admin/backup')
+def admin_backup(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    fd,path=tempfile.mkstemp(prefix='maya-backup-',suffix='.sqlite3'); os.close(fd)
+    source=sqlite3.connect(DB); target=sqlite3.connect(path)
+    try: source.backup(target)
+    finally: source.close(); target.close()
+    filename='mayabandhan-backup-'+time.strftime('%Y%m%d-%H%M%S')+'.sqlite3'
+    return FileResponse(path,media_type='application/vnd.sqlite3',filename=filename,background=BackgroundTask(os.unlink,path))
+
+@app.get('/api/admin/drafts')
+def admin_drafts(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); rows=c.execute('SELECT id,unknown_id,question,answer,provider,created FROM admin_drafts ORDER BY id DESC LIMIT 100').fetchall(); c.close()
+    return [dict(r) for r in rows]
+
+@app.post('/api/admin/drafts/generate')
+async def generate_admin_drafts(request:Request,limit:int=20,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    limit=max(1,min(limit,20))
+    c=db(); rows=c.execute('SELECT id,content FROM unknown ORDER BY id ASC LIMIT ?',(limit,)).fetchall(); c.close()
+    created=0; skipped=0
+    for row in rows:
+        question=row['content']
+        if re.search(r'(suicide|kill myself|want to die|আত্মহত্যা|মরে যেতে চাই|sex|nude|porn|সেক্স|নগ্ন)',question,re.I):
+            skipped+=1; continue
+        answer,provider=await ask_provider([{'role':'user','content':'একটি বন্ধুত্বপূর্ণ বাংলা চ্যাট অ্যাপের জন্য এই প্রশ্নের সংক্ষিপ্ত, স্বাভাবিক, নিরাপদ উত্তর লেখো। ১–২ বাক্য। রোমান্টিক বা যৌন উত্তর নয়। প্রশ্ন: '+question}],None)
+        if not answer: skipped+=1; continue
+        c=db(); c.execute('INSERT INTO admin_drafts(unknown_id,question,answer,provider,created) VALUES(?,?,?,?,?)',(row['id'],question,answer,provider,time.time())); c.commit(); c.close(); created+=1
+    return {'ok':True,'created':created,'skipped':skipped}
+
+@app.post('/api/admin/drafts/{draft_id}/approve')
+def approve_admin_draft(draft_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); row=c.execute('SELECT * FROM admin_drafts WHERE id=?',(draft_id,)).fetchone()
+    if not row: c.close(); raise HTTPException(404,'Draft not found')
+    key=norm(row['question'])
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,row['answer']))
+    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    for feature in _smart_features(key):
+        c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+        c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
+    if row['unknown_id'] is not None: c.execute('DELETE FROM unknown WHERE id=?',(row['unknown_id'],))
+    c.execute('DELETE FROM admin_drafts WHERE id=?',(draft_id,)); c.commit()
+    total=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]; c.close(); qa_keys.cache_clear()
+    return {'ok':True,'question':key,'answers_for_question':total}
+
+@app.delete('/api/admin/drafts/{draft_id}')
+def reject_admin_draft(draft_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); cur=c.execute('DELETE FROM admin_drafts WHERE id=?',(draft_id,)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Draft not found')
+    return {'ok':True}
+
+@app.post('/api/admin/providers/test')
+async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    async def probe(name,key,kind,url,model):
+        if not key: return {'provider':name,'configured':False,'ok':False,'status':'missing_key'}
+        try:
+            async with httpx.AsyncClient(timeout=18) as client:
+                if kind=='gemini':
+                    r=await client.post(url.format(model=model),headers={'x-goog-api-key':key},json={'contents':[{'role':'user','parts':[{'text':'Reply with the single word OK.'}]}],'generationConfig':{'maxOutputTokens':8}})
+                    out=''.join(p.get('text','') for p in r.json().get('candidates',[{}])[0].get('content',{}).get('parts',[])).strip() if r.status_code==200 else ''
+                elif kind=='cohere':
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8})
+                    out=''.join(p.get('text','') for p in r.json().get('message',{}).get('content',[])).strip() if r.status_code==200 else ''
+                else:
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8,'temperature':0})
+                    out=r.json().get('choices',[{}])[0].get('message',{}).get('content','').strip() if r.status_code==200 else ''
+                return {'provider':name,'configured':True,'ok':bool(out),'status':'ok' if out else 'http_'+str(r.status_code)}
+        except Exception as e:
+            return {'provider':name,'configured':True,'ok':False,'status':type(e).__name__}
+    gem=os.getenv('GEMINI_API_KEY','').strip(); groq=os.getenv('GROQ_API_KEY','').strip()
+    router=(os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()
+    samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
+    cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
+    jobs=[
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
+      probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
+      probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
+      probe('Cohere',cohere,'cohere','https://api.cohere.com/v2/chat',os.getenv('COHERE_MODEL','command-r-plus'))]
+    results=await asyncio.gather(*jobs)
+    return {'results':results,'working':sum(1 for x in results if x['ok']),'configured':sum(1 for x in results if x['configured'])}
+
+@app.delete('/api/admin/unknown/{item_id}')
+def reject_unknown(item_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); cur=c.execute('DELETE FROM unknown WHERE id=?',(item_id,)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Unknown question not found')
+    return {'ok':True,'rejected':item_id}
+
+@app.delete('/api/account/{user_id}')
+def delete_account(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db()
+    c.execute('DELETE FROM messages WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM auth_accounts WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM users WHERE id=?',(user_id,))
+    c.execute('DELETE FROM photo_state WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM unknown WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM reminder_state WHERE user_id=?',(user_id,))
+    c.commit(); c.close()
+    return {'ok':True,'deleted':True}
+    try:
+        value=json.loads(cleaned)
+    except Exception:
+        left=cleaned.find('['); right=cleaned.rfind(']')
+        try: value=json.loads(cleaned[left:right+1]) if left>=0 and right>left else None
+        except Exception: value=None
+    if not isinstance(value,list) or len(value)!=expected or not all(isinstance(v,str) for v in value):
+        return None
+    return [v.strip() for v in value]
+
+async def translate_selected_text(text, language):
+    if not str(text or '').strip():
+        return text
+    # Local knowledge remains the source of every answer. Translation is only
+    # a language-rendering step; Google Translate is tried before AI translation backup.
+    localized=await google_translate_text(text,language)
+    if localized:
+        return localized
+    payload=json.dumps([str(text)],ensure_ascii=False)
+    try:
+        translated,_=await ask_provider([{'role':'user','content':payload}],None,language=language,translation_only=True,max_tokens=1200)
+        values=_parse_translation_array(translated,1)
+        return values[0] if values and values[0] else None
+    except Exception:
+        return None
+
+@app.post('/api/translate-ui')
+async def translate_ui(x:TranslateUI,request:Request):
+    require_user(request,x.user_id)
+    if x.language not in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
+        raise HTTPException(400,'Unsupported translation language')
+    if any(len(t)>1800 for t in x.texts):
+        raise HTTPException(400,'Text too long')
+    payload=json.dumps(x.texts,ensure_ascii=False)
+    translated,_=await ask_provider([{'role':'user','content':payload}],None,language=x.language,translation_only=True,max_tokens=1800)
+    if not translated:
+        raise HTTPException(503,'Translation provider is unavailable')
+    cleaned=translated.strip().replace(chr(96)*3+'json','').replace(chr(96)*3,'').strip()
+    try:
+        result=json.loads(cleaned)
+    except Exception:
+        left=cleaned.find('['); right=cleaned.rfind(']')
+        try: result=json.loads(cleaned[left:right+1]) if left>=0 and right>left else None
+        except Exception: result=None
+    if not isinstance(result,list) or len(result)!=len(x.texts) or not all(isinstance(v,str) for v in result):
+        raise HTTPException(502,'Translation response was incomplete')
+    return {'translations':result}
+
+@app.get('/api/status')
+def public_status():
+    c=db()
+    stats={'qa_records':c.execute('SELECT count(*) FROM qa').fetchone()[0],
+           'unique_questions':c.execute('SELECT count(DISTINCT key) FROM qa').fetchone()[0],
+           'multilingual_qa_records':c.execute('SELECT count(*) FROM multilingual_qa').fetchone()[0],
+           'romantic_prompts':c.execute('SELECT count(*) FROM romantic_qa').fetchone()[0],
+           'characters':len(ALL_CHARS)}
+    c.close()
+    providers={
+      'Gemini':bool(os.getenv('GEMINI_API_KEY','').strip()),
+      'Groq':bool(os.getenv('GROQ_API_KEY','').strip()),
+      'OpenRouter':bool((os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()),
+      'SambaNova':bool((os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()),
+      'Cohere':bool((os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip())}
+    return {'ok':True,**stats,'profile_photos':50,
+            'admin_password_set':admin_password_configured(),
+            'persistent_storage':bool(os.path.ismount('/srv/data')),
+            'ai_providers_configured':providers}
+
+@app.get('/')
+def home(): return FileResponse(BASE/'static'/'index.html')
+@app.get('/api/characters')
+def characters():
+    return [{'id':x['id'],'name':x['name'],'city':x.get('city',''),'bio':(x.get('persona',{}).get('about') or [''])[0],'image':'/static/photos/profile-photos-50.webp'} for x in ALL_CHARS]
+
+@app.post('/api/setup')
+def setup(x:Setup,request:Request):
+    require_user(request,x.user_id)
+    if x.character_id not in range(20): raise HTTPException(400,'Invalid character')
+    c=db()
+    c.execute("INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET name=CASE WHEN users.name IS NULL OR length(users.name)=0 THEN excluded.name ELSE users.name END,character_id=excluded.character_id",(x.user_id,x.name.strip() or 'বন্ধু','friend',x.character_id,time.time()))
+    c.commit(); c.close()
+    return {'ok':True,'character_id':x.character_id}
+
+@app.post('/api/chat')
+async def chat(x:Chat,request:Request):
+    require_user(request,x.user_id)
+    user_db=db(); u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
+    if not u:
+        user_db.close()
+        raise HTTPException(400,'প্রথমে অ্যাপটি খুলে আবার চেষ্টা করো।')
+    cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text); photo_requested=photo_request_intent(text)
+    latin_input=bool(re.search(r'[A-Za-z]',text)) and not re.search(r'[\u0980-\u09ff\u0900-\u097f]',text)
+    english_tokens=set(re.findall(r'[a-z]+',text.lower()))
+    english_hints={'what','how','why','when','where','who','which','can','could','would','should','do','does','did','is','are','am','the','you','your','my','me','we','i','it','this','that','please','hello','good','bad','friend','love','shop','neighbor','neighbour','help','tell','give','want','need','like','feel','have','has','was','were','will','thanks','thank','about','with','from','for','and'}
+    romanized_hints={'ami','amar','tumi','tomar','mai','main','tu','tera','teri','tum','apko','mujhse','humko','humse','karein','kemon','kothay','keno','korbo','korbe','bhalo','achho','ache','hobe','ham','hum','tum','tumhara','tumhari','kya','kaise','kyun','hai','ho','kar','karo','mera','meri','mujhe','aap','apka','apni','ke','liye','mein','kaun','kab','kahan','tumse','tumko','tumhe','karna','karta','karte'}
+    english_question=latin_input and (len(english_tokens & english_hints)>=2 or bool(english_tokens & {'hello','hi','hey','morning','afternoon','evening','goodbye','bye'})) and not (english_tokens & (romanized_hints | {'hi'}))
+    english_qa_hit=None
+    # Immediately revoke 18+ mode as soon as a user discloses being under 18,
+    # even if the same message also triggers another safety branch.
+    minor_disclosed=bool(re.search(r"(?:\b(?:i am|i'm|ami|amar boyos|amar age)\D{0,4}(?:1[0-7]|[7-9])\s*(?:bochor|bosor|years?|yrs|yo)\b|(?:আমার বয়স|আমার বয়স|আমি)\D{0,4}(?:১[০-৭]|[০-৯]|1[0-7]|[7-9])\s*(?:বছর|years?)|\b(?:i am|i'm)\s+(?:1[0-7]|[7-9])\b|(?:मेरी उम्र|मैं)\D{0,4}(?:1[0-7]|[7-9])\s*(?:साल|वर्ष))",text,re.I))
+    if minor_disclosed:
+        user_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,))
+        u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
+    session_id=x.session_id.strip() or 'legacy'
+    user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
+    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 20',(x.user_id,cid)).fetchall()
+    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere')",(cid,x.language,key)).fetchone()
+    input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
+    user_db.commit(); user_db.close()
+    if re.search(r'(suicide|kill myself|want to die|morte chai|bachte icche kore na|atmohotta|আত্মহত্যা|মরে যেতে চাই|বাঁচতে ইচ্ছে করে না|जीने का मन नहीं|आत्महत्या)',text,re.I):
+        answer='তোমার কথা শুনে খারাপ লাগছে। এখনই কাছের বিশ্বস্ত কাউকে পাশে ডাকো। ভারতে Tele-MANAS 14416 নম্বরে কথা বলতে পারো; তাৎক্ষণিক বিপদে 112 বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি শুনছি।'
+        provider='Safety'
+    elif not bool(u['adult']) and re.search(r'(?:\b(?:sex|sexual|consent|condom|contraception|sti|std|intimacy|masturbation)\b|যৌন|সম্মতি|কনডম|গর্ভনিরোধ|যৌনবাহিত|ঘনিষ্ঠতা|সহবাস|হস্তমৈথুন|सेक्स|सहमति|कंडोम|गर्भनिरोध|यौन|करीबी|हस्तमैथुन)',text,re.I):
+        answer='এই বিষয়গুলো নিয়ে বিস্তারিত আলোচনা শুধু প্রাপ্তবয়স্ক মোডে করা যাবে। নিরাপদ ও সম্মানজনক কথোপকথন বজায় রাখি।'
+        provider='Safety'
+    elif re.search(r'(?:\b(?:sex|sexy|nude|nudes|porn|xxx|fuck|boobs|chod|madarchod|bhenchod)\b|সেক্স|চোদ|নগ্ন|সহবাস|लिंग|सेक्स|नग्न)',text,re.I) and not (bool(u['adult']) and re.search(r'(?:\b(?:sex|sexual|consent|condom|contraception|sti|std|intimacy|partner|pressure|pain|health|privacy)\b|যৌন|সম্মতি|কনডম|গর্ভনিরোধ|সংক্রমণ|ঘনিষ্ঠতা|হস্তমৈথুন|সঙ্গী|চাপ|ব্যথা|স্বাস্থ্য|গোপনীয়তা|सेक्स|सहमति|कंडोम|गर्भनिरोध|संक्रमण|करीबी|हस्तमैथुन|साथी|दबाव|दर्द|स्वास्थ्य|निजता)',text,re.I)):
+        answer='এই ধরনের যৌন বা অশালীন কথোপকথনে আমি অংশ নিই না। প্রাপ্তবয়স্কদের যৌনস্বাস্থ্য, সম্মতি ও নিরাপত্তা নিয়ে নির্ভরযোগ্য তথ্য চাইলে সে বিষয়ে সাহায্য করতে পারি।'
+        provider='Safety'
+    elif re.search(r"(?:\b(?:i am|i'm|ami|amar boyos|amar age)\D{0,4}(?:1[0-7]|[7-9])\s*(?:bochor|bosor|years?|yrs|yo)\b|(?:আমার বয়স|আমার বয়স|আমি)\D{0,4}(?:১[০-৭]|[০-৯]|1[0-7]|[7-9])\s*(?:বছর|years?)|\b(?:i am|i'm)\s+(?:1[0-7]|[7-9])\b|(?:मेरी उम्र|मैं)\D{0,4}(?:1[0-7]|[7-9])\s*(?:साल|वर्ष))",text,re.I):
+        user_db=db(); user_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,)); user_db.commit(); user_db.close()
+        answer='বুঝেছি। তাহলে আমরা শুধু বন্ধুর মতো নিরাপদ ও সম্মানজনকভাবে গল্প করব 😊'
+        provider='Safety'
+    elif (not bool(u['adult'])) and re.search(r'(love|kiss|chum|hug|romance|girlfriend|boyfriend|প্রেম|ভালোবাস|চুমু|রোমান্টিক|प्यार|चुम्बन|रोमांस)',text,re.I):
+        answer='আমরা বন্ধুর মতোই কথা বলব 😊 অন্য কিছু নিয়ে গল্প করি?'
+        provider='Safety'
+    else:
+        uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}[x.language]).strip(); answer=None; provider=None
+        local=None
+        # Offline conversational context: short acknowledgements inherit the last topic,
+        # and ordinary statements receive a natural follow-up question.
+        previous=list(reversed(hist))[:-1]
+        last_user=next((str(r['content']) for r in reversed(previous) if r['role']=='user'), '')
+        last_bot=next((str(r['content']) for r in reversed(previous) if r['role']=='assistant'), '')
+        ack=key in {'o','oh','oo','hmm','hm','ok','okay','accha','acha','achha','ha','haa','yes','yeah','হ্যাঁ','হুম','ও','আচ্ছা','ঠিক আছে','হ্যাঁ গো','হ্যাঁ ঠিক'}
+        if ack and previous:
+            context=(last_user+' '+last_bot).lower()
+            if re.search(r'(রাস্ত|রাস্তা|road|street|বাড়ি|বাড়ি|বাসা|home|বাজার|market|অফিস|office|স্কুল|school|কলেজ|college|বাসে|ট্রেনে)',context):
+                local='হ্যাঁ গো, বুঝলাম—রাস্তাতেই আছো 😊 কোথায় যাচ্ছো?' if x.language=='bn' else ('हाँ, समझ गई—तुम रास्ते में ही हो 😊 कहाँ जा रहे हो?' if x.language=='hi' else 'Yes, got it—you are still on the road 😊 Where are you heading?')
+            elif x.language=='bn': local='ও আচ্ছা 😊 বলো, তারপর কী হলো?'
+            elif x.language=='hi': local='अच्छा 😊 फिर बताओ, उसके बाद क्या हुआ?'
+            else: local='Oh, okay 😊 Tell me, what happened next?'
+        elif re.search(r'(রাস্তায়|রাস্তায়|রাস্তা|road|street|বাড়িতে|বাড়িতে|বাসায়|বাসায়|বাজারে|অফিসে|স্কুলে|কলেজে|বাসে|ট্রেনে)',text,re.I):
+            if x.language=='bn': local='ও আচ্ছা, তুমি রাস্তায় আছো! কোথায় যাচ্ছো বলো তো? 😊'
+            elif x.language=='hi': local='अच्छा, तुम रास्ते में हो! कहाँ जा रहे हो? 😊'
+            else: local='Oh, you are on the road! Where are you heading? 😊'
+        elif cached:
+            answer=cached['answer']; provider='Saved answer'
+        name_patterns=[
+            r'\bmy name is\s+([A-Za-z][A-Za-z ]{0,45})',
+            r'\bcall me\s+([A-Za-z][A-Za-z ]{0,45})',
+            r'\bamar nam(?:ta|ti)?(?: holo| hocche| is)?\s+([A-Za-z][A-Za-z ]{0,45})',
+            r'আমার নাম(?:টা|টি)?(?: হলো| হচ্ছে| হল)?\s*([\u0980-\u09ff][\u0980-\u09ff ]{0,35})',
+            r'আমাকে\s+([\u0980-\u09ff]{2,20})\s+বলে ডাক'
+        ]
+        saved_name=None
+        for pattern in name_patterns:
+            m=re.search(pattern,text,re.I)
+            if m:
+                saved_name=m.group(1).strip(' .!?')
+                break
+        if saved_name and not local and not answer:
+            uname=' '.join(saved_name.split())[:50]
+            c=db(); c.execute('UPDATE users SET name=? WHERE id=?',(uname,x.user_id)); c.commit(); c.close()
+            local=f'ঠিক আছে {uname}, নামটা মনে রাখলাম 😊'
+        elif not local and not answer and re.search(r'(আমার নাম|amar nam|my name|what is my name|who am i|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
+            local=f'তোমার নাম {uname} 😊 মনে রেখেছি।'
+        elif not local and not answer:
+            # Normalize English, Hindi and Romanized text to Bengali for the original matchers.
+            match_text=text
+            legacy_question=_legacy_question(text) if x.language in ('hi','en') else None
+            if legacy_question:
+                match_text=legacy_question
+            elif input_cached and input_cached['translation']:
+                match_text=input_cached['translation']
+            # Latin-script input may be English, Romanized Bengali, or Romanized Hindi,
+            # regardless of the UI language. Translate only for intent matching; keep
+            # the reply in the user's selected language.
+            if latin_input and not english_question and not (input_cached and input_cached['translation']):
+                normalized=None  # Offline mode: no external AI translation request.
+                if normalized and re.search(r'[\u0980-\u09ff]',normalized):
+                    match_text=normalized
+                    cache_db=db(); cache_db.execute('INSERT OR REPLACE INTO input_translation_cache(question,translation,created) VALUES(?,?,?)',(key,norm(normalized),time.time())); cache_db.commit(); cache_db.close()
+            photo_requested=photo_request_intent(match_text)
+            if photo_requested:
+                local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
+            else:
+                profile_local=profile_reply(match_text,cid,True,x.language) if bool(u['adult']) else profile_reply(match_text,cid,False,x.language)
+                # Always look up the question in the app-selected language.
+                # Input language/script must never override the selected reply language.
+                selected_qa_hit=(multilingual_qa_answer(text,x.language) or multilingual_qa_answer(match_text,x.language))
+                local=selected_qa_hit or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
+        if local:
+            if english_question and english_qa_hit:
+                answer=local; provider='Original bot knowledge'
+            elif english_question:
+                answer=local; provider='Original bot knowledge'
+            else:
+                answer=local; provider='Original bot knowledge'
+        if not answer:
+            legacy_answer=_legacy_cached_answer('legacy_ai_cache',x.language,text)
+            if legacy_answer:
+                answer=legacy_answer; provider='Legacy AI cache'
+        # For the ten additional app languages, use the configured AI provider as the
+        # language-understanding and response layer. It receives the full recent context,
+        # so existing character, safety, and conversation behavior is retained.
+        if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as') and provider!='Safety':
+            translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
+            ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
+            if ai_reply:
+                answer=ai_reply
+                provider=ai_provider or 'Multilingual AI'
+        # Keep the established offline QA and contextual fallback for Bengali, Hindi,
+        # English, and as a fallback whenever no configured AI provider is available.
+        if not answer:
+            answer=category_unknown_reply(text, 'en' if english_question else x.language, hist)
+            provider='Romantic fallback'
+        if not answer:
+            answer=category_unknown_reply(text, 'en' if english_question else x.language, hist)
+            provider='Romantic fallback'
+        if not answer:
+            answer='I’d like to understand you better 😊 Could you tell me a little more?' if english_question else 'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
+            provider='Offline fallback'
+    if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
+        script_patterns={'ta':r'[\u0B80-\u0BFF]','te':r'[\u0C00-\u0C7F]','mr':r'[\u0900-\u097F]','gu':r'[\u0A80-\u0AFF]','kn':r'[\u0C80-\u0CFF]','ml':r'[\u0D00-\u0D7F]','pa':r'[\u0A00-\u0A7F]','ur':r'[\u0600-\u06FF]','or':r'[\u0B00-\u0B7F]','as':r'[\u0980-\u09FF]'}
+        ai_providers={'Gemini','Groq','OpenRouter','SambaNova','Cohere'}
+        if provider not in ai_providers or x.language in ('mr','as') or not re.search(script_patterns[x.language],answer or ''):
+            translated,_=await ask_provider([{'role':'user','content':'Translate this complete reply into the selected language. Return only the translation and preserve its meaning and emoji:\\n'+str(answer or '')}],None,language=x.language,translation_only=True,max_tokens=700)
+            if translated:
+                answer=translated.strip()
+            else:
+                fallback={'ta':'மன்னிக்கவும், இப்போது பதிலளிக்க முடியவில்லை. உங்கள் செய்தியை இன்னொரு முறை சொல்ல முடியுமா?','te':'క్షమించండి, ఇప్పుడు సమాధానం ఇవ్వలేకపోతున్నాను. మీ మాటను మరోసారి చెప్పగలరా?','mr':'माफ करा, आत्ता उत्तर देता येत नाही. तुमचे म्हणणे पुन्हा सांगाल का?','gu':'માફ કરશો, અત્યારે જવાબ આપી શકતો નથી. તમે તમારી વાત ફરીથી કહેશો?','kn':'ಕ್ಷಮಿಸಿ, ಈಗ ಉತ್ತರಿಸಲು ಸಾಧ್ಯವಾಗುತ್ತಿಲ್ಲ. ನಿಮ್ಮ ಮಾತನ್ನು ಮತ್ತೊಮ್ಮೆ ಹೇಳುತ್ತೀರಾ?','ml':'ക്ഷമിക്കണം, ഇപ്പോൾ മറുപടി നൽകാൻ കഴിയുന്നില്ല. നിങ്ങളുടെ കാര്യം ഒരിക്കൽ കൂടി പറയാമോ?','pa':'ਮਾਫ਼ ਕਰਨਾ, ਹੁਣ ਜਵਾਬ ਨਹੀਂ ਦੇ ਸਕਦਾ/ਸਕਦੀ। ਆਪਣੀ ਗੱਲ ਇੱਕ ਵਾਰ ਫਿਰ ਦੱਸੋਗੇ?','ur':'معاف کیجیے، ابھی جواب نہیں دے پا رہا/رہی۔ کیا آپ اپنی بات دوبارہ بتائیں گے؟','or':'ଦୁଃଖିତ, ଏବେ ଉତ୍ତର ଦେଇପାରୁନି। ଆପଣଙ୍କ କଥା ଆଉଥରେ କହିବେ କି?','as':'ক্ষমা কৰিব, এতিয়া উত্তৰ দিব পৰা নাই। আপোনাৰ কথাটো আকৌ এবাৰ ক’বনে?'}
+                answer=fallback[x.language]
+                if provider!='Safety': provider='Localized fallback'
+    out=db()
+    image_index=None
+    if photo_requested and provider!='Safety':
+        state=out.execute('SELECT next_index FROM photo_state WHERE user_id=? AND character_id=?',(x.user_id,cid)).fetchone()
+        image_index=int(state['next_index'])%10 if state else 0
+        out.execute('INSERT INTO photo_state(user_id,character_id,next_index) VALUES(?,?,?) ON CONFLICT(user_id,character_id) DO UPDATE SET next_index=excluded.next_index',(x.user_id,cid,(image_index+1)%10))
+    out.execute('INSERT INTO messages(user_id,character_id,role,content,created,image_character,image_index,session_id) VALUES(?,?,?,?,?,?,?,?)',(x.user_id,cid,'assistant',answer,time.time(),cid if image_index is not None else None,image_index,session_id))
+    if provider in ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere'):
+        out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
+    if provider in ('Offline fallback','Romantic fallback'): out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
+    out.commit(); out.close()
+    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index}
+@app.get('/api/history/{user_id}/{character_id}')
+def history(user_id:str,character_id:int,request:Request,session_id:str=''):
+    require_user(request,user_id)
+    # Conversation continuity is per user + character, not per app-open session.
+    c=db(); rows=c.execute('SELECT role,content,created,image_character,image_index,content_type,metadata_json FROM messages WHERE user_id=? AND character_id=? ORDER BY id',(user_id,character_id)).fetchall(); c.close(); result=[]
+    for row in rows:
+        item=dict(row)
+        try: item['metadata']=json.loads(item.pop('metadata_json') or '{}')
+        except (TypeError,ValueError): item['metadata']={}
+        item['content_type']=item.get('content_type') or 'text'
+        result.append(item)
+    return result
+
+class ProactiveChat(BaseModel):
+    user_id:str=Field(min_length=1,max_length=80)
+    character_id:int=Field(ge=0,le=19)
+    language:str=Field(default='bn')
+
+@app.post('/api/proactive')
+async def proactive_chat(x:ProactiveChat,request:Request):
+    require_user(request,x.user_id)
+    c=db()
+    rows=c.execute('SELECT role,content,created,session_id FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 12',(x.user_id,x.character_id)).fetchall()
+    if not rows:
+        c.close(); return {'message':None}
+    latest=rows[0]
+    if latest['role']!='assistant' or time.time()-float(latest['created'] or 0)<110:
+        c.close(); return {'message':None}
+    chronological=list(reversed(rows))
+    last_user_index=max((i for i,r in enumerate(chronological) if r['role']=='user'),default=-1)
+    if last_user_index<0 or sum(1 for r in chronological[last_user_index+1:] if r['role']=='assistant')>=2:
+        c.close(); return {'message':None}
+    user_text=str(chronological[last_user_index]['content'] or '').lower()
+    # If the latest user turn is only a short acknowledgement, keep the earlier
+    # substantive topic as the anchor for a natural, on-topic proactive follow-up.
+    topic_text=next((str(r['content'] or '').strip() for r in reversed(chronological[:last_user_index+1]) if r['role']=='user' and len(str(r['content'] or '').strip())>12),str(chronological[last_user_index]['content'] or '').strip())
+    topic_text=re.sub(r'\\s+',' ',topic_text)[:100]
+    if re.search(r'(রাস্ত|রাস্তা|road|street|বাড়ি|বাড়ি|বাসা|home|বাজার|market|অফিস|office|স্কুল|school|কলেজ|college|বাসে|ট্রেনে|কোথায়|কোথায়|where)',user_text):
+        msg={'bn':'আচ্ছা, তারপর কী হলো? যেখানে যাচ্ছিলে সেখানে পৌঁছেছো, নাকি এখনও পথে? 😊','hi':'अच्छा, फिर क्या हुआ? जहाँ जा रहे थे वहाँ पहुँच गए या अभी रास्ते में हो? 😊','en':'So, what happened next? Have you reached where you were going, or are you still on the way? 😊'}.get(x.language,'bn')
+    elif re.search(r'(মন খারাপ|কষ্ট|দুঃখ|চিন্তা|খারাপ লাগ|sad|upset|worried|stress|মন ভালো নেই|परेशान|उदास)',user_text):
+        msg={'bn':'তোমার কথা ভাবছিলাম—এখন একটু ভালো লাগছে তো? চাইলে আমাকে বলতে পারো। 💗','hi':'तुम्हारी बात याद आ रही थी—अब थोड़ा बेहतर महसूस कर रहे हो? चाहो तो मुझसे कह सकते हो। 💗','en':'I was thinking about what you told me. Are you feeling a little better now? You can talk to me. 💗'}.get(x.language,'bn')
+    else:
+        if topic_text and len(topic_text)>12:
+            msg={
+                'bn':f'তুমি একটু আগে “{topic_text}” বলছিলে—সেই বিষয়টা নিয়ে আরেকটু বলবে? এরপর কী হলো, বা এখন কোন দিকটা নিয়ে ভাবছো? 😊',
+                'hi':f'तुम थोड़ी देर पहले “{topic_text}” के बारे में बता रहे थे—उस बारे में थोड़ा और बताओगे? फिर क्या हुआ, या अब किस बात पर सोच रहे हो? 😊',
+                'en':f'You were telling me about “{topic_text}”. Would you like to tell me a little more? What happened next, or what part is on your mind now? 😊'
+            }.get(x.language,'bn')
+        else:
+            msg={'bn':'এই যে, এখন কোন বিষয়টা নিয়ে কথা বলতে ইচ্ছে করছে? আমি শুনছি। 😊','hi':'बताओ, अभी किस बारे में बात करने का मन है? मैं सुन रहा/रही हूँ। 😊','en':'What would you like to talk about right now? I’m listening. 😊'}.get(x.language,'bn')
+    if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
+        translated,_=await ask_provider([{'role':'user','content':'Translate this complete proactive chat message into the selected language. Preserve the topic, meaning, and emoji. Return only the translation:\\n'+msg}],None,language=x.language,translation_only=True,max_tokens=350)
+        if translated:
+            msg=translated.strip()
+        else:
+            msg={'ta':'நான் இங்கே இருக்கிறேன். இன்னும் கொஞ்சம் பேசலாமா? 😊','te':'నేను ఇక్కడే ఉన్నాను. ఇంకొంచెం మాట్లాడుకుందామా? 😊','mr':'मी इथेच आहे. अजून थोडं बोलूया का? 😊','gu':'હું અહીં જ છું. થોડી વધુ વાત કરીએ? 😊','kn':'ನಾನು ಇಲ್ಲೇ ಇದ್ದೇನೆ. ಇನ್ನೂ ಸ್ವಲ್ಪ ಮಾತನಾಡೋಣವೇ? 😊','ml':'ഞാൻ ഇവിടെയുണ്ട്. കുറച്ചുകൂടി സംസാരിക്കാമോ? 😊','pa':'ਮੈਂ ਇੱਥੇ ਹੀ ਹਾਂ। ਕੀ ਅਸੀਂ ਹੋਰ ਥੋੜ੍ਹੀ ਗੱਲ ਕਰੀਏ? 😊','ur':'میں یہیں ہوں۔ کیا ہم کچھ اور بات کر سکتے ہیں؟ 😊','or':'ମୁଁ ଏଠାରେ ଅଛି। ଆଉ ଟିକେ କଥା ହେବା କି? 😊','as':'মই ইয়াতেই আছোঁ। আৰু অলপ কথা পাতোঁ আহা? 😊'}[x.language]
+    c.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,x.character_id,'assistant',msg,time.time(),str(latest['session_id'] or 'legacy')))
+    c.commit(); c.close()
+    return {'message':msg}
+
+@app.delete('/api/history/{user_id}/{character_id}')
+def clear_history(user_id:str,character_id:int,request:Request):
+    require_user(request,user_id)
+    c=db(); c.execute('DELETE FROM messages WHERE user_id=? AND character_id=?',(user_id,character_id)); c.execute('DELETE FROM reminder_state WHERE user_id=? AND character_id=?',(user_id,character_id)); c.commit(); c.close(); return {'ok':True}
+class ModeUpdate(BaseModel):
+    adult:bool
+
+@app.get('/api/mode/{user_id}')
+def get_mode(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db(); row=c.execute('SELECT adult FROM users WHERE id=?',(user_id,)).fetchone(); c.close()
+    if not row: raise HTTPException(404,'Profile not found')
+    return {'adult_mode':bool(row['adult'])}
+
+@app.put('/api/mode/{user_id}')
+def update_mode(user_id:str,x:ModeUpdate,request:Request):
+    require_user(request,user_id)
+    c=db(); cur=c.execute("UPDATE users SET adult=?,mode=? WHERE id=?",(1 if x.adult else 0,'adult' if x.adult else 'friend',user_id)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Profile not found')
+    return {'ok':True,'adult_mode':x.adult}
+
+@app.get('/api/reminder/{user_id}/{character_id}')
+async def get_reminder(user_id:str,character_id:int,request:Request,language:str='bn'):
+    require_user(request,user_id)
+    if character_id not in range(20): raise HTTPException(400,'Invalid character')
+    c=db(); row=c.execute('SELECT created FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 1',(user_id,character_id)).fetchone()
+    if not row: c.close(); return {'message':None}
+    now=time.time(); age=now-float(row['created'])
+    if age<3600 or age>86400: c.close(); return {'message':None}
+    sent=c.execute('SELECT sent_at FROM reminder_state WHERE user_id=? AND character_id=?',(user_id,character_id)).fetchone()
+    if sent and now-float(sent['sent_at'])<86400: c.close(); return {'message':None}
+    u=c.execute('SELECT name,adult FROM users WHERE id=?',(user_id,)).fetchone()
+    if not u: c.close(); return {'message':None}
+    lines=(V18.get('nudge_romantic') if u['adult'] else V18.get('nudge_friend')) or ['অনেকক্ষণ কথা হয়নি, কেমন আছো? 😊']
+    line=random.choice(lines).format(name=(u['name'] or 'বন্ধু'))
+    c.execute('INSERT INTO reminder_state(user_id,character_id,sent_at) VALUES(?,?,?) ON CONFLICT(user_id,character_id) DO UPDATE SET sent_at=excluded.sent_at',(user_id,character_id,now))
+    c.commit(); c.close()
+    if language in ('hi','en'):
+        target='Hindi in Devanagari' if language=='hi' else 'English'
+        translated,_=await ask_provider([{'role':'user','content':f'Translate this Bengali reminder into natural {target}. Return only the translation and preserve the name and emoji:\n{line}'}],profile_context(character_id))
+        if translated: line=translated
+    elif language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
+        translated,_=await ask_provider([{'role':'user','content':'Translate this reminder into the selected language. Preserve the person name and emoji. Return only the translation:\\n'+line}],None,language=language,translation_only=True,max_tokens=350)
+        if translated:
+            line=translated.strip()
+        else:
+            line={'ta':'நீண்ட நாட்களாகப் பேசவில்லை. எப்படி இருக்கிறாய்? 😊','te':'చాలా రోజులైంది మాట్లాడి. ఎలా ఉన్నావు? 😊','mr':'खूप दिवस बोलणं झालं नाही. कसा/कशी आहेस? 😊','gu':'ઘણા દિવસથી વાત થઈ નથી. કેમ છો? 😊','kn':'ಬಹಳ ದಿನಗಳಿಂದ ಮಾತನಾಡಿಲ್ಲ. ಹೇಗಿದ್ದೀಯ? 😊','ml':'കുറേ നാളായി സംസാരിച്ചിട്ട്. സുഖമാണോ? 😊','pa':'ਕਾਫ਼ੀ ਦਿਨਾਂ ਤੋਂ ਗੱਲ ਨਹੀਂ ਹੋਈ। ਕਿਵੇਂ ਹੋ? 😊','ur':'کافی دنوں سے بات نہیں ہوئی۔ آپ کیسے ہیں؟ 😊','or':'ବହୁତ ଦିନ ହେଲା କଥା ହୋଇନି। କେମିତି ଅଛନ୍ତି? 😊','as':'বহুদিন কথা পতা হোৱা নাই। কেনে আছা? 😊'}[language]
+    return {'message':line}
+
+class ProfileUpdate(BaseModel):
+    name:str=Field(min_length=1,max_length=60)
+
+@app.get('/api/profile/{user_id}')
+def get_profile(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db(); row=c.execute('SELECT name FROM users WHERE id=?',(user_id,)).fetchone(); c.close()
+    if not row: raise HTTPException(404,'Profile not found')
+    return {'name':row['name'] or 'বন্ধু'}
+
+@app.put('/api/profile/{user_id}')
+def update_profile(user_id:str,x:ProfileUpdate,request:Request):
+    require_user(request,user_id)
+    name=' '.join(x.name.split()).strip()
+    if not name: raise HTTPException(400,'নাম লিখুন')
+    c=db(); cur=c.execute('UPDATE users SET name=? WHERE id=?',(name,user_id)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Profile not found')
+    return {'ok':True,'name':name}
+
+def _admin_hash_row():
+    c=db(); row=c.execute('SELECT password_hash FROM admin_auth WHERE id=1').fetchone(); c.close()
+    return row['password_hash'] if row else None
+
+def admin_password_configured():
+    return bool(_admin_hash_row() or os.getenv('ADMIN_PASSWORD','').strip())
+
+def _hash_admin_password(password):
+    salt=secrets.token_bytes(16)
+    digest=hashlib.scrypt(password.encode('utf-8'),salt=salt,n=16384,r=8,p=1,dklen=32)
+    return salt.hex()+'$'+digest.hex()
+
+def _verify_admin_password(password):
+    stored=_admin_hash_row()
+    if stored:
+        try:
+            salt_hex,digest_hex=stored.split('$',1)
+            digest=hashlib.scrypt(password.encode('utf-8'),salt=bytes.fromhex(salt_hex),n=16384,r=8,p=1,dklen=32)
+            return hmac.compare_digest(digest.hex(),digest_hex)
+        except Exception: return False
+    env=os.getenv('ADMIN_PASSWORD','')
+    return bool(env) and hmac.compare_digest(password,env)
+
+def _admin_fingerprint():
+    return _admin_hash_row() or os.getenv('ADMIN_PASSWORD','')
+
+def _issue_admin_session(response):
+    exp=int(time.time())+12*60*60
+    key=hashlib.sha256(('mayabandhan-admin:'+_admin_fingerprint()).encode()).digest()
+    sig=hmac.new(key,str(exp).encode(),hashlib.sha256).hexdigest()
+    response.set_cookie('maya_admin_session',str(exp)+'.'+sig,max_age=12*60*60,httponly=True,secure=True,samesite='strict',path='/api/admin')
+
+def _valid_admin_session(request):
+    raw=request.cookies.get('maya_admin_session','')
+    try:
+        exp_s,sig=raw.split('.',1); exp=int(exp_s)
+        if exp<time.time() or not _admin_fingerprint(): return False
+        key=hashlib.sha256(('mayabandhan-admin:'+_admin_fingerprint()).encode()).digest()
+        expected=hmac.new(key,exp_s.encode(),hashlib.sha256).hexdigest()
+        return hmac.compare_digest(sig,expected)
+    except Exception: return False
+
+def require_admin(request,x_admin_key=None):
+    if x_admin_key and _verify_admin_password(x_admin_key): return
+    if _valid_admin_session(request): return
+    raise HTTPException(403,'Admin authentication failed')
+
+class AdminLogin(BaseModel):
+    password:str=Field(min_length=1,max_length=128)
+class AdminSetupPassword(BaseModel):
+    token:str=Field(min_length=20,max_length=200)
+    new_password:str=Field(min_length=10,max_length=128)
+class AdminPasswordChange(BaseModel):
+    new_password:str=Field(min_length=10,max_length=128)
+class AdminImport(BaseModel):
+    text:str=Field(min_length=1,max_length=1500000)
+class AdminAnnouncement(BaseModel):
+    message:str=Field(min_length=1,max_length=1000)
+
+@app.get('/api/admin/config')
+def admin_config():
+    setup_exp=float(os.getenv('ADMIN_SETUP_EXPIRES','0') or 0)
+    setup_available=bool(os.getenv('ADMIN_SETUP_TOKEN')) and setup_exp>time.time() and not admin_password_configured()
+    return {'password_configured':admin_password_configured(),'setup_available':setup_available}
+
+@app.post('/api/admin/login')
+def admin_login(x:AdminLogin,response:Response):
+    if not _verify_admin_password(x.password): raise HTTPException(403,'পাসওয়ার্ড সঠিক নয়')
+    _issue_admin_session(response)
+    return {'ok':True}
+
+@app.get('/api/admin/session')
+def admin_session(request:Request):
+    return {'authenticated':_valid_admin_session(request)}
+
+@app.post('/api/admin/logout')
+def admin_logout(response:Response):
+    response.delete_cookie('maya_admin_session',path='/api/admin',secure=True,httponly=True,samesite='strict')
+    return {'ok':True}
+
+@app.post('/api/admin/setup-password')
+def admin_setup_password(x:AdminSetupPassword,response:Response):
+    if admin_password_configured(): raise HTTPException(409,'অ্যাডমিন পাসওয়ার্ড ইতিমধ্যে সেট করা আছে')
+    expected=os.getenv('ADMIN_SETUP_TOKEN','')
+    expires=float(os.getenv('ADMIN_SETUP_EXPIRES','0') or 0)
+    if not expected or expires<time.time() or not hmac.compare_digest(x.token,expected):
+        raise HTTPException(403,'সেটআপ লিঙ্কের মেয়াদ শেষ বা টোকেন ভুল')
+    hashed=_hash_admin_password(x.new_password)
+    c=db(); c.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?)',(hashed,time.time())); c.commit(); c.close()
+    _issue_admin_session(response)
+    return {'ok':True,'message':'অ্যাডমিন পাসওয়ার্ড সেট হয়েছে'}
+
+@app.post('/api/admin/password')
+def admin_change_password(x:AdminPasswordChange,request:Request,response:Response):
+    if not _valid_admin_session(request): raise HTTPException(403,'আগে অ্যাডমিন হিসেবে লগইন করুন')
+    hashed=_hash_admin_password(x.new_password)
+    c=db(); c.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET password_hash=excluded.password_hash,updated=excluded.updated',(hashed,time.time())); c.commit(); c.close()
+    response.delete_cookie('maya_admin_session',path='/api/admin',secure=True,httponly=True,samesite='strict')
+    return {'ok':True,'message':'পাসওয়ার্ড পরিবর্তন হয়েছে। নতুন পাসওয়ার্ড দিয়ে আবার লগইন করুন'}
+
+
+@app.get('/api/announcement')
+def get_announcement():
+    c=db(); row=c.execute('SELECT message,created FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 1').fetchone(); c.close()
+    return {'message':row['message'],'created':row['created']} if row else {'message':''}
+
+@app.post('/api/admin/announcement')
+def publish_announcement(x:AdminAnnouncement,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    message=' '.join(x.message.split()).strip()
+    if not message: raise HTTPException(400,'ঘোষণার লেখা দিন')
+    c=db(); c.execute('UPDATE announcements SET active=0 WHERE active=1'); c.execute('INSERT INTO announcements(message,active,created) VALUES(?,1,?)',(message,time.time())); c.commit(); c.close()
+    return {'ok':True,'message':message}
+
+@app.delete('/api/admin/announcement')
+def clear_announcement(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); c.execute('UPDATE announcements SET active=0 WHERE active=1'); c.commit(); c.close()
+    return {'ok':True}
+
+@app.get('/api/admin/stats')
+def stats(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); result={'users':c.execute('SELECT count(*) FROM users').fetchone()[0],'messages':c.execute('SELECT count(*) FROM messages').fetchone()[0],'unknown':c.execute('SELECT count(*) FROM unknown').fetchone()[0],'qa_records':c.execute('SELECT count(*) FROM qa').fetchone()[0]}; c.close(); return result
+
+
+@app.get('/api/admin/unknown')
+def admin_unknown(request:Request,limit:int=100,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db()
+    rows=c.execute('SELECT id,user_id,content,created FROM unknown ORDER BY id DESC LIMIT ?', (max(1,min(limit,500)),)).fetchall()
+    c.close()
+    return [dict(r) for r in rows]
+
+class AdminAnswer(BaseModel):
+    question:str=Field(min_length=1,max_length=1000)
+    answer:str=Field(min_length=1,max_length=4000)
+
+@app.post('/api/admin/answers')
+def admin_add_answer(x:AdminAnswer,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    key=norm(x.question)
+    c=db()
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,x.answer.strip()))
+    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    c.commit()
+    count=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]
+    c.close()
+    qa_keys.cache_clear()
+    return {'ok':True,'question':key,'answers_for_question':count}
+class AdminReview(BaseModel):
+    answer:str=Field(min_length=1,max_length=4000)
+
+@app.post('/api/admin/unknown/{item_id}/approve')
+def approve_unknown(item_id:int,x:AdminReview,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db()
+    row=c.execute('SELECT id,content FROM unknown WHERE id=?',(item_id,)).fetchone()
+    if not row:
+        c.close(); raise HTTPException(404,'Unknown question not found')
+    key=norm(row['content'])
+    if not key:
+        c.execute('DELETE FROM unknown WHERE id=?',(item_id,)); c.commit(); c.close()
+        raise HTTPException(400,'Question is empty')
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,x.answer.strip()))
+    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    for feature in _smart_features(key):
+        c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+        c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
+    c.execute('DELETE FROM unknown WHERE id=?',(item_id,))
+    c.commit()
+    total=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]
+    c.close()
+    qa_keys.cache_clear()
+    return {'ok':True,'question':key,'answers_for_question':total}
+
+
+def _parse_qa_import(raw):
+    records=[]; current=None
+    def add(q,a):
+        q=norm(re.sub(r'\(.*?\)','',q or '')); a=(a or '').strip()
+        if q and a: records.append((q,a))
+    for line in raw.splitlines():
+        s=line.strip()
+        if not s: continue
+        if '||' in s:
+            q,a=s.split('||',1); add(q,a); continue
+        m=re.match(r'^\s*\d+\s*[.।]\s*(?:ইউজার\s*:\s*)?(.+)$',s)
+        if m:
+            current=norm(re.sub(r'\(.*?\)','',m.group(1))); continue
+        if s.lower().startswith(('question:','q:','প্রশ্ন:')):
+            current=norm(re.sub(r'^(?:question:|q:|প্রশ্ন:)','',s,flags=re.I)); continue
+        if s.lower().startswith(('answer:','a:','উত্তর:')) and current:
+            add(current,re.sub(r'^(?:answer:|a:|উত্তর:)','',s,flags=re.I).strip()); continue
+        if s.startswith('-') and current: add(current,s.lstrip('-').strip())
+    return records[:20000]
+
+@app.post('/api/admin/import')
+def admin_import(x:AdminImport,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    records=_parse_qa_import(x.text)
+    if not records: raise HTTPException(400,'প্রশ্ন–উত্তর পাওয়া যায়নি। Q||A বা পুরোনো numbered format ব্যবহার করুন।')
+    c=db(); added=0; duplicate=0; new_keys=set()
+    for key,answer in records:
+        if c.execute('SELECT 1 FROM qa WHERE key=? AND answer=? LIMIT 1',(key,answer)).fetchone():
+            duplicate+=1; continue
+        c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,answer)); added+=1
+        c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+        if key not in new_keys:
+            new_keys.add(key)
+            for feature in _smart_features(key):
+                c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+                c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
+    c.commit(); c.close(); qa_keys.cache_clear()
+    return {'ok':True,'added':added,'duplicates':duplicate,'parsed':len(records)}
+
+@app.get('/api/admin/backup')
+def admin_backup(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    fd,path=tempfile.mkstemp(prefix='maya-backup-',suffix='.sqlite3'); os.close(fd)
+    source=sqlite3.connect(DB); target=sqlite3.connect(path)
+    try: source.backup(target)
+    finally: source.close(); target.close()
+    filename='mayabandhan-backup-'+time.strftime('%Y%m%d-%H%M%S')+'.sqlite3'
+    return FileResponse(path,media_type='application/vnd.sqlite3',filename=filename,background=BackgroundTask(os.unlink,path))
+
+@app.get('/api/admin/drafts')
+def admin_drafts(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); rows=c.execute('SELECT id,unknown_id,question,answer,provider,created FROM admin_drafts ORDER BY id DESC LIMIT 100').fetchall(); c.close()
+    return [dict(r) for r in rows]
+
+@app.post('/api/admin/drafts/generate')
+async def generate_admin_drafts(request:Request,limit:int=20,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    limit=max(1,min(limit,20))
+    c=db(); rows=c.execute('SELECT id,content FROM unknown ORDER BY id ASC LIMIT ?',(limit,)).fetchall(); c.close()
+    created=0; skipped=0
+    for row in rows:
+        question=row['content']
+        if re.search(r'(suicide|kill myself|want to die|আত্মহত্যা|মরে যেতে চাই|sex|nude|porn|সেক্স|নগ্ন)',question,re.I):
+            skipped+=1; continue
+        answer,provider=await ask_provider([{'role':'user','content':'একটি বন্ধুত্বপূর্ণ বাংলা চ্যাট অ্যাপের জন্য এই প্রশ্নের সংক্ষিপ্ত, স্বাভাবিক, নিরাপদ উত্তর লেখো। ১–২ বাক্য। রোমান্টিক বা যৌন উত্তর নয়। প্রশ্ন: '+question}],None)
+        if not answer: skipped+=1; continue
+        c=db(); c.execute('INSERT INTO admin_drafts(unknown_id,question,answer,provider,created) VALUES(?,?,?,?,?)',(row['id'],question,answer,provider,time.time())); c.commit(); c.close(); created+=1
+    return {'ok':True,'created':created,'skipped':skipped}
+
+@app.post('/api/admin/drafts/{draft_id}/approve')
+def approve_admin_draft(draft_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); row=c.execute('SELECT * FROM admin_drafts WHERE id=?',(draft_id,)).fetchone()
+    if not row: c.close(); raise HTTPException(404,'Draft not found')
+    key=norm(row['question'])
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,row['answer']))
+    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    for feature in _smart_features(key):
+        c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+        c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
+    if row['unknown_id'] is not None: c.execute('DELETE FROM unknown WHERE id=?',(row['unknown_id'],))
+    c.execute('DELETE FROM admin_drafts WHERE id=?',(draft_id,)); c.commit()
+    total=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]; c.close(); qa_keys.cache_clear()
+    return {'ok':True,'question':key,'answers_for_question':total}
+
+@app.delete('/api/admin/drafts/{draft_id}')
+def reject_admin_draft(draft_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); cur=c.execute('DELETE FROM admin_drafts WHERE id=?',(draft_id,)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Draft not found')
+    return {'ok':True}
+
+@app.post('/api/admin/providers/test')
+async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    async def probe(name,key,kind,url,model):
+        if not key: return {'provider':name,'configured':False,'ok':False,'status':'missing_key'}
+        try:
+            async with httpx.AsyncClient(timeout=18) as client:
+                if kind=='gemini':
+                    r=await client.post(url.format(model=model),headers={'x-goog-api-key':key},json={'contents':[{'role':'user','parts':[{'text':'Reply with the single word OK.'}]}],'generationConfig':{'maxOutputTokens':8}})
+                    out=''.join(p.get('text','') for p in r.json().get('candidates',[{}])[0].get('content',{}).get('parts',[])).strip() if r.status_code==200 else ''
+                elif kind=='cohere':
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8})
+                    out=''.join(p.get('text','') for p in r.json().get('message',{}).get('content',[])).strip() if r.status_code==200 else ''
+                else:
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8,'temperature':0})
+                    out=r.json().get('choices',[{}])[0].get('message',{}).get('content','').strip() if r.status_code==200 else ''
+                return {'provider':name,'configured':True,'ok':bool(out),'status':'ok' if out else 'http_'+str(r.status_code)}
+        except Exception as e:
+            return {'provider':name,'configured':True,'ok':False,'status':type(e).__name__}
+    gem=os.getenv('GEMINI_API_KEY','').strip(); groq=os.getenv('GROQ_API_KEY','').strip()
+    router=(os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()
+    samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
+    cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
+    jobs=[
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
+      probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
+      probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
+      probe('Cohere',cohere,'cohere','https://api.cohere.com/v2/chat',os.getenv('COHERE_MODEL','command-r-plus'))]
+    results=await asyncio.gather(*jobs)
+    return {'results':results,'working':sum(1 for x in results if x['ok']),'configured':sum(1 for x in results if x['configured'])}
+
+@app.delete('/api/admin/unknown/{item_id}')
+def reject_unknown(item_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); cur=c.execute('DELETE FROM unknown WHERE id=?',(item_id,)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Unknown question not found')
+    return {'ok':True,'rejected':item_id}
+
+@app.delete('/api/account/{user_id}')
+def delete_account(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db()
+    c.execute('DELETE FROM messages WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM auth_accounts WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM users WHERE id=?',(user_id,))
+    c.execute('DELETE FROM photo_state WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM unknown WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM reminder_state WHERE user_id=?',(user_id,))
+    c.commit(); c.close()
+    return {'ok':True,'deleted':True}
+
+@app.delete('/api/history/{user_id}/{character_id}')
+def clear_history(user_id:str,character_id:int,request:Request):
+    require_user(request,user_id)
+    c=db(); c.execute('DELETE FROM messages WHERE user_id=? AND character_id=?',(user_id,character_id)); c.execute('DELETE FROM reminder_state WHERE user_id=? AND character_id=?',(user_id,character_id)); c.commit(); c.close(); return {'ok':True}
+class ModeUpdate(BaseModel):
+    adult:bool
+
+@app.get('/api/mode/{user_id}')
+def get_mode(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db(); row=c.execute('SELECT adult FROM users WHERE id=?',(user_id,)).fetchone(); c.close()
+    if not row: raise HTTPException(404,'Profile not found')
+    return {'adult_mode':bool(row['adult'])}
+
+@app.put('/api/mode/{user_id}')
+def update_mode(user_id:str,x:ModeUpdate,request:Request):
+    require_user(request,user_id)
+    c=db(); cur=c.execute("UPDATE users SET adult=?,mode=? WHERE id=?",(1 if x.adult else 0,'adult' if x.adult else 'friend',user_id)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Profile not found')
+    return {'ok':True,'adult_mode':x.adult}
+
+@app.get('/api/reminder/{user_id}/{character_id}')
+async def get_reminder(user_id:str,character_id:int,request:Request,language:str='bn'):
+    require_user(request,user_id)
+    if character_id not in range(20): raise HTTPException(400,'Invalid character')
+    c=db(); row=c.execute('SELECT created FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 1',(user_id,character_id)).fetchone()
+    if not row: c.close(); return {'message':None}
+    now=time.time(); age=now-float(row['created'])
+    if age<3600 or age>86400: c.close(); return {'message':None}
+    sent=c.execute('SELECT sent_at FROM reminder_state WHERE user_id=? AND character_id=?',(user_id,character_id)).fetchone()
+    if sent and now-float(sent['sent_at'])<86400: c.close(); return {'message':None}
+    u=c.execute('SELECT name,adult FROM users WHERE id=?',(user_id,)).fetchone()
+    if not u: c.close(); return {'message':None}
+    lines=(V18.get('nudge_romantic') if u['adult'] else V18.get('nudge_friend')) or ['অনেকক্ষণ কথা হয়নি, কেমন আছো? 😊']
+    line=random.choice(lines).format(name=(u['name'] or 'বন্ধু'))
+    c.execute('INSERT INTO reminder_state(user_id,character_id,sent_at) VALUES(?,?,?) ON CONFLICT(user_id,character_id) DO UPDATE SET sent_at=excluded.sent_at',(user_id,character_id,now))
+    c.commit(); c.close()
+    if language in ('hi','en'):
+        target='Hindi in Devanagari' if language=='hi' else 'English'
+        translated,_=await ask_provider([{'role':'user','content':f'Translate this Bengali reminder into natural {target}. Return only the translation and preserve the name and emoji:\n{line}'}],profile_context(character_id))
+        if translated: line=translated
+    return {'message':line}
+
+class ProfileUpdate(BaseModel):
+    name:str=Field(min_length=1,max_length=60)
+
+@app.get('/api/profile/{user_id}')
+def get_profile(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db(); row=c.execute('SELECT name FROM users WHERE id=?',(user_id,)).fetchone(); c.close()
+    if not row: raise HTTPException(404,'Profile not found')
+    return {'name':row['name'] or 'বন্ধু'}
+
+@app.put('/api/profile/{user_id}')
+def update_profile(user_id:str,x:ProfileUpdate,request:Request):
+    require_user(request,user_id)
+    name=' '.join(x.name.split()).strip()
+    if not name: raise HTTPException(400,'নাম লিখুন')
+    c=db(); cur=c.execute('UPDATE users SET name=? WHERE id=?',(name,user_id)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Profile not found')
+    return {'ok':True,'name':name}
+
+def _admin_hash_row():
+    c=db(); row=c.execute('SELECT password_hash FROM admin_auth WHERE id=1').fetchone(); c.close()
+    return row['password_hash'] if row else None
+
+def admin_password_configured():
+    return bool(_admin_hash_row() or os.getenv('ADMIN_PASSWORD','').strip())
+
+def _hash_admin_password(password):
+    salt=secrets.token_bytes(16)
+    digest=hashlib.scrypt(password.encode('utf-8'),salt=salt,n=16384,r=8,p=1,dklen=32)
+    return salt.hex()+'$'+digest.hex()
+
+def _verify_admin_password(password):
+    stored=_admin_hash_row()
+    if stored:
+        try:
+            salt_hex,digest_hex=stored.split('$',1)
+            digest=hashlib.scrypt(password.encode('utf-8'),salt=bytes.fromhex(salt_hex),n=16384,r=8,p=1,dklen=32)
+            return hmac.compare_digest(digest.hex(),digest_hex)
+        except Exception: return False
+    env=os.getenv('ADMIN_PASSWORD','')
+    return bool(env) and hmac.compare_digest(password,env)
+
+def _admin_fingerprint():
+    return _admin_hash_row() or os.getenv('ADMIN_PASSWORD','')
+
+def _issue_admin_session(response):
+    exp=int(time.time())+12*60*60
+    key=hashlib.sha256(('mayabandhan-admin:'+_admin_fingerprint()).encode()).digest()
+    sig=hmac.new(key,str(exp).encode(),hashlib.sha256).hexdigest()
+    response.set_cookie('maya_admin_session',str(exp)+'.'+sig,max_age=12*60*60,httponly=True,secure=True,samesite='strict',path='/api/admin')
+
+def _valid_admin_session(request):
+    raw=request.cookies.get('maya_admin_session','')
+    try:
+        exp_s,sig=raw.split('.',1); exp=int(exp_s)
+        if exp<time.time() or not _admin_fingerprint(): return False
+        key=hashlib.sha256(('mayabandhan-admin:'+_admin_fingerprint()).encode()).digest()
+        expected=hmac.new(key,exp_s.encode(),hashlib.sha256).hexdigest()
+        return hmac.compare_digest(sig,expected)
+    except Exception: return False
+
+def require_admin(request,x_admin_key=None):
+    if x_admin_key and _verify_admin_password(x_admin_key): return
+    if _valid_admin_session(request): return
+    raise HTTPException(403,'Admin authentication failed')
+
+class AdminLogin(BaseModel):
+    password:str=Field(min_length=1,max_length=128)
+class AdminSetupPassword(BaseModel):
+    token:str=Field(min_length=20,max_length=200)
+    new_password:str=Field(min_length=10,max_length=128)
+class AdminPasswordChange(BaseModel):
+    new_password:str=Field(min_length=10,max_length=128)
+class AdminImport(BaseModel):
+    text:str=Field(min_length=1,max_length=1500000)
+class AdminAnnouncement(BaseModel):
+    message:str=Field(min_length=1,max_length=1000)
+
+@app.get('/api/admin/config')
+def admin_config():
+    setup_exp=float(os.getenv('ADMIN_SETUP_EXPIRES','0') or 0)
+    setup_available=bool(os.getenv('ADMIN_SETUP_TOKEN')) and setup_exp>time.time() and not admin_password_configured()
+    return {'password_configured':admin_password_configured(),'setup_available':setup_available}
+
+@app.post('/api/admin/login')
+def admin_login(x:AdminLogin,response:Response):
+    if not _verify_admin_password(x.password): raise HTTPException(403,'পাসওয়ার্ড সঠিক নয়')
+    _issue_admin_session(response)
+    return {'ok':True}
+
+@app.get('/api/admin/session')
+def admin_session(request:Request):
+    return {'authenticated':_valid_admin_session(request)}
+
+@app.post('/api/admin/logout')
+def admin_logout(response:Response):
+    response.delete_cookie('maya_admin_session',path='/api/admin',secure=True,httponly=True,samesite='strict')
+    return {'ok':True}
+
+@app.post('/api/admin/setup-password')
+def admin_setup_password(x:AdminSetupPassword,response:Response):
+    if admin_password_configured(): raise HTTPException(409,'অ্যাডমিন পাসওয়ার্ড ইতিমধ্যে সেট করা আছে')
+    expected=os.getenv('ADMIN_SETUP_TOKEN','')
+    expires=float(os.getenv('ADMIN_SETUP_EXPIRES','0') or 0)
+    if not expected or expires<time.time() or not hmac.compare_digest(x.token,expected):
+        raise HTTPException(403,'সেটআপ লিঙ্কের মেয়াদ শেষ বা টোকেন ভুল')
+    hashed=_hash_admin_password(x.new_password)
+    c=db(); c.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?)',(hashed,time.time())); c.commit(); c.close()
+    _issue_admin_session(response)
+    return {'ok':True,'message':'অ্যাডমিন পাসওয়ার্ড সেট হয়েছে'}
+
+@app.post('/api/admin/password')
+def admin_change_password(x:AdminPasswordChange,request:Request,response:Response):
+    if not _valid_admin_session(request): raise HTTPException(403,'আগে অ্যাডমিন হিসেবে লগইন করুন')
+    hashed=_hash_admin_password(x.new_password)
+    c=db(); c.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET password_hash=excluded.password_hash,updated=excluded.updated',(hashed,time.time())); c.commit(); c.close()
+    response.delete_cookie('maya_admin_session',path='/api/admin',secure=True,httponly=True,samesite='strict')
+    return {'ok':True,'message':'পাসওয়ার্ড পরিবর্তন হয়েছে। নতুন পাসওয়ার্ড দিয়ে আবার লগইন করুন'}
+
+
+@app.get('/api/announcement')
+def get_announcement():
+    c=db(); row=c.execute('SELECT message,created FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 1').fetchone(); c.close()
+    return {'message':row['message'],'created':row['created']} if row else {'message':''}
+
+@app.post('/api/admin/announcement')
+def publish_announcement(x:AdminAnnouncement,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    message=' '.join(x.message.split()).strip()
+    if not message: raise HTTPException(400,'ঘোষণার লেখা দিন')
+    c=db(); c.execute('UPDATE announcements SET active=0 WHERE active=1'); c.execute('INSERT INTO announcements(message,active,created) VALUES(?,1,?)',(message,time.time())); c.commit(); c.close()
+    return {'ok':True,'message':message}
+
+@app.delete('/api/admin/announcement')
+def clear_announcement(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); c.execute('UPDATE announcements SET active=0 WHERE active=1'); c.commit(); c.close()
+    return {'ok':True}
+
+@app.get('/api/admin/stats')
+def stats(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); result={'users':c.execute('SELECT count(*) FROM users').fetchone()[0],'messages':c.execute('SELECT count(*) FROM messages').fetchone()[0],'unknown':c.execute('SELECT count(*) FROM unknown').fetchone()[0],'qa_records':c.execute('SELECT count(*) FROM qa').fetchone()[0]}; c.close(); return result
+
+
+@app.get('/api/admin/unknown')
+def admin_unknown(request:Request,limit:int=100,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db()
+    rows=c.execute('SELECT id,user_id,content,created FROM unknown ORDER BY id DESC LIMIT ?', (max(1,min(limit,500)),)).fetchall()
+    c.close()
+    return [dict(r) for r in rows]
+
+class AdminAnswer(BaseModel):
+    question:str=Field(min_length=1,max_length=1000)
+    answer:str=Field(min_length=1,max_length=4000)
+
+@app.post('/api/admin/answers')
+def admin_add_answer(x:AdminAnswer,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    key=norm(x.question)
+    c=db()
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,x.answer.strip()))
+    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    c.commit()
+    count=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]
+    c.close()
+    qa_keys.cache_clear()
+    return {'ok':True,'question':key,'answers_for_question':count}
+class AdminReview(BaseModel):
+    answer:str=Field(min_length=1,max_length=4000)
+
+@app.post('/api/admin/unknown/{item_id}/approve')
+def approve_unknown(item_id:int,x:AdminReview,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db()
+    row=c.execute('SELECT id,content FROM unknown WHERE id=?',(item_id,)).fetchone()
+    if not row:
+        c.close(); raise HTTPException(404,'Unknown question not found')
+    key=norm(row['content'])
+    if not key:
+        c.execute('DELETE FROM unknown WHERE id=?',(item_id,)); c.commit(); c.close()
+        raise HTTPException(400,'Question is empty')
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,x.answer.strip()))
+    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    for feature in _smart_features(key):
+        c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+        c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
+    c.execute('DELETE FROM unknown WHERE id=?',(item_id,))
+    c.commit()
+    total=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]
+    c.close()
+    qa_keys.cache_clear()
+    return {'ok':True,'question':key,'answers_for_question':total}
+
+
+def _parse_qa_import(raw):
+    records=[]; current=None
+    def add(q,a):
+        q=norm(re.sub(r'\(.*?\)','',q or '')); a=(a or '').strip()
+        if q and a: records.append((q,a))
+    for line in raw.splitlines():
+        s=line.strip()
+        if not s: continue
+        if '||' in s:
+            q,a=s.split('||',1); add(q,a); continue
+        m=re.match(r'^\s*\d+\s*[.।]\s*(?:ইউজার\s*:\s*)?(.+)$',s)
+        if m:
+            current=norm(re.sub(r'\(.*?\)','',m.group(1))); continue
+        if s.lower().startswith(('question:','q:','প্রশ্ন:')):
+            current=norm(re.sub(r'^(?:question:|q:|প্রশ্ন:)','',s,flags=re.I)); continue
+        if s.lower().startswith(('answer:','a:','উত্তর:')) and current:
+            add(current,re.sub(r'^(?:answer:|a:|উত্তর:)','',s,flags=re.I).strip()); continue
+        if s.startswith('-') and current: add(current,s.lstrip('-').strip())
+    return records[:20000]
+
+@app.post('/api/admin/import')
+def admin_import(x:AdminImport,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    records=_parse_qa_import(x.text)
+    if not records: raise HTTPException(400,'প্রশ্ন–উত্তর পাওয়া যায়নি। Q||A বা পুরোনো numbered format ব্যবহার করুন।')
+    c=db(); added=0; duplicate=0; new_keys=set()
+    for key,answer in records:
+        if c.execute('SELECT 1 FROM qa WHERE key=? AND answer=? LIMIT 1',(key,answer)).fetchone():
+            duplicate+=1; continue
+        c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,answer)); added+=1
+        c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+        if key not in new_keys:
+            new_keys.add(key)
+            for feature in _smart_features(key):
+                c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+                c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
+    c.commit(); c.close(); qa_keys.cache_clear()
+    return {'ok':True,'added':added,'duplicates':duplicate,'parsed':len(records)}
+
+@app.get('/api/admin/backup')
+def admin_backup(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    fd,path=tempfile.mkstemp(prefix='maya-backup-',suffix='.sqlite3'); os.close(fd)
+    source=sqlite3.connect(DB); target=sqlite3.connect(path)
+    try: source.backup(target)
+    finally: source.close(); target.close()
+    filename='mayabandhan-backup-'+time.strftime('%Y%m%d-%H%M%S')+'.sqlite3'
+    return FileResponse(path,media_type='application/vnd.sqlite3',filename=filename,background=BackgroundTask(os.unlink,path))
+
+@app.get('/api/admin/drafts')
+def admin_drafts(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); rows=c.execute('SELECT id,unknown_id,question,answer,provider,created FROM admin_drafts ORDER BY id DESC LIMIT 100').fetchall(); c.close()
+    return [dict(r) for r in rows]
+
+@app.post('/api/admin/drafts/generate')
+async def generate_admin_drafts(request:Request,limit:int=20,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    limit=max(1,min(limit,20))
+    c=db(); rows=c.execute('SELECT id,content FROM unknown ORDER BY id ASC LIMIT ?',(limit,)).fetchall(); c.close()
+    created=0; skipped=0
+    for row in rows:
+        question=row['content']
+        if re.search(r'(suicide|kill myself|want to die|আত্মহত্যা|মরে যেতে চাই|sex|nude|porn|সেক্স|নগ্ন)',question,re.I):
+            skipped+=1; continue
+        answer,provider=await ask_provider([{'role':'user','content':'একটি বন্ধুত্বপূর্ণ বাংলা চ্যাট অ্যাপের জন্য এই প্রশ্নের সংক্ষিপ্ত, স্বাভাবিক, নিরাপদ উত্তর লেখো। ১–২ বাক্য। রোমান্টিক বা যৌন উত্তর নয়। প্রশ্ন: '+question}],None)
+        if not answer: skipped+=1; continue
+        c=db(); c.execute('INSERT INTO admin_drafts(unknown_id,question,answer,provider,created) VALUES(?,?,?,?,?)',(row['id'],question,answer,provider,time.time())); c.commit(); c.close(); created+=1
+    return {'ok':True,'created':created,'skipped':skipped}
+
+@app.post('/api/admin/drafts/{draft_id}/approve')
+def approve_admin_draft(draft_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); row=c.execute('SELECT * FROM admin_drafts WHERE id=?',(draft_id,)).fetchone()
+    if not row: c.close(); raise HTTPException(404,'Draft not found')
+    key=norm(row['question'])
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,row['answer']))
+    c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    for feature in _smart_features(key):
+        c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+        c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
+    if row['unknown_id'] is not None: c.execute('DELETE FROM unknown WHERE id=?',(row['unknown_id'],))
+    c.execute('DELETE FROM admin_drafts WHERE id=?',(draft_id,)); c.commit()
+    total=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]; c.close(); qa_keys.cache_clear()
+    return {'ok':True,'question':key,'answers_for_question':total}
+
+@app.delete('/api/admin/drafts/{draft_id}')
+def reject_admin_draft(draft_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); cur=c.execute('DELETE FROM admin_drafts WHERE id=?',(draft_id,)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Draft not found')
+    return {'ok':True}
+
+@app.post('/api/admin/providers/test')
+async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    async def probe(name,key,kind,url,model):
+        if not key: return {'provider':name,'configured':False,'ok':False,'status':'missing_key'}
+        try:
+            async with httpx.AsyncClient(timeout=18) as client:
+                if kind=='gemini':
+                    r=await client.post(url.format(model=model),headers={'x-goog-api-key':key},json={'contents':[{'role':'user','parts':[{'text':'Reply with the single word OK.'}]}],'generationConfig':{'maxOutputTokens':8}})
+                    out=''.join(p.get('text','') for p in r.json().get('candidates',[{}])[0].get('content',{}).get('parts',[])).strip() if r.status_code==200 else ''
+                elif kind=='cohere':
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8})
+                    out=''.join(p.get('text','') for p in r.json().get('message',{}).get('content',[])).strip() if r.status_code==200 else ''
+                else:
+                    r=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],'max_tokens':8,'temperature':0})
+                    out=r.json().get('choices',[{}])[0].get('message',{}).get('content','').strip() if r.status_code==200 else ''
+                return {'provider':name,'configured':True,'ok':bool(out),'status':'ok' if out else 'http_'+str(r.status_code)}
+        except Exception as e:
+            return {'provider':name,'configured':True,'ok':False,'status':type(e).__name__}
+    gem=os.getenv('GEMINI_API_KEY','').strip(); groq=os.getenv('GROQ_API_KEY','').strip()
+    router=(os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()
+    samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
+    cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
+    jobs=[
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
+      probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
+      probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
+      probe('Cohere',cohere,'cohere','https://api.cohere.com/v2/chat',os.getenv('COHERE_MODEL','command-r-plus'))]
+    results=await asyncio.gather(*jobs)
+    return {'results':results,'working':sum(1 for x in results if x['ok']),'configured':sum(1 for x in results if x['configured'])}
+
+@app.delete('/api/admin/unknown/{item_id}')
+def reject_unknown(item_id:int,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    c=db(); cur=c.execute('DELETE FROM unknown WHERE id=?',(item_id,)); c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'Unknown question not found')
+    return {'ok':True,'rejected':item_id}
+
+@app.delete('/api/account/{user_id}')
+def delete_account(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db()
+    c.execute('DELETE FROM messages WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM auth_accounts WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM users WHERE id=?',(user_id,))
+    c.execute('DELETE FROM photo_state WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM unknown WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM reminder_state WHERE user_id=?',(user_id,))
+    c.commit(); c.close()
+    return {'ok':True,'deleted':True}
+
+
+@app.post('/api/chat/events')
+def save_chat_event(x:ChatEvent,request:Request):
+    require_user(request,x.user_id)
+    event_type=x.event_type.strip().lower()
+    if not re.fullmatch(r'[a-z0-9_-]{1,40}',event_type):
+        raise HTTPException(400,'Invalid chat event type')
+    if x.role not in ('user','assistant'):
+        raise HTTPException(400,'Invalid chat event role')
+    try:
+        metadata_json=json.dumps(x.metadata,ensure_ascii=False,separators=(',',':'))
+    except (TypeError,ValueError):
+        raise HTTPException(400,'Invalid chat event metadata')
+    if len(metadata_json.encode('utf-8'))>32768:
+        raise HTTPException(413,'Chat event metadata is too large')
+    c=db()
+    c.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id,content_type,metadata_json) VALUES(?,?,?,?,?,?,?,?)',
+              (x.user_id,x.character_id,x.role,x.content,time.time(),x.session_id.strip() or 'legacy',event_type,metadata_json))
+    event_id=c.execute('SELECT last_insert_rowid()').fetchone()[0]
+    c.commit(); c.close()
+    return {'ok':True,'id':event_id,'event_type':event_type}
