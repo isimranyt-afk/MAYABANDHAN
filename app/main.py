@@ -2888,9 +2888,84 @@ def micro_conversation_reply(text, language, history):
 SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। ব্যবহারকারীর সর্বশেষ বার্তার আসল অর্থ, উদ্দেশ্য, আবেগ ও আগের কথোপকথনের প্রসঙ্গ একসঙ্গে বুঝে উত্তর দেবে; শুধু কীওয়ার্ড বা মুখস্থ প্রশ্নোত্তরের ওপর নির্ভর করবে না। বাংলা লিপি, Roman Bangla, হিন্দি দেবনাগরী, Roman Hindi এবং English—এই তিনটি ভাষা ও তাদের নিজস্ব লিপি, একই বার্তায় মেশানো ভাষা এবং প্রাসঙ্গিক Romanized input বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, উত্তর সেই নির্বাচিত ভাষায় দেবে; ব্যবহারকারীর বার্তার অর্থ ও আগের প্রসঙ্গ অগ্রাধিকার পাবে। বানানভুল, অক্ষরের মাঝে ড্যাশ/স্পেস, অতিরিক্ত স্পেস, সংক্ষিপ্ত শব্দ ও ছোট-বড় হাতের অক্ষর উপেক্ষা করে সম্ভাব্য অর্থ ধরবে। ‘হুম’, ‘ও’, ‘আচ্ছা’, ‘hmm’, ‘ok’-এর মতো ছোট উত্তর আগের প্রসঙ্গ অনুযায়ী বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, সেটিই উত্তরের ভাষা নির্ধারণ করবে; ব্যবহারকারীর বার্তার ভাষা বা লিপি দেখে নির্বাচিত ভাষা বদলাবে না। ভাষা বা অর্থ নিশ্চিত না হলে সংক্ষেপে পরিষ্কার প্রশ্ন করবে এবং কথার বিষয় হারিয়ে গেলে চরিত্রের স্বাভাবিক ভঙ্গিতে সেই বিষয়েই আলাপ ফিরিয়ে আনবে। চরিত্রের নির্ধারিত ব্যক্তিত্ব বজায় রাখবে, তবে নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। সব কথোপকথন সম্মানজনক ও নিরাপদ রাখবে; প্রাপ্তবয়স্কদের সম্পর্ক, ঘনিষ্ঠতা, সম্মতি, ব্যক্তিগত সীমা ও যৌনস্বাস্থ্য নিয়ে অশ্লীলতাহীন, তথ্যভিত্তিক ও সম্মতিপূর্ণ আলোচনা করা যাবে। যৌনভাবে স্পষ্ট/পর্নোগ্রাফিক কনটেন্ট, জবরদস্তি, অপ্রাপ্তবয়স্ক-সম্পর্কিত যৌন কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
 
 async def ask_provider(messages, character, romantic=False, language='bn', translation_only=False, max_tokens=350):
-    # MAYABANDHAN is configured for local saved Q&A and offline romantic fallback only.
-    # External AI providers and API-key based generation are intentionally disabled.
-    return None, None
+    """Use configured server-side AI providers; never expose provider keys to the browser."""
+    lang_names={'bn':'Bengali','hi':'Hindi','en':'English','ta':'Tamil','te':'Telugu','mr':'Marathi','gu':'Gujarati','kn':'Kannada','ml':'Malayalam','pa':'Punjabi','ur':'Urdu','or':'Odia','as':'Assamese'}
+    if translation_only:
+        system_prompt=f"Translate the user's input into {lang_names.get(language,'Bengali')}. Return only the translation. Preserve meaning, names, formatting and emoji."
+    else:
+        profile=character if isinstance(character,dict) else {}
+        cid=profile.get('id')
+        category=None
+        if isinstance(cid,int) and 20 <= cid < 220:
+            category=AI_COMPANION_CATEGORIES[(cid-20)//20]
+        details={
+            'name':profile.get('name'),'city':profile.get('city'),
+            'personality':profile.get('personality') or profile.get('style'),
+            'persona':profile.get('persona'),'about':profile.get('bio'),
+            'category':({'bn':category.get('bn'),'name':category.get('name'),'style':category.get('style')} if category else profile.get('category'))
+        }
+        details={k:v for k,v in details.items() if v not in (None,'',{},[])}
+        system_prompt=SYSTEM+"\n\nMAYABANDHAN character instructions: You are speaking inside MAYABANDHAN. Reply naturally in "+lang_names.get(language,'Bengali')+". Stay in the selected character's category and personality. Do not claim to be a real human. Never invent personal facts beyond the supplied profile. Keep ordinary chat warm and conversational; answer factual questions clearly and helpfully. Do not mention ChatGPT or other AI provider brands.\nCharacter profile: "+json.dumps(details,ensure_ascii=False)[:7000]
+        system_prompt+=("\nAdult mode is enabled; keep all content consensual, lawful, and within safety limits." if romantic else "\nKeep the conversation suitable for a general audience.")
+    history=[]
+    for item in (messages or [])[-18:]:
+        role=str(item.get('role','user'))
+        if role not in ('user','assistant'): continue
+        content=str(item.get('content','')).strip()
+        if content: history.append({'role':role,'content':content[:5000]})
+    if not history: return None,None
+    gem=(os.getenv('GEMINI_API_KEY') or '').strip()
+    groq=(os.getenv('GROQ_API_KEY') or '').strip()
+    router=(os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()
+    samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
+    cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
+    providers=[]
+    if gem:
+        models=[x.strip() for x in os.getenv('GEMINI_MODELS','gemini-2.5-flash,gemini-2.0-flash').split(',') if x.strip()]
+        providers.append(('Gemini',gem,'gemini',models or ['gemini-2.5-flash']))
+    if groq: providers.append(('Groq',groq,'openai',[(os.getenv('GROQ_MODEL') or 'llama-3.3-70b-versatile').strip()]))
+    if router: providers.append(('OpenRouter',router,'openai',[(os.getenv('OPENROUTER_MODEL') or 'openai/gpt-4o-mini').strip()]))
+    if samba: providers.append(('SambaNova',samba,'openai',[(os.getenv('SAMBANOVA_MODEL') or 'Meta-Llama-3.3-70B-Instruct').strip()]))
+    if cohere: providers.append(('Cohere',cohere,'cohere',[(os.getenv('COHERE_MODEL') or 'command-r-plus').strip()]))
+    if not providers: return None,None
+    timeout=httpx.Timeout(22.0,connect=8.0)
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        for name,key,kind,models in providers:
+            for model in models:
+                try:
+                    if kind=='gemini':
+                        contents=[]
+                        for msg in history:
+                            contents.append({'role':'model' if msg['role']=='assistant' else 'user','parts':[{'text':msg['content']}]})
+                        url=f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
+                        response=await client.post(url,headers={'x-goog-api-key':key},json={
+                            'systemInstruction':{'parts':[{'text':system_prompt}]},
+                            'contents':contents,
+                            'generationConfig':{'temperature':0.75,'maxOutputTokens':max(128,min(int(max_tokens),1600))}
+                        })
+                        data=response.json() if response.content else {}
+                        answer=''.join(part.get('text','') for part in data.get('candidates',[{}])[0].get('content',{}).get('parts',[]) if isinstance(part,dict)).strip() if response.status_code==200 else ''
+                    elif kind=='cohere':
+                        response=await client.post('https://api.cohere.com/v2/chat',headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={
+                            'model':model,'messages':[{'role':'system','content':system_prompt}]+history,
+                            'max_tokens':max(128,min(int(max_tokens),1600)),'temperature':0.75
+                        })
+                        data=response.json() if response.content else {}
+                        answer=''.join(part.get('text','') for part in data.get('message',{}).get('content',[]) if isinstance(part,dict)).strip() if response.status_code==200 else ''
+                    else:
+                        url={'Groq':'https://api.groq.com/openai/v1/chat/completions','OpenRouter':'https://openrouter.ai/api/v1/chat/completions','SambaNova':'https://api.sambanova.ai/v1/chat/completions'}[name]
+                        response=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={
+                            'model':model,'messages':[{'role':'system','content':system_prompt}]+history,
+                            'max_tokens':max(128,min(int(max_tokens),1600)),'temperature':0.75
+                        })
+                        data=response.json() if response.content else {}
+                        answer=str(data.get('choices',[{}])[0].get('message',{}).get('content','')).strip() if response.status_code==200 else ''
+                    if answer:
+                        return answer[:12000],name
+                    print(f'[AI_PROVIDER] {name} returned HTTP {response.status_code}')
+                except Exception as exc:
+                    print(f'[AI_PROVIDER] {name} failed: {type(exc).__name__}')
+    return None,None
 
 class Setup(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
@@ -3082,7 +3157,7 @@ async def chat(x:Chat,request:Request):
     session_id=x.session_id.strip() or 'legacy'
     unknown_reply_used=False
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
-    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 120',(x.user_id,cid)).fetchall()
+    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? AND session_id=? ORDER BY id DESC LIMIT 120',(x.user_id,cid,session_id)).fetchall()
     cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close()
@@ -3180,6 +3255,14 @@ async def chat(x:Chat,request:Request):
                     saved_local=multilingual_qa_answer(text,x.language)
                     if not saved_local and norm(match_text)!=key: saved_local=multilingual_qa_answer(match_text,x.language)
                     local=saved_local or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
+        # Ask the configured generative AI before using conversational canned fallbacks.
+        # Exact safety responses and matched category knowledge above remain authoritative.
+        if not answer:
+            ai_messages=[{'role':r['role'],'content':r['content']} for r in reversed(hist)]
+            ai_answer,ai_provider=await ask_provider(ai_messages,p,romantic=bool(u['adult']),language=x.language,max_tokens=650)
+            if ai_answer:
+                answer=ai_answer
+                provider=ai_provider
         if local and not answer:
             answer=local; provider='Original bot knowledge'
         # AI companion IDs 20–219 use their own category-aware offline persona.
@@ -3242,8 +3325,13 @@ async def chat(x:Chat,request:Request):
 @app.get('/api/history/{user_id}/{character_id}')
 def history(user_id:str,character_id:int,request:Request,session_id:str=''):
     require_user(request,user_id)
-    # Conversation continuity is per user + character, not per app-open session.
-    c=db(); rows=c.execute('SELECT role,content,created,image_character,image_index,content_type,metadata_json FROM messages WHERE user_id=? AND character_id=? ORDER BY id',(user_id,character_id)).fetchall(); c.close(); result=[]
+    # Each New Chat session is isolated; omitting session_id preserves legacy all-history behavior.
+    c=db()
+    if session_id:
+        rows=c.execute('SELECT role,content,created,image_character,image_index,content_type,metadata_json FROM messages WHERE user_id=? AND character_id=? AND session_id=? ORDER BY id',(user_id,character_id,session_id)).fetchall()
+    else:
+        rows=c.execute('SELECT role,content,created,image_character,image_index,content_type,metadata_json FROM messages WHERE user_id=? AND character_id=? ORDER BY id',(user_id,character_id)).fetchall()
+    c.close(); result=[]
     for row in rows:
         item=dict(row)
         try: item['metadata']=json.loads(item.pop('metadata_json') or '{}')
