@@ -223,7 +223,7 @@ function localCharacterAnswer(p,text){
 }
 function isCurrentShareMessage(m){return !!(m&&typeof m.shareId==='string'&&m.shareId.length>0&&(m.role==='profile-card'||(m.role==='bot'&&typeof m.content==='string'&&m.content.length<=280)));}
 async function openGirl(p){
- activeGirl=p;touchChatActivity(p.id);shareMode=false;shareSelected.clear();session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');applyChatWallpaper(p);$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;addStoryRing($('#aiChatPhoto'),p);$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=readPendingTexts(p.id);heldReplies=readHeldReplies(p.id);clearCompanionUnread(p.id);const localHistoryReady=localStorage.getItem(chatHistoryReadyKey(p.id))==='1';let hasHistory=restoreChatHistory(p);if(!localHistoryReady){try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+p.id);if(h.length){hasHistory=true;writeChatHistory(p.id,h.map((m,i)=>({id:'server'+Date.now()+i,role:m.role==='user'?'user':'bot',content:String(m.content||''),time:Date.now()+i})));restoreChatHistory(p);}else localStorage.setItem(chatHistoryReadyKey(p.id),'1');}catch(e){restoringChat=false;localStorage.setItem(chatHistoryReadyKey(p.id),'1');}}if(isOnline(p))deliverPendingShares(p);updatePresence();if(isOnline(p))processPending();
+ activeGirl=p;touchChatActivity(p.id);shareMode=false;shareSelected.clear();session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');applyChatWallpaper(p);$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;addStoryRing($('#aiChatPhoto'),p);$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=readPendingTexts(p.id);heldReplies=[];saveHeldReplies(p.id,[]);clearCompanionUnread(p.id);const localHistoryReady=localStorage.getItem(chatHistoryReadyKey(p.id))==='1';let hasHistory=restoreChatHistory(p);if(!localHistoryReady){try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+p.id);if(h.length){hasHistory=true;writeChatHistory(p.id,h.map((m,i)=>({id:'server'+Date.now()+i,role:m.role==='user'?'user':'bot',content:String(m.content||''),time:Date.now()+i})));restoreChatHistory(p);}else localStorage.setItem(chatHistoryReadyKey(p.id),'1');}catch(e){restoringChat=false;localStorage.setItem(chatHistoryReadyKey(p.id),'1');}}if(isOnline(p))deliverPendingShares(p);updatePresence();if(isOnline(p))processPending();
  try{const key='maya_internal_shares_'+p.id;const saved=JSON.parse(localStorage.getItem(key)||'[]');const clean=Array.isArray(saved)?saved.filter(isCurrentShareMessage):[];if(clean.length!==saved.length)localStorage.setItem(key,JSON.stringify(clean));if(clean.length){hasHistory=true;await renderSharedMessages(clean,p.id);}}catch(e){}
  if(!hasHistory&&activeGirl?.id===p.id)message('bot',firstGreeting(p));
 }
@@ -398,7 +398,7 @@ function profileCardMessage(profile){
 }
 function renderSharedMessages(messages,recipientId){
  let chain=shareRenderChains.get(recipientId)||Promise.resolve();
- (messages||[]).filter(isCurrentShareMessage).forEach(m=>{const key=recipientId+':'+m.shareId+':'+(m.role==='profile-card'?'card':m.content);if(renderedShareMessages.has(key))return;renderedShareMessages.add(key);chain=chain.then(()=>new Promise(resolve=>{const draw=()=>{if(activeGirl&&activeGirl.id===recipientId){m.role==='profile-card'?profileCardMessage(m.profile||{}):message(m.role,m.content,false);}resolve();};if(m.role==='profile-card')draw();else setTimeout(draw,2000);}));});
+ (messages||[]).filter(isCurrentShareMessage).forEach(m=>{const key=recipientId+':'+m.shareId+':'+(m.role==='profile-card'?'card':m.content);if(renderedShareMessages.has(key))return;renderedShareMessages.add(key);chain=chain.then(()=>new Promise(resolve=>{const draw=()=>{if(activeGirl&&activeGirl.id===recipientId){m.role==='profile-card'?profileCardMessage(m.profile||{}):message(m.role,m.content,false);}resolve();};if(m.role==='profile-card'){draw();return;}if(activeGirl&&activeGirl.id===recipientId){const indicator=showTyping();setTimeout(()=>{if(indicator.isConnected)indicator.remove();draw();},1600);}else resolve();}));});
  shareRenderChains.set(recipientId,chain);return chain;
 }
 function deliverPendingShares(recipient){
@@ -422,7 +422,6 @@ async function deliverText(text,fromQueue=false){
   await new Promise(resolve=>setTimeout(resolve,1600));clearTyping();
   const reply=String(r.reply||tr('fail'));
   if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl))message('bot',reply);
-  else{const saved=readHeldReplies(targetId);saved.push(reply);saveHeldReplies(targetId,saved);if(activeGirl?.id===targetId)heldReplies=saved;}
   if(fromQueue){markCompanionUnread(targetId);updatePresence();}
   return true;
  }catch(err){
@@ -435,12 +434,7 @@ async function processPending(){
  if(processingPending||busy||!activeGirl||!isOnline(activeGirl))return;
  processingPending=true;
  try{
-  while(heldReplies.length&&activeGirl&&isOnline(activeGirl)){
-   const reply=heldReplies.shift();saveHeldReplies(activeGirl.id,heldReplies);
-   const indicator=showTyping();await new Promise(resolve=>setTimeout(resolve,900));indicator.remove();
-   if(activeGirl&&isOnline(activeGirl)){message('bot',reply);markCompanionUnread(activeGirl.id);updatePresence();}
-   else{heldReplies.unshift(reply);saveHeldReplies(activeGirl.id,heldReplies);break;}
-  }
+  heldReplies=[];if(activeGirl)saveHeldReplies(activeGirl.id,[]);
   while(pendingTexts.length&&activeGirl&&isOnline(activeGirl)){
    const next=pendingTexts.shift();savePendingTexts(activeGirl.id,pendingTexts);
    const delivered=await deliverText(next,true);
