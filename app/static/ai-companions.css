@@ -195,3 +195,13 @@
 .ai-shared-story-preview-content{min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
 .ai-shared-story-preview-content span{font-size:34px}
 .ai-shared-story-preview-content p{margin:0;font-size:17px;line-height:1.55;overflow-wrap:anywhere}
+
+
+/* Compact, polished category character shortcuts: every card remains a direct-chat button. */
+.ai-category-suggestion-cards{display:flex!important;flex-wrap:wrap!important;align-items:stretch!important;gap:6px!important;margin-top:9px!important;width:100%!important}
+.ai-category-suggestion-card{display:flex!important;flex:0 0 76px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;width:76px!important;min-width:76px!important;max-width:76px!important;min-height:76px!important;height:76px!important;padding:5px 4px!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:12px!important;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.055))!important;box-shadow:0 3px 10px #0002!important;color:inherit!important;cursor:pointer!important;touch-action:manipulation}
+.ai-category-suggestion-card .ai-avatar{display:grid!important;place-items:center!important;flex:0 0 30px!important;width:30px!important;height:30px!important;min-width:30px!important;border:1.5px solid #f7d5ea!important;box-shadow:0 2px 6px #0004!important;font-size:16px!important}
+.ai-category-suggestion-card b{display:block!important;max-width:100%!important;font-size:9px!important;line-height:1.15!important;text-align:center!important;overflow-wrap:anywhere!important;font-weight:800!important}
+.ai-category-suggestion-card small{display:block!important;max-width:100%!important;font-size:7px!important;line-height:1.1!important;opacity:.8!important;text-align:center!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.ai-category-suggestion-card:active{transform:scale(.96)}
+.ai-category-suggestion-card:focus-visible{outline:2px solid #f6b8df!important;outline-offset:2px!important}
