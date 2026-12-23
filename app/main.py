@@ -997,7 +997,7 @@ def _load_ai_category_file(category_id):
                         topic = f"{theme} — {context}"
                         for qi, template in enumerate(bank['questions'][lang]):
                             question = template.replace('{t}', topic)
-                            action = bank['actions'][lang][(ti + ci + qi) % 10]
+                            action = bank['actions'][lang][qi]
                             bridge = {'bn': 'এই পরিস্থিতিতে', 'hi': 'इस परिस्थिति में', 'en': 'In this situation'}[lang]
                             answer = f"{cat['voice'][lang]} {action} {bridge}, {topic} নিয়ে তোমার নিজের ভাবনাটাও জানতে চাই।"
                             qa[lang].append({'id': f"{cat['key']}_{lang}_{len(qa[lang]) + 1:04d}", 'question': question, 'aliases': [], 'answer': answer})
