@@ -19,8 +19,8 @@ def test_v8_has_41400_questions_per_category_and_language():
         for language in ("bn", "hi", "en"):
             entries = data["qa"][language]
             assert len(entries) == 41400
-            assert len({entry["question"] for entry in entries}) == 31400
-            assert len({entry["answer"] for entry in entries}) == 31400
+            assert len({entry["question"] for entry in entries}) == 41400
+            assert len({entry["answer"] for entry in entries}) == 41400
             assert all(entry["answer"] for entry in entries)
             assert all(_reply_matches_language(entry["answer"], language) for entry in entries)
 
@@ -100,7 +100,7 @@ def test_category_qa_cached_index_matches_native_romanized_and_typo_inputs():
     for category_id in (0, 4, 8):
         for language in ('bn', 'hi', 'en'):
             exact, entries, postings = _category_qa_search_index(category_id, language)
-            assert len(entries) == 31400
+            assert len(entries) == 41400
             romanized, answer = entries[0]
             assert exact
             native = next((key for key, entry_id in exact.items()

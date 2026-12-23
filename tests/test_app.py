@@ -203,21 +203,25 @@ def test_core_routes_are_registered_once():
 
 
 
-def test_ai_personalized_replies_are_not_shared_between_users(monkeypatch):
+def test_disabled_external_ai_does_not_generate_or_share_personalized_replies(monkeypatch):
     import app.main as main
     calls = []
     async def fake_provider(messages, character):
         calls.append(1)
         return f"personalized AI reply {len(calls)}", "Gemini"
     monkeypatch.setattr(main, "qa_answer", lambda text: None)
-    monkeypatch.setattr(main, "profile_reply", lambda text, cid: None)
+    monkeypatch.setattr(main, "profile_reply", lambda *args, **kwargs: None)
     monkeypatch.setattr(main, "ask_provider", fake_provider)
     question = "unique cross-user cache isolation phrase zqv 20261220"
+    responses = []
     for uid, name in [("ci_cache_user_one", "Asha"), ("ci_cache_user_two", "Ravi")]:
         client.post("/api/setup", json={"user_id": uid, "name": name, "character_id": 0})
         response = client.post("/api/chat", json={"user_id": uid, "character_id": 0, "language": "bn", "text": question})
         assert response.status_code == 200
-    assert len(calls) == 2
+        responses.append(response.json())
+    # The app is configured for offline-only replies; an injected provider must not run.
+    assert calls == []
+    assert all(item.get("provider") != "Gemini" for item in responses)
 
 
 def test_qa_key_cache_refreshes_after_admin_approval(monkeypatch):

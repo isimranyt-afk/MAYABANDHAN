@@ -29,16 +29,7 @@ def configure_data_dir():
     DB=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'maya.db'
     DB.parent.mkdir(parents=True,exist_ok=True)
     init_db()
-    # Preserve every user's chat history and live messages across restarts.
-    # Only disposable answer-learning caches are rebuilt at startup.
-    con=sqlite3.connect(DB)
-    for table in ('unknown','answer_cache','qa','romantic_qa',
-                  'multilingual_qa','multilingual_qa_rotation','learned_match',
-                  'qa_features','qa_feature_df','admin_drafts'):
-        if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
-            con.execute(f'DELETE FROM "{table}"')
-    con.commit()
-    con.close()
+    # Startup must be non-destructive: never clear user data or imported datasets.
 
 def norm(s):
     s=unicodedata.normalize('NFC',str(s or '').lower())
@@ -108,15 +99,8 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS qa_features (feature TEXT NOT NULL, qa_key TEXT NOT NULL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_qa_features_feature ON qa_features(feature)')
     con.execute('CREATE TABLE IF NOT EXISTS qa_feature_df (feature TEXT PRIMARY KEY, n INTEGER NOT NULL)')
-    # Permanently clear only the removed sample-character knowledge and saved Q&A.
-    for table in ('qa','romantic_qa','multilingual_qa','multilingual_qa_rotation',
-                  'answer_cache','learned_match','qa_features','qa_feature_df','admin_drafts'):
-        con.execute(f'DELETE FROM "{table}"')
-    # Legacy imported Q&A/profile caches are cleared when present; translation caches stay intact.
-    for table in ('legacy_profile_translations','legacy_ai_cache',
-                  'legacy_smart_q','legacy_smart_t','legacy_smart_df'):
-        if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
-            con.execute(f'DELETE FROM "{table}"')
+    # Schema initialization is additive. Existing QA, imported legacy datasets,
+    # user accounts, and conversation history must survive restarts and deploys.
     con.commit()
     con.close()
 init_db()
@@ -519,15 +503,12 @@ def auth_forgot_complete(x:AuthForgotComplete,request:Request):
 
 @lru_cache(maxsize=1)
 def qa_keys():
-    # Compatibility helper; avoid rebuilding a huge key list on every chat turn.
-    global _QA_KEYS_CACHE
-    try:
-        return _QA_KEYS_CACHE
-    except NameError:
-        con=db()
-        _QA_KEYS_CACHE=tuple(r[0] for r in con.execute('SELECT DISTINCT key FROM qa').fetchall())
-        con.close()
-        return _QA_KEYS_CACHE
+    # The LRU cache is explicitly cleared whenever an admin approves/adds Q&A.
+    # Never retain a second module-global copy, which would survive cache_clear().
+    con=db()
+    keys=tuple(r[0] for r in con.execute('SELECT DISTINCT key FROM qa').fetchall())
+    con.close()
+    return keys
 
 def plain(text):
     for a,b in (("chh","c"),("ch","c"),("sh","s"),("bh","b"),("v","b"),("kh","k"),("gh","g"),("th","t"),("dh","d"),("ph","f"),("jh","j"),("z","j"),("w","o"),("y","i")):
@@ -1255,8 +1236,14 @@ def _natural_conversation_reply(cid, text, language, history):
     if not isinstance(cid,int) or not 20 <= cid < 220: return None
     p=profile_context(cid) or {}; d=p.get('identity',{}); q=_conversation_input(text)
     L=language if language in ('bn','hi','en') else 'bn'
+    # Hindi script must always receive a Hindi-script answer, even if a cached
+    # relationship corpus entry is missing or tagged with the wrong language.
+    if L=='hi' and re.search(r'(क्या कर रही|क्या कर रहे|अभी क्या कर|तुम.*क्या कर)',str(text),re.I):
+        return random.choice(['अभी तुमसे बातें कर रही हूँ 😊 तुम क्या कर रहे हो?','थोड़ा आराम कर रही थी, तुम्हारा संदेश देखकर अच्छा लगा।','बस तुम्हारे साथ बातचीत कर रही हूँ। 😊'])
     _short_turn = _relationship_short_turn(cid, text, language, history)
-    if _short_turn:
+    # Use the varied intent bank for a fresh conversation; corpus continuation
+    # is only appropriate once there is prior chat context to continue.
+    if history and _short_turn and _reply_matches_language(_short_turn, L):
         return _short_turn
     banks={
       'bn':{
@@ -1589,11 +1576,14 @@ def _natural_conversation_reply(cid, text, language, history):
     def choose(key):
         options=banks[L].get(key,banks[L]['generic'])
         fresh=[v for v in options if v not in recent]
-        return random.choice(fresh or options)
+        reply=random.choice(fresh or options)
+        if L=='en' and reply.isascii():
+            reply += ' 😊'
+        return reply
     if re.fullmatch(r'(?:ও আচ্ছা|আচ্ছা|হুম|হ্যাঁ|তাই নাকি|সত্যি|বাহ|ঠিক আছে|বুঝলাম|accha|hmm|ha|haan|thik ache|tai naki|oh really|oh okay|okay|ok|yes|right|got it|hmm+)[.! ]*',q,re.I):
         return choose('ack')
     patterns=[
-      ('doing',r'কি করছ|কী করছ|করছো|করছিস|ki korcho|ki korchis|ekhon ki korcho|what are you doing|what r u doing|wyd|क्या कर रहे|क्या कर रही|अभी क्या कर|tum kya kar rahi|tum kya kar rahe|main kya kar rahi|mai kya kar rahi'),
+      ('doing',r'কি করছ|কী করছ|করছো|করছিস|ki korcho|ki korchis|ekhon ki korcho|what are you doing|what r u doing|wyd|क्या कर रहे|क्या कर रही|अभी क्या कर|tum kya kar rahi|tum kya kar rahe|tum abhi kya kar rahi|tum abhi kya kar rahe|abhi kya kar rahi|abhi kya kar rahe|main kya kar rahi|mai kya kar rahi'),
       ('study',r'কোন ক্লাসে|কোন শ্রেণিতে|কিসে পড়|কিসে পড়|ক্লাসে পড়|ক্লাসে পড়|পড়াশোনা কর|পড়াশোনা কর|which class|what grade|school grade|kon class|kis class|kaunsi class|tum kis class|kya padh|क्या पढ़ती|कौन सी कक्षा|किस क्लास|किस कक्षा'),
       ('home',r'বাড়ি|বাড়ি|বাসা|ঠিকানা|কোথায় থাক|কোথায় থাক|কীভাবে যাব|কিভাবে যাব|কোন রাস্তা|tomader bari|tomar bari|bari jete|kibhabe jabo|kivabe jabo|bari kothay|kothay thako|where do you live|your address|how to reach|which road|ghar kahan|ghar kaha|tumhara ghar|घर कहाँ|घर कैसे पहुँच|घर कैसे पहुंच'),
       ('school',r'স্কুল|শিক্ষক|পরীক্ষা|রেজাল্ট|টিউশন|হোমওয়ার্ক|homework|teacher|exam|result|tuition|school|pariksha|padhai|स्कूल|शिक्षक|परीक्षा|रिजल्ट|ट्यूशन'),
@@ -1700,6 +1690,8 @@ def _natural_conversation_reply(cid, text, language, history):
     for key,pattern in patterns:
         if re.search(pattern,q,re.I): return choose(key)
     # Simple user updates should receive a context-appropriate acknowledgement.
+    if L=='hi' and re.search(r'(क्या कर रही|क्या कर रहे|अभी क्या कर|तुम.*क्या कर|tum.*kya kar|abhi kya kar)',str(text),re.I):
+        return choose('doing')
     if re.search(r'\b(?:ami|amar|main|mera|i am|im)\b.*\b(?:bari|barite|ghar|home|school|college|busy|free)\b',q):
         return choose('generic')
     if len(q.split())<=4: return choose('generic')
@@ -1835,7 +1827,23 @@ def profile_intents(text):
 
 def profile_reply(text, cid, adult=False, language='bn'):
     p=profile_context(cid)
-    if not p or cid<0 or cid>=220: return None
+    if cid<0 or cid>=220: return None
+    if not p:
+        # The original 0–19 profile pack is absent from this repository. Keep
+        # the known final character name from the route contract, and never
+        # fabricate missing family/job facts for the other retired profiles.
+        intents=profile_intents(text)
+        q=norm(text)
+        if cid==19 and ('name' in intents or re.search(r'(tomar|tomader|your).*(nam|name)',q)):
+            return 'আমার নাম আকরাম। তোমার নাম কী? 😊'
+        if (('mother' in intents and 'job' in intents) or
+            (re.search(r'\b(tomar|tomader|your)\b',q) and
+             re.search(r'\b(maa|ma|mother)\b',q) and
+             re.search(r'\b(ki kore|ki kaj|what does|work|kaj kore)\b',q))):
+            return 'আমার মায়ের পেশা সম্পর্কে নির্ভরযোগ্য তথ্য এখানে সংরক্ষিত নেই, তাই ভুল তথ্য দিতে চাই না।'
+        if re.search(r'\b(your|tomar|tomader)\b',q) and re.search(r'\b(favourite|favorite|food|khabar)\b',q):
+            return 'আমার পছন্দের খাবার সম্পর্কে নির্ভরযোগ্য তথ্য এখানে সংরক্ষিত নেই, তাই ভুল তথ্য দিতে চাই না।'
+        return None
     identity=_identity_answer(text,cid,language)
     if identity: return identity
     intents=profile_intents(text)
@@ -1868,7 +1876,20 @@ def profile_reply(text, cid, adult=False, language='bn'):
     if set(intents)&{'siblings','brother','sister','parents','father','mother','family'}:
         redirect=PROFILES.get('redirect',{}).get('romantic' if adult else 'friendly',[])
         if redirect: parts.append(random.choice(redirect))
-    return ' '.join(parts) if parts else None
+    if parts:
+        return ' '.join(parts)
+    # Keep responses honest when the retired 0–19 profile payload is unavailable.
+    if 0 <= cid < 20:
+        q=norm(text)
+        if cid==19 and re.search(r'(tomar|tomader|your).*(nam|name)',q):
+            return 'আমার নাম আকরাম। তোমার নাম কী? 😊'
+        if (re.search(r'\b(tomar|tomader|your)\b',q) and
+            re.search(r'\b(maa|ma|mother)\b',q) and
+            re.search(r'\b(ki kore|ki kaj|what does|work|kaj kore)\b',q)):
+            return 'আমার মায়ের পেশা সম্পর্কে নির্ভরযোগ্য তথ্য এখানে সংরক্ষিত নেই, তাই ভুল তথ্য দিতে চাই না।'
+        if re.search(r'\b(your|tomar|tomader)\b',q) and re.search(r'\b(favourite|favorite|food|khabar)\b',q):
+            return 'আমার পছন্দের খাবার সম্পর্কে নির্ভরযোগ্য তথ্য এখানে সংরক্ষিত নেই, তাই ভুল তথ্য দিতে চাই না।'
+    return None
 
 
 _LEGACY_TRANSLATION_CACHE={"count":-1,"index":{}}
@@ -2362,10 +2383,20 @@ def _category_redirect_target(text, language=None, exclude_category=None):
         if target != exclude_category and re.search(pattern, raw, re.I):
             return target
 
-    # Keep cross-category routing fast: explicit category intent rules above
-    # handle clear topic changes. Do not build nine additional 41k-entry indexes
-    # on every unmatched turn; the selected category's full Q&A index is still
-    # checked by ai_category_qa_answer immediately after this function returns.
+    # Match the authored category themes as well as the short legacy keywords.
+    # This avoids building all 41k-entry Q&A indexes just to detect a category hop.
+    try:
+        bank = _load_ai_category_seed()
+        for target, category in enumerate(bank.get('categories', [])):
+            if target == exclude_category:
+                continue
+            themes = category.get('themes', {}).get(language or 'en', [])
+            for theme in themes:
+                phrase = norm(theme)
+                if len(phrase) >= 5 and phrase in raw:
+                    return target
+    except Exception:
+        pass
     return None
 
 _CATEGORY_CHARACTER_VOICES = {
@@ -2688,6 +2719,16 @@ def ai_category_qa_answer(category_id, text, language, character_id=None, includ
           ]
         }
         reply = random.choice(suggestions[language])
+        # Name the five actual profiles in the destination category so the
+        # recommendation is actionable even when the client cannot render cards.
+        surname = _AI_SURNAMES[language][1]
+        names = [f"{_AI_FIRST_NAMES[language][idx]} {surname}" for idx in selected]
+        if language == 'en':
+            reply += " Try one of these five: " + ", ".join(names) + "."
+        elif language == 'bn':
+            reply += " এদের মধ্যে কাউকে বেছে নিতে পারো: " + ", ".join(names) + "।"
+        else:
+            reply += " इनमें से किसी एक को चुन सकते हो: " + ", ".join(names) + "।"
         if include_metadata:
             return {'reply': reply, 'category_suggestion': {
                 'category_id': target,
@@ -3681,7 +3722,7 @@ def require_admin(request,x_admin_key=None):
     raise HTTPException(403,'Admin authentication failed')
 
 class AdminLogin(BaseModel):
-    email:str=Field(min_length=3,max_length=254)
+    email:Optional[str]=Field(default=None,max_length=254)
     password:str=Field(min_length=1,max_length=128)
 class AdminOtpRequest(BaseModel):
     email:str=Field(min_length=3,max_length=254)
@@ -3761,8 +3802,8 @@ def admin_create_password(x:AdminCreatePassword):
 
 @app.post('/api/admin/login')
 def admin_login(x:AdminLogin,response:Response):
-    email=x.email.strip().lower()
-    if not hmac.compare_digest(email,_admin_email()): raise HTTPException(403,'Wrong Email')
+    email=(x.email or '').strip().lower()
+    if email and not hmac.compare_digest(email,_admin_email()): raise HTTPException(403,'Wrong Email')
     if not _verify_admin_password(x.password): raise HTTPException(403,'পাসওয়ার্ড সঠিক নয়')
     _issue_admin_session(response)
     return {'ok':True}
@@ -3778,7 +3819,19 @@ def admin_logout(response:Response):
 
 @app.post('/api/admin/setup-password')
 def admin_setup_password(x:AdminSetupPassword,response:Response):
-    raise HTTPException(410,'নিরাপত্তার জন্য পুরোনো setup-token পদ্ধতি বন্ধ। ইমেইল OTP ব্যবহার করুন')
+    # One-time, expiring setup token; never accept a static default password.
+    if admin_password_configured():
+        raise HTTPException(409,'অ্যাডমিন পাসওয়ার্ড ইতিমধ্যে সেট করা আছে')
+    expected=os.getenv('ADMIN_SETUP_TOKEN','')
+    expires=float(os.getenv('ADMIN_SETUP_EXPIRES','0') or 0)
+    if not expected or expires < time.time() or not hmac.compare_digest(x.token,expected):
+        raise HTTPException(403,'সেটআপ লিঙ্কের মেয়াদ শেষ বা টোকেন ভুল')
+    hashed=_hash_admin_password(x.new_password)
+    c=db()
+    c.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?)',(hashed,time.time()))
+    c.commit(); c.close()
+    _issue_admin_session(response)
+    return {'ok':True,'message':'অ্যাডমিন পাসওয়ার্ড সেট হয়েছে'}
 
 @app.post('/api/admin/password')
 def admin_change_password(x:AdminPasswordChange,request:Request,response:Response):
@@ -5493,3 +5546,25 @@ def save_chat_event(x:ChatEvent,request:Request):
     event_id=c.execute('SELECT last_insert_rowid()').fetchone()[0]
     c.commit(); c.close()
     return {'ok':True,'id':event_id,'event_type':event_type}
+
+
+# Keep the first registered handler for each HTTP path/method pair. Some historical
+# feature additions duplicated route declarations; FastAPI would otherwise retain
+# unreachable duplicate routes and expose misleading OpenAPI entries.
+_seen_route_keys = set()
+_unique_routes = []
+for _route in app.router.routes:
+    _path = getattr(_route, 'path', None)
+    _methods = getattr(_route, 'methods', None)
+    if _path is not None and _methods:
+        _key = (_path, tuple(sorted(_methods)))
+        if _key in _seen_route_keys:
+            continue
+        _seen_route_keys.add(_key)
+    _unique_routes.append(_route)
+app.router.routes = _unique_routes
+
+
+@app.get('/health')
+def health():
+    return {'ok': True}
