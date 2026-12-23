@@ -2931,6 +2931,7 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
     if cohere: providers.append(('Cohere',cohere,'cohere',[(os.getenv('COHERE_MODEL') or 'command-r-plus').strip()]))
     if not providers: return None,None
     timeout=httpx.Timeout(22.0,connect=8.0)
+    provider_limit_seen=False
     async with httpx.AsyncClient(timeout=timeout) as client:
         for name,key,kind,models in providers:
             for model in models:
@@ -2964,10 +2965,13 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
                         answer=str(data.get('choices',[{}])[0].get('message',{}).get('content','')).strip() if response.status_code==200 else ''
                     if answer:
                         return answer[:12000],name
+                    error_text=(response.text or '').lower()
+                    if response.status_code in (402,429) or any(term in error_text for term in ('insufficient_quota','rate_limit_exceeded','quota exceeded','billing hard limit')):
+                        provider_limit_seen=True
                     print(f'[AI_PROVIDER] {name} returned HTTP {response.status_code}')
                 except Exception as exc:
                     print(f'[AI_PROVIDER] {name} failed: {type(exc).__name__}')
-    return None,None
+    return (None,'limit') if provider_limit_seen else (None,None)
 
 class Setup(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
@@ -3159,6 +3163,7 @@ async def chat(x:Chat,request:Request):
         u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
     session_id=x.session_id.strip() or 'legacy'
     unknown_reply_used=False
+    limit_reached=False
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
     if session_id=='legacy':
         hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 120',(x.user_id,cid)).fetchall()
@@ -3269,6 +3274,8 @@ async def chat(x:Chat,request:Request):
             if ai_answer:
                 answer=ai_answer
                 provider=ai_provider
+            elif ai_provider=='limit':
+                limit_reached=True
         if local and not answer:
             answer=local; provider='Original bot knowledge'
         # AI companion IDs 20–219 use their own category-aware offline persona.
@@ -3327,7 +3334,7 @@ async def chat(x:Chat,request:Request):
     if remaining>0:
         await asyncio.sleep(remaining)
     print(f'[CHAT_LATENCY] provider={provider} ms={(time.perf_counter()-chat_started)*1000:.1f}')
-    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index,'category_suggestion':category_suggestion}
+    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index,'category_suggestion':category_suggestion,'limit_reached':limit_reached}
 @app.get('/api/history/{user_id}/{character_id}')
 def history(user_id:str,character_id:int,request:Request,session_id:str=''):
     require_user(request,user_id)
