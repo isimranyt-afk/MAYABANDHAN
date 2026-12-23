@@ -197,3 +197,11 @@ def test_category_suggestion_metadata_uses_the_target_category_profile_ids():
         ids = result["category_suggestion"]["character_ids"]
         assert len(ids) == 5
         assert all(target_category * 20 + 20 <= value < target_category * 20 + 40 for value in ids)
+
+def test_v9_question_and_answer_are_retrievable_through_the_runtime_index():
+    from app.main import _find_category_qa_entry
+    data = _load_ai_category_file(0)
+    for language in ('bn', 'hi', 'en'):
+        entry = next(item for item in data['qa'][language] if '_v9_' in item['id'])
+        assert _find_category_qa_entry(0, language, entry['question']) == entry['answer']
+        assert _find_category_qa_entry(0, language, entry['aliases'][0]) == entry['answer']
