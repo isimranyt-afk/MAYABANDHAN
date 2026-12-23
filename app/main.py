@@ -16,6 +16,7 @@ DB=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'maya.db'; DB.parent.mkdi
 SEED_DB=Path('/srv/seed/maya.db')
 PROFILES=json.loads((BASE/'profiles.json').read_text(encoding='utf-8'))
 V18=json.loads((BASE/'v18_data.json').read_text(encoding='utf-8'))
+REL_DIALOGUES=json.loads((BASE/'relationship_dialogues.json').read_text(encoding='utf-8'))
 CHARS=PROFILES.get('characters',[])
 ALL_CHARS=CHARS
 
@@ -1058,10 +1059,70 @@ def _conversation_input(text):
     }
     return compact_map.get(compact,q)
 
+def _relationship_corpus_reply(cid, text, language, history):
+    """Select the next short reply from the 20,000-record relationship dialogue corpus."""
+    if not isinstance(cid, int) or not 20 <= cid < 220:
+        return None
+    data = REL_DIALOGUES
+    L = language if language in ('bn', 'hi', 'en') else 'bn'
+    q = _conversation_input(text)
+    patterns = [
+        (r'মিস কর|মনে পড়|মনে পর|miss me|miss you|missing|yaad|याद|মনে পড়ে', 'miss'),
+        (r'ভালোবাস|প্রেম|love you|love me|pyaar|pyar|प्यार|मोहब्बत', 'love'),
+        (r'খেয়েছ|খেয়েছ|খাবার|খেয়েছো|kheyecho|khana khaya|खाना खाया|খিদে|ভূখ', 'food'),
+        (r'ঘুম|ঘুমাও|ঘুমাবে|sleep|sleepy|neend|सोना|नींद', 'sleep'),
+        (r'রাগ কর|অভিমান|রেগে|angry|upset|naraz|नाराज़|गुस्सा', 'upset'),
+        (r'সরি|দুঃখিত|ক্ষমা|মাফ কর|sorry|forgive|maaf|माफ', 'sorry'),
+        (r'কী করছ|কি করছ|কি করছো|কী করছো|ki korcho|what are you doing|wyd|क्या कर रहे|क्या कर रही', 'doing'),
+        (r'কোথায় আছ|কোথায় আছ|where are you|kothay acho|kahan ho|कहाँ हो', 'where'),
+        (r'ফোন কর|কল কর|call me|phone me|কথা বল|baat karo|कॉल', 'call'),
+        (r'দেখা কর|দেখা হবে|meet me|meet you|কবে দেখা|kab mil|कब मिल', 'meet'),
+        (r'সুন্দর|মিষ্টি|কিউট|ভালো লাগো|beautiful|pretty|cute|sweet|सुंदर|प्यारी', 'compliment'),
+        (r'একাকী|একা লাগ|মন খারাপ|কষ্ট|sad|lonely|udaas|अकेला|उदास', 'sad'),
+        (r'ঝগড়া|ঝগড়া|ব্রেকআপ|ছেড়ে|ছেড়ে|breakup|fight|argument|लड़ाई', 'fight'),
+        (r'বিশ্বাস|সন্দেহ|হিংসে|jealous|trust|doubt|bharosa|भरोसा|शक', 'trust'),
+        (r'শুভ সকাল|সুপ্রভাত|good morning|gm\\b|शुभ प्रभात|सुप्रभात', 'morning'),
+        (r'শুভ রাত্রি|শুভরাত্রি|good night|gn\\b|शुभ रात्रि|गुड नाइट', 'night'),
+        (r'আজ কেমন গেল|দিন কেমন|how was your day|দিনটা কেমন|दिन कैसा', 'day'),
+        (r'পরিবার|বাড়ির সবাই|বাড়ির সবাই|family|परिवार|घर में कौन', 'family'),
+        (r'শখ|অবসরে|গান শোন|বই পড়|hobby|free time|शौक|फुर्सत', 'hobby')
+    ]
+    topic = next((name for pattern, name in patterns if re.search(pattern, q, re.I)), None)
+    if topic is None:
+        return None
+    # Hindi and English use corpus phrases only where a fully translated phrase bank exists.
+    if L in ('hi', 'en') and topic not in ('miss', 'love', 'food', 'sleep'):
+        return None
+    names = data['topics']
+    topic_index = names.index(topic)
+    width = len(names)
+    records = data['records']
+    rows = list(history or [])
+    first_user = next((str(row.get('content', '')) for row in rows if isinstance(row, dict) and row.get('role') == 'user' and row.get('content')), str(text))
+    seed = sum((i + 1) * ord(ch) for i, ch in enumerate(first_user + str(cid)))
+    variants = max(1, data['count'] // width)
+    variant = seed % variants
+    record_index = variant * width + topic_index
+    record = records[record_index * 7:(record_index + 1) * 7]
+    if len(record) != 7:
+        return None
+    digits = record[1:]
+    assistant_turns = sum(1 for row in rows if isinstance(row, dict) and row.get('role') == 'assistant')
+    stage = assistant_turns % 3
+    bank = data['banks'][L].get(topic)
+    if not bank:
+        return None
+    reply_bank = bank[1] if stage in (0, 2) else bank[3]
+    return reply_bank[int(digits[stage * 2 + 1])]
+
+
 def _relationship_short_turn(cid, text, language, history):
     """Short, context-aware relationship chat turns; all replies follow the selected app language."""
     L=language if language in ('bn','hi','en') else 'bn'
     q=_conversation_input(text)
+    _corpus_reply = _relationship_corpus_reply(cid, text, language, history)
+    if _corpus_reply:
+        return _corpus_reply
     rows=list(history or [])
     previous=rows[:-1] if rows else []
     last_bot=next((str(r['content']) for r in reversed(previous) if r['role']=='assistant' and r['content']), '')
