@@ -884,6 +884,25 @@ def ai_category_unknown_reply(category_id, text, language, history, character_id
     for _lead in extra_followup_leadins[language]:
         followups[language].extend(_lead + _item for _item in tuple(followups[language][:16]))
 
+    # Third fivefold expansion: 100 natural lead-ins per language, each
+    # paired with the 16 core follow-up questions (1,600 additional variants).
+    leadin_styles = {
+      'bn': ['একটু মন দিয়ে','নিজের অভিজ্ঞতা মনে করে','খোলামেলা ভাবে','শান্তভাবে','হালকা মেজাজে','বাস্তব দিকটা ভেবে','স্মৃতির পাতায় ফিরে','নিজের অনুভূতি বুঝে','একটু কল্পনা করে','সৎভাবে'],
+      'hi': ['थोड़ा ध्यान से','अपने अनुभव को याद करके','खुलकर','शांत मन से','हल्के-फुल्के अंदाज़ में','व्यावहारिक पहलू सोचकर','पुरानी यादों में लौटकर','अपनी भावना समझकर','ज़रा कल्पना करके','ईमानदारी से'],
+      'en': ['Thinking carefully','Remembering your own experience','Speaking openly','Taking a calm moment','In a light-hearted way','Considering the practical side','Looking back on your memories','Noticing how you feel','Using your imagination','Honestly']
+    }
+    leadin_endings = {
+      'bn': ['তোমার মতটা বলো—','একটু জানাও—','ভাবনাটা শেয়ার করো—','নিজের ভাষায় বলো—','উত্তরটা দাও—','খুলে বলবে—','একটু বুঝিয়ে বলো—','আমাকে জানাও—','কী মনে হয় বলো—','মতামতটা শুনতে চাই—'],
+      'hi': ['अपनी राय बताओ—','थोड़ा साझा करो—','अपनी सोच कहो—','अपने शब्दों में बताओ—','जवाब देना—','खुलकर कहोगे—','थोड़ा समझाकर बताओ—','मुझे बताओ—','तुम्हें क्या लगता है—','तुम्हारी राय सुनना चाहूँगी—'],
+      'en': ['tell me what you think—','share a little—','share your thoughts—','put it in your own words—','give me your answer—','feel free to explain—','help me understand—','let me know—','what do you think—','I would love to hear your view—']
+    }
+    _core_followups = tuple(followups[language][:16])
+    for _style in leadin_styles[language]:
+        for _ending in leadin_endings[language]:
+            _lead = (_style + ', ' + _ending) if language == 'bn' else (_style + ', ' + _ending)
+            followups[language].extend(_lead + _item for _item in _core_followups)
+
+
 
     voice_openers = {
       'bn': ['আচ্ছা,','শোনো,','হুম,','জানো,','একটু বলি,','মনে হচ্ছে,','সত্যি বলতে,','আমার তো মনে হয়,','চলো,','একটা কথা,','ভাবতে গেলে,','মিষ্টি করে বলি,','হাসতে হাসতে বলি,','মন খুলে বলি,','আমার ছোট্ট মত হলো,','তোমার কথা ভেবেই বলছি,','একটু কাব্যিকভাবে বলি,','বন্ধুর মতো বলি,','নরম করে বলি,','খোলাখুলি বলি,'],
