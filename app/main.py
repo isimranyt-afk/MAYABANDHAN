@@ -1061,6 +1061,41 @@ def _qa_question_matches(user_text, candidate):
     token = next(iter(query_tokens))
     return len(token) >= 6 and token_matches(token)
 
+def _category_v5_answer(cat, bank, language, topic, extra_id):
+    """Build a complete, topic-specific answer for legacy V5 packs that only store questions."""
+    actions = bank.get('actions', {}).get(language, [])
+    action = actions[extra_id % len(actions)] if actions else {
+        'bn': 'আমি মন দিয়ে শুনব',
+        'hi': 'मैं ध्यान से सुनूँगा/सुनूँगी',
+        'en': 'I will listen carefully'
+    }[language]
+    endings = {
+        'bn': [
+            'তোমার অনুভূতি ও পছন্দকে গুরুত্ব দিয়ে ধীরে ধীরে এগোব।',
+            'কোনো তাড়াহুড়ো না করে তোমার কথাটা আগে বুঝতে চাই।',
+            'তোমার অভিজ্ঞতা শুনে দুজনের জন্য ভালো উপায় খুঁজব।',
+            'তুমি স্বচ্ছন্দ বোধ করো—সেটাই আমার কাছে গুরুত্বপূর্ণ।',
+            'খোলাখুলি কথা বললে ভুল বোঝাবুঝি কমবে বলে মনে করি।'
+        ],
+        'hi': [
+            'तुम्हारी भावनाओं और पसंद का सम्मान करते हुए धीरे-धीरे आगे बढ़ेंगे।',
+            'जल्दबाज़ी किए बिना पहले तुम्हारी बात समझना चाहूँगा/चाहूँगी।',
+            'तुम्हारा अनुभव सुनकर हम दोनों के लिए अच्छा रास्ता ढूँढेंगे।',
+            'तुम सहज महसूस करो, यही मेरे लिए सबसे ज़रूरी है।',
+            'खुलकर बात करने से गलतफ़हमियाँ कम होंगी।'
+        ],
+        'en': [
+            'I will respect your feelings and preferences as we take this one step at a time.',
+            'I would rather understand your side first than rush to a conclusion.',
+            'After hearing your experience, we can find an approach that works for both of us.',
+            'Your comfort matters, so we can move at a pace that feels right to you.',
+            'An honest conversation can help us avoid unnecessary misunderstandings.'
+        ]
+    }
+    bridges = {'bn': 'এই প্রসঙ্গে', 'hi': 'इस संदर्भ में', 'en': 'When it comes to'}
+    return f"{cat['voice'][language]} {action} {bridges[language]} {topic}—{endings[language][extra_id % len(endings[language])]}"
+
+
 @lru_cache(maxsize=1)
 def _load_ai_category_seed():
     path = BASE / 'category_qa_v3_seed.json'
@@ -1123,16 +1158,20 @@ def _load_ai_category_file(category_id):
                 themes = cat['themes'][lang]
                 contexts = bank['contexts'][lang]
                 templates = v5['question_templates'][lang]
+                answer_templates = v5.get('answer_templates', {}).get(lang, [])
                 for extra_id in range(1000):
                     theme = themes[extra_id % len(themes)]
                     context = contexts[(extra_id // len(themes)) % len(contexts)]
                     topic = f"{theme} — {context}"
                     question = templates[extra_id // 20].replace('{t}', topic)
-                    answer = v5['answer_templates'][lang][extra_id % len(v5['answer_templates'][lang])] + {
-                        'bn': f" এই প্রসঙ্গে {topic} নিয়ে তোমার নিজস্ব পছন্দ, অভিজ্ঞতা ও স্বস্তিকে গুরুত্ব দেব।",
-                        'hi': f" इस संदर्भ में {topic} को लेकर तुम्हारी पसंद, अनुभव और सहजता को महत्व दूँगा।",
-                        'en': f" In this context, I would respect your preferences, experience, and comfort around {topic}."
-                    }[lang]
+                    if answer_templates:
+                        answer = answer_templates[extra_id % len(answer_templates)] + {
+                            'bn': f" এই প্রসঙ্গে {topic} নিয়ে তোমার নিজস্ব পছন্দ, অভিজ্ঞতা ও স্বস্তিকে গুরুত্ব দেব।",
+                            'hi': f" इस संदर्भ में {topic} को लेकर तुम्हारी पसंद, अनुभव और सहजता को महत्व दूँगा।",
+                            'en': f" In this context, I would respect your preferences, experience, and comfort around {topic}."
+                        }[lang]
+                    else:
+                        answer = _category_v5_answer(cat, bank, lang, topic, extra_id)
                     qa[lang].append({'id': f"{cat['key']}_{lang}_v5_{extra_id + 1:04d}",
                                      'question': question, 'aliases': [_indic_to_roman(question)],
                                      'answer': answer})
@@ -1335,17 +1374,20 @@ def _category_qa_search_index(category_id, language):
             themes = cat['themes'][language]
             contexts = bank['contexts'][language]
             templates = v5['question_templates'][language]
-            a_templates = v5['answer_templates'][language]
+            a_templates = v5.get('answer_templates', {}).get(language, [])
             for extra_id in range(1000):
                 theme = themes[extra_id % len(themes)]
                 context = contexts[(extra_id // len(themes)) % len(contexts)]
                 topic = f"{theme} — {context}"
                 question = templates[extra_id // 20].replace('{t}', topic)
-                answer = a_templates[extra_id % len(a_templates)] + {
-                    'bn': f" এই প্রসঙ্গে {topic} নিয়ে তোমার নিজস্ব পছন্দ, অভিজ্ঞতা ও স্বস্তিকে গুরুত্ব দেব।",
-                    'hi': f" इस संदर्भ में {topic} को लेकर तुम्हारी पसंद, अनुभव और सहजता को महत्व दूँगा।",
-                    'en': f" In this context, I would respect your preferences, experience, and comfort around {topic}."
-                }[language]
+                if a_templates:
+                    answer = a_templates[extra_id % len(a_templates)] + {
+                        'bn': f" এই প্রসঙ্গে {topic} নিয়ে তোমার নিজস্ব পছন্দ, অভিজ্ঞতা ও স্বস্তিকে গুরুত্ব দেব।",
+                        'hi': f" इस संदर्भ में {topic} को लेकर तुम्हारी पसंद, अनुभव और सहजता को महत्व दूँगा।",
+                        'en': f" In this context, I would respect your preferences, experience, and comfort around {topic}."
+                    }[language]
+                else:
+                    answer = _category_v5_answer(cat, bank, language, topic, extra_id)
                 roman = _indic_to_roman(question)
                 idx = len(entries)
                 entries.append((roman, answer))
