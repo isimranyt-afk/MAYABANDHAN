@@ -203,7 +203,7 @@ def test_core_routes_are_registered_once():
 
 
 
-def test_ai_personalized_replies_are_not_shared_between_users(monkeypatch):
+def test_disabled_external_ai_does_not_generate_or_share_personalized_replies(monkeypatch):
     import app.main as main
     calls = []
     async def fake_provider(messages, character):
@@ -217,7 +217,11 @@ def test_ai_personalized_replies_are_not_shared_between_users(monkeypatch):
         client.post("/api/setup", json={"user_id": uid, "name": name, "character_id": 0})
         response = client.post("/api/chat", json={"user_id": uid, "character_id": 0, "language": "bn", "text": question})
         assert response.status_code == 200
-    assert len(calls) == 2
+    assert len(calls) == 0
+    assert all(response.json().get("provider") != "Gemini" for response in [
+        client.post("/api/chat", json={"user_id": "ci_cache_user_one", "character_id": 0, "language": "bn", "text": question}),
+        client.post("/api/chat", json={"user_id": "ci_cache_user_two", "character_id": 0, "language": "bn", "text": question}),
+    ])
 
 
 def test_qa_key_cache_refreshes_after_admin_approval(monkeypatch):
