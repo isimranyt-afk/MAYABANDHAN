@@ -1251,7 +1251,7 @@ async def chat(x:Chat,request:Request):
     user_db=db(); u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
     if not u:
         user_db.close()
-        raise HTTPException(400,'প্রথমে অ্যাপটি খুলে আবার চেষ্টা করো।')
+        raise HTTPException(400,{'bn':'প্রথমে অ্যাপটি খুলে আবার চেষ্টা করো।','hi':'कृपया पहले ऐप खोलें और फिर कोशिश करें।','en':'Please open the app first, then try again.'}[x.language])
     cid=x.character_id; p=profile_context(cid); text=x.text.strip(); key=norm(text); photo_requested=photo_request_intent(text)
     latin_input=bool(re.search(r'[A-Za-z]',text)) and not re.search(r'[\u0980-\u09ff\u0900-\u097f]',text)
     english_tokens=set(re.findall(r'[a-z]+',text.lower()))
@@ -1282,7 +1282,11 @@ async def chat(x:Chat,request:Request):
         answer={'bn':'এই বিষয়গুলো নিয়ে বিস্তারিত আলোচনা শুধু প্রাপ্তবয়স্ক মোডে করা যাবে। নিরাপদ ও সম্মানজনক কথোপকথন বজায় রাখি।','hi':'इन विषयों पर विस्तार से बातचीत केवल वयस्क मोड में की जा सकती है। चलिए सुरक्षित और सम्मानजनक बातचीत रखें।','en':'Detailed discussion of these topics is available only in adult mode. Let’s keep the conversation safe and respectful.'}[x.language]
         provider='Safety'
     elif re.search(r'(?:\b(?:sex|sexy|nude|nudes|porn|xxx|fuck|boobs|chod|madarchod|bhenchod)\b|সেক্স|চোদ|নগ্ন|সহবাস|लिंग|सेक्स|नग्न)',text,re.I) and not (bool(u['adult']) and re.search(r'(?:\b(?:sex|sexual|consent|condom|contraception|sti|std|intimacy|partner|pressure|pain|health|privacy)\b|যৌন|সম্মতি|কনডম|গর্ভনিরোধ|সংক্রমণ|ঘনিষ্ঠতা|হস্তমৈথুন|সঙ্গী|চাপ|ব্যথা|স্বাস্থ্য|গোপনীয়তা|सेक्स|सहमति|कंडोम|गर्भनिरोध|संक्रमण|करीबी|हस्तमैथुन|साथी|दबाव|दर्द|स्वास्थ्य|निजता)',text,re.I)):
-        answer='এই ধরনের যৌন বা অশালীন কথোপকথনে আমি অংশ নিই না। প্রাপ্তবয়স্কদের যৌনস্বাস্থ্য, সম্মতি ও নিরাপত্তা নিয়ে নির্ভরযোগ্য তথ্য চাইলে সে বিষয়ে সাহায্য করতে পারি।'
+        answer={
+            'bn':'এই ধরনের যৌন বা অশালীন কথোপকথনে আমি অংশ নিই না। প্রাপ্তবয়স্কদের যৌনস্বাস্থ্য, সম্মতি ও নিরাপত্তা নিয়ে নির্ভরযোগ্য তথ্য চাইলে সে বিষয়ে সাহায্য করতে পারি।',
+            'hi':'मैं इस तरह की अश्लील या यौन बातचीत में भाग नहीं लेती। वयस्कों के यौन स्वास्थ्य, सहमति और सुरक्षा से जुड़ी भरोसेमंद जानकारी चाहिए तो मैं मदद कर सकती हूँ।',
+            'en':'I can’t participate in explicit or sexually abusive conversation. I can help with reliable information about adult sexual health, consent, and safety.'
+        }[x.language]
         provider='Safety'
     elif re.search(r"(?:\b(?:i am|i'm|ami|amar boyos|amar age)\D{0,4}(?:1[0-7]|[7-9])\s*(?:bochor|bosor|years?|yrs|yo)\b|(?:আমার বয়স|আমার বয়স|আমি)\D{0,4}(?:১[০-৭]|[০-৯]|1[0-7]|[7-9])\s*(?:বছর|years?)|\b(?:i am|i'm)\s+(?:1[0-7]|[7-9])\b|(?:मेरी उम्र|मैं)\D{0,4}(?:1[0-7]|[7-9])\s*(?:साल|वर्ष))",text,re.I):
         user_db=db(); user_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,)); user_db.commit(); user_db.close()
@@ -1329,9 +1333,9 @@ async def chat(x:Chat,request:Request):
         if saved_name and not local and not answer:
             uname=' '.join(saved_name.split())[:50]
             c=db(); c.execute('UPDATE users SET name=? WHERE id=?',(uname,x.user_id)); c.commit(); c.close()
-            local=f'ঠিক আছে {uname}, নামটা মনে রাখলাম 😊'
+            local={'bn':f'ঠিক আছে {uname}, নামটা মনে রাখলাম 😊','hi':f'ठीक है {uname}, तुम्हारा नाम याद रख लिया 😊','en':f'Okay {uname}, I’ll remember your name 😊'}[x.language]
         elif not local and not answer and re.search(r'(আমার নাম|amar nam|my name|what is my name|who am i|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
-            local=f'তোমার নাম {uname} 😊 মনে রেখেছি।'
+            local={'bn':f'তোমার নাম {uname} 😊 মনে রেখেছি।','hi':f'तुम्हारा नाम {uname} है 😊 मुझे याद है।','en':f'Your name is {uname} 😊 I remember.'}[x.language]
         elif not local and not answer:
             # Normalize English, Hindi and Romanized text to Bengali for the original matchers.
             match_text=text
