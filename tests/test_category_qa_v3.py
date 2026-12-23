@@ -11,14 +11,14 @@ from app.main import (
 )
 
 
-def test_v6_has_21400_questions_per_category_and_language():
+def test_v7_has_31400_questions_per_category_and_language():
     for category_id in range(10):
         data = _load_ai_category_file(category_id)
-        assert data["qa_version"] == "6.0.0"
-        assert data["qa_count_per_language"] == 21400
+        assert data["qa_version"] == "7.0.0"
+        assert data["qa_count_per_language"] == 31400
         for language in ("bn", "hi", "en"):
             entries = data["qa"][language]
-            assert len(entries) == 21400
+            assert len(entries) == 31400
             assert len({entry["question"] for entry in entries}) == 21400
             assert len({entry["answer"] for entry in entries}) == 21400
             assert all(entry["answer"] for entry in entries)
@@ -138,3 +138,15 @@ def test_v5_addon_has_1000_distinct_question_templates_per_language():
     for language in ('bn', 'hi', 'en'):
         assert len(addon['question_templates'][language]) == 50
         assert len(set(addon['question_templates'][language])) == 50
+
+
+def test_v7_addon_has_10000_entries_per_category_and_language():
+    import json
+    from pathlib import Path
+    addon = json.loads((Path(__file__).resolve().parents[1] / 'app' / 'category_qa_v7_addon.json').read_text(encoding='utf-8'))
+    assert addon['count_per_category'] == 10000
+    for language in ('bn', 'hi', 'en'):
+        assert len(addon['question_templates'][language]) == 500
+        assert len(set(addon['question_templates'][language])) == 500
+        assert len(addon['answer_templates'][language]) == 500
+        assert len(set(addon['answer_templates'][language])) == 500
