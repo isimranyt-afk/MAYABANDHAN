@@ -1116,10 +1116,31 @@ def _load_ai_category_file(category_id):
                         qa[lang].append({'id': f"{cat['key']}_{lang}_v4_{extra_id + 1:04d}",
                                          'question': question, 'aliases': [_indic_to_roman(question)],
                                          'answer': answer})
+            # Append V5: 1,000 further topic-specific Q&A entries per language.
+            v5_path = BASE / 'category_qa_v5_addon.json'
+            if v5_path.is_file():
+                v5 = json.loads(v5_path.read_text(encoding='utf-8'))
+                for lang in ('bn', 'hi', 'en'):
+                    themes = cat['themes'][lang]
+                    contexts = bank['contexts'][lang]
+                    templates = v5['question_templates'][lang]
+                    for extra_id in range(1000):
+                        theme = themes[extra_id % len(themes)]
+                        context = contexts[(extra_id // len(themes)) % len(contexts)]
+                        topic = f"{theme} — {context}"
+                        question = templates[extra_id // 20].replace('{t}', topic)
+                        answer = addon['answer_templates'][lang][extra_id % len(addon['answer_templates'][lang])] + {
+                            'bn': f" এই প্রসঙ্গে {topic} নিয়ে তোমার নিজস্ব পছন্দ, অভিজ্ঞতা ও স্বস্তিকে গুরুত্ব দেব।",
+                            'hi': f" इस संदर्भ में {topic} को लेकर तुम्हारी पसंद, अनुभव और सहजता को महत्व दूँगा।",
+                            'en': f" In this context, I would respect your preferences, experience, and comfort around {topic}."
+                        }[lang]
+                        qa[lang].append({'id': f"{cat['key']}_{lang}_v5_{extra_id + 1:04d}",
+                                         'question': question, 'aliases': [_indic_to_roman(question)],
+                                         'answer': answer})
             counts = {lang: len(qa[lang]) for lang in qa}
-            if any(count != 15400 for count in counts.values()):
+            if any(count != 16400 for count in counts.values()):
                 return {}
-            return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': addon.get('version', bank['version']), 'qa_count_per_language': 15400, 'qa_counts': counts, 'qa': qa}
+            return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': v5.get('version', addon.get('version', bank['version'])), 'qa_count_per_language': 16400, 'qa_counts': counts, 'qa': qa}
         except Exception as exc:
             print('[CATEGORY_QA_V3] load failed:', type(exc).__name__)
             return {}
@@ -1249,7 +1270,32 @@ def _category_qa_search_index(category_id, language):
                 for token in set(re.findall(r'[a-z0-9]{3,}', norm(roman))):
                     if token not in {'the','and','you','your','are','for','with','what','when','where','how','can','could','would','this','that','from','into'}:
                         postings.setdefault(token, []).append(idx)
-        if len(entries) != 15400:
+        v5_path = BASE / 'category_qa_v5_addon.json'
+        if v5_path.is_file():
+            v5 = json.loads(v5_path.read_text(encoding='utf-8'))
+            themes = cat['themes'][language]
+            contexts = bank['contexts'][language]
+            templates = v5['question_templates'][language]
+            a_templates = addon['answer_templates'][language]
+            for extra_id in range(1000):
+                theme = themes[extra_id % len(themes)]
+                context = contexts[(extra_id // len(themes)) % len(contexts)]
+                topic = f"{theme} — {context}"
+                question = templates[extra_id // 20].replace('{t}', topic)
+                answer = a_templates[extra_id % len(a_templates)] + {
+                    'bn': f" এই প্রসঙ্গে {topic} নিয়ে তোমার নিজস্ব পছন্দ, অভিজ্ঞতা ও স্বস্তিকে গুরুত্ব দেব।",
+                    'hi': f" इस संदर्भ में {topic} को लेकर तुम्हारी पसंद, अनुभव और सहजता को महत्व दूँगा।",
+                    'en': f" In this context, I would respect your preferences, experience, and comfort around {topic}."
+                }[language]
+                roman = _indic_to_roman(question)
+                idx = len(entries)
+                entries.append((roman, answer))
+                exact[norm(question)] = idx
+                exact[norm(roman)] = idx
+                for token in set(re.findall(r'[a-z0-9]{3,}', norm(roman))):
+                    if token not in {'the','and','you','your','are','for','with','what','when','where','how','can','could','would','this','that','from','into'}:
+                        postings.setdefault(token, []).append(idx)
+        if len(entries) != 16400:
             return {}, (), {}
         return exact, tuple(entries), {token: tuple(ids) for token, ids in postings.items()}
     except Exception as exc:
