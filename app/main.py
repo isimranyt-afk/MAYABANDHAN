@@ -2978,6 +2978,32 @@ def micro_conversation_reply(text, language, history):
 
 SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। ব্যবহারকারীর সর্বশেষ বার্তার আসল অর্থ, উদ্দেশ্য, আবেগ ও আগের কথোপকথনের প্রসঙ্গ একসঙ্গে বুঝে উত্তর দেবে; শুধু কীওয়ার্ড বা মুখস্থ প্রশ্নোত্তরের ওপর নির্ভর করবে না। বাংলা লিপি, Roman Bangla, হিন্দি দেবনাগরী, Roman Hindi এবং English—এই তিনটি ভাষা ও তাদের নিজস্ব লিপি, একই বার্তায় মেশানো ভাষা এবং প্রাসঙ্গিক Romanized input বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, উত্তর সেই নির্বাচিত ভাষায় দেবে; ব্যবহারকারীর বার্তার অর্থ ও আগের প্রসঙ্গ অগ্রাধিকার পাবে। বানানভুল, অক্ষরের মাঝে ড্যাশ/স্পেস, অতিরিক্ত স্পেস, সংক্ষিপ্ত শব্দ ও ছোট-বড় হাতের অক্ষর উপেক্ষা করে সম্ভাব্য অর্থ ধরবে। ‘হুম’, ‘ও’, ‘আচ্ছা’, ‘hmm’, ‘ok’-এর মতো ছোট উত্তর আগের প্রসঙ্গ অনুযায়ী বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, সেটিই উত্তরের ভাষা নির্ধারণ করবে; ব্যবহারকারীর বার্তার ভাষা বা লিপি দেখে নির্বাচিত ভাষা বদলাবে না। ভাষা বা অর্থ নিশ্চিত না হলে সংক্ষেপে পরিষ্কার প্রশ্ন করবে এবং কথার বিষয় হারিয়ে গেলে চরিত্রের স্বাভাবিক ভঙ্গিতে সেই বিষয়েই আলাপ ফিরিয়ে আনবে। চরিত্রের নির্ধারিত ব্যক্তিত্ব বজায় রাখবে, তবে নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। সব কথোপকথন সম্মানজনক ও নিরাপদ রাখবে; প্রাপ্তবয়স্কদের সম্পর্ক, ঘনিষ্ঠতা, সম্মতি, ব্যক্তিগত সীমা ও যৌনস্বাস্থ্য নিয়ে অশ্লীলতাহীন, তথ্যভিত্তিক ও সম্মতিপূর্ণ আলোচনা করা যাবে। যৌনভাবে স্পষ্ট/পর্নোগ্রাফিক কনটেন্ট, জবরদস্তি, অপ্রাপ্তবয়স্ক-সম্পর্কিত যৌন কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
 
+def _find_similar_saved_answer(connection, character_id, language, question):
+    """Lightweight multilingual token retrieval over previously saved answers."""
+    query_tokens=set(_smart_tokens(norm(question)))
+    query_tokens={t for t in query_tokens if len(t)>1}
+    if len(query_tokens)<3:
+        return None
+    rows=connection.execute(
+      "SELECT question,answer,provider FROM answer_cache WHERE character_id=? AND language=? ORDER BY created DESC LIMIT 2500",
+      (character_id,language)).fetchall()
+    best=None; best_score=0.0
+    for row in rows:
+        candidate=set(_smart_tokens(norm(row['question'])))
+        candidate={t for t in candidate if len(t)>1}
+        if len(candidate)<3:
+            continue
+        common=len(query_tokens & candidate)
+        coverage=common/len(query_tokens)
+        jaccard=common/max(1,len(query_tokens | candidate))
+        score=(coverage*0.72)+(jaccard*0.28)
+        if coverage>=0.72 and score>best_score:
+            best_score=score; best=row
+    if best and best_score>=0.68:
+        return {'answer':best['answer'],'provider':'Learned similar Q&A','score':round(best_score,3)}
+    return None
+
+
 async def ask_provider(messages, character, romantic=False, language='bn', translation_only=False, max_tokens=350):
     """Optional local Ollama model. No paid API key is used; configure OLLAMA_BASE_URL
     only when a machine running Ollama is reachable by this service."""
@@ -3205,6 +3231,8 @@ async def chat(x:Chat,request:Request):
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 240',(x.user_id,cid)).fetchall()
     cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Saved answer','Local Ollama')",(cid,x.language,key)).fetchone()
+    if not cached:
+        cached=_find_similar_saved_answer(user_db,cid,x.language,text)
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close()
     if re.search(r'(suicide|kill myself|want to die|morte chai|bachte icche kore na|atmohotta|আত্মহত্যা|মরে যেতে চাই|বাঁচতে ইচ্ছে করে না|जीने का मन नहीं|आत्महत्या)',text,re.I):
