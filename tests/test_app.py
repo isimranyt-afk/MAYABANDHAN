@@ -400,3 +400,17 @@ def test_chat_api_answers_romanized_bengali_for_ai_companion():
     assert body.get("reply")
     assert body.get("provider") != "Romantic fallback"
     assert body["reply"].isascii()
+
+def test_relationship_chat_recognizes_all_recent_romanized_samples():
+    from app.main import _relationship_short_turn
+    prompts = [
+        "Tumi ekhon ki korcho?", "Tumi ki korcho?",
+        "T-U-M-I", "A M I", "AMI", "Ami", "A-M-I"
+    ]
+    for prompt in prompts:
+        reply = _relationship_short_turn(20, prompt, "bn", [])
+        assert reply and reply.isascii(), (prompt, reply)
+    hindi_prompts = ["Tum kya kar rahi ho?", "Main kya karu"]
+    for prompt in hindi_prompts:
+        reply = _relationship_short_turn(20, prompt, "hi", [])
+        assert reply and any("\u0900" <= ch <= "\u097f" for ch in reply), (prompt, reply)
