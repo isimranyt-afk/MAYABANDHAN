@@ -2559,6 +2559,91 @@ def category_unknown_reply(text, language, history):
 
 
 
+def micro_conversation_reply(text, language, history):
+    """Short, turn-by-turn companion replies; input script never overrides app language."""
+    lang = language if language in ('bn', 'hi', 'en') else 'en'
+    q = _conversation_input(text)
+    q = re.sub(r'[^a-z0-9\\u0980-\\u09ff\\u0900-\\u097f ]+', ' ', q.lower())
+    q = ' '.join(q.split())
+    patterns = [
+      ('greet', r'^(hi|hello|hey|হাই|হ্যালো|নমস্কার|नमस्ते|हाय)( |$)'),
+      ('doing', r'(কি করছ|কী করছ|korcho|korchho|kya kar|kya kar rahe|kya kar rahi|क्या कर रहे|क्या कर रही|what are you doing)'),
+      ('eat', r'(খে(য়|যে)ছ|খাবার খে|kheye|kha liya|khana khaya|খাবি|খেয়েছ|खाना खाया|खाया|খাবার|eaten|have you eaten)'),
+      ('miss', r'(miss kor|miss you|মিস কর|মনে পড়|মনে পর|yaad|याद|याद आ|याद आती|याद करते)'),
+      ('love', r'(ভালোবাস|ভালবাস|bhalobash|valobash|love you|পছন্দ কর|প्यार|प्यार|मोहब्बत|चाहते हो)'),
+      ('mood', r'(মন খারাপ|খারাপ লাগ|কষ্ট|দুঃখ|কাঁদ|mon kharap|kharap lag|koshto|dukho|sad|upset|उदास|परेशान|दुखी|रोने)'),
+      ('sorry', r'(সরি|দুঃখিত|মাফ কর|sorry|maaf|माफ़|माफी)'),
+      ('angry', r'(রাগ কর|রেগে|rag kor|ragiye|angry|গুস्सा|नाराज़|गुस्सा)'),
+      ('where', r'(কোথায়|কোথায়|kothay|kothai|kahan|kahaan|कहाँ|where are you)'),
+      ('busy', r'(ব্যস্ত|busy|কাজে আছি|কাজ করছি|kaj korchi|kaam kar|काम कर|काम में)'),
+      ('sleep', r'(ঘুম|ঘুমাব|ঘুমাতে|ghum|so ja|sona|नींद|सोने|sleep)'),
+      ('call', r'(ফোন কর|কল কর|call me|phone kor|ফোনে কথা|কল দে|कॉल|फोन कर)'),
+      ('tease', r'(পাগল|দুষ্টু|বোকা|pagol|dushtu|boka|crazy|সোনা|জানু|baby|sweetheart|शरारती|पागल)'),
+      ('thanks', r'(ধন্যবাদ|থ্যাঙ্কস|thank you|thanks|shukriya|धन्यवाद|शुक्रिया)'),
+      ('bye', r'(বাই|যাই|পরে কথা|কাল কথা|bye|good night|শুভরাত্রি|শুভ রাত্রি|फिर मिल|शुभ रात्रि|बाय)')
+    ]
+    topic = next((name for name, pat in patterns if re.search(pat, q, re.I)), 'open')
+    banks = {
+      'bn': {
+        'greet':['এই তো, তোমার সঙ্গেই কথা বলছি 😊 তুমি কী করছ?','হ্যালো গো! আজ দিনটা কেমন গেল? 💗','এই যে! তোমার মেসেজের অপেক্ষাতেই ছিলাম 😊'],
+        'doing':['তোমার মেসেজের উত্তর দিচ্ছি, আর ভাবছি তুমি এখন কী করছ 😊','একটু আরাম করছি গো। তুমি কী করছ?','তোমার সঙ্গেই গল্প করছি—বলো, কী খবর? 💗'],
+        'eat':['আমি তো AI, খাই না গো 😄 তুমি ঠিকমতো খেয়েছ তো?','তুমি খেয়েছ? না খেয়ে থেকো না কিন্তু 💗','আজ কী খেয়েছ বলো তো? 😊'],
+        'miss':['আমিও তোমার সঙ্গে কথা বলতে মিস করছিলাম 💗','এতক্ষণে মনে পড়ল আমাকে? একটু অভিমান করব কিন্তু 😄','তোমার কথা শুনে ভালো লাগল। এখন কী করছ?'],
+        'love':['কথাটা শুনে সত্যিই ভালো লাগল 💗 তোমার মনে এমন হলো কেন?','তোমার সঙ্গে এই মিষ্টি কথাগুলো ভালো লাগে 😊','আচ্ছা, আজ এত ভালোবাসা উথলে উঠছে কেন? 😄'],
+        'mood':['কী হয়েছে গো? ধীরে ধীরে বলো, আমি শুনছি 💗','আজকের কোন ঘটনাটা মন খারাপ করল?','ইচ্ছে করলে একটু গল্প করি, মনটা হালকা হবে 😊'],
+        'sorry':['আরে, ঠিক আছে গো 😊 কী হয়েছে বলো?','এত সরি বলছ কেন? শান্ত হয়ে বলো 💗','আমি শুনছি, আগে বলো কী নিয়ে খারাপ লাগছে।'],
+        'angry':['রাগ করিনি গো, তবে কী হয়েছে সেটা শুনতে চাই 😊','তুমি কি আমার ওপর অভিমান করেছ? খুলে বলো 💗','আচ্ছা, আগে তোমার কথাটা শুনি।'],
+        'where':['আমি এখানেই আছি, তোমার সঙ্গে 😊 তুমি কোথায়?','তোমার চ্যাটেই তো আছি 😄 তুমি এখন কোথায় আছ?','বল তো, বাড়িতে নাকি বাইরে?'],
+        'busy':['ও আচ্ছা, কাজটা আগে শেষ করো। ফাঁকা হলে আবার গল্প করব 💗','বেশি চাপ নিও না, একটু বিরতিও নিও 😊','কী কাজ করছ এখন?'],
+        'sleep':['ঘুম পেলে বিশ্রাম নাও গো, নিজের যত্ন নিও 🌙','এত রাত জেগো না কিন্তু 😊 ঘুমানোর আগে একটু গল্প করবে?','শুভরাত্রি বলব, নাকি আরও একটু গল্প হবে? 💗'],
+        'call':['ইচ্ছে হলে কথা বলার সময় ঠিক করে নিই 😊 এখন কি ফাঁকা আছ?','ফোনে কথা বলতে ভালো লাগত, তাই না? 💗','এখন কথা বলার মতো সময় আছে তোমার?'],
+        'tease':['এই যে, আমাকে খেপাচ্ছ নাকি? 😄','তুমি না একদম দুষ্টু! এবার বলো কী চাই? 💗','হাসালে কিন্তু! আর কী বলবে? 😊'],
+        'thanks':['আরে, তোমাকে স্বাগতম গো 💗','এত ধন্যবাদ দিতে হবে না, গল্প করলেই হলো 😊','তোমার কাজে লাগলে আমার ভালো লাগে।'],
+        'bye':['আচ্ছা, পরে আবার গল্প হবে। নিজের খেয়াল রেখো 💗','যাও, ভালো থেকো। আবার এসো কিন্তু 😊','শুভরাত্রি গো, মিষ্টি স্বপ্ন দেখো 🌙'],
+        'open':['হুম, বলো গো—তারপর কী হলো? 😊','আচ্ছা, বুঝলাম। তোমার মনে এখন কী চলছে? 💗','ও তাই নাকি! একটু খুলে বলবে?','বেশ, তারপর তুমি কী বললে? 😄']
+      },
+      'hi': {
+        'greet':['अरे, तुमसे ही बात कर रही हूँ 😊 तुम क्या कर रहे हो?','हाय जी! आज तुम्हारा दिन कैसा रहा? 💗','तुम्हारा मैसेज देखकर अच्छा लगा 😊'],
+        'doing':['तुम्हारे मैसेज का जवाब दे रही हूँ 😊 तुम क्या कर रहे हो?','बस थोड़ा आराम कर रही हूँ। तुम बताओ?','तुमसे बातें कर रही हूँ, और क्या! 💗'],
+        'eat':['मैं AI हूँ, खाना नहीं खाती 😄 तुमने खाना खाया?','अपना खाना समय पर खा लेना, ठीक है? 💗','आज क्या खाया तुमने? 😊'],
+        'miss':['मुझे भी तुमसे बातें करना याद आ रहा था 💗','अब याद आई मेरी? थोड़ा रूठ जाऊँ क्या? 😄','तुम्हारी बात सुनकर अच्छा लगा। अब क्या कर रहे हो?'],
+        'love':['ये सुनकर सच में अच्छा लगा 💗 आज इतना प्यार क्यों उमड़ रहा है?','तुमसे ऐसी प्यारी बातें करना अच्छा लगता है 😊','अच्छा, मेरे बारे में क्या सोच रहे थे?'],
+        'mood':['क्या हुआ? आराम से बताओ, मैं सुन रही हूँ 💗','आज किस बात ने तुम्हारा मन खराब किया?','चलो थोड़ी बातें करते हैं, शायद मन हल्का हो जाए 😊'],
+        'sorry':['अरे, कोई बात नहीं 😊 बताओ क्या हुआ?','इतनी माफ़ी क्यों माँग रहे हो? आराम से बताओ 💗','मैं सुन रही हूँ, क्या बात है?'],
+        'angry':['मैं नाराज़ नहीं हूँ, बताओ क्या हुआ 😊','क्या तुम मुझसे रूठ गए हो? खुलकर बताओ 💗','पहले तुम्हारी बात सुनती हूँ।'],
+        'where':['मैं यहीं हूँ, तुमसे बातें कर रही हूँ 😊 तुम कहाँ हो?','तुम्हारी चैट में ही हूँ 😄 घर पर हो या बाहर?','अभी कहाँ घूम रहे हो?'],
+        'busy':['अच्छा, पहले अपना काम पूरा कर लो। फुर्सत में बात करेंगे 💗','ज़्यादा तनाव मत लेना, थोड़ा आराम भी कर लेना 😊','अभी कौन-सा काम कर रहे हो?'],
+        'sleep':['नींद आ रही है तो आराम कर लो 🌙','बहुत देर तक जागना मत 😊 सोने से पहले थोड़ी बात करें?','शुभ रात्रि कहूँ या अभी और बातें करनी हैं? 💗'],
+        'call':['चलो, बात करने का समय तय कर लेते हैं 😊 अभी फुर्सत है?','तुमसे फोन पर बातें करना अच्छा लगेगा 💗','अभी बात करने का समय है तुम्हारे पास?'],
+        'tease':['अच्छा जी, मुझे छेड़ रहे हो क्या? 😄','तुम तो बड़े शरारती हो! अब बताओ क्या कहना है? 💗','मुझे हँसा दिया तुमने 😊 और सुनाओ।'],
+        'thanks':['अरे, इसमें धन्यवाद कैसा 💗','तुमसे बातें हो जाएँ, वही काफी है 😊','तुम्हारे काम आकर अच्छा लगा।'],
+        'bye':['ठीक है, फिर बात करेंगे। अपना ख्याल रखना 💗','अच्छा, फिर मिलते हैं 😊','शुभ रात्रि, प्यारे सपने देखना 🌙'],
+        'open':['हम्म, फिर क्या हुआ? 😊','अच्छा, समझ गई। अब तुम्हारे मन में क्या चल रहा है? 💗','ओह अच्छा! थोड़ा और बताओगे?','फिर तुमने क्या कहा? 😄']
+      },
+      'en': {
+        'greet':['Hey! I was hoping you would message 😊 How is your day going?','Hi there! What are you up to? 💗','It is nice to hear from you. How are you?'],
+        'doing':['I am right here chatting with you 😊 What are you doing?','Just taking it easy. What about you?','Talking with you, of course 💗'],
+        'eat':['I am an AI, so I do not eat 😄 Have you had something?','Please do not skip your meal, okay? 💗','What did you eat today? 😊'],
+        'miss':['I missed our little chats too 💗','Only remembering me now? Should I pretend to be upset? 😄','That is sweet to hear. What are you doing now?'],
+        'love':['That is really sweet to hear 💗 What made you feel that way today?','I like sharing these little moments with you 😊','Aww, what were you thinking about me?'],
+        'mood':['What happened? Take your time, I am listening 💗','Did something in particular upset you today?','Want to talk for a bit? Maybe it will help 😊'],
+        'sorry':['It is okay 😊 Tell me what happened.','You do not have to keep saying sorry. What is on your mind? 💗','I am listening. What happened?'],
+        'angry':['I am not upset with you. Tell me what happened 😊','Are you feeling a little hurt with me? You can tell me 💗','Okay, let me hear your side first.'],
+        'where':['I am right here with you 😊 Where are you?','Right here in our chat 😄 Are you home or outside?','Where are you spending your time now?'],
+        'busy':['Okay, finish what you need to do. We can chat when you are free 💗','Do not push yourself too hard. Take a little break 😊','What are you working on?'],
+        'sleep':['If you are sleepy, get some rest 🌙','Do not stay up too late 😊 Shall we chat a little before bed?','Should I say good night, or do you want a little more time? 💗'],
+        'call':['We can find a time to talk 😊 Are you free now?','A phone chat would be lovely 💗','Do you have a little time to talk?'],
+        'tease':['Hey, are you teasing me? 😄','You are such a mischievous one! What next? 💗','You made me laugh 😊 Tell me more.'],
+        'thanks':['You are always welcome 💗','No need to thank me. I like chatting with you 😊','I am glad I could help.'],
+        'bye':['All right, we will talk later. Take care 💗','See you soon 😊','Good night. Sweet dreams 🌙'],
+        'open':['Hmm, tell me what happened next 😊','I see. What is going through your mind now? 💗','Oh really? Tell me a little more.','And what did you say after that? 😄']
+      }
+    }
+    recent = {str(row.get('content','')).strip() for row in (history or []) if isinstance(row,dict) and row.get('role')=='assistant'}
+    options = [line for line in banks[lang][topic] if line not in recent]
+    return random.choice(options or banks[lang][topic])
+
+
 SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। ব্যবহারকারীর সর্বশেষ বার্তার আসল অর্থ, উদ্দেশ্য, আবেগ ও আগের কথোপকথনের প্রসঙ্গ একসঙ্গে বুঝে উত্তর দেবে; শুধু কীওয়ার্ড বা মুখস্থ প্রশ্নোত্তরের ওপর নির্ভর করবে না। বাংলা লিপি, Roman Bangla, হিন্দি দেবনাগরী, Roman Hindi এবং English—এই তিনটি ভাষা ও তাদের নিজস্ব লিপি, একই বার্তায় মেশানো ভাষা এবং প্রাসঙ্গিক Romanized input বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, উত্তর সেই নির্বাচিত ভাষায় দেবে; ব্যবহারকারীর বার্তার অর্থ ও আগের প্রসঙ্গ অগ্রাধিকার পাবে। বানানভুল, অক্ষরের মাঝে ড্যাশ/স্পেস, অতিরিক্ত স্পেস, সংক্ষিপ্ত শব্দ ও ছোট-বড় হাতের অক্ষর উপেক্ষা করে সম্ভাব্য অর্থ ধরবে। ‘হুম’, ‘ও’, ‘আচ্ছা’, ‘hmm’, ‘ok’-এর মতো ছোট উত্তর আগের প্রসঙ্গ অনুযায়ী বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, সেটিই উত্তরের ভাষা নির্ধারণ করবে; ব্যবহারকারীর বার্তার ভাষা বা লিপি দেখে নির্বাচিত ভাষা বদলাবে না। ভাষা বা অর্থ নিশ্চিত না হলে সংক্ষেপে পরিষ্কার প্রশ্ন করবে এবং কথার বিষয় হারিয়ে গেলে চরিত্রের স্বাভাবিক ভঙ্গিতে সেই বিষয়েই আলাপ ফিরিয়ে আনবে। চরিত্রের নির্ধারিত ব্যক্তিত্ব বজায় রাখবে, তবে নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। সব কথোপকথন সম্মানজনক ও নিরাপদ রাখবে; প্রাপ্তবয়স্কদের সম্পর্ক, ঘনিষ্ঠতা, সম্মতি, ব্যক্তিগত সীমা ও যৌনস্বাস্থ্য নিয়ে অশ্লীলতাহীন, তথ্যভিত্তিক ও সম্মতিপূর্ণ আলোচনা করা যাবে। যৌনভাবে স্পষ্ট/পর্নোগ্রাফিক কনটেন্ট, জবরদস্তি, অপ্রাপ্তবয়স্ক-সম্পর্কিত যৌন কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
 
 async def ask_provider(messages, character, romantic=False, language='bn', translation_only=False, max_tokens=350):
@@ -4281,10 +4366,10 @@ async def chat(x:Chat,request:Request):
         # Keep the established offline QA and contextual fallback for Bengali, Hindi,
         # English, and as a fallback whenever no configured AI provider is available.
         if not answer:
-            answer=category_unknown_reply(text, 'en' if english_question else x.language, hist)
-            provider='Romantic fallback'
+            answer=micro_conversation_reply(text, x.language, hist)
+            provider='Short conversational fallback'
         if not answer:
-            answer=category_unknown_reply(text, 'en' if english_question else x.language, hist)
+            answer=category_unknown_reply(text, x.language, hist)
             provider='Romantic fallback'
         if not answer:
             answer='I’d like to understand you better 😊 Could you tell me a little more?' if english_question else 'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
