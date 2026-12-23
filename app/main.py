@@ -864,6 +864,17 @@ def ai_category_unknown_reply(category_id, text, language, history, character_id
       'hi': ['तुम्हें इसका कौन-सा पहलू सबसे अच्छा लगता है?','क्या तुम्हारे जीवन में ऐसा कोई अनुभव हुआ है?','तुम होते तो इस स्थिति में क्या करते?','इस बारे में तुम्हारी अपनी सोच क्या है?','कौन-सी छोटी बात सबसे पहले याद आती है?','चाहो तो हम यहीं से बात आगे बढ़ाएँ—क्या कहते हो?','अपनी पसंद थोड़ा खुलकर बताओगे?','क्या इससे जुड़ी कोई याद है?','क्या तुम भी इसे ऐसे देखते हो या तुम्हारा नज़रिया अलग है?','किस पहलू पर और बात करने का मन है?','तुम्हारे लिए सबसे ज़रूरी बात कौन-सी है?','ऐसा हो तो तुम इसे कैसे संभालना चाहोगे?','तुम्हारे मन में और क्या सवाल आ रहा है?','इस बात में तुम्हारे अनुभव का कौन-सा हिस्सा मिलता है?','क्या तुमने कभी ऐसा सोचा है?','थोड़ा और बताओ, तुम्हारा नज़रिया जानकर अच्छा लगेगा।'],
       'en': ['Which part of that feels most meaningful to you?','Have you ever had an experience like that?','What would you do if you were in that situation?','What is your own take on it?','What small detail comes to mind first?','Would you like to keep exploring this together?','Could you tell me a little more about your preference?','Does this bring back a particular memory?','Do you see it the same way, or is your view different?','Which part would you enjoy talking about more?','What matters most to you here?','How would you want to handle it if it happened?','What other question comes to mind?','Which part of this connects with your own experience?','Have you ever thought about it this way?','Tell me a little more; I would love to hear your side.']
     }
+    # Expand each language's follow-up bank fivefold with natural, distinct
+    # conversational lead-ins. This multiplies available combinations without
+    # pretending that generated combinations are individually authored Q&A rows.
+    followup_leadins = {
+      'bn': ['একটু ভেবে বলো তো—','তোমার অভিজ্ঞতার সঙ্গে মিলিয়ে বললে—','মন খুলে জানাও—','আরেকটু গভীরে গেলে—'],
+      'hi': ['ज़रा सोचकर बताओ—','अपने अनुभव से जोड़कर कहो—','दिल खोलकर बताओ—','थोड़ा और गहराई से सोचो तो—'],
+      'en': ['Thinking about it a little more—','Connecting this with your own experience—','Feel free to share openly—','Looking at it a little more deeply—']
+    }
+    for _lead in followup_leadins[language]:
+        followups[language].extend(_lead + _item for _item in tuple(followups[language][:16]))
+
     voice_openers = {
       'bn': ['আচ্ছা,','শোনো,','হুম,','জানো,','একটু বলি,','মনে হচ্ছে,','সত্যি বলতে,','আমার তো মনে হয়,','চলো,','একটা কথা,','ভাবতে গেলে,','মিষ্টি করে বলি,','হাসতে হাসতে বলি,','মন খুলে বলি,','আমার ছোট্ট মত হলো,','তোমার কথা ভেবেই বলছি,','একটু কাব্যিকভাবে বলি,','বন্ধুর মতো বলি,','নরম করে বলি,','খোলাখুলি বলি,'],
       'hi': ['अच्छा,','सुनो,','हम्म,','जानते हो,','एक बात कहूँ,','मुझे लगता है,','सच कहूँ तो,','मेरे ख़याल से,','चलो,','एक छोटी बात,','सोचूँ तो,','प्यार से कहूँ,','हँसते हुए कहूँ,','दिल खोलकर कहूँ,','मेरी छोटी-सी राय है,','तुम्हें ध्यान में रखकर कहूँ,','थोड़ा शायराना होकर कहूँ,','दोस्त की तरह कहूँ,','नरमी से कहूँ,','खुलकर कहूँ,'],
