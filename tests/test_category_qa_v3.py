@@ -92,3 +92,15 @@ def test_short_generic_words_do_not_match_every_question():
     from app.main import _qa_question_matches
     assert not _qa_question_matches("hello", "Tell me about school memories")
     assert not _qa_question_matches("friend", "Tell me about school memories")
+
+ 
+def test_category_qa_cached_index_matches_native_romanized_and_typo_inputs():
+    from app.main import _category_qa_search_index, _find_category_qa_entry
+    for category_id in (0, 4, 8):
+        for language in ('bn', 'hi', 'en'):
+            exact, entries, postings = _category_qa_search_index(category_id, language)
+            assert len(entries) == 15000
+            question, romanized, answer = entries[0]
+            assert exact
+            assert _find_category_qa_entry(category_id, language, question) == answer
+            assert _find_category_qa_entry(category_id, language, romanized) == answer
