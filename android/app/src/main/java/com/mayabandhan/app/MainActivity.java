@@ -17,6 +17,7 @@ import android.content.pm.PackageManager;
 import android.view.ViewGroup;
 import android.Manifest;
 import android.content.Intent;
+import android.net.Uri;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.RecognitionListener;
@@ -24,6 +25,8 @@ import java.util.ArrayList;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private LocalAiBridge localAiBridge;
+    private static final int MODEL_PICKER_REQUEST = 732;
     private SharedPreferences prefs;
     private SpeechRecognizer speechRecognizer;
     private String pendingLanguage = "bn";
@@ -34,6 +37,7 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences("maya_settings", MODE_PRIVATE);
+        localAiBridge = new LocalAiBridge(this);
         web = new WebView(this);
         web.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
         web.getSettings().setJavaScriptEnabled(true);
@@ -43,6 +47,7 @@ public class MainActivity extends Activity {
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMixedContentMode(0);
         web.addJavascriptInterface(new VoiceBridge(), "AndroidVoice");
+        web.addJavascriptInterface(localAiBridge, "AndroidLocalAI");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -55,6 +60,29 @@ public class MainActivity extends Activity {
         setContentView(web);
         String url = prefs.getString("url", DEFAULT_URL);
         if (url.isEmpty()) askServerUrl(); else load(url);
+    }
+
+    public void openLocalModelPicker() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            startActivityForResult(intent, MODEL_PICKER_REQUEST);
+        } catch (Exception e) {
+            Toast.makeText(this, "মডেল ফাইল বেছে নেওয়া যাচ্ছে না।", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    public void runLocalAiJavascript(String script) {
+        if (web != null) web.evaluateJavascript(script, null);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == MODEL_PICKER_REQUEST && resultCode == RESULT_OK && data != null) {
+            Uri uri = data.getData();
+            if (uri != null && localAiBridge != null) localAiBridge.acceptModel(uri);
+        }
     }
 
     private class VoiceBridge {
@@ -151,6 +179,7 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() { if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
     @Override protected void onDestroy() {
         if (speechRecognizer != null) { speechRecognizer.destroy(); speechRecognizer = null; }
+        if (localAiBridge != null) localAiBridge.shutdown();
         if (web != null) { web.stopLoading(); web.destroy(); }
         super.onDestroy();
     }
