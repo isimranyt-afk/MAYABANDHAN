@@ -169,3 +169,16 @@
 .ai-typing-with-avatar .ai-typing-avatar{display:block!important;flex:0 0 34px!important;width:34px!important;height:34px!important;min-width:34px!important;max-width:34px!important;padding:0!important;border:0!important;border-radius:50%!important;overflow:hidden!important;box-shadow:none!important}
 .ai-typing-with-avatar .ai-typing-avatar .ai-person-avatar-img{display:block!important;width:34px!important;height:34px!important;min-width:34px!important;max-width:34px!important;object-fit:cover!important;border-radius:50%!important}
 .ai-typing-with-avatar .ai-typing-label{display:inline-block!important;flex:0 0 auto!important;font:inherit!important;font-size:16px!important;line-height:1.5!important;white-space:nowrap!important;overflow:visible!important}
+
+/* Compact story share card inside companion chats. */
+.ai-status-person .ai-status-share{width:38px;height:38px;border:0;border-radius:50%;background:#ffffff18;color:#fff;font-size:22px}
+.ai-status-share-picker{position:absolute;z-index:12;inset:62px 10px 10px;padding:16px;border:1px solid #ffffff35;border-radius:18px;background:#21162feF;box-shadow:0 12px 35px #0009;display:none;flex-direction:column;gap:9px;overflow:hidden}
+.ai-status-share-picker.is-open{display:flex}
+.ai-status-share-picker> b{font-size:17px}.ai-status-share-picker>small{font-size:12px;color:#e9dced}
+.ai-status-share-list{display:grid;grid-template-columns:1fr 1fr;gap:7px;overflow-y:auto;min-height:0;flex:1}
+.ai-status-share-person{display:flex;align-items:center;gap:7px;min-width:0;padding:7px;border:1px solid #ffffff22;border-radius:12px;background:#ffffff0d;color:#fff;text-align:left;font:inherit}
+.ai-status-share-person.selected{border-color:#f6b8df;background:#a74d8c55}
+.ai-status-share-person .ai-avatar{width:30px;height:30px;flex:0 0 30px;overflow:hidden}.ai-status-share-person>span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.ai-status-share-person>b{font-size:16px}
+.ai-status-share-actions{display:flex;gap:8px}.ai-status-share-actions button{flex:1;border:1px solid #ffffff35;border-radius:11px;padding:11px;background:#ffffff15;color:#fff;font-weight:750}.ai-status-share-actions button:last-child{background:#eab3d8;color:#32172f}.ai-status-share-actions button:disabled{opacity:.4}
+.ai-shared-story-card{display:flex;flex-direction:column;gap:8px;width:min(84%,340px);padding:9px 11px!important;border-radius:15px!important;overflow:hidden}
+.ai-shared-story-head{display:flex;align-items:center;gap:8px;font-size:12px}.ai-shared-story-head img{width:30px;height:30px;border-radius:50%;object-fit:cover}.ai-shared-story-head b{font-size:12px}.ai-shared-story-body{display:flex;align-items:center;gap:9px;padding:10px;border-radius:10px;background:linear-gradient(140deg,#8b477c,#34305c);color:#fff;min-height:48px}.ai-shared-story-body>span:first-child{font-size:23px}.ai-shared-story-body>span:last-child{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
