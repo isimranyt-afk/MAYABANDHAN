@@ -11,16 +11,16 @@ from app.main import (
 )
 
 
-def test_v4_has_15400_questions_per_category_and_language():
+def test_v4_has_16400_questions_per_category_and_language():
     for category_id in range(10):
         data = _load_ai_category_file(category_id)
-        assert data["qa_version"] == "4.0.0"
-        assert data["qa_count_per_language"] == 15400
+        assert data["qa_version"] == "5.0.0"
+        assert data["qa_count_per_language"] == 16400
         for language in ("bn", "hi", "en"):
             entries = data["qa"][language]
-            assert len(entries) == 15400
-            assert len({entry["question"] for entry in entries}) == 15400
-            assert len({entry["answer"] for entry in entries}) == 15400
+            assert len(entries) == 16400
+            assert len({entry["question"] for entry in entries}) == 16400
+            assert len({entry["answer"] for entry in entries}) == 16400
             assert all(entry["answer"] for entry in entries)
             assert all(_reply_matches_language(entry["answer"], language) for entry in entries)
 
@@ -100,7 +100,7 @@ def test_category_qa_cached_index_matches_native_romanized_and_typo_inputs():
     for category_id in (0, 4, 8):
         for language in ('bn', 'hi', 'en'):
             exact, entries, postings = _category_qa_search_index(category_id, language)
-            assert len(entries) == 15400
+            assert len(entries) == 16400
             romanized, answer = entries[0]
             assert exact
             native = next((key for key, entry_id in exact.items()
@@ -116,3 +116,13 @@ def test_v4_addon_contains_400_entries_per_category_and_language():
     assert addon['count_per_category'] == 400
     assert len(addon['question_templates']['bn']) == 20
     assert len(addon['answer_templates']['hi']) == 20
+
+
+def test_v5_addon_has_1000_distinct_question_templates_per_language():
+    import json
+    from pathlib import Path
+    addon = json.loads((Path(__file__).resolve().parents[1] / 'app' / 'category_qa_v5_addon.json').read_text(encoding='utf-8'))
+    assert addon['count_per_category'] == 1000
+    for language in ('bn', 'hi', 'en'):
+        assert len(addon['question_templates'][language]) == 50
+        assert len(set(addon['question_templates'][language])) == 50
