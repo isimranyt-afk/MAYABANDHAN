@@ -1021,7 +1021,21 @@ def _natural_conversation_reply(cid, text, language, history):
        'joke':['আরে, তোমার কথায় তো হাসি পেয়ে গেল! 😂 এবার আমার জন্য একটা মজার ঘটনা বলো।','তুমি বেশ মজার! আচ্ছা, একটা ধাঁধা বলি?'],
        'future':['তোমার স্বপ্নের কথা শুনতে ভালো লাগবে। ভবিষ্যতে কী হতে চাও?','তোমার সবচেয়ে বড় ইচ্ছে কী?'],
        'weather':['বৃষ্টির দিনে জানালার পাশে বসে গল্প করতে বেশ লাগে। তোমাদের ওখানে আবহাওয়া কেমন?','এই আবহাওয়ায় চা আর গান—দারুণ জুটি!'],
-       'generic':['হুম 😊 তারপর বলো, তোমার কী খবর?','আচ্ছা, বুঝলাম। আর কী চলছে তোমার?','তা তোমার আজকের দিনটা কেমন গেল?','তুমি বলো, আজ নতুন কী ঘটল?']
+       'generic':['হুম 😊 তারপর বলো, তোমার কী খবর?','আচ্ছা, বুঝলাম। আর কী চলছে তোমার?','তা তোমার আজকের দিনটা কেমন গেল?','তুমি বলো, আজ নতুন কী ঘটল?'],
+       'intro':['তোমার সঙ্গে পরিচিত হয়ে ভালো লাগল! তোমাকে কী নামে ডাকব?','আচ্ছা, নিজের সম্পর্কে একটু বলো—কী করতে ভালো লাগে?','প্রথম আলাপেই এত কথা! 😊 তুমি সাধারণত কেমন আড্ডা পছন্দ করো?'],
+       'friends':['বন্ধুদের সঙ্গে কাটানো সময়ের মজাই আলাদা! তোমার সবচেয়ে কাছের বন্ধু কে?','বন্ধুদের সঙ্গে最近 কী মজার ঘটনা ঘটেছে?','তোমার বন্ধুরা কি তোমাকে বেশি দুষ্টু বলে, নাকি শান্ত?'],
+       'routine':['সকালে উঠেই আগে একটু ফ্রেশ হই, তারপর দিনের কাজ শুরু। তোমার সকাল কেমন কাটে?','দিনের মধ্যে নিজের জন্য একটু সময় রাখার চেষ্টা করি। তোমার রুটিন কী?','রাতে ঘুমানোর আগে গান শুনতে ভালো লাগে। তুমি কী করো?'],
+       'shopping':['দোকানে ঘুরে জিনিস দেখতে ভালো লাগে, যদিও সবসময় কেনা হয় না! তুমি কী কিনতে পছন্দ করো?','অনলাইনে কেনাকাটা করো, নাকি বাজারে গিয়ে?','কিছু কিনতে গেলে আগে দাম দেখো, নাকি পছন্দ?'],
+       'sports':['খেলা দেখতে ভালো লাগে, বিশেষ করে জমজমাট ম্যাচ হলে! তুমি কোন খেলা পছন্দ করো?','নিজে খেলতে বেশি ভালো লাগে, নাকি খেলা দেখতে?','তোমার প্রিয় দল বা খেলোয়াড় কে?'],
+       'work':['কাজ বা পড়াশোনার চাপ থাকলেও মাঝে মাঝে বিরতি দরকার। তুমি এখন কী নিয়ে ব্যস্ত?','তোমার দিনের সবচেয়ে ব্যস্ত সময় কোনটা?','যে কাজটা ভালো লাগে, সেটা করতে ক্লান্তিও কম লাগে, তাই না?'],
+       'plans':['আজকের জন্য কোনো বিশেষ পরিকল্পনা আছে?','ছুটির দিনে কী করতে ইচ্ছে করে তোমার?','হঠাৎ কোথাও ঘুরতে যাওয়ার সুযোগ পেলে যাবে?'],
+       'trust':['বিশ্বাস তৈরি হতে সময় লাগে, তাই না? তোমার কাছে বন্ধুত্বে সবচেয়ে জরুরি কী?','কথা আর কাজের মিল থাকলে মানুষকে বিশ্বাস করা সহজ হয়। তুমি কী ভাবো?'],
+       'apology':['কিছু মনে হয়ে থাকলে বলো, আমি শুনছি। ভুল বোঝাবুঝি হলে কথা বলে মিটিয়ে নেওয়াই ভালো।','মন খারাপ করিয়ে থাকলে সরি। কী কারণে খারাপ লেগেছে বলবে?'],
+       'goodbye':['আচ্ছা, আজ তাহলে এখানেই থাক। নিজের খেয়াল রেখো, আবার গল্প হবে! 💗','তোমার সঙ্গে কথা বলে ভালো লাগল। পরে আবার কথা বলব, ঠিক আছে?','যাও, ভালো থেকো। আবার এসো কিন্তু! 😊'],
+       'time':['সময়টা বেশ দ্রুত কেটে যায়, তাই না? তোমার ওখানে এখন কয়টা বাজে?','দিনের কোন সময়টা তোমার সবচেয়ে ভালো লাগে?'],
+       'celebration':['উৎসব মানেই আনন্দ আর অনেক গল্প! তোমার সবচেয়ে প্রিয় উৎসব কোনটা?','বিশেষ দিনে তুমি কীভাবে সময় কাটাতে ভালোবাসো?'],
+       'memory':['ছোটবেলার কিছু স্মৃতি মনে পড়লে এখনও হাসি পায়। তোমার মনে থাকা মজার স্মৃতি কোনটা?','পুরোনো ছবি দেখলে কত কথা মনে পড়ে, তাই না?'],
+       'problem':['সমস্যাটা একটু খুলে বলো, কীভাবে সাহায্য করতে পারি দেখি।','একসঙ্গে ভাবলে হয়তো একটা উপায় বের হবে। কী হয়েছে?']
       },
       'hi':{
        'ack':['हाँ 😊 बताओ, तुम्हें क्या लगता है?','हम्म, समझ गई। तुम्हारे साथ भी ऐसा हुआ है?','अच्छा! फिर क्या हुआ?','सच में? थोड़ा खुलकर बताओ।','वाह! सुनकर अच्छा लगा। और बताओ?'],
@@ -1040,7 +1054,21 @@ def _natural_conversation_reply(cid, text, language, history):
        'joke':['अरे, तुम्हारी बात सुनकर हँसी आ गई! 😂 अब तुम भी कोई मज़ेदार बात सुनाओ।','तुम तो बड़े मज़ाकिया हो! एक पहेली पूछूँ?'],
        'future':['तुम्हारे सपनों के बारे में सुनना चाहूँगी। बड़े होकर क्या बनना चाहते हो?','तुम्हारा सबसे बड़ा लक्ष्य क्या है?'],
        'weather':['बारिश में खिड़की के पास बैठकर बातें करना अच्छा लगता है। तुम्हारे यहाँ मौसम कैसा है?','इस मौसम में चाय और गाने—कमाल!'],
-       'generic':['हम्म 😊 फिर बताओ, तुम्हारा क्या हाल है?','अच्छा, और क्या चल रहा है?','आज तुम्हारा दिन कैसा रहा?','आज कुछ नया हुआ?']
+       'generic':['हम्म 😊 फिर बताओ, तुम्हारा क्या हाल है?','अच्छा, और क्या चल रहा है?','आज तुम्हारा दिन कैसा रहा?','आज कुछ नया हुआ?'],
+       'intro':['तुमसे मिलकर अच्छा लगा! तुम्हें किस नाम से बुलाऊँ?','अपने बारे में थोड़ा बताओ, क्या करना पसंद है?','पहली बातचीत में ही इतनी बातें! 😊 तुम्हें कैसी बातें पसंद हैं?'],
+       'friends':['दोस्तों के साथ बिताया समय खास होता है! तुम्हारा सबसे अच्छा दोस्त कौन है?','दोस्तों के साथ हाल में कोई मज़ेदार बात हुई?','तुम्हारे दोस्त तुम्हें शरारती कहते हैं या शांत?'],
+       'routine':['सुबह उठकर फ्रेश होती हूँ और फिर दिन शुरू करती हूँ। तुम्हारी सुबह कैसी होती है?','दिन में अपने लिए थोड़ा समय निकालना अच्छा लगता है। तुम्हारा रूटीन क्या है?','रात को सोने से पहले गाने सुनना अच्छा लगता है। तुम क्या करते हो?'],
+       'shopping':['दुकानों में चीज़ें देखना अच्छा लगता है, भले हर बार खरीदूँ नहीं! तुम्हें क्या पसंद है?','ऑनलाइन खरीदारी करते हो या बाज़ार जाकर?','खरीदते समय पहले कीमत देखते हो या पसंद?'],
+       'sports':['मैच देखना अच्छा लगता है, खासकर रोमांचक हो तो! तुम्हें कौन-सा खेल पसंद है?','खेलना पसंद है या मैच देखना?','तुम्हारी पसंदीदा टीम कौन-सी है?'],
+       'work':['काम या पढ़ाई के बीच थोड़ा ब्रेक ज़रूरी है। तुम आजकल किसमें व्यस्त हो?','तुम्हारा सबसे व्यस्त समय कौन-सा होता है?','पसंदीदा काम हो तो थकान भी कम लगती है, है ना?'],
+       'plans':['आज का कोई खास प्लान है?','छुट्टी के दिन क्या करना पसंद करोगे?','अचानक घूमने का मौका मिले तो जाओगे?'],
+       'trust':['भरोसा बनने में समय लगता है, है ना? दोस्ती में तुम्हारे लिए सबसे ज़रूरी क्या है?','बात और व्यवहार मिलें तो भरोसा करना आसान होता है। तुम क्या सोचते हो?'],
+       'apology':['अगर किसी बात का बुरा लगा हो तो बताओ, मैं सुन रही हूँ।','अगर मेरी बात से दुख हुआ हो तो सॉरी। क्या हुआ था?'],
+       'goodbye':['अच्छा, आज यहीं रुकते हैं। अपना ख्याल रखना, फिर बातें करेंगे! 💗','तुमसे बात करके अच्छा लगा। फिर मिलते हैं!','चलो, खुश रहना। फिर आना! 😊'],
+       'time':['समय कितनी जल्दी बीत जाता है! तुम्हारे यहाँ अभी कितने बजे हैं?','दिन का कौन-सा समय तुम्हें सबसे अच्छा लगता है?'],
+       'celebration':['त्योहारों में कितनी रौनक होती है! तुम्हारा पसंदीदा त्योहार कौन-सा है?','खास दिन कैसे मनाना पसंद करते हो?'],
+       'memory':['बचपन की कुछ बातें याद करके आज भी हँसी आती है। तुम्हारी कोई प्यारी याद?','पुरानी तस्वीरें कितनी यादें ताज़ा कर देती हैं, है ना?'],
+       'problem':['थोड़ा विस्तार से बताओ, देखते हैं कैसे मदद कर सकती हूँ।','मिलकर सोचें तो शायद कोई हल निकल आए। क्या हुआ?']
       },
       'en':{
        'ack':['Yeah 😊 What do you think?','I see. Has that happened to you too?','Oh really! What happened next?','Seriously? Tell me a little more.','That’s lovely! What else?'],
@@ -1059,7 +1087,21 @@ def _natural_conversation_reply(cid, text, language, history):
        'joke':['You made me laugh! 😂 Now tell me something funny.','You are quite funny! Want to hear a riddle?'],
        'future':['I’d love to hear about your dreams. What would you like to become?','What is one big goal you hope to achieve?'],
        'weather':['Rainy days are lovely for a chat by the window. What is the weather like there?','Tea and music are a great match for this weather.'],
-       'generic':['Hmm 😊 What’s new with you?','I see. What else is going on?','How has your day been?','Anything interesting happen today?']
+       'generic':['Hmm 😊 What’s new with you?','I see. What else is going on?','How has your day been?','Anything interesting happen today?'],
+       'intro':['It’s nice getting to know you! What should I call you?','Tell me a little about yourself. What do you enjoy doing?','We already have so much to talk about! 😊 What kind of conversations do you like?'],
+       'friends':['Time with friends is always special! Who is your closest friend?','Anything funny happen with your friends lately?','Do your friends call you mischievous or calm?'],
+       'routine':['I freshen up after waking and then start my day. What are your mornings like?','I try to make a little time for myself. What is your routine?','I like listening to music before bed. What do you do?'],
+       'shopping':['I enjoy browsing shops, even when I don’t buy anything! What do you like shopping for?','Do you prefer online shopping or going to the market?','When buying something, do you check the price or follow your taste?'],
+       'sports':['I enjoy watching a close match! Which sport do you like?','Do you prefer playing sports or watching them?','Which team or player do you support?'],
+       'work':['A little break helps between work and study. What have you been busy with?','When are you busiest during the day?','Doing something you enjoy makes it feel less tiring, doesn’t it?'],
+       'plans':['Any special plans for today?','What do you like doing on a day off?','Would you go on a trip if you got a last-minute chance?'],
+       'trust':['Trust takes time to build, doesn’t it? What matters most to you in a friendship?','It is easier to trust when words and actions match. What do you think?'],
+       'apology':['If something bothered you, tell me. I’m listening.','I’m sorry if I upset you. What made you feel that way?'],
+       'goodbye':['Let’s pause here for today. Take care, and we’ll talk again! 💗','I enjoyed talking with you. Catch you later!','Take care and come back soon! 😊'],
+       'time':['Time flies, doesn’t it? What time is it where you are?','What is your favourite time of day?'],
+       'celebration':['Festivals bring so much joy! Which one is your favourite?','How do you like celebrating special days?'],
+       'memory':['Some childhood memories still make me smile. What is one of your favourite memories?','Old photos bring back so many stories, don’t they?'],
+       'problem':['Tell me a little more and let’s see how I can help.','Maybe we can figure it out together. What happened?']
       }
     }
     recent=[]
@@ -1088,7 +1130,21 @@ def _natural_conversation_reply(cid, text, language, history):
       ('love',r'ভালোবাসা|ভালোবাসো|প্রেম|পছন্দ করো|love|romance|pyaar|pyar|pasand karte|mohabbat|प्यार|मोहब्बत|प्रेम'),
       ('joke',r'মজা|হাসি|জোক|joke|funny|haha|lol|moja|hasi|मज़ाक|मजाक|हँसी|हंसी'),
       ('future',r'স্বপ্ন|ভবিষ্যৎ|লক্ষ্য|dream|future|goal|sapna|lakshya|सपना|भविष्य|लक्ष्य'),
-      ('weather',r'বৃষ্টি|আবহাওয়া|আবহাওয়া|গরম|ঠান্ডা|weather|rain|bristi|gorom|thanda|बारिश|मौसम|ठंड|गर्मी')
+      ('weather',r'বৃষ্টি|আবহাওয়া|আবহাওয়া|গরম|ঠান্ডা|weather|rain|bristi|gorom|thanda|बारिश|मौसम|ठंड|गर्मी'),
+      ('intro',r'নাম কী|তোমার নাম|পরিচয়|পরিচয়|নিজের সম্পর্কে|তোমাকে কী বলে|what is your name|your name|introduce|tell me about yourself|naam kya|tumhara naam|आपका नाम|तुम्हारा नाम|परिचय'),
+      ('friends',r'বন্ধু|বান্ধবী|friend|bestie|bondhu|dost|दोस्त|मित्र'),
+      ('routine',r'সকালে|সকাল|রাতে|ঘুম থেকে|রুটিন|daily routine|morning|at night|routine|subah|raat|दिनचर्या|सुबह|रात'),
+      ('shopping',r'কেনাকাটা|বাজার করতে|দোকান|shopping|market|buying|online shopping|kharidari|dukaan|खरीदारी|दुकान|बाज़ार|बाजार'),
+      ('sports',r'খেলা|ক্রিকেট|ফুটবল|ম্যাচ|খেলোয়াড়|খেলোয়াড়|sports|cricket|football|match|player|khel|खेल|क्रिकेट|फुटबॉल|मैच'),
+      ('work',r'কাজ কর|চাকরি|ব্যস্ত|অফিস|work|job|busy|office|kaam|naukri|व्यस्त|काम|नौकरी|ऑफिस'),
+      ('plans',r'পরিকল্পনা|প্ল্যান|আজ কী করবে|ছুটির দিন|ঘুরতে যাব|plan|plans|weekend|holiday plan|kya plan|योजना|प्लान|छुट्टी'),
+      ('trust',r'বিশ্বাস|ভরসা|trust|loyal|honest|bharosa|vishwas|भरोसा|विश्वास|ईमानदार'),
+      ('apology',r'সরি|দুঃখিত|ক্ষমা|মাফ কর|sorry|forgive|apolog|maaf|माफ़|माफ|सॉरी|क्षमा'),
+      ('goodbye',r'বিদায়|বাই|পরে কথা|যাই|ঘুমাতে যাব|bye|goodbye|see you|talk later|good night|alvida|फिर मिलेंगे|बाय|शुभ रात्रि'),
+      ('time',r'কয়টা বাজে|কটা বাজে|সময় কত|সময় কত|what time|time is it|কোন সময়|what time is it|kitne baje|समय क्या|कितने बजे'),
+      ('celebration',r'উৎসব|পুজো|পূজা|ঈদ|দুর্গাপূজা|জন্মদিন|birthday|festival|celebrate|eid|puja|त्योहार|जन्मदिन|ईद|पूजा'),
+      ('memory',r'স্মৃতি|মনে পড়ে|মনে পড়ে|ছোটবেলা|পুরোনো ছবি|memory|memories|childhood|remember|bachpan|yaad|याद|बचपन|यादें'),
+      ('problem',r'সমস্যা|বিপদে|কি করব|কী করব|help me|problem|trouble|issue|madad|pareshani|समस्या|मदद|परेशानी')
     ]
     for key,pattern in patterns:
         if re.search(pattern,q,re.I): return choose(key)
