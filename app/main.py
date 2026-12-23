@@ -2090,7 +2090,7 @@ async def chat(x:Chat,request:Request):
                 provider='AI companion persona (offline)'
                 # Delay only the category-specific unknown-question fallback,
                 # never saved Q&A, profile facts, greetings, or emotional support.
-                is_profile_or_greeting = bool(re.search(r'(?:তোমার নাম|তোর নাম|তুমি কে|তুই কে|your name|who are you|तुम्हारा नाम|तुम कौन|tomar naam|tomar nam|tumar naam|tumar nam|tumhara naam|tumhara nam|aapka naam|apka naam|naam kya hai|^(?:হাই|হ্যালো|নমস্কার|hi|hello|hey|नमस्ते|हाय)\\b|মন খারাপ|কষ্ট|দুঃখ|একাকী|একা লাগ|sad|upset|lonely|hurt|परेशान|उदास|अकेला)',text,re.I))
+                is_profile_or_greeting = bool(re.search(r'(?:তোমার নাম|তোর নাম|তুমি কে|তুই কে|your name|who are you|तुम्हारा नाम|तुम कौन|tomar naam|tomar nam|tumar naam|tumar nam|tumhara naam|tumhara nam|aapka naam|apka naam|naam kya hai|^(?:হাই|হ্যালো|নমস্কার|hi|hello|hey|नमस्ते|हায়)\b|মন খারাপ|কষ্ট|দুঃখ|একাকী|একা লাগ|sad|upset|lonely|hurt|परेशान|उदास|अकेला)',text,re.I))
                 unknown_reply_used = not is_profile_or_greeting
         # Unknown questions go directly to the built-in romantic conversation pool.
         if not answer:
