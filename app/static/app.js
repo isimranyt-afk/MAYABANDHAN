@@ -705,18 +705,8 @@ async function sendChatText(text){
 }
 let proactiveTimer=null,proactiveBusy=false;
 function stopProactiveConversation(){if(proactiveTimer){clearInterval(proactiveTimer);proactiveTimer=null}proactiveBusy=false}
-function startProactiveConversation(){
- stopProactiveConversation();
- proactiveTimer=setInterval(async()=>{
-  if(!active||busy||proactiveBusy||document.hidden)return;
-  proactiveBusy=true;
-  try{
-   const r=await api('/api/proactive',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language})});
-   if(r.message&&active){bubble('assistant',r.message)}
-  }catch(e){}
-  finally{proactiveBusy=false}
- },30000);
-}
+function startProactiveConversation(){stopProactiveConversation();}
+
 $('#composer').addEventListener('submit',async e=>{e.preventDefault();await sendChatText($('#messageInput').value.trim())});
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 let voiceRecognition=null,voiceRecording=false,voiceTranscript='',voiceError=false,voiceStopRequested=false,voiceRestartTimer=null;
