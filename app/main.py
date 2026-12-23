@@ -2112,7 +2112,7 @@ def _indic_to_roman(value):
         ('korochho', 'korchho'), ('korochis', 'korchis'),
         ('tomaro', 'tomar'), ('amaro', 'amar')
     ):
-        roman = re.sub(r'\\b' + wrong + r'\\b', right, roman)
+        roman = re.sub(r'\b' + wrong + r'\b', right, roman)
     return roman
 
 def _qa_question_matches(user_text, candidate):
