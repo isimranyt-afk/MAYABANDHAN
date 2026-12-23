@@ -3174,7 +3174,7 @@ async def chat(x:Chat,request:Request):
     session_id=x.session_id.strip() or 'legacy'
     unknown_reply_used=False
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
-    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 120',(x.user_id,cid)).fetchall()
+    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 240',(x.user_id,cid)).fetchall()
     cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close()
@@ -3225,6 +3225,24 @@ async def chat(x:Chat,request:Request):
             elif x.language=='bn': local='ও আচ্ছা 😊 বলো, তারপর কী হলো?'
             elif x.language=='hi': local='अच्छा 😊 फिर बताओ, उसके बाद क्या हुआ?'
             else: local='Oh, okay 😊 Tell me, what happened next?'
+        elif previous and re.search(r'(এখন কী করব|এখন কি করব|তাহলে কী করব|তাহলে কি করব|তারপর কী|তারপর কি|ওকে কী বলব|ওকে কি বলব|কীভাবে ঠিক করব|কি ভাবে ঠিক করব|what should i do|what do i do now|what should i say|then what|how do i fix|अब क्या करूं|अब क्या करूँ|फिर क्या करूं|उसे क्या कहूं)',text,re.I):
+            # Resolve follow-up questions against the preceding conversation, not as isolated FAQs.
+            topic=last_user.strip() or last_bot.strip()
+            topic=re.sub(r'\\s+',' ',topic)[:110]
+            relationship=bool(re.search(r'(প্রেমিকা|প্রেমিক|গার্লফ্রেন্ড|বয়ফ্রেন্ড|বয়ফ্রেন্ড|girlfriend|boyfriend|partner|পছন্দের মানুষ|সে রাগ|রাগ করেছে)',(last_user+' '+last_bot),re.I))
+            upset=bool(re.search(r'(মন খারাপ|কষ্ট|দুঃখ|একা লাগ|চিন্তা|sad|upset|lonely|worried|परेशान|उदास)',(last_user+' '+last_bot),re.I))
+            if x.language=='bn':
+                if relationship: local='আগের কথায় তুমি বলেছিলে সম্পর্কের মানুষটি তোমার ওপর রাগ করেছে। আগে শান্তভাবে ওর কথা শোনো, তারপর নিজের দিকটা দোষারোপ না করে বুঝিয়ে বলো। চাইলে কীভাবে মেসেজ করবে, সেটা একসঙ্গে লিখে দিই।'
+                elif upset: local='তুমি একটু আগে মন খারাপের কথা বলেছিলে। এখন তাড়াহুড়ো করে সিদ্ধান্ত নিও না—কী কারণে এমন লাগছে সেটা একটু গুছিয়ে বলো। আমরা একসঙ্গে পরের পদক্ষেপ ভাবতে পারি।'
+                else: local=f'তুমি একটু আগে বলছিলে: “{topic}”। সেই প্রসঙ্গ ধরেই বলছি—আগে বিষয়টা ধীরে ধীরে পরিষ্কার করি। কোন অংশটা নিয়ে তুমি সবচেয়ে বেশি দ্বিধায় আছো?'
+            elif x.language=='hi':
+                if relationship: local='तुमने पहले बताया था कि तुम्हारा पार्टनर नाराज़ है। पहले शांति से उनकी बात सुनो, फिर अपनी बात बिना आरोप लगाए समझाओ। चाहो तो हम साथ में एक संदेश लिख सकते हैं।'
+                elif upset: local='तुमने अभी मन उदास होने की बात कही थी। जल्दबाज़ी में फैसला मत लो। बताओ, सबसे ज़्यादा परेशानी किस बात से हो रही है?'
+                else: local=f'तुम थोड़ी देर पहले कह रहे थे: “{topic}”। उसी संदर्भ में, पहले बात को साफ़ करते हैं। तुम्हें किस हिस्से में सबसे ज़्यादा उलझन है?'
+            else:
+                if relationship: local='Earlier you said your partner was upset with you. Start by listening calmly, then explain your side without blaming them. If you want, we can draft a message together.'
+                elif upset: local='You mentioned feeling low a moment ago. Try not to rush into a decision. What is weighing on you most right now? We can work through the next step together.'
+                else: local=f'You were just telling me: “{topic}”. Keeping that context in mind, let’s work through it. Which part are you most unsure about?'
         elif re.search(r'(রাস্তায়|রাস্তায়|রাস্তা|road|street|বাড়িতে|বাড়িতে|বাসায়|বাসায়|বাজারে|অফিসে|স্কুলে|কলেজে|বাসে|ট্রেনে)',text,re.I):
             if x.language=='bn': local='ও আচ্ছা, তুমি রাস্তায় আছো! কোথায় যাচ্ছো বলো তো? 😊'
             elif x.language=='hi': local='अच्छा, तुम रास्ते में हो! कहाँ जा रहे हो? 😊'
