@@ -993,29 +993,50 @@ def _load_ai_category_file(category_id):
     except Exception:
         return {}
 
+def _category_redirect_target(text):
+    raw = norm(text)
+    rules = [
+      (5, r'\b(wife|marriage|marry|shaadi|shadi|biye|bou|bouma|husband|spouse)\b|বিয়ে|বিয়ে|বউ|স্ত্রী|স্বামী|शादी|पत्नी|पति|विवाह'),
+      (2, r'\b(breakup|ex|heartbreak|separation|tuta dil)\b|ব্রেকআপ|বিচ্ছেদ|প্রাক্তন|दिल टूट|ब्रेकअप'),
+      (7, r'\b(date|dating|first date|proposal|propose|ask out)\b|ডেট|প্রথম দেখা|প্রপোজ|डेट|प्रपोज'),
+      (8, r'\b(childhood|school days|old school|bachpan|chotobela)\b|ছোটবেলা|শৈশব|স্কুলের বন্ধু|बचपन|स्कूल के दिन'),
+      (1, r'\b(best friend|friendship|bondhutto|dosti)\b|বন্ধুত্ব|বেস্ট ফ্রেন্ড|दोस्ती|सबसे अच्छी दोस्त'),
+      (4, r'\b(joke|funny|make me laugh|hasao)\b|জোক|কৌতুক|হাসাও|मज़ाक|चुटकुला'),
+      (9, r'\b(miss you|missing you|long distance|durutto)\b|মিস করছি|মনে পড়ে|দূরত্বের সম্পর্ক|याद आती|लॉन्ग डिस्टेंस'),
+      (3, r'\b(romantic|romance|love story|romantic partner)\b|রোমান্টিক|প্রেমের কথা|रोमांटिक|प्यार भरी'),
+      (6, r'\b(baby talk|cute talk|sweet story|lori)\b|বেবি টক|আদুরে কথা|लोरी|क्यूट बेबी')
+    ]
+    for target, pattern in rules:
+        if re.search(pattern, raw, re.I):
+            return target
+    return None
+
 def ai_category_qa_answer(category_id, text, language):
     data = _load_ai_category_file(category_id)
     if not data or language not in ('bn', 'hi', 'en'):
         return None
     key = norm(text)
-    # Temporary category readiness check: type C / সি / सी in this category chat.
-    if key in {'c', 'সি', 'सी'}:
-        category_name = str(data.get('category_names', {}).get(language, '')).strip()
-        if not category_name:
-            return None
-        return {
-            'bn': f'হ্যাঁ, আমি {category_name} ক্যাটাগরির প্রশ্ন-উত্তর আলাদা করেছি। এই ক্যাটাগরির নিজস্ব প্রশ্ন-উত্তর এখনো আসছে।',
-            'hi': f'हाँ, मैंने {category_name} श्रेणी के सवाल-जवाब अलग कर दिए हैं। इस श्रेणी के अपने सवाल-जवाब अभी आने वाले हैं।',
-            'en': f'Yes, I have separated the Q&A for the {category_name} category. This category’s own questions and answers are coming soon.'
-        }[language]
+    target = _category_redirect_target(text)
+    if target is not None and target != category_id:
+        target_names = _load_ai_category_file(target).get('category_names', {})
+        cat_name = str(target_names.get(language, AI_COMPANION_CATEGORIES[target][language])).strip()
+        picks = []
+        for idx in range(target * 20, target * 20 + 3):
+            picks.append(_AI_FIRST_NAMES[language][idx] + ' ' + _AI_SURNAMES[language][target])
+        if language == 'bn':
+            return f'এই বিষয়টি {cat_name} ক্যাটাগরির সঙ্গে বেশি মানানসই। চাইলে {", ".join(picks)}-এর সঙ্গে ওই ক্যাটাগরিতে কথা বলতে পারো। 😊'
+        if language == 'hi':
+            return f'यह विषय {cat_name} श्रेणी से ज़्यादा जुड़ा है। चाहो तो {", ".join(picks)} से उस श्रेणी में बात कर सकते हो। 😊'
+        return f'This topic fits the {cat_name} category better. You can chat with {", ".join(picks)} in that category. 😊'
     entries = data.get('qa', {}).get(language, [])
     for entry in entries:
         if not isinstance(entry, dict):
             continue
-        question = norm(entry.get('question', ''))
-        answer = str(entry.get('answer', '')).strip()
-        if question and key == question and _reply_matches_language(answer, language):
-            return answer
+        candidates = [entry.get('question', '')] + list(entry.get('aliases', []))
+        if any(norm(candidate) == key for candidate in candidates if candidate):
+            answer = str(entry.get('answer', '')).strip()
+            if answer and _reply_matches_language(answer, language):
+                return answer
     return None
 
 def romantic_unknown_reply(language, history):

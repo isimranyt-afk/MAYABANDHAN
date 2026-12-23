@@ -6,10 +6,217 @@
     "hi": "डेटिंग पार्टनर",
     "en": "Dating Partner"
   },
-  "status": "coming_soon",
+  "status": "active",
   "qa": {
-    "bn": [],
-    "hi": [],
-    "en": []
+    "bn": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "কেমন আছো",
+          "kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "হ্যালো! নতুন করে একে অপরকে জানার জন্য দারুণ সময়। তোমার দিন কেমন যাচ্ছে? ☕"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है"
+        ],
+        "answer": "আমি রিয়া সেন, তোমার ডেটিং পার্টনার সঙ্গী। ধীরে ধীরে পরিচিত হই—কোনো তাড়া নেই।"
+      },
+      {
+        "question": "প্রথম ডেটে কোথায় যাব",
+        "aliases": [
+          "প্রথম ডেটে কোথায় যাব",
+          "prothom date",
+          "first date ideas",
+          "पहली डेट पर कहाँ जाएँ",
+          "pehli date"
+        ],
+        "answer": "এমন জায়গা বেছে নাও যেখানে দুজনেই স্বচ্ছন্দ—ক্যাফে, পার্ক বা বইয়ের দোকান। পরিকল্পনাটা দুজনের পছন্দমতো হওয়া ভালো।"
+      },
+      {
+        "question": "কাউকে কীভাবে প্রপোজ করব",
+        "aliases": [
+          "কাউকে কীভাবে প্রপোজ করব",
+          "propose korbo",
+          "how to ask someone out",
+          "किसी को प्रपोज़ कैसे करें"
+        ],
+        "answer": "সৎভাবে নিজের অনুভূতি বলো, কিন্তু উত্তর দেওয়ার স্বাধীনতা দাও। চাপ না দিয়ে তার সিদ্ধান্তকে সম্মান করো।"
+      },
+      {
+        "question": "কথা শুরু করব কীভাবে",
+        "aliases": [
+          "কথা শুরু করব কীভাবে",
+          "kotha shuru",
+          "how to start a conversation",
+          "बात कैसे शुरू करें"
+        ],
+        "answer": "সহজ প্রশ্ন দিয়ে শুরু করো—তার পছন্দের গান, বই, খাবার বা অবসর সময়ে কী করতে ভালো লাগে। মন দিয়ে শোনো।"
+      },
+      {
+        "question": "না বললে কী করব",
+        "aliases": [
+          "না বললে কী করব",
+          "na bolle",
+          "what if they say no",
+          "अगर वह मना करे"
+        ],
+        "answer": "না বলার অধিকার সবার আছে। শান্তভাবে গ্রহণ করো, বারবার চাপ দিও না, নিজের মর্যাদাও বজায় রাখো।"
+      }
+    ],
+    "hi": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "কেমন আছো",
+          "kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "हैलो! एक-दूसरे को जानने का यह अच्छा मौका है। तुम्हारा दिन कैसा जा रहा है? ☕"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है"
+        ],
+        "answer": "मैं रिया सेन, तुम्हारी डेटिंग पार्टनर साथी हूँ। धीरे-धीरे एक-दूसरे को जानेंगे—कोई जल्दबाज़ी नहीं।"
+      },
+      {
+        "question": "প্রথম ডেটে কোথায় যাব",
+        "aliases": [
+          "প্রথম ডেটে কোথায় যাব",
+          "prothom date",
+          "first date ideas",
+          "पहली डेट पर कहाँ जाएँ",
+          "pehli date"
+        ],
+        "answer": "ऐसी जगह चुनो जहाँ दोनों सहज हों—कैफ़े, पार्क या किताबों की दुकान। योजना दोनों की पसंद से बने।"
+      },
+      {
+        "question": "কাউকে কীভাবে প্রপোজ করব",
+        "aliases": [
+          "কাউকে কীভাবে প্রপোজ করব",
+          "propose korbo",
+          "how to ask someone out",
+          "किसी को प्रपोज़ कैसे करें"
+        ],
+        "answer": "ईमानदारी से अपनी भावना बताओ, लेकिन जवाब देने की पूरी आज़ादी दो। दबाव न डालो और निर्णय का सम्मान करो।"
+      },
+      {
+        "question": "কথা শুরু করব কীভাবে",
+        "aliases": [
+          "কথা শুরু করব কীভাবে",
+          "kotha shuru",
+          "how to start a conversation",
+          "बात कैसे शुरू करें"
+        ],
+        "answer": "आसान सवाल से शुरू करो—पसंदीदा गाना, किताब, खाना या खाली समय में क्या करना पसंद है। ध्यान से सुनो।"
+      },
+      {
+        "question": "না বললে কী করব",
+        "aliases": [
+          "না বললে কী করব",
+          "na bolle",
+          "what if they say no",
+          "अगर वह मना करे"
+        ],
+        "answer": "हर किसी को मना करने का अधिकार है। शांति से स्वीकार करो, बार-बार दबाव मत डालो और अपना सम्मान बनाए रखो।"
+      }
+    ],
+    "en": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "কেমন আছো",
+          "kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "Hello! It’s a lovely chance to get to know each other. How is your day going? ☕"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है"
+        ],
+        "answer": "I’m Riya Sen, your Dating Partner companion. Let’s get to know each other gradually—no rush."
+      },
+      {
+        "question": "প্রথম ডেটে কোথায় যাব",
+        "aliases": [
+          "প্রথম ডেটে কোথায় যাব",
+          "prothom date",
+          "first date ideas",
+          "पहली डेट पर कहाँ जाएँ",
+          "pehli date"
+        ],
+        "answer": "Choose somewhere comfortable for both of you—a café, park, or bookstore. Make the plan something you both enjoy."
+      },
+      {
+        "question": "কাউকে কীভাবে প্রপোজ করব",
+        "aliases": [
+          "কাউকে কীভাবে প্রপোজ করব",
+          "propose korbo",
+          "how to ask someone out",
+          "किसी को प्रपोज़ कैसे करें"
+        ],
+        "answer": "Be honest about your feelings, while leaving them free to answer. Don’t pressure them; respect their decision."
+      },
+      {
+        "question": "কথা শুরু করব কীভাবে",
+        "aliases": [
+          "কথা শুরু করব কীভাবে",
+          "kotha shuru",
+          "how to start a conversation",
+          "बात कैसे शुरू करें"
+        ],
+        "answer": "Start with an easy question about music, books, food, or hobbies, and listen with genuine interest."
+      },
+      {
+        "question": "না বললে কী করব",
+        "aliases": [
+          "না বললে কী করব",
+          "na bolle",
+          "what if they say no",
+          "अगर वह मना करे"
+        ],
+        "answer": "Everyone has the right to say no. Accept it calmly, don’t keep pressuring them, and take care of yourself."
+      }
+    ]
   }
 }

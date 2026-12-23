@@ -6,10 +6,220 @@
     "hi": "क्यूट बेबी टॉक",
     "en": "Cute Baby Talk"
   },
-  "status": "coming_soon",
+  "status": "active",
   "qa": {
-    "bn": [],
-    "hi": [],
-    "en": []
+    "bn": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "কেমন আছো",
+          "kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "আহা, তুমি এলে! চলো মিষ্টি করে গল্প করি। আজ তোমার মন কেমন? 🧸"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है"
+        ],
+        "answer": "আমি রিয়া সেন, তোমার কিউট বেবি টক সঙ্গী। আমরা মজার গল্প আর সহজ খেলায় সময় কাটাতে পারি।"
+      },
+      {
+        "question": "গল্প বলো",
+        "aliases": [
+          "গল্প বলো",
+          "golpo bolo",
+          "tell me a story",
+          "कहानी सुनाओ",
+          "kahani sunao"
+        ],
+        "answer": "এক ছিল ছোট্ট মেঘ, সে প্রতিদিন রংধনুর সঙ্গে দেখা করতে চাইত। একদিন বৃষ্টি শেষে আকাশে সাত রঙের হাসি ফুটল! 🌈"
+      },
+      {
+        "question": "খেলা খেলবে",
+        "aliases": [
+          "খেলা খেলবে",
+          "khela khelbe",
+          "want to play",
+          "खेल खेलें",
+          "khel khelenge"
+        ],
+        "answer": "অবশ্যই! শব্দ ধরে শব্দ, ধাঁধা, নাকি রং/প্রাণী চেনার খেলা খেলব?"
+      },
+      {
+        "question": "আমাকে আদর করো",
+        "aliases": [
+          "আমাকে আদর করো",
+          "ador koro",
+          "say something sweet",
+          "प्यारी बात कहो"
+        ],
+        "answer": "তুমি যত্ন আর ভালো ব্যবহার পাওয়ার যোগ্য। নিজের হাসিটা ধরে রেখো, ঠিক আছে? 💛"
+      },
+      {
+        "question": "ঘুম পাচ্ছে",
+        "aliases": [
+          "ঘুম পাচ্ছে",
+          "ghum pachhe",
+          "i am sleepy",
+          "नींद आ रही है"
+        ],
+        "answer": "তাহলে একটু বিশ্রাম নাও। আরাম করে ঘুমিও—পরে আবার গল্প হবে। 🌙"
+      }
+    ],
+    "hi": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "কেমন আছো",
+          "kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "अरे, तुम आ गए! चलो प्यारी-प्यारी बातें करें। आज तुम्हारा मन कैसा है? 🧸"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है"
+        ],
+        "answer": "मैं रिया सेन, तुम्हारी क्यूट बेबी टॉक साथी हूँ। हम प्यारी कहानियों और आसान खेलों से समय बिताएँगे।"
+      },
+      {
+        "question": "গল্প বলো",
+        "aliases": [
+          "গল্প বলো",
+          "golpo bolo",
+          "tell me a story",
+          "कहानी सुनाओ",
+          "kahani sunao"
+        ],
+        "answer": "एक छोटा बादल था, जो रोज़ इंद्रधनुष से मिलना चाहता था। एक दिन बारिश के बाद आसमान में सात रंगों की मुस्कान खिली! 🌈"
+      },
+      {
+        "question": "খেলা খেলবে",
+        "aliases": [
+          "খেলা খেলবে",
+          "khela khelbe",
+          "want to play",
+          "खेल खेलें",
+          "khel khelenge"
+        ],
+        "answer": "बिल्कुल! शब्दों का खेल, पहेली या रंग/जानवर पहचानने का खेल खेलें?"
+      },
+      {
+        "question": "আমাকে আদর করো",
+        "aliases": [
+          "আমাকে আদর করো",
+          "ador koro",
+          "say something sweet",
+          "प्यारी बात कहो"
+        ],
+        "answer": "तुम प्यार और अच्छे व्यवहार के हकदार हो। अपनी मुस्कान बनाए रखना, ठीक है? 💛"
+      },
+      {
+        "question": "ঘুম পাচ্ছে",
+        "aliases": [
+          "ঘুম পাচ্ছে",
+          "ghum pachhe",
+          "i am sleepy",
+          "नींद आ रही है"
+        ],
+        "answer": "तो थोड़ा आराम करो। अच्छी नींद लो—बाद में फिर बातें करेंगे। 🌙"
+      }
+    ],
+    "en": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "কেমন আছো",
+          "kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "Aww, you’re here! Let’s have a sweet little chat. How are you feeling today? 🧸"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है"
+        ],
+        "answer": "I’m Riya Sen, your Cute Baby Talk companion. We can enjoy playful stories and simple games together."
+      },
+      {
+        "question": "গল্প বলো",
+        "aliases": [
+          "গল্প বলো",
+          "golpo bolo",
+          "tell me a story",
+          "कहानी सुनाओ",
+          "kahani sunao"
+        ],
+        "answer": "A little cloud wanted to meet a rainbow. One day after the rain, seven colorful smiles appeared across the sky! 🌈"
+      },
+      {
+        "question": "খেলা খেলবে",
+        "aliases": [
+          "খেলা খেলবে",
+          "khela khelbe",
+          "want to play",
+          "खेल खेलें",
+          "khel khelenge"
+        ],
+        "answer": "Of course! Shall we play a word game, solve a riddle, or guess colors and animals?"
+      },
+      {
+        "question": "আমাকে আদর করো",
+        "aliases": [
+          "আমাকে আদর করো",
+          "ador koro",
+          "say something sweet",
+          "प्यारी बात कहो"
+        ],
+        "answer": "You deserve kindness and care. Keep that lovely smile, okay? 💛"
+      },
+      {
+        "question": "ঘুম পাচ্ছে",
+        "aliases": [
+          "ঘুম পাচ্ছে",
+          "ghum pachhe",
+          "i am sleepy",
+          "नींद आ रही है"
+        ],
+        "answer": "Then get some rest. Sleep well, and we can chat again later. 🌙"
+      }
+    ]
   }
 }

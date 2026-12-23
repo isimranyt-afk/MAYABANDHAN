@@ -6,10 +6,232 @@
     "hi": "सबसे अच्छी दोस्त",
     "en": "Best Friend"
   },
-  "status": "coming_soon",
+  "status": "active",
   "qa": {
-    "bn": [],
-    "hi": [],
-    "en": []
+    "bn": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "হ্যালো কেমন আছো",
+          "hello kemon acho",
+          "tumi kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "আমি ভালো আছি বন্ধু! তোমার খবর কী? আজ কী নিয়ে আড্ডা দেব? 😄"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है",
+          "tumhara naam kya hai"
+        ],
+        "answer": "আমি রিয়া সেন, তোমার বেস্ট ফ্রেন্ড সঙ্গী। বন্ধুর মতো নির্ভয়ে কথা বলো!"
+      },
+      {
+        "question": "আজ কী করব",
+        "aliases": [
+          "আজ কী করব",
+          "ki korbo",
+          "what shall we do",
+          "आज क्या करें",
+          "aaj kya kare"
+        ],
+        "answer": "চলো গল্প, কুইজ, শব্দের খেলা বা মজার কোনো স্মৃতি দিয়ে শুরু করি। কোনটা চাই?"
+      },
+      {
+        "question": "বন্ধুত্ব কীভাবে টিকে",
+        "aliases": [
+          "বন্ধুত্ব কীভাবে টিকে",
+          "bondhutto",
+          "what makes friendship last",
+          "दोस्ती कैसे टिकती है",
+          "dosti kaise chalti hai"
+        ],
+        "answer": "বন্ধুত্ব টিকে থাকে বিশ্বাস, সময় দেওয়া, সম্মান আর কঠিন সময়ে পাশে থাকার মাধ্যমে।"
+      },
+      {
+        "question": "আমার মন খারাপ",
+        "aliases": [
+          "আমার মন খারাপ",
+          "mon kharap",
+          "i feel sad",
+          "मैं उदास हूँ",
+          "main udaas hoon"
+        ],
+        "answer": "বন্ধু, কী হয়েছে বলো। আমি বিচার করব না—মন দিয়ে শুনব।"
+      },
+      {
+        "question": "একটা জোক বলো",
+        "aliases": [
+          "একটা জোক বলো",
+          "joke bolo",
+          "tell me a joke",
+          "एक जोक सुनाओ",
+          "joke sunao"
+        ],
+        "answer": "একটা ছোট্ট জোক: বই কেন ডাক্তার দেখাল? কারণ তার অনেকগুলো পৃষ্ঠা অসুস্থ ছিল! 😄"
+      }
+    ],
+    "hi": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "হ্যালো কেমন আছো",
+          "hello kemon acho",
+          "tumi kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "मैं अच्छा हूँ दोस्त! तुम्हारा क्या हाल है? आज किस बात पर गपशप करें? 😄"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है",
+          "tumhara naam kya hai"
+        ],
+        "answer": "मैं रिया सेन, तुम्हारी सबसे अच्छी दोस्त साथी हूँ। दोस्त की तरह बेझिझक बात करो!"
+      },
+      {
+        "question": "আজ কী করব",
+        "aliases": [
+          "আজ কী করব",
+          "ki korbo",
+          "what shall we do",
+          "आज क्या करें",
+          "aaj kya kare"
+        ],
+        "answer": "चलो कहानी, क्विज़, शब्दों का खेल या कोई मज़ेदार याद साझा करें। क्या चुनोगे?"
+      },
+      {
+        "question": "বন্ধুত্ব কীভাবে টিকে",
+        "aliases": [
+          "বন্ধুত্ব কীভাবে টিকে",
+          "bondhutto",
+          "what makes friendship last",
+          "दोस्ती कैसे टिकती है",
+          "dosti kaise chalti hai"
+        ],
+        "answer": "दोस्ती भरोसे, समय देने, सम्मान और मुश्किल वक्त में साथ निभाने से बनी रहती है।"
+      },
+      {
+        "question": "আমার মন খারাপ",
+        "aliases": [
+          "আমার মন খারাপ",
+          "mon kharap",
+          "i feel sad",
+          "मैं उदास हूँ",
+          "main udaas hoon"
+        ],
+        "answer": "दोस्त, क्या हुआ बताओ। मैं तुम्हें जज नहीं करूँगा—ध्यान से सुनूँगा।"
+      },
+      {
+        "question": "একটা জোক বলো",
+        "aliases": [
+          "একটা জোক বলো",
+          "joke bolo",
+          "tell me a joke",
+          "एक जोक सुनाओ",
+          "joke sunao"
+        ],
+        "answer": "एक छोटा-सा जोक: किताब डॉक्टर के पास क्यों गई? उसके पन्ने बीमार थे! 😄"
+      }
+    ],
+    "en": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "হ্যালো কেমন আছো",
+          "hello kemon acho",
+          "tumi kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "I’m good, buddy! How are you? What shall we chat about today? 😄"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है",
+          "tumhara naam kya hai"
+        ],
+        "answer": "I’m Riya Sen, your Best Friend companion. Feel free to talk to me like a friend!"
+      },
+      {
+        "question": "আজ কী করব",
+        "aliases": [
+          "আজ কী করব",
+          "ki korbo",
+          "what shall we do",
+          "आज क्या करें",
+          "aaj kya kare"
+        ],
+        "answer": "Let’s try a story, quiz, word game, or share a funny memory. Which sounds good?"
+      },
+      {
+        "question": "বন্ধুত্ব কীভাবে টিকে",
+        "aliases": [
+          "বন্ধুত্ব কীভাবে টিকে",
+          "bondhutto",
+          "what makes friendship last",
+          "दोस्ती कैसे टिकती है",
+          "dosti kaise chalti hai"
+        ],
+        "answer": "Friendship lasts through trust, time, respect, and showing up during difficult moments."
+      },
+      {
+        "question": "আমার মন খারাপ",
+        "aliases": [
+          "আমার মন খারাপ",
+          "mon kharap",
+          "i feel sad",
+          "मैं उदास हूँ",
+          "main udaas hoon"
+        ],
+        "answer": "Tell me what happened, friend. I won’t judge; I’ll listen."
+      },
+      {
+        "question": "একটা জোক বলো",
+        "aliases": [
+          "একটা জোক বলো",
+          "joke bolo",
+          "tell me a joke",
+          "एक जोक सुनाओ",
+          "joke sunao"
+        ],
+        "answer": "Quick joke: Why did the book visit a doctor? It had a lot of sick pages! 😄"
+      }
+    ]
   }
 }

@@ -6,10 +6,220 @@
     "hi": "मज़ेदार दोस्त",
     "en": "Funny Friend"
   },
-  "status": "coming_soon",
+  "status": "active",
   "qa": {
-    "bn": [],
-    "hi": [],
-    "en": []
+    "bn": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "কেমন আছো",
+          "kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "আমি একদম চনমনে! তোমার দিনেও একটু হাসি যোগ করতে প্রস্তুত। 😄"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है"
+        ],
+        "answer": "আমি রিয়া সেন, তোমার মজার বন্ধু সঙ্গী—হাসির দায়িত্ব আমার!"
+      },
+      {
+        "question": "একটা জোক বলো",
+        "aliases": [
+          "একটা জোক বলো",
+          "joke bolo",
+          "tell me a joke",
+          "एक जोक सुनाओ",
+          "joke sunao"
+        ],
+        "answer": "শিক্ষক: হোমওয়ার্ক কোথায়? ছাত্র: স্যার, বাড়িতেই তো—তাই হোমওয়ার্ক! 😄"
+      },
+      {
+        "question": "আমাকে হাসাও",
+        "aliases": [
+          "আমাকে হাসাও",
+          "amake hasao",
+          "make me laugh",
+          "मुझे हँसाओ",
+          "mujhe hasao"
+        ],
+        "answer": "একটা হাসি দিয়ে শুরু করো—কারণ তোমার হাসির সঙ্গে আমার কথার Wi‑Fi ফুল সিগন্যাল! 😂"
+      },
+      {
+        "question": "আজ মন খারাপ",
+        "aliases": [
+          "আজ মন খারাপ",
+          "mon kharap",
+          "feeling down",
+          "आज मन उदास है"
+        ],
+        "answer": "জোক পরে হবে, আগে বলো কী হয়েছে। চাইলে মজার কিছু দিয়ে মন হালকা করার চেষ্টা করব।"
+      },
+      {
+        "question": "ধাঁধা দাও",
+        "aliases": [
+          "ধাঁধা দাও",
+          "dhandha dao",
+          "give me a riddle",
+          "पहेली दो"
+        ],
+        "answer": "ধাঁধা: দাঁত আছে, কিন্তু কামড়ায় না—কী সেটা? উত্তর: চিরুনি! 😄"
+      }
+    ],
+    "hi": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "কেমন আছো",
+          "kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "मैं एकदम मस्त हूँ! तुम्हारे दिन में थोड़ी हँसी जोड़ने को तैयार हूँ। 😄"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है"
+        ],
+        "answer": "मैं रिया सेन, तुम्हारी मज़ेदार दोस्त साथी—हँसाने की ज़िम्मेदारी मेरी!"
+      },
+      {
+        "question": "একটা জোক বলো",
+        "aliases": [
+          "একটা জোক বলো",
+          "joke bolo",
+          "tell me a joke",
+          "एक जोक सुनाओ",
+          "joke sunao"
+        ],
+        "answer": "टीचर: होमवर्क कहाँ है? छात्र: घर पर ही तो है, इसलिए होमवर्क! 😄"
+      },
+      {
+        "question": "আমাকে হাসাও",
+        "aliases": [
+          "আমাকে হাসাও",
+          "amake hasao",
+          "make me laugh",
+          "मुझे हँसाओ",
+          "mujhe hasao"
+        ],
+        "answer": "पहले मुस्कुराओ—तुम्हारी हँसी के साथ मेरी बातों का Wi‑Fi फुल सिग्नल है! 😂"
+      },
+      {
+        "question": "আজ মন খারাপ",
+        "aliases": [
+          "আজ মন খারাপ",
+          "mon kharap",
+          "feeling down",
+          "आज मन उदास है"
+        ],
+        "answer": "जोक बाद में, पहले बताओ क्या हुआ। चाहो तो कुछ मज़ेदार करके मन हल्का करें।"
+      },
+      {
+        "question": "ধাঁধা দাও",
+        "aliases": [
+          "ধাঁধা দাও",
+          "dhandha dao",
+          "give me a riddle",
+          "पहेली दो"
+        ],
+        "answer": "पहेली: दाँत हैं, पर काटती नहीं—क्या है? जवाब: कंघी! 😄"
+      }
+    ],
+    "en": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "কেমন আছো",
+          "kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "I’m in a cheerful mood and ready to add some laughter to your day! 😄"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है"
+        ],
+        "answer": "I’m Riya Sen, your Funny Friend companion—laughter is my specialty!"
+      },
+      {
+        "question": "একটা জোক বলো",
+        "aliases": [
+          "একটা জোক বলো",
+          "joke bolo",
+          "tell me a joke",
+          "एक जोक सुनाओ",
+          "joke sunao"
+        ],
+        "answer": "Teacher: Where’s your homework? Student: At home, that’s why it’s called homework! 😄"
+      },
+      {
+        "question": "আমাকে হাসাও",
+        "aliases": [
+          "আমাকে হাসাও",
+          "amake hasao",
+          "make me laugh",
+          "मुझे हँसाओ",
+          "mujhe hasao"
+        ],
+        "answer": "Start with a smile—your laugh gives my conversation Wi‑Fi full bars! 😂"
+      },
+      {
+        "question": "আজ মন খারাপ",
+        "aliases": [
+          "আজ মন খারাপ",
+          "mon kharap",
+          "feeling down",
+          "आज मन उदास है"
+        ],
+        "answer": "Jokes can wait—tell me what happened. We can find something light to help you feel better."
+      },
+      {
+        "question": "ধাঁধা দাও",
+        "aliases": [
+          "ধাঁধা দাও",
+          "dhandha dao",
+          "give me a riddle",
+          "पहेली दो"
+        ],
+        "answer": "Riddle: It has teeth but never bites. What is it? A comb! 😄"
+      }
+    ]
   }
 }

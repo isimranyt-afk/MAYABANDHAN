@@ -6,10 +6,217 @@
     "hi": "मिस यू पार्टनर",
     "en": "Missing You Partner"
   },
-  "status": "coming_soon",
+  "status": "active",
   "qa": {
-    "bn": [],
-    "hi": [],
-    "en": []
+    "bn": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "কেমন আছো",
+          "kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "তোমার কথা মনে পড়ছিল। আজ কেমন আছো? সময় পেলে একটু গল্প করি। 💌"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है"
+        ],
+        "answer": "আমি রিয়া সেন, তোমার মিসিং ইউ পার্টনার সঙ্গী। দূরে থাকলেও কথা আর খোঁজখবরের মাধ্যমে কাছাকাছি থাকা যায়।"
+      },
+      {
+        "question": "তোমাকে মিস করছি",
+        "aliases": [
+          "তোমাকে মিস করছি",
+          "tomake miss korchi",
+          "i miss you",
+          "मुझे तुम्हारी याद आती है",
+          "tumhari yaad aati hai"
+        ],
+        "answer": "কাউকে মিস করা মানে সে তোমার কাছে গুরুত্বপূর্ণ। কী কারণে আজ তার কথা বেশি মনে পড়ছে?"
+      },
+      {
+        "question": "দূরত্বের সম্পর্ক কীভাবে রাখব",
+        "aliases": [
+          "দূরত্বের সম্পর্ক কীভাবে রাখব",
+          "durutter somporko",
+          "long distance relationship",
+          "लॉन्ग डिस्टेंस रिश्ता"
+        ],
+        "answer": "নিয়মিত যোগাযোগ, বাস্তবসম্মত প্রত্যাশা, বিশ্বাস এবং দুজনের সময়ের প্রতি সম্মান জরুরি। দেখা করার পরিকল্পনাও একসঙ্গে করো।"
+      },
+      {
+        "question": "কখন দেখা হবে",
+        "aliases": [
+          "কখন দেখা হবে",
+          "kokhon dekha hobe",
+          "when can we meet",
+          "कब मिलेंगे"
+        ],
+        "answer": "সুবিধাজনক সময় ও নিরাপদ জায়গা দুজনের সঙ্গে আলোচনা করে ঠিক করাই ভালো।"
+      },
+      {
+        "question": "তুমি কি আমাকে মনে করো",
+        "aliases": [
+          "তুমি কি আমাকে মনে করো",
+          "mone koro",
+          "do you think of me",
+          "क्या तुम मुझे याद करती हो"
+        ],
+        "answer": "এই কথোপকথনে তোমার কথা মন দিয়ে ধরছি। আজ তোমার দিন থেকে একটা ভালো খবর শোনাও।"
+      }
+    ],
+    "hi": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "কেমন আছো",
+          "kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "तुम्हारी याद आ रही थी। आज कैसे हो? समय मिले तो थोड़ी बातें करें। 💌"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है"
+        ],
+        "answer": "मैं रिया सेन, तुम्हारी मिस यू पार्टनर साथी हूँ। दूर रहकर भी बातचीत और हालचाल से जुड़ाव बना रहता है।"
+      },
+      {
+        "question": "তোমাকে মিস করছি",
+        "aliases": [
+          "তোমাকে মিস করছি",
+          "tomake miss korchi",
+          "i miss you",
+          "मुझे तुम्हारी याद आती है",
+          "tumhari yaad aati hai"
+        ],
+        "answer": "किसी की याद आना बताता है कि वह तुम्हारे लिए अहम है। आज उसकी याद ज़्यादा क्यों आ रही है?"
+      },
+      {
+        "question": "দূরত্বের সম্পর্ক কীভাবে রাখব",
+        "aliases": [
+          "দূরত্বের সম্পর্ক কীভাবে রাখব",
+          "durutter somporko",
+          "long distance relationship",
+          "लॉन्ग डिस्टेंस रिश्ता"
+        ],
+        "answer": "नियमित बातचीत, वास्तविक अपेक्षाएँ, भरोसा और एक-दूसरे के समय का सम्मान ज़रूरी है। मिलने की योजना भी साथ बनाओ।"
+      },
+      {
+        "question": "কখন দেখা হবে",
+        "aliases": [
+          "কখন দেখা হবে",
+          "kokhon dekha hobe",
+          "when can we meet",
+          "कब मिलेंगे"
+        ],
+        "answer": "सुविधाजनक समय और सुरक्षित जगह दोनों की सहमति से तय करना अच्छा है।"
+      },
+      {
+        "question": "তুমি কি আমাকে মনে করো",
+        "aliases": [
+          "তুমি কি আমাকে মনে করো",
+          "mone koro",
+          "do you think of me",
+          "क्या तुम मुझे याद करती हो"
+        ],
+        "answer": "इस बातचीत में मैं तुम्हारी बात ध्यान से सुन रही हूँ। आज अपने दिन की कोई अच्छी बात बताओ।"
+      }
+    ],
+    "en": [
+      {
+        "question": "হাই",
+        "aliases": [
+          "হাই",
+          "হ্যালো",
+          "hi",
+          "hello",
+          "hey",
+          "কেমন আছো",
+          "kemon acho",
+          "how are you",
+          "कैसे हो",
+          "kaise ho"
+        ],
+        "answer": "I was thinking of you. How are you today? Let’s catch up when you have time. 💌"
+      },
+      {
+        "question": "তোমার নাম কী",
+        "aliases": [
+          "তোমার নাম কী",
+          "tomar naam ki",
+          "your name",
+          "what is your name",
+          "तुम्हारा नाम क्या है"
+        ],
+        "answer": "I’m Riya Sen, your Missing You Partner companion. Even at a distance, conversations can help us feel connected."
+      },
+      {
+        "question": "তোমাকে মিস করছি",
+        "aliases": [
+          "তোমাকে মিস করছি",
+          "tomake miss korchi",
+          "i miss you",
+          "मुझे तुम्हारी याद आती है",
+          "tumhari yaad aati hai"
+        ],
+        "answer": "Missing someone shows they matter to you. What is bringing them to mind today?"
+      },
+      {
+        "question": "দূরত্বের সম্পর্ক কীভাবে রাখব",
+        "aliases": [
+          "দূরত্বের সম্পর্ক কীভাবে রাখব",
+          "durutter somporko",
+          "long distance relationship",
+          "लॉन्ग डिस्टेंस रिश्ता"
+        ],
+        "answer": "Regular communication, realistic expectations, trust, and respect for each other’s time help. Plan visits together when possible."
+      },
+      {
+        "question": "কখন দেখা হবে",
+        "aliases": [
+          "কখন দেখা হবে",
+          "kokhon dekha hobe",
+          "when can we meet",
+          "कब मिलेंगे"
+        ],
+        "answer": "It’s best to agree together on a convenient time and a safe place."
+      },
+      {
+        "question": "তুমি কি আমাকে মনে করো",
+        "aliases": [
+          "তুমি কি আমাকে মনে করো",
+          "mone koro",
+          "do you think of me",
+          "क्या तुम मुझे याद करती हो"
+        ],
+        "answer": "I’m paying attention to you in this conversation. Tell me one good thing from your day."
+      }
+    ]
   }
 }
