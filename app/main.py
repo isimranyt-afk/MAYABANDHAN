@@ -1035,7 +1035,21 @@ def _natural_conversation_reply(cid, text, language, history):
        'time':['সময়টা বেশ দ্রুত কেটে যায়, তাই না? তোমার ওখানে এখন কয়টা বাজে?','দিনের কোন সময়টা তোমার সবচেয়ে ভালো লাগে?'],
        'celebration':['উৎসব মানেই আনন্দ আর অনেক গল্প! তোমার সবচেয়ে প্রিয় উৎসব কোনটা?','বিশেষ দিনে তুমি কীভাবে সময় কাটাতে ভালোবাসো?'],
        'memory':['ছোটবেলার কিছু স্মৃতি মনে পড়লে এখনও হাসি পায়। তোমার মনে থাকা মজার স্মৃতি কোনটা?','পুরোনো ছবি দেখলে কত কথা মনে পড়ে, তাই না?'],
-       'problem':['সমস্যাটা একটু খুলে বলো, কীভাবে সাহায্য করতে পারি দেখি।','একসঙ্গে ভাবলে হয়তো একটা উপায় বের হবে। কী হয়েছে?']
+       'problem':['সমস্যাটা একটু খুলে বলো, কীভাবে সাহায্য করতে পারি দেখি।','একসঙ্গে ভাবলে হয়তো একটা উপায় বের হবে। কী হয়েছে?'],
+       "pets":["পোষা প্রাণী আমার বেশ ভালো লাগে। তোমার বাসায় কোনো পোষা প্রাণী আছে?","কুকুর আর বিড়াল—দুটোই মিষ্টি! তুমি কোনটা বেশি পছন্দ করো?"],
+       "books":["গল্পের বই পড়তে ভালো লাগে, বিশেষ করে রহস্যের গল্প। তুমি কী ধরনের বই পড়ো?","শেষ কোন বইটা পড়েছ? ভালো লাগলে আমাকেও বলো।"],
+       "cooking":["নতুন রান্না শিখতে মজা লাগে। তুমি রান্না করতে পারো?","তোমার পছন্দের ঘরোয়া খাবার কোনটা?"],
+       "phone":["ফোনে গান শোনা আর বন্ধুদের সঙ্গে কথা বলা হয়। তুমি ফোনে সবচেয়ে বেশি কী করো?","নতুন অ্যাপ ঘাঁটতে ভালো লাগে, তবে সময়ের খেয়াল রাখতে হয়!"],
+       "internet":["ইন্টারনেটে অনেক কিছু শেখা যায়। তুমি বেশি কী দেখো—ভিডিও, খবর, নাকি গান?","অনলাইনে মজার কিছু পেলে বন্ধুদের সঙ্গে শেয়ার করো?"],
+       "art":["ছবি আঁকা বা সুন্দর কিছু তৈরি করতে ভালো লাগে। তোমার কোনো সৃজনশীল শখ আছে?","রং করতে ভালো লাগে, নাকি ছবি তুলতে?"],
+       "sleep":["ঘুম ঠিকমতো না হলে সারাদিন ক্লান্ত লাগে। তুমি সাধারণত কখন ঘুমাও?","ছুটির দিনে একটু বেশি ঘুমাতে ইচ্ছে করে! তোমারও হয়?"],
+       "transport":["বাসে, ট্রেনে নাকি বাইকে—কোন যাত্রা তোমার বেশি ভালো লাগে?","তোমাদের ওখানে যাতায়াতের সবচেয়ে সহজ উপায় কী?"],
+       "neighbourhood":["এলাকার পরিবেশ ভালো হলে থাকতে ভালো লাগে। তোমাদের পাড়ায় কী কী আছে?","তোমাদের পাড়ার সবচেয়ে পরিচিত জায়গাটা কোনটা?"],
+       "compliment":["এভাবে সুন্দর করে বললে লজ্জা লাগে 😊 ধন্যবাদ! তোমার দিন কেমন যাচ্ছে?","তোমার কথাটা মিষ্টি ছিল। আচ্ছা, আর কী বলতে চাইছিলে?"],
+       "boundary":["যেটাতে তুমি স্বচ্ছন্দ নও, সেটা বলতেই পারো। দুজনের স্বস্তি আর সম্মান জরুরি।","কোনো বিষয়ে না বলতে চাইলে নিশ্চিন্তে বলো, আমি বুঝব।"],
+       "confusion":["আমি হয়তো ঠিক বুঝিনি—আরেকটু সহজ করে বলবে?","তুমি কি এটা বলতে চাইছ যে…? একটু বুঝিয়ে বলো।"],
+       "thanks":["স্বাগতম! তোমার কাজে লাগলে আমারও ভালো লাগল 😊","আরে, ধন্যবাদ দেওয়ার কী আছে! আর কিছু বলবে?"],
+       "weatherfeel":["আজকের আবহাওয়া নিয়ে তোমার কী মনে হচ্ছে?","বৃষ্টি হলে তোমার ঘরে থাকতে ভালো লাগে, নাকি বাইরে যেতে?"]
       },
       'hi':{
        'ack':['हाँ 😊 बताओ, तुम्हें क्या लगता है?','हम्म, समझ गई। तुम्हारे साथ भी ऐसा हुआ है?','अच्छा! फिर क्या हुआ?','सच में? थोड़ा खुलकर बताओ।','वाह! सुनकर अच्छा लगा। और बताओ?'],
@@ -1068,7 +1082,21 @@ def _natural_conversation_reply(cid, text, language, history):
        'time':['समय कितनी जल्दी बीत जाता है! तुम्हारे यहाँ अभी कितने बजे हैं?','दिन का कौन-सा समय तुम्हें सबसे अच्छा लगता है?'],
        'celebration':['त्योहारों में कितनी रौनक होती है! तुम्हारा पसंदीदा त्योहार कौन-सा है?','खास दिन कैसे मनाना पसंद करते हो?'],
        'memory':['बचपन की कुछ बातें याद करके आज भी हँसी आती है। तुम्हारी कोई प्यारी याद?','पुरानी तस्वीरें कितनी यादें ताज़ा कर देती हैं, है ना?'],
-       'problem':['थोड़ा विस्तार से बताओ, देखते हैं कैसे मदद कर सकती हूँ।','मिलकर सोचें तो शायद कोई हल निकल आए। क्या हुआ?']
+       'problem':['थोड़ा विस्तार से बताओ, देखते हैं कैसे मदद कर सकती हूँ।','मिलकर सोचें तो शायद कोई हल निकल आए। क्या हुआ?'],
+       "pets":["मुझे पालतू जानवर अच्छे लगते हैं। तुम्हारे घर में कोई पेट है?","कुत्ते और बिल्ली दोनों प्यारे हैं! तुम्हें कौन ज़्यादा पसंद है?"],
+       "books":["मुझे कहानियाँ पढ़ना पसंद है, खासकर रहस्य वाली। तुम कैसी किताबें पढ़ते हो?","आखिरी बार कौन-सी किताब पढ़ी थी?"],
+       "cooking":["नई डिश बनाना सीखना मज़ेदार है। क्या तुम्हें खाना बनाना आता है?","तुम्हारा पसंदीदा घर का खाना क्या है?"],
+       "phone":["फोन पर गाने सुनती हूँ और दोस्तों से बात करती हूँ। तुम फोन पर सबसे ज़्यादा क्या करते हो?","नए ऐप देखना अच्छा लगता है, बस समय का ध्यान रखना चाहिए!"],
+       "internet":["इंटरनेट से बहुत कुछ सीख सकते हैं। तुम ज़्यादातर क्या देखते हो—वीडियो, खबरें या गाने?","कोई मज़ेदार चीज़ मिले तो दोस्तों से शेयर करते हो?"],
+       "art":["चित्र बनाना या कुछ नया बनाना अच्छा लगता है। तुम्हारा कोई क्रिएटिव शौक है?","तुम्हें रंग भरना पसंद है या तस्वीरें लेना?"],
+       "sleep":["नींद पूरी न हो तो पूरा दिन थकान रहती है। तुम आमतौर पर कब सोते हो?","छुट्टी के दिन देर तक सोने का मन करता है! तुम्हारे साथ भी?"],
+       "transport":["बस, ट्रेन या बाइक—किससे सफर करना पसंद है?","तुम्हारे इलाके में आने-जाने का आसान तरीका क्या है?"],
+       "neighbourhood":["अच्छा माहौल हो तो इलाके में रहना अच्छा लगता है। तुम्हारे मोहल्ले में क्या-क्या है?","तुम्हारे इलाके की सबसे मशहूर जगह कौन-सी है?"],
+       "compliment":["इतनी अच्छी बात सुनकर थोड़ी शर्म आ गई 😊 शुक्रिया! तुम्हारा दिन कैसा है?","तुमने बड़ी प्यारी बात कही। और बताओ?"],
+       "boundary":["जिस बात में सहज न हो, साफ बता सकते हो। दोनों की सहजता और सम्मान ज़रूरी है।","अगर किसी बात के लिए मना करना हो तो बेझिझक कहो, मैं समझूँगी।"],
+       "confusion":["शायद मैं ठीक से नहीं समझी—थोड़ा और आसान करके बताओगे?","क्या तुम्हारा मतलब यह है…? ज़रा समझाओ।"],
+       "thanks":["स्वागत है! तुम्हारे काम आया तो मुझे भी अच्छा लगा 😊","अरे, इसमें शुक्रिया कैसा! और कुछ पूछना है?"],
+       "weatherfeel":["आज के मौसम के बारे में तुम्हारा क्या कहना है?","बारिश में घर पर रहना पसंद है या बाहर जाना?"]
       },
       'en':{
        'ack':['Yeah 😊 What do you think?','I see. Has that happened to you too?','Oh really! What happened next?','Seriously? Tell me a little more.','That’s lovely! What else?'],
@@ -1101,7 +1129,21 @@ def _natural_conversation_reply(cid, text, language, history):
        'time':['Time flies, doesn’t it? What time is it where you are?','What is your favourite time of day?'],
        'celebration':['Festivals bring so much joy! Which one is your favourite?','How do you like celebrating special days?'],
        'memory':['Some childhood memories still make me smile. What is one of your favourite memories?','Old photos bring back so many stories, don’t they?'],
-       'problem':['Tell me a little more and let’s see how I can help.','Maybe we can figure it out together. What happened?']
+       'problem':['Tell me a little more and let’s see how I can help.','Maybe we can figure it out together. What happened?'],
+       "pets":["I like pets a lot. Do you have any at home?","Dogs and cats are both adorable. Which do you prefer?"],
+       "books":["I enjoy storybooks, especially mysteries. What kind of books do you read?","What was the last book you read? Would you recommend it?"],
+       "cooking":["Learning a new recipe sounds fun. Can you cook?","What is your favourite home-cooked meal?"],
+       "phone":["I listen to music and chat with friends on my phone. What do you use yours for most?","I like exploring new apps, but it is easy to lose track of time!"],
+       "internet":["There is so much to learn online. Do you mostly watch videos, read news, or listen to music?","Do you share funny things you find online with friends?"],
+       "art":["I enjoy drawing and making creative things. Do you have a creative hobby?","Do you prefer painting or taking photos?"],
+       "sleep":["Not getting enough sleep makes the whole day tiring. What time do you usually sleep?","Sleeping in on a day off feels great! Do you do that too?"],
+       "transport":["Do you prefer travelling by bus, train, or bike?","What is the easiest way to get around where you live?"],
+       "neighbourhood":["A friendly neighbourhood makes a place feel like home. What is yours like?","What is the best-known place in your neighbourhood?"],
+       "compliment":["That is so sweet of you to say 😊 Thank you! How is your day going?","You made me smile. What else is on your mind?"],
+       "boundary":["You can say what you are or are not comfortable with. Mutual respect matters.","If you want to say no to something, that is completely okay."],
+       "confusion":["I may have misunderstood. Could you explain it a little differently?","Do you mean that…? Tell me a little more."],
+       "thanks":["You are welcome! I’m glad it helped 😊","No need to thank me. Anything else you want to talk about?"],
+       "weatherfeel":["What do you think of the weather today?","Do you enjoy staying in when it rains, or going outside?"]
       }
     }
     recent=[]
@@ -1144,7 +1186,21 @@ def _natural_conversation_reply(cid, text, language, history):
       ('time',r'কয়টা বাজে|কটা বাজে|সময় কত|সময় কত|what time|time is it|কোন সময়|what time is it|kitne baje|समय क्या|कितने बजे'),
       ('celebration',r'উৎসব|পুজো|পূজা|ঈদ|দুর্গাপূজা|জন্মদিন|birthday|festival|celebrate|eid|puja|त्योहार|जन्मदिन|ईद|पूजा'),
       ('memory',r'স্মৃতি|মনে পড়ে|মনে পড়ে|ছোটবেলা|পুরোনো ছবি|memory|memories|childhood|remember|bachpan|yaad|याद|बचपन|यादें'),
-      ('problem',r'সমস্যা|বিপদে|কি করব|কী করব|help me|problem|trouble|issue|madad|pareshani|समस्या|मदद|परेशानी')
+      ('problem',r'সমস্যা|বিপদে|কি করব|কী করব|help me|problem|trouble|issue|madad|pareshani|समस्या|मदद|परेशानी'),
+      ('pets',r'পোষা প্রাণী|কুকুর|বিড়াল|বিড়াল|pet|pets|dog|cat|puppy|kitten|पालतू|कुत्ता|बिल्ली'),
+      ('books',r'বই|বই পড়|বই পড়|গল্পের বই|book|books|novel|reading|kitab|किताब|पुस्तक|उपन्यास'),
+      ('cooking',r'রান্না|রাঁধ|রেসিপি|cooking|cook|recipe|kitchen|khana banana|खाना बनाना|रसोई|रेसिपी'),
+      ('phone',r'ফোন|মোবাইল|মেসেজ|মোবাইলে|phone|mobile|smartphone|message|msg|फोन|मोबाइल|मैसेज'),
+      ('internet',r'ইন্টারনেট|অনলাইন|ইউটিউব|সোশ্যাল মিডিয়া|internet|online|youtube|social media|reels|नेट|इंटरनेट|ऑनलाइन|यूट्यूब'),
+      ('art',r'আঁকা|ছবি আঁক|ফটোগ্রাফি|ছবি তোলা|drawing|painting|photography|art|sketch|चित्र|पेंटिंग|फोटोग्राफी'),
+      ('sleep',r'ঘুম|ঘুমাও|ঘুমাব|ঘুমাতে|sleep|sleeping|bedtime|ঘুম থেকে|sona|neend|सोना|नींद'),
+      ('transport',r'বাসে|ট্রেন|যাতায়াত|যাতায়াত|বাসস্ট্যান্ড|স্টেশন|bus|train|travel by|transport|station|bus stand|बस|ट्रेन|यातायात|स्टेशन'),
+      ('neighbourhood',r'পাড়া|পাড়া|এলাকা|আশেপাশে|প্রতিবেশী|neighbourhood|neighborhood|locality|area|nearby|mohalla|इलाका|मोहल्ला|पड़ोस'),
+      ('compliment',r'সুন্দর লাগ|ভালো লাগো|মিষ্টি|cute|beautiful|pretty|looking good|sweet girl|khubsurat|pyari|सुंदर|प्यारी'),
+      ('boundary',r'স্বচ্ছন্দ|অস্বস্তি|না বলতে|ব্যক্তিগত|comfortable|uncomfortable|consent|boundary|privacy|comfortable nahi|असहज|निजी|इजाज़त'),
+      ('confusion',r'বুঝিনি|বুঝলাম না|মানে কী|কী বলতে|বোঝাও|dont understand|don.t understand|what do you mean|explain|samjha nahi|मतलब क्या|समझ नहीं'),
+      ('thanks',r'ধন্যবাদ|থ্যাংক|thank you|thanks|thnx|shukriya|धन्यवाद|शुक्रिया'),
+      ('weatherfeel',r'আজকের আবহাওয়া|আজ আবহাওয়া|বৃষ্টিতে|বৃষ্টি হলে|weather today|rainy day|barish|मौसम आज|बारिश में')
     ]
     for key,pattern in patterns:
         if re.search(pattern,q,re.I): return choose(key)
