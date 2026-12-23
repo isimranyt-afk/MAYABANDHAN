@@ -716,6 +716,22 @@ if(chatgptNewChatButton){
   toast(language==='bn'?'নতুন চ্যাট শুরু হয়েছে':language==='hi'?'नई चैट शुरू हुई':'New chat started');
  });
 }
+function showMayaPlanComingSoon(){
+ const screen=$('#comingSoonScreen');if(!screen)return;
+ const label=$('#comingSoonLanguage');if(label)label.textContent=language==='bn'?'প্ল্যান আপডেট':language==='hi'?'प्लान अपडेट':'Plan update';
+ const heading=$('#comingSoonHeading');if(heading)heading.textContent='Coming Soon';
+ const detail=$('#comingSoonDetail');if(detail)detail.textContent=language==='bn'?'MAYABANDHAN-এর প্ল্যান আপডেট সুবিধা শিগগিরই আসছে। আপাতত আগের চ্যাটে ফিরে যেতে পারো।':language==='hi'?'MAYABANDHAN प्लान अपडेट जल्द आ रहा है। अभी आप पिछली चैट पर लौट सकते हैं।':'MAYABANDHAN plan updates are coming soon. You can return to your chat for now.';
+ const back=$('#comingSoonBack');if(back)back.textContent=language==='bn'?'চ্যাটে ফিরে যাও':language==='hi'?'चैट पर लौटें':'Back to chat';
+ const pill=$('.coming-soon-pill');if(pill)pill.textContent='Coming Soon';
+ screen.dataset.source='plan';screen.classList.remove('hidden');screen.setAttribute('aria-hidden','false');
+}
+function showMayaLimitActions(){
+ const box=document.createElement('div');box.className='maya-limit-actions';
+ const label=document.createElement('p');label.textContent=language==='bn'?'AI ব্যবহারের সীমা শেষ হয়েছে।':language==='hi'?'AI उपयोग की सीमा पूरी हो गई है।':'AI usage limit reached.';
+ const update=document.createElement('button');update.type='button';update.textContent=language==='bn'?'প্ল্যান আপডেট':'Update Plan';update.addEventListener('click',showMayaPlanComingSoon);
+ const fresh=document.createElement('button');fresh.type='button';fresh.textContent=language==='bn'?'নতুন চ্যাট':'New Chat';fresh.addEventListener('click',()=>chatgptNewChatButton?.click());
+ box.append(label,update,fresh);$('#messages').append(box);$('#messages').scrollTop=$('#messages').scrollHeight;
+}
 async function sendChatText(text){
  if(busy||!active||!text)return;
  const input=$('#messageInput');input.value='';bubble('user',text);
@@ -725,7 +741,7 @@ async function sendChatText(text){
  const dots=document.createElement('span');dots.className='typing-dots';dots.textContent='…';
  typing.append(avatar,label,dots);$('#messages').append(typing);$('#messages').scrollTop=$('#messages').scrollHeight;
  busy=true;$('#send').disabled=true;$('#voiceHold').disabled=true;
- try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,session_id:chatSessionId,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
+ try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,session_id:chatSessionId,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0);if(r.limit_reached)showMayaLimitActions()}
  catch(err){typing.remove();bubble('assistant',tr('failed'));toast(err.message)}
  finally{busy=false;$('#send').disabled=false;$('#voiceHold').disabled=false}
 }
