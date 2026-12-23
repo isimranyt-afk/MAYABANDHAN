@@ -102,5 +102,7 @@ def test_category_qa_cached_index_matches_native_romanized_and_typo_inputs():
             assert len(entries) == 15000
             romanized, answer = entries[0]
             assert exact
-            assert _find_category_qa_entry(category_id, language, romanized) == answer
+            native = next((key for key, entry_id in exact.items()
+                           if entry_id == 0 and re.search(r'[\u0980-\u09ff\u0900-\u097f]', key)), romanized)
+            assert _find_category_qa_entry(category_id, language, native) == answer
             assert _find_category_qa_entry(category_id, language, romanized) == answer
