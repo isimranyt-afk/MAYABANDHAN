@@ -991,8 +991,24 @@ window.addEventListener('beforeinstallprompt',e=>{
 });
 window.addEventListener('appinstalled',()=>{
  installPrompt=null;localStorage.setItem('maya_pwa_installed','yes');
- const b=$('#installGateButton');if(b){b.disabled=true;b.textContent=language==='bn'?'ইনস্টল সম্পূর্ণ হয়েছে ✓':language==='hi'?'इंस्टॉल पूरा हुआ ✓':'Installed ✓'}
- const hint=$('#installGateHint');if(hint)hint.textContent=language==='bn'?'MAYABANDHAN ইনস্টল হয়েছে। হোম স্ক্রিন থেকে অ্যাপটি খুলুন।':language==='hi'?'MAYABANDHAN इंस्टॉल हो गया है। इसे होम स्क्रीन से खोलें।':'MAYABANDHAN is installed. Open it from your home screen.';
+ const installedCopy={
+  bn:['ইনস্টল সম্পূর্ণ হয়েছে ✓','MAYABANDHAN ইনস্টল হয়েছে। হোম স্ক্রিন থেকে অ্যাপটি খুলুন।'],
+  hi:['इंस्टॉल पूरा हुआ ✓','MAYABANDHAN इंस्टॉल हो गया है। इसे होम स्क्रीन से खोलें।'],
+  en:['Installation complete ✓','MAYABANDHAN is installed. Open it from your home screen.'],
+  ta:['நிறுவல் முடிந்தது ✓','MAYABANDHAN நிறுவப்பட்டது. முகப்புத் திரையில் இருந்து செயலியைத் திறக்கவும்.'],
+  te:['ఇన్‌స్టాలేషన్ పూర్తయింది ✓','MAYABANDHAN ఇన్‌స్టాల్ అయింది. హోమ్ స్క్రీన్ నుండి యాప్‌ను తెరవండి.'],
+  mr:['इन्स्टॉल पूर्ण झाले ✓','MAYABANDHAN इन्स्टॉल झाले आहे. होम स्क्रीनवरून अॅप उघडा.'],
+  gu:['ઇન્સ્ટોલ પૂર્ણ થયું ✓','MAYABANDHAN ઇન્સ્ટોલ થઈ ગયું છે. હોમ સ્ક્રીન પરથી એપ ખોલો.'],
+  kn:['ಸ್ಥಾಪನೆ ಪೂರ್ಣಗೊಂಡಿದೆ ✓','MAYABANDHAN ಸ್ಥಾಪಿಸಲಾಗಿದೆ. ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ನಿಂದ ಆ್ಯಪ್ ತೆರೆಯಿರಿ.'],
+  ml:['ഇൻസ്റ്റാളേഷൻ പൂർത്തിയായി ✓','MAYABANDHAN ഇൻസ്റ്റാൾ ചെയ്തു. ഹോം സ്ക്രീനിൽ നിന്ന് ആപ്പ് തുറക്കുക.'],
+  pa:['ਇੰਸਟਾਲ ਪੂਰਾ ਹੋਇਆ ✓','MAYABANDHAN ਇੰਸਟਾਲ ਹੋ ਗਿਆ ਹੈ। ਹੋਮ ਸਕ੍ਰੀਨ ਤੋਂ ਐਪ ਖੋਲ੍ਹੋ।'],
+  ur:['انسٹال مکمل ہو گیا ✓','MAYABANDHAN انسٹال ہو گیا ہے۔ ہوم اسکرین سے ایپ کھولیں۔'],
+  or:['ଇନଷ୍ଟଲ୍ ସମ୍ପୂର୍ଣ୍ଣ ହେଲା ✓','MAYABANDHAN ଇନଷ୍ଟଲ୍ ହୋଇଛି। ହୋମ୍ ସ୍କ୍ରିନ୍‌ରୁ ଆପ୍ ଖୋଲନ୍ତୁ।'],
+  as:['ইনষ্টল সম্পূৰ্ণ হ’ল ✓','MAYABANDHAN ইনষ্টল হৈছে। হোম স্ক্ৰীণৰ পৰা এপটো খোলক।']
+ };
+ const done=installedCopy[language]||installedCopy.bn;
+ const b=$('#installGateButton');if(b){b.disabled=true;b.textContent=done[0]}
+ const hint=$('#installGateHint');if(hint)hint.textContent=done[1];
 });
 async function promptMayaInstall(){
  const button=$('#installGateButton');
