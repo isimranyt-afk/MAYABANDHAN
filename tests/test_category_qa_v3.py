@@ -100,7 +100,7 @@ def test_category_qa_cached_index_matches_native_romanized_and_typo_inputs():
     for category_id in (0, 4, 8):
         for language in ('bn', 'hi', 'en'):
             exact, entries, postings = _category_qa_search_index(category_id, language)
-            assert len(entries) == 31400
+            assert len(entries) == 41400
             romanized, answer = entries[0]
             assert exact
             native = next((key for key, entry_id in exact.items()
