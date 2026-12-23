@@ -470,7 +470,9 @@ async function deliverText(text,fromQueue=false){
  const targetId=activeGirl.id,indicator=showTyping(),clearTyping=()=>{if(indicator.isConnected)indicator.remove();};
  busy=true;$('#aiChatSend').disabled=true;$('#aiChatInput').disabled=true;
  try{
-  const remembered=rememberedProfileAnswer(activeGirl,text);\n  if(remembered){await new Promise(resolve=>setTimeout(resolve,1100));clearTyping();if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl))message('bot',remembered);if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}\n  const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
+  const remembered=rememberedProfileAnswer(activeGirl,text);
+  if(remembered){await new Promise(resolve=>setTimeout(resolve,1100));clearTyping();if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl))message('bot',remembered);if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}
+  const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
   await new Promise(resolve=>setTimeout(resolve,1600));clearTyping();
   const reply=String(r.reply||tr('fail'));
   if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl))message('bot',reply);
