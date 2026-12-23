@@ -1244,7 +1244,7 @@ def _natural_conversation_reply(cid, text, language, history):
     if _bengali_doing:
         return random.choice(['এই তো, তোমার সঙ্গে গল্প করছি 😊','একটু বিশ্রাম নিচ্ছিলাম, তোমার মেসেজ পেলাম।','এখন তোমার সঙ্গেই কথা বলছি। তুমি কী করছো?'])
     if (L=='hi' or _hindi_doing) and _hindi_doing:
-        return random.choice(['अभी तुमसे बातें कर रही हूँ 😊 तुम क्या कर रहे हो?','थोड़ा आराम कर रही थी, तुम्हारा संदेश देखकर अच्छा लगा।','बस तुम्हारे साथ बातचीत कर रही हूँ। 😊'])
+        return random.choice(['अभी तुमसे बातें कर रही हूँ 😊 तुम क्या कर रहे हो?','थोड़ा आराम कर रही थी, तुम्हारा संदेश देखकर अच्छा लगा।','अभी बस तुम्हारे साथ बातचीत कर रही हूँ। 😊'])
     if L=='en' and re.search(r'(what are you doing|what r u doing|\bwyd\b)',_raw_text,re.I):
         return random.choice(['I am here chatting with you 😊 What are you up to?','I was taking a little break, and your message made me smile.','Just enjoying our conversation. What are you doing? 😊'])
     _short_turn = _relationship_short_turn(cid, text, language, history)
