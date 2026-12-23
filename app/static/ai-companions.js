@@ -427,7 +427,7 @@ function syncUnreadLabel(container,id){if(!container)return;let badge=container.
 function readChatHistory(id){try{const v=JSON.parse(localStorage.getItem(chatHistoryKey(id))||'[]');return Array.isArray(v)?v.filter(m=>m&&['user','bot'].includes(m.role)&&typeof m.content==='string'):[];}catch(e){return [];}}
 function writeChatHistory(id,items){try{localStorage.setItem(chatHistoryKey(id),JSON.stringify(items));localStorage.setItem(chatHistoryReadyKey(id),'1');}catch(e){console.warn('Could not save the complete local chat history:',e);}}
 function persistChatMessage(role,text,id){if(restoringChat||!activeGirl||!['user','bot'].includes(role)||!text)return;const target=id||activeGirl.id,items=readChatHistory(target);items.push({id:'m'+Date.now().toString(36)+(++chatMessageCounter).toString(36),role,content:String(text),time:Date.now()});writeChatHistory(target,items);}
-function message(role,text,persist=true){const box=document.createElement('div');box.className='ai-message '+role;box.textContent=text;if(['user','bot'].includes(role)){const itemId='m'+Date.now().toString(36)+(++chatMessageCounter).toString(36);box.dataset.chatMessageId=itemId;if(persist&&activeGirl){const items=readChatHistory(activeGirl.id);items.push({id:itemId,role,content:String(text),time:Date.now()});writeChatHistory(activeGirl.id,items);}}$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;}
+function message(role,text,persist=true){const box=document.createElement('div');box.className='ai-message '+role;if(role==='bot'&&activeGirl){box.dataset.botAvatar=activeGirl.avatar||'👩🏻';box.dataset.botTone=String(activeGirl.tone||0);}box.textContent=text;if(['user','bot'].includes(role)){const itemId='m'+Date.now().toString(36)+(++chatMessageCounter).toString(36);box.dataset.chatMessageId=itemId;if(persist&&activeGirl){const items=readChatHistory(activeGirl.id);items.push({id:itemId,role,content:String(text),time:Date.now()});writeChatHistory(activeGirl.id,items);}}$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;}
 function renderCategorySuggestionCards(suggestion){
  if(!suggestion||!Array.isArray(suggestion.character_ids)||!suggestion.character_ids.length)return;
  const cat=Number(suggestion.category_id);if(!Number.isInteger(cat)||cat<0||cat>=cats.length)return;
@@ -439,7 +439,7 @@ function renderCategorySuggestionCards(suggestion){
   const name=document.createElement('b');name.textContent=p.name;
   const label=document.createElement('small');label.textContent=cats[cat][lang()];
   card.append(avatar,name,label);card.setAttribute('aria-label',p.name+' · '+cats[cat][lang()]);
-  card.onclick=()=>{openCategory(cat);openGirl(p);};wrap.append(card);
+  card.onclick=(event)=>{event.preventDefault();event.stopPropagation();activeCat=cat;$('#aiCompanionScreen').classList.remove('hidden');$('#aiScreenTitle').textContent=cats[cat][lang()];$('#aiScreenSub').textContent='20 '+(lang()==='bn'?'জন চরিত্র':lang()==='hi'?'किरदार':'characters');$('#aiProfilePane')?.classList.add('hidden');$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');openGirl(p);};wrap.append(card);
  });
  if(wrap.children.length){const last=$('#aiChatMessages').lastElementChild;if(last?.classList.contains('ai-message')&&last.classList.contains('bot'))last.append(wrap);else $('#aiChatMessages').append(wrap);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;}
 }
@@ -493,8 +493,8 @@ async function deliverText(text,fromQueue=false){
  const targetId=activeGirl.id,indicator=showTyping(),clearTyping=()=>{if(indicator.isConnected)indicator.remove();};
  busy=true;$('#aiChatSend').disabled=true;$('#aiChatInput').disabled=true;
  try{
-  const remembered=rememberedProfileAnswer(activeGirl,text);
-  if(remembered){clearTyping();if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl))message('bot',remembered);if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}
+  const instantAnswer=localCharacterAnswer(activeGirl,text);
+  if(instantAnswer){clearTyping();if(activeGirl&&activeGirl.id===targetId)message('bot',instantAnswer);if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}
   const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
   clearTyping();
   const reply=String(r.reply||tr('fail'));
