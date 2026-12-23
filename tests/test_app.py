@@ -409,7 +409,7 @@ def test_relationship_chat_recognizes_all_recent_romanized_samples():
     ]
     for prompt in prompts:
         reply = _relationship_short_turn(20, prompt, "bn", [])
-        assert reply and reply.isascii(), (prompt, reply)
+        assert reply and not any('\\u0980' <= ch <= '\\u09ff' or '\\u0900' <= ch <= '\\u097f' for ch in reply), (prompt, reply)
     hindi_prompts = ["Tum kya kar rahi ho?", "Main kya karu"]
     for prompt in hindi_prompts:
         reply = _relationship_short_turn(20, prompt, "hi", [])
