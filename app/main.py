@@ -1094,8 +1094,19 @@ def _load_ai_category_file(category_id):
                             followup = {'bn': f"{topic} নিয়ে তোমার নিজের ভাবনাটাও জানতে চাই।", 'hi': f"{topic} के बारे में तुम्हारी अपनी राय भी जानना चाहूँगा।", 'en': f"I'd also like to hear what you think about {topic}."}[lang]
                             answer = f"{cat['voice'][lang]} {action} {bridge}, {followup}"
                             qa[lang].append({'id': f"{cat['key']}_{lang}_{len(qa[lang]) + 1:04d}", 'question': question, 'aliases': [_indic_to_roman(question)], 'answer': answer})
+            # Append the separately authored V4 pack without replacing V3.
+            addon_path = BASE / 'category_qa_v4_addon.json'
+            if addon_path.is_file():
+                addon = json.loads(addon_path.read_text(encoding='utf-8'))
+                extra = addon['categories'][category_id]['qa']
+                for lang in ('bn', 'hi', 'en'):
+                    for item in extra[lang]:
+                        question = item['question']
+                        qa[lang].append({'id': item['id'], 'question': question,
+                                         'aliases': [_indic_to_roman(question)],
+                                         'answer': item['answer']})
             counts = {lang: len(qa[lang]) for lang in qa}
-            if any(count != 15000 for count in counts.values()):
+            if any(count != 15400 for count in counts.values()):
                 return {}
             return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': bank['version'], 'qa_count_per_language': 15000, 'qa_counts': counts, 'qa': qa}
         except Exception as exc:
@@ -1202,7 +1213,7 @@ def _category_qa_search_index(category_id, language):
                     for token in set(re.findall(r'[a-z0-9]{3,}', norm(roman))):
                         if token not in {'the','and','you','your','are','for','with','what','when','where','how','can','could','would','this','that','from','into'}:
                             postings.setdefault(token, []).append(idx)
-        if len(entries) != 15000:
+        if len(entries) != 15400:
             return {}, (), {}
         return exact, tuple(entries), {token: tuple(ids) for token, ids in postings.items()}
     except Exception as exc:
