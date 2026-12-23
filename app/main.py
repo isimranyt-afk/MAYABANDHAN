@@ -1306,16 +1306,10 @@ def _category_redirect_target(text, language=None, exclude_category=None):
         if target != exclude_category and re.search(pattern, raw, re.I):
             return target
 
-    # Full-bank fallback: compare against every other category's actual Q&A
-    # using the same native-script, Romanized, partial-input and typo-tolerant
-    # matcher used for ordinary answers. Indexes are cached per category/language.
-    languages = (language,) if language in ('bn', 'hi', 'en') else ('bn', 'hi', 'en')
-    for lang in languages:
-        for target in range(10):
-            if target == exclude_category:
-                continue
-            if _find_category_qa_entry(target, lang, text):
-                return target
+    # Keep cross-category routing fast: explicit category intent rules above
+    # handle clear topic changes. Do not build nine additional 41k-entry indexes
+    # on every unmatched turn; the selected category's full Q&A index is still
+    # checked by ai_category_qa_answer immediately after this function returns.
     return None
 
 _CATEGORY_CHARACTER_VOICES = {
