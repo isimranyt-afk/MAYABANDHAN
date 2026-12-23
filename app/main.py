@@ -2614,8 +2614,14 @@ def _category_qa_search_index(category_id, language):
                 for token in set(re.findall(r'[a-z0-9]{3,}', norm(roman))):
                     if token not in {'the','and','you','your','are','for','with','what','when','where','how','can','could','would','this','that','from','into'}:
                         postings.setdefault(token, []).append(idx)
-        if len(entries) != 42740:
+        # Keep the working seed index even if an optional add-on pack is absent
+        # or has fewer rows than expected. A strict total-count check used to
+        # disable the entire category Q&A index when one pack was incomplete.
+        if len(entries) < 15000:
+            print(f'[CATEGORY_QA_INDEX] incomplete base index: {len(entries)} entries')
             return {}, (), {}
+        if len(entries) != 42740:
+            print(f'[CATEGORY_QA_INDEX] using partial pack set: {len(entries)} entries')
         return exact, tuple(entries), {token: tuple(ids) for token, ids in postings.items()}
     except Exception as exc:
         print('[CATEGORY_QA_INDEX] build failed:', type(exc).__name__)
