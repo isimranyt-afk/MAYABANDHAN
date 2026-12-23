@@ -1816,7 +1816,17 @@ def profile_intents(text):
 
 def profile_reply(text, cid, adult=False, language='bn'):
     p=profile_context(cid)
-    if not p or cid<0 or cid>=220: return None
+    if cid<0 or cid>=220: return None
+    if not p:
+        # The original 0–19 profile pack is absent from this repository. Keep
+        # the known final character name from the route contract, and never
+        # fabricate missing family/job facts for the other retired profiles.
+        intents=profile_intents(text)
+        if cid==19 and 'name' in intents:
+            return 'আমার নাম আকরাম। তোমার নাম কী? 😊'
+        if 'mother' in intents and 'job' in intents:
+            return 'আমার মায়ের পেশা সম্পর্কে নির্ভরযোগ্য তথ্য এখানে সংরক্ষিত নেই, তাই ভুল তথ্য দিতে চাই না।'
+        return None
     identity=_identity_answer(text,cid,language)
     if identity: return identity
     intents=profile_intents(text)
