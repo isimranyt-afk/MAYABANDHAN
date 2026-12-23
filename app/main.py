@@ -644,9 +644,131 @@ def ai_companion_profile(cid):
         'family':{},'topics':{}
     }
 
+def _identity_profile(cid, base):
+    """Deterministic fictional identity for each of the 200 AI companions (IDs 20-219)."""
+    if not isinstance(cid,int) or not 20 <= cid < 220:
+        return base
+    import random as _random
+    r=_random.Random(cid * 7919 + 37)
+    idx=cid-20
+    given_bn=["অর্পিতা","সায়ন","মৌসুমী","অভীক","তনুশ্রী","ঋত্বিক","পায়েল","সৌরভ","ইশিতা","অর্ণব","শ্রেয়া","দেবজ্যোতি","মধুমিতা","সৌম্য","রিমঝিম","অনির্বাণ","সোহিনী","কৌশিক","দিয়া","অয়ন","তৃষা","নীল","রিয়া","ঋজু","মেঘলা","অভিরূপ","স্নেহা","রাহুল","নন্দিনী","অনিক"]
+    given_en=["Arpita","Sayan","Mousumi","Abhik","Tanushree","Ritwik","Payel","Sourav","Ishita","Arnab","Shreya","Debajyoti","Madhumita","Soumya","Rimjhim","Anirban","Sohini","Kaushik","Diya","Ayan","Trisha","Neel","Riya","Riju","Meghla","Abhirup","Sneha","Rahul","Nandini","Anik"]
+    given_hi=["अर्पिता","सायन","मौसुमी","अभिक","तनुश्री","ऋत्विक","पायल","सौरव","इशिता","अर्नब","श्रेया","देबज्योति","मधुमिता","सौम्य","रिमझिम","अनिर्बान","सोहिनी","कौशिक","दिया","अयन","तृषा","नील","रिया","ऋजु","मेघला","अभिरूप","स्नेहा","राहुल","नंदिनी","अनिक"]
+    family_bn=["সেন","দাস","রায়","চৌধুরী","মিত্র","বসু","দত্ত","মজুমদার","ঘোষ","সাহা","সরকার","পাল","ধর","নন্দী","কুণ্ডু","মল্লিক","ভৌমিক","গুহ","বাগচী","সান্যাল"]
+    family_en=["Sen","Das","Ray","Chowdhury","Mitra","Bose","Dutta","Majumdar","Ghosh","Saha","Sarkar","Pal","Dhar","Nandi","Kundu","Mallick","Bhowmik","Guha","Bagchi","Sanyal"]
+    family_hi=["सेन","दास","राय","चौधरी","मित्रा","बोस","दत्ता","मजूमदार","घोष","साहा","सरकार","पाल","धर","नंदी","कुंडू","मल्लिक","भौमिक","गुहा","बागची","सान्याल"]
+    localities=[
+      ("কলেজপাড়া","বর্ধমান","বর্ধমান","পূর্ব বর্ধমান"),("নতুনপাড়া","শান্তিপুর","রানাঘাট","নদিয়া"),("বটতলা","কৃষ্ণনগর","কৃষ্ণনগর","নদিয়া"),("স্টেশনপাড়া","চুঁচুড়া","চুঁচুড়া","হুগলি"),("শিবতলা","চন্দননগর","চন্দননগর","হুগলি"),("বাজারপাড়া","আরামবাগ","আরামবাগ","হুগলি"),("রথতলা","মেদিনীপুর","মেদিনীপুর","পশ্চিম মেদিনীপুর"),("পূর্বপাড়া","খড়্গপুর","খড়্গপুর","পশ্চিম মেদিনীপুর"),("দক্ষিণপাড়া","তমলুক","তমলুক","পূর্ব মেদিনীপুর"),("ঘোষপাড়া","কাঁথি","কাঁথি","পূর্ব মেদিনীপুর"),("মিলনপল্লি","আসানসোল","আসানসোল","পশ্চিম বর্ধমান"),("শান্তিপল্লি","দুর্গাপুর","দুর্গাপুর","পশ্চিম বর্ধমান"),("বিবেকানন্দপল্লি","শিলিগুড়ি","শিলিগুড়ি","দার্জিলিং"),("উত্তরপাড়া","জলপাইগুড়ি","জলপাইগুড়ি","জলপাইগুড়ি"),("নেতাজিপল্লি","মালদা","ইংরেজবাজার","মালদা"),("রবীন্দ্রপল্লি","বহরমপুর","বহরমপুর","মুর্শিদাবাদ"),("হরিসভাপাড়া","বাঁকুড়া","বাঁকুড়া","বাঁকুড়া"),("নতুনবাজার","পুরুলিয়া","পুরুলিয়া","পুরুলিয়া"),("মায়াপল্লি","কলকাতা","কলকাতা","কলকাতা"),("সবুজপল্লি","বারাসত","বারাসত","উত্তর ২৪ পরগনা")]
+    para,village,town,district=localities[(idx*7+(cid//20)*3)%len(localities)]
+    # Different family members are selected from a deterministic name pool for each character.
+    pool_bn=["অমিত","সুব্রত","প্রদীপ","তাপস","সঞ্জয়","অরুণ","দেবাশিস","সুমন","রঞ্জিত","বিশ্বজিৎ","মিতা","সুচিত্রা","মালবিকা","অনিমা","কাকলি","রীনা","সুদীপ্ত","পার্থ","অভিজিৎ","মঞ্জু","বিকাশ","শর্মিষ্ঠা","অঞ্জন","কল্পনা","সমীর","রূপা","অশোক","ইন্দ্রাণী","গৌতম","চন্দনা","পিন্টু","লাবণ্য"]
+    pool_en=["Amit","Subrata","Pradip","Tapas","Sanjay","Arun","Debashis","Suman","Ranjit","Biswajit","Mita","Suchitra","Malabika","Anima","Kakoli","Reena","Sudipta","Partha","Abhijit","Manju","Bikash","Sharmistha","Anjan","Kalpana","Samir","Rupa","Ashok","Indrani","Gautam","Chandana","Pintu","Labanya"]
+    pool_hi=["अमित","सुब्रत","प्रदीप","तापस","संजय","अरुण","देबाशीष","सुमन","रंजीत","विश्वजीत","मीता","सुचित्रा","मालविका","अनीमा","काकली","रीना","सुदीप्त","पार्थ","अभिजीत","मंजू","बिकाश","शर्मिष्ठा","अंजन","कल्पना","समीर","रूपा","अशोक","इंद्राणी","गौतम","चंदना","पिंटू","लाबণ্য"]
+    lang_names={'bn':(given_bn,pool_bn,family_bn),'hi':(given_hi,pool_hi,family_hi),'en':(given_en,pool_en,family_en)}
+    # Keep the display name already assigned by the character catalogue.
+    name=base.get('name') or (given_bn[idx%len(given_bn)]+' '+family_bn[(idx//10)%len(family_bn)])
+    father=pool_bn[(idx*3+1)%len(pool_bn)]; mother=pool_bn[(idx*3+11)%len(pool_bn)]
+    brother_count=idx%3; sister_count=(idx//3)%3
+    siblings=[pool_bn[(idx*5+17+j*3)%len(pool_bn)] for j in range(brother_count+sister_count)]
+    profile={
+      'id':cid,'name':name,'age':base.get('age',22+(idx%7)),'city':town,'loc':para+', '+village+', '+district,
+      'category_id':(cid-20)//20,'category':base.get('category'),
+      'identity':{'nickname':given_bn[idx%len(given_bn)],'phone_saved_name':given_bn[idx%len(given_bn)]+' '+family_bn[(idx//10)%len(family_bn)]+' 💗',
+       'para':para,'village':village,'town':town,'district':district,'home':para+', '+village+', '+district,
+       'father':father,'mother':mother,'brothers':siblings[:brother_count],'sisters':siblings[brother_count:],
+       'paternal_grandfather':pool_bn[(idx*7+3)%len(pool_bn)],'paternal_grandmother':pool_bn[(idx*7+13)%len(pool_bn)],
+       'maternal_grandfather':pool_bn[(idx*9+5)%len(pool_bn)],'maternal_grandmother':pool_bn[(idx*9+15)%len(pool_bn)],
+       'paternal_uncle':pool_bn[(idx*11+7)%len(pool_bn)],'paternal_aunt':pool_bn[(idx*11+19)%len(pool_bn)],
+       'maternal_uncle':pool_bn[(idx*13+9)%len(pool_bn)],'maternal_aunt':pool_bn[(idx*13+21)%len(pool_bn)],
+       'maternal_home':'মামারবাড়ি: '+localities[(idx+5)%20][1]+', '+localities[(idx+5)%20][3],
+       'paternal_home':'দাদুবাড়ি: '+localities[(idx+11)%20][1]+', '+localities[(idx+11)%20][3],
+       'school':['স্থানীয় উচ্চ বিদ্যালয়','বিধানচন্দ্র বিদ্যাপীঠ','রবীন্দ্রনাথ উচ্চ বিদ্যালয়','নেতাজি বালিকা বিদ্যালয়'][idx%4],
+       'college':['কলকাতা বিশ্ববিদ্যালয়','বিদ্যাসাগর কলেজ','বর্ধমান বিশ্ববিদ্যালয়','দুর্গাপুর সরকারি কলেজ'][idx%4],
+       'brother_count':brother_count,'sister_count':sister_count,'siblings':siblings},
+      'persona':base.get('persona',{}),'family':base.get('family',{}),'topics':base.get('topics',{})
+    }
+    return profile
+
 def profile_context(cid):
     existing=next((x for x in ALL_CHARS if x.get('id')==cid),None)
-    return existing or ai_companion_profile(cid)
+    base=existing or ai_companion_profile(cid)
+    return _identity_profile(cid,base) if base and 20 <= cid < 220 else base
+
+def _identity_answer(text,cid,language='bn'):
+    if not isinstance(cid,int) or not 20 <= cid < 220: return None
+    p=profile_context(cid); d=p.get('identity',{})
+    if not d: return None
+    q=norm(text)
+    if not q: return None
+    # Avoid answering questions about the user's own relatives as if they belonged to the character.
+    if re.search(r'\b(?:amar|amr|my|mere|meri|mera|hamare|hamari)\b|আমার|আমাদের|मेरे|मेरी|मेरा|हमारे|हमारी',q) and not re.search(r'\b(?:tomar|tomar|tor|tui|tumi|your|yours|tumhara|tumhari|tumhare|tera|teri|aapka|aapki|aapke)\b|তোমার|তোর|তুমি|তোমাদের|तुम्हारा|तुम्हारी|आपका|आपकी|आपके',q):
+        return None
+    def hit(words):
+        for w in words:
+            w=norm(w)
+            if re.search(r'[a-z]',w):
+                if re.search(r'(?<![a-z0-9])'+re.escape(w)+r'(?![a-z0-9])',q): return True
+            elif w and w in q: return True
+        return False
+    ask=hit(['ki','kya','what','who','where','how many','bolo','bol','tell','name','kothay','kothay','kon','কী','কি','কোথায়','কোথায়','বল','জানাও','কত','কয়জন','कौन','क्या','कहाँ','कितने','बताओ','नाम'])
+    groups=[
+      ('phone_saved_name',['phone e ki name','phone e ki name e save','contact name','saved name','ফোনে কী নামে','ফোনে সেভ','কন্টাক্টে','ফোনে আমার নাম','फोन में किस नाम','कॉन्टैक्ट में','सेव नाम']),
+      ('nickname',['daknam','nick name','nickname','pet name','ডাকনাম','আদরের নাম','निकनेम','पुकारने का नाम']),
+      ('name',['tomar nam','tomar naam','your name','full name','তোমার নাম','তোর নাম','पूरा नाम','तुम्हारा नाम','आपका नाम']),
+      ('father',['baba','babar','father','dad','পাপা','বাবা','বাবার','পিতার','पापा','पिता','पिताजी','बाबा']),
+      ('mother',['ma','maa','mayer','mother','mom','মা','মায়ের','মায়ের','মাতার','माँ','माता','मम्मी']),
+      ('brothers',['bhai','brother','দাদা','ভাই','भाई','भैया']),
+      ('sisters',['bon','sister','দিদি','বোন','बहन','दीदी']),
+      ('siblings',['bhai bon','brothers sisters','siblings','ভাইবোন','ভাই বোন','भाई बहन','भाई-बहन']),
+      ('paternal_grandfather',['dadu','thakurda','grandfather','দাদু','ঠাকুরদা','दादा','दादाजी']),
+      ('paternal_grandmother',['thakuma','dida','grandmother','দিদা','ঠাকুমা','दादी','दादीजी']),
+      ('maternal_grandfather',['nana','nanu','maternal grandfather','নানা','নানু','नाना','नानाजी']),
+      ('maternal_grandmother',['nani','nanima','maternal grandmother','নানি','নানিমা','नानी','नानीजी']),
+      ('paternal_uncle',['kaka','jethu','uncle','কাকা','জেঠু','চাচা','ताऊ','चाचा']),
+      ('paternal_aunt',['kakima','jethi','aunt','কাকিমা','জেঠিমা','चाची','ताई']),
+      ('maternal_uncle',['mama','মামা','মামার','मामा','मामाजी']),
+      ('maternal_aunt',['mashi','masi','মাসি','মাসির','मौसी','मासी']),
+      ('maternal_home',['mamar bari','mama bari','nanihal','মামার বাড়ি','মামারবাড়ি','নানার বাড়ি','নানারবাড়ি','ननिहाल','मामा का घर']),
+      ('paternal_home',['dadu bari','thakurbarir','দাদুর বাড়ি','দাদুবাড়ি','পৈতৃক বাড়ি','दादा का घर','ददिहाल']),
+      ('para',['para','neighbourhood','locality','পাড়া','পাড়ার','মহল্লা','इलाका','मोहल्ला']),
+      ('village',['gram','village','গ্রাম','गाँव','गांव']),
+      ('district',['district','জেলা','জেলার','जिले']),
+      ('town',['city','town','শহর','কোন শহর','शहर','कौन सा शहर']),
+      ('home',['bari','barite','home','house','address','বাসা','বাড়ি','বাড়ি','ঠিকানা','घर','मकान','पता']),
+      ('family',['family','পরিবার','বাড়িতে কে','বাড়ির লোক','घर में कौन','परिवार']),
+      ('school',['school','স্কুল','বিদ্যালয়','विद्यालय']),
+      ('college',['college','কলেজ','महाविद्यालय']),
+    ]
+    selected=[key for key,words in groups if hit(words)]
+    if not selected or not (ask or any(k in selected for k in ('father','mother','brothers','sisters','siblings','paternal_grandfather','paternal_grandmother','maternal_grandfather','maternal_grandmother','maternal_home','paternal_home','para','village','district','town','home','family','phone_saved_name','nickname'))):
+        return None
+    L=language if language in ('bn','hi','en') else 'bn'
+    names={
+      'bn':{'name':p.get('name'),'nickname':d['nickname'],'phone_saved_name':d['phone_saved_name'],'father':d['father'],'mother':d['mother']},
+      'hi':{'name':p.get('name'),'nickname':d['nickname'],'phone_saved_name':d['phone_saved_name'],'father':d['father'],'mother':d['mother']},
+      'en':{'name':p.get('name'),'nickname':d['nickname'],'phone_saved_name':d['phone_saved_name'],'father':d['father'],'mother':d['mother']}
+    }
+    labels={
+      'bn':{'name':'আমার পুরো নাম','nickname':'ডাকনাম','phone_saved_name':'আমার ফোনে নিজের নাম সেভ আছে','father':'আমার বাবার নাম','mother':'আমার মায়ের নাম','brothers':'আমার ভাই','sisters':'আমার বোন','siblings':'আমার ভাই-বোন','paternal_grandfather':'আমার দাদু','paternal_grandmother':'আমার ঠাকুমা','maternal_grandfather':'আমার নানা','maternal_grandmother':'আমার নানি','paternal_uncle':'আমার কাকা/জেঠু','paternal_aunt':'আমার কাকিমা/জেঠিমা','maternal_uncle':'আমার মামা','maternal_aunt':'আমার মাসি','maternal_home':'আমার মামারবাড়ি','paternal_home':'আমার দাদুবাড়ি','para':'আমার পাড়া','village':'আমার গ্রাম','district':'আমার জেলা','town':'আমি থাকি','home':'আমার বাড়ি','family':'আমার পরিবার','school':'আমার স্কুল','college':'আমার কলেজ'},
+      'hi':{'name':'मेरा पूरा नाम','nickname':'मेरा निकनेम','phone_saved_name':'मेरे फोन में मेरा सेव नाम','father':'मेरे पिता का नाम','mother':'मेरी माँ का नाम','brothers':'मेरे भाई','sisters':'मेरी बहन','siblings':'मेरे भाई-बहन','paternal_grandfather':'मेरे दादाजी','paternal_grandmother':'मेरी दादीजी','maternal_grandfather':'मेरे नानाजी','maternal_grandmother':'मेरी नानीजी','paternal_uncle':'मेरे चाचा/ताऊ','paternal_aunt':'मेरी चाची/ताई','maternal_uncle':'मेरे मामा','maternal_aunt':'मेरी मौसी','maternal_home':'मेरा ननिहाल','paternal_home':'मेरा ददिहाल','para':'मेरी कॉलोनी','village':'मेरा गाँव','district':'मेरा ज़िला','town':'मैं रहती हूँ','home':'मेरा घर','family':'मेरा परिवार','school':'मेरा स्कूल','college':'मेरा कॉलेज'},
+      'en':{'name':'My full name','nickname':'My nickname','phone_saved_name':'The name saved in my phone','father':'My father’s name','mother':'My mother’s name','brothers':'My brothers','sisters':'My sisters','siblings':'My siblings','paternal_grandfather':'My paternal grandfather','paternal_grandmother':'My paternal grandmother','maternal_grandfather':'My maternal grandfather','maternal_grandmother':'My maternal grandmother','paternal_uncle':'My paternal uncle','paternal_aunt':'My paternal aunt','maternal_uncle':'My maternal uncle','maternal_aunt':'My maternal aunt','maternal_home':'My maternal grandparents’ home','paternal_home':'My paternal family home','para':'My neighbourhood','village':'My village','district':'My district','town':'I live in','home':'My home','family':'My family','school':'My school','college':'My college'}
+    }
+    values={
+      'name':p.get('name'),'nickname':d['nickname'],'phone_saved_name':d['phone_saved_name'],'father':d['father'],'mother':d['mother'],
+      'brothers':', '.join(d['brothers']) if d['brothers'] else ('কোনো ভাই নেই' if L=='bn' else 'कोई भाई नहीं' if L=='hi' else 'No brothers'),
+      'sisters':', '.join(d['sisters']) if d['sisters'] else ('কোনো বোন নেই' if L=='bn' else 'कोई बहन नहीं' if L=='hi' else 'No sisters'),
+      'siblings':f"{d['brother_count']} ভাই ও {d['sister_count']} বোন" if L=='bn' else f"{d['brother_count']} भाई और {d['sister_count']} बहन" if L=='hi' else f"{d['brother_count']} brothers and {d['sister_count']} sisters",
+      'paternal_grandfather':d['paternal_grandfather'],'paternal_grandmother':d['paternal_grandmother'],'maternal_grandfather':d['maternal_grandfather'],'maternal_grandmother':d['maternal_grandmother'],'paternal_uncle':d['paternal_uncle'],'paternal_aunt':d['paternal_aunt'],'maternal_uncle':d['maternal_uncle'],'maternal_aunt':d['maternal_aunt'],
+      'maternal_home':d['maternal_home'],'paternal_home':d['paternal_home'],'para':d['para'],'village':d['village'],'district':d['district'],'town':d['town'],'home':d['home'],'family':f"বাবা {d['father']}, মা {d['mother']}, {d['brother_count']} ভাই ও {d['sister_count']} বোন" if L=='bn' else f"पिता {d['father']}, माँ {d['mother']}, {d['brother_count']} भाई और {d['sister_count']} बहन" if L=='hi' else f"Father {d['father']}, mother {d['mother']}, {d['brother_count']} brothers and {d['sister_count']} sisters",
+      'school':d['school'],'college':d['college']}
+    if L=='en':
+      # Keep the place labels in clear English while retaining stable fictional proper nouns.
+      values.update({'para':d['para'],'village':d['village'],'district':d['district'],'town':d['town'],'home':d['home']})
+    parts=[]
+    for key in selected:
+      label=labels[L].get(key,key); val=values.get(key,'')
+      parts.append(f"{label}: {val}.")
+    return ' '.join(parts) if parts else None
 
 def ai_category_unknown_reply(category_id, text, language, history, character_id=None):
     """Thousands of varied, category-specific fallback replies with a stable voice per character."""
@@ -901,9 +1023,11 @@ def profile_intents(text):
         result.append('photo')
     return list(dict.fromkeys(result))
 
-def profile_reply(text, cid, adult=False):
+def profile_reply(text, cid, adult=False, language='bn'):
     p=profile_context(cid)
     if not p or cid<0 or cid>=220: return None
+    identity=_identity_answer(text,cid,language)
+    if identity: return identity
     intents=profile_intents(text)
     fill={'name':p.get('name',''),'age':p.get('age',''),'city':p.get('city',''),'loc':p.get('loc',p.get('city',''))}
     parts=[]
@@ -2149,7 +2273,7 @@ async def chat(x:Chat,request:Request):
             if photo_requested:
                 local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
             else:
-                profile_local=profile_reply(match_text,cid,True) if bool(u['adult']) else profile_reply(match_text,cid)
+                profile_local=profile_reply(match_text,cid,True,x.language) if bool(u['adult']) else profile_reply(match_text,cid,False,x.language)
                 if english_question:
                     english_qa_hit=multilingual_qa_answer(text,x.language)
                     local=english_qa_hit or profile_local or qa_answer(match_text)
@@ -3552,7 +3676,7 @@ async def chat(x:Chat,request:Request):
             if photo_requested:
                 local=random.choice(PROFILE_REPLIES.get('photo') or ['এই নাও আমার ছবি 😊'])
             else:
-                profile_local=profile_reply(match_text,cid,True) if bool(u['adult']) else profile_reply(match_text,cid)
+                profile_local=profile_reply(match_text,cid,True,x.language) if bool(u['adult']) else profile_reply(match_text,cid,False,x.language)
                 # Always look up the question in the app-selected language.
                 # Input language/script must never override the selected reply language.
                 selected_qa_hit=(multilingual_qa_answer(text,x.language) or multilingual_qa_answer(match_text,x.language))
