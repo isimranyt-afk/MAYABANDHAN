@@ -1051,7 +1051,7 @@ def _qa_question_matches(user_text, candidate):
         for candidate_token in candidate_tokens:
             if token == candidate_token:
                 return True
-            if min(len(token), len(candidate_token)) >= 4 and difflib.SequenceMatcher(None, token, candidate_token).ratio() >= 0.82:
+            if min(len(token), len(candidate_token)) >= 4 and difflib.SequenceMatcher(None, token, candidate_token).ratio() >= 0.78:
                 return True
         return False
 
