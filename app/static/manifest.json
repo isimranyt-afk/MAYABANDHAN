@@ -2,7 +2,7 @@
   "name": "Love Is Everything",
   "short_name": "Love Is Everything",
   "description": "A little world of conversations",
-  "start_url": "/",
+  "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
