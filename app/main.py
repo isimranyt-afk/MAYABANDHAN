@@ -2104,7 +2104,16 @@ def _indic_to_roman(value):
             out.append(ch)
     roman = re.sub(r'\s+', ' ', ''.join(out)).strip()
     # Indic sentence punctuation should become ordinary Roman punctuation.
-    return roman.replace('।', '.').replace('॥', '.')
+    roman = roman.replace('।', '.').replace('॥', '.')
+    # Common Bengali conjuncts lose the artificial inherent vowel in plain Roman chat.
+    for wrong, right in (
+        ('ekotu', 'ektu'), ('korochilam', 'korchilam'),
+        ('korochhilam', 'korchhilam'), ('korochi', 'korchi'),
+        ('korochho', 'korchho'), ('korochis', 'korchis'),
+        ('tomaro', 'tomar'), ('amaro', 'amar')
+    ):
+        roman = re.sub(r'\\b' + wrong + r'\\b', right, roman)
+    return roman
 
 def _qa_question_matches(user_text, candidate):
     user_key = norm(user_text)
