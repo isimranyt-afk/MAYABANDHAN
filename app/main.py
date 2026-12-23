@@ -984,7 +984,7 @@ def _reply_matches_language(value, language):
 def _indic_to_roman(value):
     """Approximate common Bengali/Devanagari roman spellings for Q&A matching."""
     text = unicodedata.normalize('NFC', str(value or '')).lower()
-    bengali = bool(re.search(r'[\\u0980-\\u09ff]', text))
+    bengali = bool(re.search(r'[\u0980-\u09ff]', text))
     consonants = {
       'ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'ny',
       'ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'t','থ':'th','দ':'d','ধ':'dh','ন':'n',
@@ -1005,7 +1005,7 @@ def _indic_to_roman(value):
         elif ch in consonants:
             out.append(consonants[ch])
             nxt = text[i+1] if i+1 < len(text) else ''
-            if nxt not in signs and nxt not in viramas and nxt not in {' ','\\t','\\n',',','.','?','!','।','॥'} and nxt:
+            if nxt not in signs and nxt not in viramas and nxt not in {' ','\t','\n',',','.','?','!','।','॥'} and nxt:
                 out.append('o' if bengali else 'a')
         elif ch in signs:
             out.append(signs[ch])
@@ -1016,7 +1016,7 @@ def _indic_to_roman(value):
             continue
         else:
             out.append(ch)
-    return re.sub(r'\\s+', ' ', ''.join(out)).strip()
+    return re.sub(r'\s+', ' ', ''.join(out)).strip()
 
 def _qa_question_matches(user_text, candidate):
     user_key = norm(user_text)
@@ -1024,7 +1024,7 @@ def _qa_question_matches(user_text, candidate):
     if user_key == candidate_key:
         return True
     # Roman Bengali/Hindi is compared with a transliterated form of native-script questions.
-    if re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', candidate_key):
+    if re.search(r'[\u0980-\u09ff\u0900-\u097f]', candidate_key):
         roman_candidate = norm(_indic_to_roman(candidate_key))
         if user_key == roman_candidate:
             return True
@@ -1052,7 +1052,8 @@ def _load_ai_category_file(category_id):
                             question = template.replace('{t}', topic)
                             action = bank['actions'][lang][qi]
                             bridge = {'bn': 'এই পরিস্থিতিতে', 'hi': 'इस परिस्थिति में', 'en': 'In this situation'}[lang]
-                            answer = f"{cat['voice'][lang]} {action} {bridge}, {topic} নিয়ে তোমার নিজের ভাবনাটাও জানতে চাই।"
+                            followup = {'bn': f"{topic} নিয়ে তোমার নিজের ভাবনাটাও জানতে চাই।", 'hi': f"{topic} के बारे में तुम्हारी अपनी राय भी जानना चाहूँगा।", 'en': f"I'd also like to hear what you think about {topic}."}[lang]
+                            answer = f"{cat['voice'][lang]} {action} {bridge}, {followup}"
                             qa[lang].append({'id': f"{cat['key']}_{lang}_{len(qa[lang]) + 1:04d}", 'question': question, 'aliases': [_indic_to_roman(question)], 'answer': answer})
             counts = {lang: len(qa[lang]) for lang in qa}
             if any(count != 400 for count in counts.values()):
@@ -1093,16 +1094,16 @@ def _load_ai_category_file(category_id):
 def _category_redirect_target(text):
     raw = norm(text)
     rules = [
-      (5, r'\\b(wife|marriage|married life|husband|spouse|shaadi|shadi|biye|biya|bou|bouma|patni|biwi|grihostho|sangsar)\\b|বিয়ে|বিয়ে|বউ|স্ত্রী|স্বামী|সংসার|शादी|पत्नी|पति|विवाह'),
-      (2, r'\\b(breakup|break up|ex partner|ex boyfriend|ex girlfriend|heartbreak|separation|tuta dil|mon bhanga|alag ho gaye|chhod diya)\\b|ব্রেকআপ|বিচ্ছেদ|প্রাক্তন|সম্পর্ক ভেঙে|दिल टूट|ब्रेकअप|अलग हो गए'),
-      (7, r'\\b(dating partner|first date|dating|date e jawa|date par|ask out|propose|pehli date|pehli mulaqat)\\b|ডেটিং|প্রথম ডেট|প্রথম দেখা|প্রপোজ|डेटिंग|पहली डेट|पहली मुलाक़ात|डेट पर'),
-      (8, r'\\b(childhood friend|childhood|school days|old school friend|bachpan|chotobela|school er bondhu|purono school)\\b|ছোটবেলা|শৈশব|স্কুলের বন্ধু|স্কুলজীবন|बचपन|स्कूल के दिन|बचपन का दोस्त'),
-      (1, r'\\b(best friend|bestie|friendship|bondhutto|dosti|yaari|close friend)\\b|বন্ধুত্ব|বেস্ট ফ্রেন্ড|ঘনিষ্ঠ বন্ধু|दोस्ती|यारी|सबसे अच्छा दोस्त|सबसे अच्छी दोस्त'),
-      (4, r'\\b(funny friend|joke|funny|make me laugh|hasao|moja|mojar kotha|chutkula)\\b|জোক|কৌতুক|হাসাও|মজা|মজার কথা|मज़ाक|चुटकुला|हँसाओ'),
-      (9, r'\\b(miss you|missing you|long distance|durutto|miss korchi|mone pore|yaad aati|yaad aa rahi|tumhari yaad)\\b|মিস করছি|মনে পড়ে|দূরত্বের সম্পর্ক|দূরে থাকি|याद आती|याद आ रही|लॉन्ग डिस्टेंस'),
-      (6, r'\\b(cute baby talk|baby talk|cute talk|sweet baby|lori|adorer kotha|lullaby)\\b|বেবি টক|আদুরে কথা|লোরি|ঘুমপাড়ানি|लोरी|क्यूट बेबी|प्यारी बातें'),
-      (0, r'\\b(girlfriend|girl friend|gf|premika|priyojon|girlfriend wali)\\b|গার্লফ্রেন্ড|প্রেমিকা|প্রিয়তমা|প্রিয়তমা|गर्लफ्रेंड|प्रेमिका'),
-      (3, r'\\b(romantic partner|romantic relationship|romance|romantic|love story|prem kahani|romantic baat)\\b|রোমান্টিক পার্টনার|রোমান্টিক সম্পর্ক|প্রেমের গল্প|रोमांटिक पार्टनर|रोमांटिक रिश्ता|प्यार की कहानी')
+      (5, r'\b(wife|marriage|married life|husband|spouse|shaadi|shadi|biye|biya|bou|bouma|patni|biwi|grihostho|sangsar)\b|বিয়ে|বিয়ে|বউ|স্ত্রী|স্বামী|সংসার|शादी|पत्नी|पति|विवाह'),
+      (2, r'\b(breakup|break up|ex partner|ex boyfriend|ex girlfriend|heartbreak|separation|tuta dil|mon bhanga|alag ho gaye|chhod diya)\b|ব্রেকআপ|বিচ্ছেদ|প্রাক্তন|সম্পর্ক ভেঙে|दिल टूट|ब्रेकअप|अलग हो गए'),
+      (7, r'\b(dating partner|first date|dating|date e jawa|date par|ask out|propose|pehli date|pehli mulaqat)\b|ডেটিং|প্রথম ডেট|প্রথম দেখা|প্রপোজ|डेटिंग|पहली डेट|पहली मुलाक़ात|डेट पर'),
+      (8, r'\b(childhood friend|childhood|school days|old school friend|bachpan|chotobela|school er bondhu|purono school)\b|ছোটবেলা|শৈশব|স্কুলের বন্ধু|স্কুলজীবন|बचपन|स्कूल के दिन|बचपन का दोस्त'),
+      (1, r'\b(best friend|bestie|friendship|bondhutto|dosti|yaari|close friend)\b|বন্ধুত্ব|বেস্ট ফ্রেন্ড|ঘনিষ্ঠ বন্ধু|दोस्ती|यारी|सबसे अच्छा दोस्त|सबसे अच्छी दोस्त'),
+      (4, r'\b(funny friend|joke|funny|make me laugh|hasao|moja|mojar kotha|chutkula)\b|জোক|কৌতুক|হাসাও|মজা|মজার কথা|मज़ाक|चुटकुला|हँसाओ'),
+      (9, r'\b(miss you|missing you|long distance|durutto|miss korchi|mone pore|yaad aati|yaad aa rahi|tumhari yaad)\b|মিস করছি|মনে পড়ে|দূরত্বের সম্পর্ক|দূরে থাকি|याद आती|याद आ रही|लॉन्ग डिस्टेंस'),
+      (6, r'\b(cute baby talk|baby talk|cute talk|sweet baby|lori|adorer kotha|lullaby)\b|বেবি টক|আদুরে কথা|লোরি|ঘুমপাড়ানি|लोरी|क्यूट बेबी|प्यारी बातें'),
+      (0, r'\b(girlfriend|girl friend|gf|premika|priyojon|girlfriend wali)\b|গার্লফ্রেন্ড|প্রেমিকা|প্রিয়তমা|প্রিয়তমা|गर्लफ्रेंड|प्रेमिका'),
+      (3, r'\b(romantic partner|romantic relationship|romance|romantic|love story|prem kahani|romantic baat)\b|রোমান্টিক পার্টনার|রোমান্টিক সম্পর্ক|প্রেমের গল্প|रोमांटिक पार्टनर|रोमांटिक रिश्ता|प्यार की कहानी')
     ]
     for target, pattern in rules:
         if re.search(pattern, raw, re.I):

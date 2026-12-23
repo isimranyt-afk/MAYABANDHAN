@@ -1,0 +1,47 @@
+import re
+
+from app.main import (
+    _category_redirect_target,
+    _indic_to_roman,
+    _load_ai_category_file,
+    _reply_matches_language,
+    ai_category_qa_answer,
+)
+
+
+def test_v3_has_exactly_400_questions_per_category_and_language():
+    for category_id in range(10):
+        data = _load_ai_category_file(category_id)
+        assert data["qa_version"] == "3.0.0"
+        assert data["qa_count_per_language"] == 400
+        for language in ("bn", "hi", "en"):
+            entries = data["qa"][language]
+            assert len(entries) == 400
+            assert len({entry["question"] for entry in entries}) == 400
+            assert all(entry["answer"] for entry in entries)
+            assert all(_reply_matches_language(entry["answer"], language) for entry in entries)
+
+
+def test_romanized_bengali_and_hindi_transliteration():
+    assert _indic_to_roman("তুমি কেমন আছো") == "tumi kemon acho"
+    assert _indic_to_roman("तुम कैसे हो") == "tum kaise ho"
+
+
+def test_romanized_question_alias_returns_selected_language_answer():
+    data = _load_ai_category_file(0)
+    entry = data["qa"]["bn"][0]
+    assert ai_category_qa_answer(0, entry["aliases"][0], "bn") == entry["answer"]
+
+
+def test_cross_category_recommendation_names_five_real_category_profiles():
+    reply = ai_category_qa_answer(0, "best friend", "en")
+    assert reply and "Best Friend" in reply
+    names = re.findall(r"\b(?:Riya|Trisha|Megha|Ishita|Sohini|Payel|Nandini|Ananya|Mou|Disha|Puja|Sneha|Tania|Aditi|Keya|Mimi|Shreya|Priya|Ritu|Juhi)\b", reply)
+    assert len(names) == 5
+
+
+def test_category_redirect_understands_roman_bengali_and_hindi():
+    assert _category_redirect_target("bondhutto niye kotha boli") == 1
+    assert _category_redirect_target("dosti ke baare mein") == 1
+    assert _category_redirect_target("chotobelar bondhu") == 8
+    assert _category_redirect_target("bachpan ka dost") == 8
