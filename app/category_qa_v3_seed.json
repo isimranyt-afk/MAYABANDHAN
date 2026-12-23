@@ -5,19 +5,31 @@
       "কোনো কথা ভুলভাবে বোঝা হলে",
       "একসঙ্গে নতুন অভ্যাস গড়ার সময়",
       "নিজের মতামত জানাতে দ্বিধা হলে",
-      "একটি অপ্রত্যাশিত ভালো খবর পেলে"
+      "একটি অপ্রত্যাশিত ভালো খবর পেলে",
+      "একটি কঠিন সিদ্ধান্ত নেওয়ার আগে",
+      "দিনের শেষে একে অপরের খোঁজ নেওয়ার সময়",
+      "কোনো পরিকল্পনা বদলে গেলে",
+      "নতুন কিছু শুরু করার সাহস পেতে"
     ],
     "hi": [
       "किसी बात का गलत अर्थ निकलने पर",
       "साथ मिलकर नई आदत बनाते समय",
       "अपनी राय बताने में झिझक हो तो",
-      "अचानक कोई अच्छी खबर मिलने पर"
+      "अचानक कोई अच्छी खबर मिलने पर",
+      "कोई कठिन फैसला लेने से पहले",
+      "दिन के अंत में एक-दूसरे का हाल पूछते समय",
+      "जब कोई योजना बदल जाए",
+      "कुछ नया शुरू करने का हौसला पाने के लिए"
     ],
     "en": [
       "when something is misunderstood",
       "while building a new habit together",
       "when it feels difficult to share an opinion",
-      "after receiving unexpected good news"
+      "after receiving unexpected good news",
+      "before making a difficult decision",
+      "when checking in with each other at the end of the day",
+      "when a plan suddenly changes",
+      "to find the courage to begin something new"
     ]
   },
   "questions": {
