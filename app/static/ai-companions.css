@@ -126,3 +126,11 @@
 .ai-status-nav:focus-visible{opacity:1;outline:2px solid #fff}
 .ai-status-prev{left:0;text-align:left;padding-left:10px}.ai-status-next{right:0;text-align:right;padding-right:10px}
 @media(max-width:420px){.ai-status-stage{padding:18px 10px}.ai-status-hint{font-size:10px}}
+
+/* Category recommendation cards: DP/name are both direct chat links. */
+.ai-category-suggestion-cards{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px;width:100%}
+.ai-category-suggestion-card{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:86px;max-width:112px;padding:9px 8px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(255,255,255,.10);color:inherit;font:inherit;cursor:pointer}
+.ai-category-suggestion-card .ai-avatar{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;font-size:25px}
+.ai-category-suggestion-card b{font-size:12px;text-align:center;line-height:1.25}
+.ai-category-suggestion-card small{font-size:10px;opacity:.78;text-align:center}
+.ai-category-suggestion-card:focus-visible{outline:2px solid currentColor;outline-offset:2px}
