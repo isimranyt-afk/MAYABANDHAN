@@ -1296,7 +1296,7 @@ async def chat(x:Chat,request:Request):
         answer={'bn':'আমরা বন্ধুর মতোই কথা বলব 😊 অন্য কিছু নিয়ে গল্প করি?','hi':'हम दोस्त की तरह ही बात करेंगे 😊 किसी और विषय पर बातें करें?','en':'We’ll keep things friendly 😊 Shall we chat about something else?'}[x.language]
         provider='Safety'
     else:
-        uname=(u['name'] or 'বন্ধু').strip(); answer=None; provider=None
+        uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}[x.language]).strip(); answer=None; provider=None
         local=None
         # Offline conversational context: short acknowledgements inherit the last topic,
         # and ordinary statements receive a natural follow-up question.
@@ -1449,10 +1449,10 @@ async def proactive_chat(x:ProactiveChat,request:Request):
     else:
         if topic_text and len(topic_text)>12:
             msg={
-                'bn':f'তুমি একটু আগে “{topic_text}” বলছিলে—সেই বিষয়টা নিয়ে আরেকটু বলবে? এরপর কী হলো, বা এখন কোন দিকটা নিয়ে ভাবছো? 😊',
-                'hi':f'तुम थोड़ी देर पहले “{topic_text}” के बारे में बता रहे थे—उस बारे में थोड़ा और बताओगे? फिर क्या हुआ, या अब किस बात पर सोच रहे हो? 😊',
-                'en':f'You were telling me about “{topic_text}”. Would you like to tell me a little more? What happened next, or what part is on your mind now? 😊'
-            }.get(x.language,'bn')
+                'bn':'তুমি একটু আগে যে বিষয়টি বলছিলে, সেটা নিয়ে আরেকটু বলবে? এরপর কী হলো, বা এখন কোন দিকটা নিয়ে ভাবছো? 😊',
+                'hi':'तुम थोड़ी देर पहले जिस विषय के बारे में बता रहे थे, उसके बारे में थोड़ा और बताओगे? फिर क्या हुआ, या अब किस बात पर सोच रहे हो? 😊',
+                'en':'Would you like to tell me a little more about the topic we were discussing? What happened next, or what part is on your mind now? 😊'
+            }[x.language]
         else:
             msg={'bn':'এই যে, এখন কোন বিষয়টা নিয়ে কথা বলতে ইচ্ছে করছে? আমি শুনছি। 😊','hi':'बताओ, अभी किस बारे में बात करने का मन है? मैं सुन रहा/रही हूँ। 😊','en':'What would you like to talk about right now? I’m listening. 😊'}.get(x.language,'bn')
     if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
@@ -1464,6 +1464,12 @@ async def proactive_chat(x:ProactiveChat,request:Request):
             msg=localized
         else:
             msg={'ta':'நான் இங்கே இருக்கிறேன். இன்னும் கொஞ்சம் பேசலாமா? 😊','te':'నేను ఇక్కడే ఉన్నాను. ఇంకొంచెం మాట్లాడుకుందామా? 😊','mr':'मी इथेच आहे. अजून थोडं बोलूया का? 😊','gu':'હું અહીં જ છું. થોડી વધુ વાત કરીએ? 😊','kn':'ನಾನು ಇಲ್ಲೇ ಇದ್ದೇನೆ. ಇನ್ನೂ ಸ್ವಲ್ಪ ಮಾತನಾಡೋಣವೇ? 😊','ml':'ഞാൻ ഇവിടെയുണ്ട്. കുറച്ചുകൂടി സംസാരിക്കാമോ? 😊','pa':'ਮੈਂ ਇੱਥੇ ਹੀ ਹਾਂ। ਕੀ ਅਸੀਂ ਹੋਰ ਥੋੜ੍ਹੀ ਗੱਲ ਕਰੀਏ? 😊','ur':'میں یہیں ہوں۔ کیا ہم کچھ اور بات کر سکتے ہیں؟ 😊','or':'ମୁଁ ଏଠାରେ ଅଛି। ଆଉ ଟିକେ କଥା ହେବା କି? 😊','as':'মই ইয়াতেই আছোঁ। আৰু অলপ কথা পাতোঁ আহা? 😊'}[x.language]
+    if not _reply_matches_language(msg, x.language):
+        msg = {
+            'bn':'এই যে, এখন কোন বিষয়টা নিয়ে কথা বলতে ইচ্ছে করছে? আমি শুনছি। 😊',
+            'hi':'बताओ, अभी किस बारे में बात करने का मन है? मैं सुन रही हूँ। 😊',
+            'en':'What would you like to talk about right now? I’m listening. 😊'
+        }[x.language]
     c.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,x.character_id,'assistant',msg,time.time(),str(latest['session_id'] or 'legacy')))
     c.commit(); c.close()
     return {'message':msg}
@@ -1501,23 +1507,17 @@ async def get_reminder(user_id:str,character_id:int,request:Request,language:str
     if sent and now-float(sent['sent_at'])<86400: c.close(); return {'message':None}
     u=c.execute('SELECT name,adult FROM users WHERE id=?',(user_id,)).fetchone()
     if not u: c.close(); return {'message':None}
-    lines=(V18.get('nudge_romantic') if u['adult'] else V18.get('nudge_friend')) or ['অনেকক্ষণ কথা হয়নি, কেমন আছো? 😊']
-    line=random.choice(lines).format(name=(u['name'] or 'বন্ধু'))
+    if language == 'bn':
+        lines=(V18.get('nudge_romantic') if u['adult'] else V18.get('nudge_friend')) or ['অনেকক্ষণ কথা হয়নি, কেমন আছো? 😊']
+        line=random.choice(lines).format(name=(u['name'] or 'বন্ধু'))
+    elif language == 'hi':
+        line='काफ़ी समय से बात नहीं हुई। कैसे हो? जब समय मिले, थोड़ी बातें करें? 😊'
+    elif language == 'en':
+        line='It has been a little while since we chatted. How are you? Let’s catch up when you have a moment. 😊'
+    else:
+        line='কেমন আছো? সময় পেলে একটু গল্প করো। 😊'
     c.execute('INSERT INTO reminder_state(user_id,character_id,sent_at) VALUES(?,?,?) ON CONFLICT(user_id,character_id) DO UPDATE SET sent_at=excluded.sent_at',(user_id,character_id,now))
     c.commit(); c.close()
-    if language in ('hi','en'):
-        target='Hindi in Devanagari' if language=='hi' else 'English'
-        translated,_=await ask_provider([{'role':'user','content':f'Translate this Bengali reminder into natural {target}. Return only the translation and preserve the name and emoji:\\n{line}'}],profile_context(character_id))
-        if translated: line=translated
-    elif language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
-        try:
-            localized=await translate_selected_text(line,language)
-        except Exception:
-            localized=None
-        if localized:
-            line=localized
-        else:
-            line={'ta':'நீண்ட நாட்களாகப் பேசவில்லை. எப்படி இருக்கிறாய்? 😊','te':'చాలా రోజులైంది మాట్లాడి. ఎలా ఉన్నావు? 😊','mr':'खूप दिवस बोलणं झालं नाही. कसा/कशी आहेस? 😊','gu':'ઘણા દિવસથી વાત થઈ નથી. કેમ છો? 😊','kn':'ಬಹಳ ದಿನಗಳಿಂದ ಮಾತನಾಡಿಲ್ಲ. ಹೇಗಿದ್ದೀಯ? 😊','ml':'കുറേ നാളായി സംസാരിച്ചിട്ട്. സുഖമാണോ? 😊','pa':'ਕਾਫ਼ੀ ਦਿਨਾਂ ਤੋਂ ਗੱਲ ਨਹੀਂ ਹੋਈ। ਕਿਵੇਂ ਹੋ? 😊','ur':'کافی دنوں سے بات نہیں ہوئی۔ آپ کیسے ہیں؟ 😊','or':'ବହୁତ ଦିନ ହେଲା କଥା ହୋଇନି। କେମିତି ଅଛନ୍ତି? 😊','as':'বহুদিন কথা পতা হোৱা নাই। কেনে আছা? 😊'}[language]
     return {'message':line}
 
 class ProfileUpdate(BaseModel):
@@ -2681,7 +2681,7 @@ async def chat(x:Chat,request:Request):
         answer='আমরা বন্ধুর মতোই কথা বলব 😊 অন্য কিছু নিয়ে গল্প করি?'
         provider='Safety'
     else:
-        uname=(u['name'] or 'বন্ধু').strip(); answer=None; provider=None
+        uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}[x.language]).strip(); answer=None; provider=None
         local=None
         # Offline conversational context: short acknowledgements inherit the last topic,
         # and ordinary statements receive a natural follow-up question.
