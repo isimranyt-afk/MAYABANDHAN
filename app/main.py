@@ -1029,7 +1029,7 @@ def _qa_question_matches(user_text, candidate):
     # Compare both native-script and approximate Romanized forms so users can
     # mix Bengali/Hindi script with Latin spelling in the same conversation.
     has_indic = bool(re.search(r'[\u0980-\u09ff\u0900-\u097f]', user_key))
-    candidate_indic = bool(re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', candidate_key))
+    candidate_indic = bool(re.search(r'[\u0980-\u09ff\u0900-\u097f]', candidate_key))
     roman_user = norm(_indic_to_roman(user_key)) if has_indic else user_key
     roman_candidate = norm(_indic_to_roman(candidate_key)) if candidate_indic else candidate_key
     if roman_user == roman_candidate:
