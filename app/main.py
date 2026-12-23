@@ -1115,7 +1115,7 @@ def _load_ai_category_file(category_id):
             counts = {lang: len(qa[lang]) for lang in qa}
             if any(count != 15400 for count in counts.values()):
                 return {}
-            return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': bank['version'], 'qa_count_per_language': 15400, 'qa_counts': counts, 'qa': qa}
+            return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': addon.get('version', bank['version']), 'qa_count_per_language': 15400, 'qa_counts': counts, 'qa': qa}
         except Exception as exc:
             print('[CATEGORY_QA_V3] load failed:', type(exc).__name__)
             return {}
