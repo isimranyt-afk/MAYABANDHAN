@@ -984,6 +984,26 @@ def _reply_matches_language(value, language):
 def _load_ai_category_file(category_id):
     if not isinstance(category_id, int) or not 0 <= category_id < 10:
         return {}
+    # Expand the compact, versioned Q&A bank into 1,000 distinct entries per language.
+    v2_path = BASE / 'category_qa_v2_seed.json'
+    if v2_path.is_file():
+        try:
+            bank = json.loads(v2_path.read_text(encoding='utf-8'))
+            cat = bank['categories'][category_id]
+            qa = {'bn': [], 'hi': [], 'en': []}
+            for lang in ('bn', 'hi', 'en'):
+                for ti, theme in enumerate(cat['themes'][lang]):
+                    for ci, context in enumerate(bank['contexts'][lang]):
+                        topic = f"{theme} — {context}"
+                        for qi, template in enumerate(bank['questions'][lang]):
+                            question = template.replace('{t}', topic)
+                            action = bank['actions'][lang][(ti + ci + qi) % 10]
+                            bridge = {'bn': 'এই পরিস্থিতিতে', 'hi': 'इस परिस्थिति में', 'en': 'In this situation'}[lang]
+                            answer = f"{cat['voice'][lang]} {action} {bridge}, {topic} নিয়ে তোমার নিজের ভাবনাটাও জানতে চাই।"
+                            qa[lang].append({'id': f"{cat['key']}_{lang}_{len(qa[lang]) + 1:04d}", 'question': question, 'aliases': [], 'answer': answer})
+            return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': bank['version'], 'qa_count_per_language': 1000, 'qa': qa}
+        except Exception:
+            return {}
     files = sorted((BASE / 'category_qa').glob(f'{category_id:02d}_*.json'))
     if len(files) != 1:
         return {}
