@@ -886,7 +886,7 @@ function showMayaUpdate(){
   }
  })();
 }
-const mayaIsStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+const mayaIsStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true||new URLSearchParams(window.location.search).get('source')==='pwa';
 if('serviceWorker'in navigator){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(mayaUpdateReloading)return;mayaUpdateReloading=true;if(mayaUpdateBusy)return;location.reload()});
  navigator.serviceWorker.register('/static/sw.js').then(reg=>{
