@@ -1108,7 +1108,11 @@ def _load_ai_category_file(category_id):
                         context = contexts[(extra_id // len(themes)) % len(contexts)]
                         topic = f"{theme} — {context}"
                         question = q_templates[extra_id // 20].replace('{t}', topic)
-                        answer = a_templates[extra_id % len(a_templates)]
+                        answer = a_templates[extra_id % len(a_templates)] + {
+                            'bn': f" বিশেষ করে {topic} ক্ষেত্রে তোমার পছন্দ ও স্বস্তিকে গুরুত্ব দেব।",
+                            'hi': f" खासकर {topic} के मामले में तुम्हारी पसंद और सहजता को महत्व दूँगा।",
+                            'en': f" For {topic}, I would keep your preferences and comfort in mind."
+                        }[lang]
                         qa[lang].append({'id': f"{cat['key']}_{lang}_v4_{extra_id + 1:04d}",
                                          'question': question, 'aliases': [_indic_to_roman(question)],
                                          'answer': answer})
@@ -1232,7 +1236,11 @@ def _category_qa_search_index(category_id, language):
                 context = contexts[(extra_id // len(themes)) % len(contexts)]
                 topic = f"{theme} — {context}"
                 question = q_templates[extra_id // 20].replace('{t}', topic)
-                answer = a_templates[extra_id % len(a_templates)]
+                answer = a_templates[extra_id % len(a_templates)] + {
+                            'bn': f" বিশেষ করে {topic} ক্ষেত্রে তোমার পছন্দ ও স্বস্তিকে গুরুত্ব দেব।",
+                            'hi': f" खासकर {topic} के मामले में तुम्हारी पसंद और सहजता को महत्व दूँगा।",
+                            'en': f" For {topic}, I would keep your preferences and comfort in mind."
+                        }[lang]
                 roman = _indic_to_roman(question)
                 idx = len(entries)
                 entries.append((roman, answer))
