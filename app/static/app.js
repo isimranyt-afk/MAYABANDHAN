@@ -901,7 +901,7 @@ function showMayaUpdate(){
    clearInterval(timer);
    status.textContent=updateText('none');percent.textContent='';
    setTimeout(()=>{
-    progress.remove();mayaUpdateBusy=false;
+    progress.remove();restoreMayaUpdateButton(line);mayaUpdateBusy=false;
     syncMayaUpdateLine();
    },1800);
   }catch(err){
