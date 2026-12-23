@@ -2098,7 +2098,7 @@ def _indic_to_roman(value):
         elif ch in viramas or ch in {'ँ','ं','ः','ঁ','ং','ঃ'}:
             if ch in {'ं','ং'}: out.append('n')
             elif ch in {'ँ','ঁ'}: out.append('n')
-        elif ch in {'़','઼'}:
+        elif ch in {'़','઼','়'}:
             continue
         else:
             out.append(ch)
@@ -2110,7 +2110,9 @@ def _indic_to_roman(value):
         ('ekotu', 'ektu'), ('korochilam', 'korchilam'),
         ('korochhilam', 'korchhilam'), ('korochi', 'korchi'),
         ('korochho', 'korchho'), ('korochis', 'korchis'),
-        ('tomaro', 'tomar'), ('amaro', 'amar')
+        ('tomaro', 'tomar'), ('amaro', 'amar'),
+        ('mesejer', 'message-er'), ('opekshajo', 'opekkhay'),
+        ('opekshae', 'opekkhay'), ('opeksha', 'opekkha')
     ):
         roman = re.sub(r'\b' + wrong + r'\b', right, roman)
     return roman
