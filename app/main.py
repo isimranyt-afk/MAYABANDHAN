@@ -2920,6 +2920,8 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
     samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
     cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
     providers=[]
+    openai_key=(os.getenv('OPENAI_API_KEY') or '').strip()
+    if openai_key: providers.append(('OpenAI',openai_key,'openai',[(os.getenv('OPENAI_MODEL') or 'gpt-4.1-mini').strip()]))
     if gem:
         models=[x.strip() for x in os.getenv('GEMINI_MODELS','gemini-2.5-flash,gemini-2.0-flash').split(',') if x.strip()]
         providers.append(('Gemini',gem,'gemini',models or ['gemini-2.5-flash']))
@@ -2953,7 +2955,7 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
                         data=response.json() if response.content else {}
                         answer=''.join(part.get('text','') for part in data.get('message',{}).get('content',[]) if isinstance(part,dict)).strip() if response.status_code==200 else ''
                     else:
-                        url={'Groq':'https://api.groq.com/openai/v1/chat/completions','OpenRouter':'https://openrouter.ai/api/v1/chat/completions','SambaNova':'https://api.sambanova.ai/v1/chat/completions'}[name]
+                        url={'OpenAI':'https://api.openai.com/v1/chat/completions','Groq':'https://api.groq.com/openai/v1/chat/completions','OpenRouter':'https://openrouter.ai/api/v1/chat/completions','SambaNova':'https://api.sambanova.ai/v1/chat/completions'}[name]
                         response=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={
                             'model':model,'messages':[{'role':'system','content':system_prompt}]+history,
                             'max_tokens':max(128,min(int(max_tokens),1600)),'temperature':0.75
@@ -3105,6 +3107,7 @@ def public_status():
            'characters':len(ALL_CHARS)}
     c.close()
     providers={
+      'OpenAI':bool(os.getenv('OPENAI_API_KEY','').strip()),
       'Gemini':bool(os.getenv('GEMINI_API_KEY','').strip()),
       'Groq':bool(os.getenv('GROQ_API_KEY','').strip()),
       'OpenRouter':bool((os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()),
@@ -4067,11 +4070,13 @@ async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(def
                 return {'provider':name,'configured':True,'ok':bool(out),'status':'ok' if out else 'http_'+str(r.status_code)}
         except Exception as e:
             return {'provider':name,'configured':True,'ok':False,'status':type(e).__name__}
+    openai_key=os.getenv('OPENAI_API_KEY','').strip()
     gem=os.getenv('GEMINI_API_KEY','').strip(); groq=os.getenv('GROQ_API_KEY','').strip()
     router=(os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip()
     samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
     cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
     jobs=[
+      probe('OpenAI',openai_key,'openai','https://api.openai.com/v1/chat/completions',os.getenv('OPENAI_MODEL','gpt-4.1-mini')),
       probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
       probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
       probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
