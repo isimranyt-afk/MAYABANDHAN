@@ -240,13 +240,16 @@ function renderStoredStoryCard(record){
  const box=document.createElement('button');box.type='button';box.className='ai-message user ai-shared-story-card';box.setAttribute('aria-label',lang()==='bn'?'স্টোরি খুলুন':lang()==='hi'?'स्टोरी खोलें':'Open story');box.setAttribute('data-shared-story-id',String(record.id||''));
  const visual=document.createElement('span');visual.className='ai-shared-story-visual';
  const avatar=document.createElement('img');avatar.src=record.avatarUrl||person(record.cat,record.index).avatarUrl;avatar.alt=record.author||'';
- const label=document.createElement('span');label.textContent=lang()==='bn'?'স্টোরি':lang()==='hi'?'स्टोरी':'Story';visual.append(avatar,label);box.append(visual);
+ const copy=document.createElement('span');copy.className='ai-shared-story-copy';
+ const name=document.createElement('b');name.textContent=record.author||person(record.cat,record.index).name;
+ const label=document.createElement('small');label.textContent=lang()==='bn'?'স্টোরি':lang()==='hi'?'स्टोरी':'Story';
+ copy.append(name,label);visual.append(avatar,copy);box.append(visual);
  box.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();openSharedStoryPreview(record);},true);
  $('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;
  const expiry=Math.max(0,Number(record.expiresAt)-Date.now());setTimeout(()=>{box.remove();removeSharedStoryFromHistory(record.id);},expiry+50);
  return box;
 }
-function storyCardMessage(record){if(!isSharedStoryLive(record))return;renderStoredStoryCard(record);if(activeGirl){const history=readChatHistory(activeGirl.id);history.push({id:'story-'+record.id,role:'user',content:'MAYA_SHARED_STORY:'+JSON.stringify(record),time:Date.now()});writeChatHistory(activeGirl.id,history);}}
+function storyCardMessage(record){if(!isSharedStoryLive(record)||!activeGirl)return;const history=readChatHistory(activeGirl.id);if(history.some(m=>m.role==='user'&&String(m.content||'').startsWith('MAYA_SHARED_STORY:')&&(()=>{try{return JSON.parse(m.content.slice('MAYA_SHARED_STORY:'.length)).id===record.id;}catch(e){return false;}})()))return;renderStoredStoryCard(record);history.push({id:'story-'+record.id,role:'user',content:'MAYA_SHARED_STORY:'+JSON.stringify(record),time:Date.now()});writeChatHistory(activeGirl.id,history);}
 async function deliverPendingStoryShares(recipient){
  if(!recipient||storyShareProcessing.has(recipient.id))return;const key='maya_pending_story_shares_'+recipient.id;storyShareProcessing.add(recipient.id);
  try{while(activeGirl&&activeGirl.id===recipient.id){const queue=readStoredList(key);if(!queue.length)break;const item=queue[0];if(!isSharedStoryLive(item)){queue.shift();localStorage.setItem(key,JSON.stringify(queue));continue;}if(!item.cardSent){storyCardMessage(item);item.cardSent=true;queue[0]=item;localStorage.setItem(key,JSON.stringify(queue));}
