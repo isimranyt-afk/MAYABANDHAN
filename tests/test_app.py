@@ -338,3 +338,32 @@ def test_ai_companion_natural_conversation_handles_romanized_bengali():
     from app.main import _natural_conversation_reply
     assert _natural_conversation_reply(20, "Ekhon ki korcho?", "bn", [])
     assert _natural_conversation_reply(20, "Tomader bari jete hole kivabe jabo?", "bn", [])
+
+def test_natural_conversation_accepts_romanized_bengali_hindi_and_typos():
+    from app.main import _natural_conversation_reply
+    cases=[
+      ("Tumi ekhon ki korcho?", "bn"),
+      ("T-U-M-I K-I K-O-R-C-H-O", "bn"),
+      ("A M I K I K O R C H I", "bn"),
+      ("tum kya kar rhi ho", "hi"),
+      ("main kya karu", "hi"),
+      ("tumi kon class e poro", "bn"),
+      ("tomader bari kothay", "bn"),
+      ("কি করছিস", "bn"),
+      ("तुम क्या कर रही हो", "hi"),
+      ("What are you doing?", "en"),
+      ("wyd", "en"),
+    ]
+    for question,language in cases:
+        assert _natural_conversation_reply(20,question,language,[]) is not None
+
+def test_natural_conversation_has_selected_language_and_varied_turns():
+    from app.main import _natural_conversation_reply
+    bn=_natural_conversation_reply(20,"তুমি এখন কী করছো?","bn",[])
+    hi=_natural_conversation_reply(20,"तुम अभी क्या कर रही हो?","hi",[])
+    en=_natural_conversation_reply(20,"What are you doing?","en",[])
+    assert any(ch in bn for ch in "অআইঈউএও")
+    assert any(ch in hi for ch in "अआइईउएओ")
+    assert en.isascii() is False  # English response may include emoji punctuation.
+    outputs={_natural_conversation_reply(20,"তুমি এখন কী করছো?","bn",[]) for _ in range(12)}
+    assert len(outputs)>1
