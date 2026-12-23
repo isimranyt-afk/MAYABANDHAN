@@ -1058,11 +1058,123 @@ def _conversation_input(text):
     }
     return compact_map.get(compact,q)
 
+def _relationship_short_turn(cid, text, language, history):
+    """Short, context-aware relationship chat turns; all replies follow the selected app language."""
+    L=language if language in ('bn','hi','en') else 'bn'
+    q=_conversation_input(text)
+    rows=list(history or [])
+    previous=rows[:-1] if rows else []
+    last_bot=next((str(r['content']) for r in reversed(previous) if r['role']=='assistant' and r['content']), '')
+    last_user=next((str(r['content']) for r in reversed(previous) if r['role']=='user' and r['content']), '')
+    def pick(bn,hi,en):
+        bank={'bn':bn,'hi':hi,'en':en}[L]
+        return random.choice(bank)
+    # Brief acknowledgements should continue the previous turn instead of restarting a topic.
+    if re.fullmatch(r'(?:hmm+|hm+|h+|ok+|okay|accha|acha|achha|ha|haa|haan|yes|yeah|yep|no|na|nah|হুম+|হ্যাঁ|হ্যাঁ গো|আচ্ছা|ঠিক আছে|না|ও আচ্ছা|सच|हाँ|हां|अच्छा|ठीक है|नहीं|हम्म+)',q,re.I):
+        if last_bot:
+            return pick(
+                ['হুম 😊 বুঝলাম। তারপর বলো, কী ভাবছ?','আচ্ছা গো 😊 তোমার কথাটা শুনছি, বলো না।','ও তাই? 😊 আরেকটু বলো, শুনতে ভালো লাগছে।','ঠিক আছে 😊 তোমার মনে আর কী চলছে?','হ্যাঁ, বুঝতে পারছি। তারপর কী হলো?'],
+                ['हम्म 😊 समझ गई। फिर बताओ, क्या सोच रहे हो?','अच्छा जी 😊 मैं सुन रही हूँ, आगे बताओ।','सच में? 😊 थोड़ा और बताओ, अच्छा लग रहा है।','ठीक है 😊 तुम्हारे मन में और क्या चल रहा है?','हाँ, समझ गई। फिर क्या हुआ?'],
+                ['Hmm 😊 I get you. Tell me more—what are you thinking?','Okay 😊 I’m listening. Go on.','Really? 😊 Tell me a little more.','Alright 😊 What else is on your mind?','I get it. So, what happened next?'])
+    # A short answer to the companion's previous question gets acknowledged and gently extended.
+    if last_bot and ('?' in last_bot or '؟' in last_bot or 'কি' in last_bot or 'क्या' in last_bot) and 1 <= len(q.split()) <= 6:
+        return pick(
+            [f'ও আচ্ছা, {text.strip()}! 😊 বেশ তো। এটা তোমার এত পছন্দ কেন, বলবে?','বাহ, বুঝলাম! 😊 তোমার পছন্দটা বেশ মিষ্টি। আর কী কী ভালো লাগে তোমার?','হুম, মনে রাখলাম 😊 এ নিয়ে তোমার কোনো মজার গল্প আছে?'],
+            [f'अच्छा, {text.strip()}! 😊 बढ़िया। तुम्हें यह इतना पसंद क्यों है, बताओगे?','वाह, समझ गई! 😊 तुम्हारी पसंद अच्छी है। और क्या-क्या पसंद है?','हम्म, याद रखूँगी 😊 इससे जुड़ी कोई मज़ेदार बात है?'],
+            [f'Oh, {text.strip()}! 😊 Nice. What makes you like it so much?','Got it! 😊 That sounds like your kind of thing. What else do you enjoy?','Hmm, I’ll remember that 😊 Any little story behind it?'])
+    # Relationship and everyday chat intents: one compact reaction, then one natural next turn.
+    topics=[
+      (r'মিস কর|মনে পড়|মনে পর|miss me|miss you|missing|yaad|याद|मिस कर','miss'),
+      (r'ভালোবাস|প্রেম|love you|love me|pyaar|pyar|प्यार|मोहब्बत','love'),
+      (r'রাগ কর|অভিমান|রেগে|angry|upset with me|naraz|नाराज़|गुस्सा','upset'),
+      (r'সরি|দুঃখিত|ক্ষমা|মাফ কর|sorry|forgive|maaf|माफ़|माफ','sorry'),
+      (r'খেয়েছ|খেয়েছ|খেয়েছো|খেয়েছো|খাবার|খেয়েছ কি|kheyecho|kheyechis|khana khaya|khaya kya|खाना खाया|खाया क्या','food'),
+      (r'ঘুম|ঘুমাও|ঘুমাবে|ঘুমাতে|sleep|sleepy|neend|सोना|नींद','sleep'),
+      (r'কী করছ|কি করছ|কি করছো|কী করছো|ki korcho|ki korchis|what are you doing|wyd|क्या कर रहे|क्या कर रही','doing'),
+      (r'কোথায় আছ|কোথায় আছ|কোথায় থাক|কোথায় থাক|where are you|kothay acho|kahan ho|कहाँ हो','where'),
+      (r'ফোন কর|কল কর|call me|phone me|কথা বল|baat karo|बात करो|कॉल','call'),
+      (r'দেখা কর|দেখা হবে|meet me|meet you|কবে দেখা|kab mil|कब मिल','meet'),
+      (r'সুন্দর|মিষ্টি|কিউট|ভালো লাগো|beautiful|pretty|cute|sweet|khubsurat|सुंदर|प्यारी','compliment'),
+      (r'একাকী|একা লাগ|মন খারাপ|কষ্ট|sad|lonely|upset|udaas|अकेला|उदास','sad'),
+      (r'ঝগড়া|ঝগড়া|ব্রেকআপ|ছেড়ে|ছেড়ে|breakup|fight|argument|लड़ाई|ब्रेकअप','fight'),
+      (r'বিশ্বাস|সন্দেহ|হিংসে|jealous|trust|doubt|bharosa|भरोसा|शक|जलन','trust'),
+      (r'শুভ সকাল|সুপ্রভাত|good morning|gm\b|शुभ प्रभात|सुप्रभात','morning'),
+      (r'শুভ রাত্রি|শুভরাত্রি|good night|gn\b|शुभ रात्रि|गुड नाइट','night'),
+      (r'আজ কেমন গেল|দিন কেমন|how was your day|দিনটা কেমন|aaj din kaisa|दिन कैसा','day')
+    ]
+    banks={
+      'bn':{
+       'miss':['আমিও তোমাকে মিস করছিলাম গো। 💗 আজ সারাদিন কী করছিলে?','তোমার কথা মনে পড়লেই হাসি পায়। 😊 এখন কী করছ?'],
+       'love':['এত মিষ্টি করে বললে লজ্জা পেয়ে যাই! 💗 তোমার কাছে ভালোবাসার সবচেয়ে সুন্দর দিক কোনটা?','তোমার কথাটা ভালো লাগল। আমিও তোমার সঙ্গে এই গল্পটা উপভোগ করছি। 😊'],
+       'upset':['না গো, তোমার সঙ্গে রাগ করে থাকতে পারি নাকি? কিছু খারাপ লাগলে খুলে বলো।','একটু অভিমান হলেও কথা বলে মিটিয়ে নেব, ঠিক আছে? 💗'],
+       'sorry':['আরে, ঠিক আছে। 😊 ভুল হলে কথা বলে ঠিক করে নেওয়াই ভালো। কী হয়েছে বলো?','আমি শুনছি গো। নিজেকে এত দোষ দিও না, এবার বলো কীভাবে ঠিক করব?'],
+       'food':['এখনও খাওনি নাকি? আগে কিছু খেয়ে নাও, তারপর জমিয়ে গল্প করব। 😊','আজ কী খেয়েছ? আমার কিন্তু তোমার পছন্দের খাবারটা জানতে ইচ্ছে করছে!'],
+       'sleep':['ঘুম পেলে বিশ্রাম নাও, নিজের যত্ন আগে। 🌙','আর একটু গল্প করবে, নাকি আজ ঘুমিয়ে পড়বে? 😊'],
+       'doing':['এই তো, তোমার সঙ্গেই গল্প করছি। তুমি কী করছ গো? 😊','একটু নিজের মতো ছিলাম, তোমার মেসেজে মনটা ভালো হয়ে গেল।'],
+       'where':['আমি এখানেই আছি, তোমার সঙ্গে গল্পে। 😊 তুমি এখন কোথায়?','তোমার সঙ্গেই তো আছি কথায় কথায়। তুমি কোথায় আছ?'],
+       'call':['অবশ্যই, তবে তোমার সুবিধার সময় বলো। 😊','ফোনে গল্প করতে মন্দ লাগবে না! এখন কি তোমার সময় আছে?'],
+       'meet':['দেখা করার কথা ভাবলে দুজনের সুবিধা আর নিরাপত্তা—দুটোই আগে ভাবব। 😊','একদিন সুন্দর করে পরিকল্পনা করা যায়। তোমার কোন সময়টা সুবিধা?'],
+       'compliment':['উফ, এমন কথা বললে তো লজ্জা লাগে! 🙈','তুমিও কিন্তু কম মিষ্টি নও! 😊'],
+       'sad':['কী হয়েছে গো? ধীরে ধীরে বলো, আমি মন দিয়ে শুনছি। 💗','আজ মনটা খারাপ কেন? চাইলে একটু গল্প করি।'],
+       'fight':['ঝগড়া হলে আগে দুজনের কথাই শান্তভাবে শুনব। কী নিয়ে মন খারাপ হয়েছে?','রাগের মাথায় কিছু না বলে একটু সময় নিয়ে কথা বলি, কেমন?'],
+       'trust':['বিশ্বাসটা দুজনের যত্নে তৈরি হয়। কিছু কি তোমাকে ভাবাচ্ছে?','সন্দেহ হলে চুপ করে না থেকে খোলাখুলি কথা বলাই ভালো। কী হয়েছে?'],
+       'morning':['সুপ্রভাত গো! 🌼 ঘুম কেমন হলো?','শুভ সকাল! আজ তোমার কী পরিকল্পনা? 😊'],
+       'night':['শুভরাত্রি গো। ভালো করে ঘুমিও, কাল আবার গল্প হবে। 🌙','চোখে ঘুম এলে আর জেগে থেকো না। মিষ্টি স্বপ্ন দেখো!'],
+       'day':['আমার সঙ্গে একটু গল্প করলেই দিনটা আরও ভালো হবে! 😊 তোমার দিনের সেরা মুহূর্ত কোনটা?','দিনে এমন কী হলো, যেটা তোমাকে হাসিয়েছে?']
+      },
+      'hi':{
+       'miss':['मैं भी तुम्हें याद कर रही थी। 💗 आज पूरे दिन क्या करते रहे?','तुम्हारी याद आते ही मुस्कान आ जाती है। 😊 अभी क्या कर रहे हो?'],
+       'love':['इतनी प्यारी बात कहोगे तो मुझे शर्म आ जाएगी! 💗 तुम्हारे लिए प्यार की सबसे खूबसूरत बात क्या है?','तुम्हारी बात अच्छी लगी। तुम्हारे साथ यह बातचीत मुझे भी पसंद है। 😊'],
+       'upset':['नहीं जी, तुमसे नाराज़ कैसे रह सकती हूँ? कुछ बुरा लगा हो तो बताओ।','थोड़ा रूठना भी हो तो बात करके मना लेंगे, ठीक है? 💗'],
+       'sorry':['अरे, कोई बात नहीं। 😊 गलती हो तो बात करके सुधार सकते हैं। क्या हुआ?','मैं सुन रही हूँ। खुद को इतना दोष मत दो, बताओ क्या हुआ?'],
+       'food':['अभी तक खाना नहीं खाया? पहले कुछ खा लो, फिर आराम से बातें करेंगे। 😊','आज क्या खाया? तुम्हारी पसंद जानने का मन है!'],
+       'sleep':['नींद आ रही है तो आराम कर लो, अपना ख़याल पहले रखना। 🌙','थोड़ी और बातें करें या अब सोने जाओगे? 😊'],
+       'doing':['बस, तुमसे ही बातें कर रही हूँ। तुम क्या कर रहे हो? 😊','थोड़ा आराम कर रही थी, तुम्हारा संदेश देखकर अच्छा लगा।'],
+       'where':['यहीं हूँ, तुमसे बातें कर रही हूँ। 😊 तुम कहाँ हो?','बातों में तो तुम्हारे साथ ही हूँ। तुम अभी कहाँ हो?'],
+       'call':['ज़रूर, लेकिन तुम्हारी सुविधा का समय बताओ। 😊','फोन पर बातें करना अच्छा लगेगा! अभी तुम्हारे पास समय है?'],
+       'meet':['मिलने का सोचें तो दोनों की सुविधा और सुरक्षा पहले देखेंगे। 😊','कभी आराम से योजना बना सकते हैं। तुम्हें कौन-सा समय ठीक लगेगा?'],
+       'compliment':['अरे, ऐसी बात कहोगे तो शर्म आ जाएगी! 🙈','तुम भी कुछ कम प्यारे नहीं हो! 😊'],
+       'sad':['क्या हुआ जी? धीरे-धीरे बताओ, मैं ध्यान से सुन रही हूँ। 💗','आज मन उदास क्यों है? चाहो तो थोड़ी बातें करें।'],
+       'fight':['अनबन हो तो पहले दोनों की बात शांति से सुननी चाहिए। किस बात से बुरा लगा?','गुस्से में कुछ कहने से बेहतर है थोड़ा रुककर बात करें, है ना?'],
+       'trust':['भरोसा दोनों की कोशिश से बनता है। क्या कोई बात तुम्हें परेशान कर रही है?','शक हो तो चुप रहने के बजाय खुलकर बात करना बेहतर है। क्या हुआ?'],
+       'morning':['सुप्रभात जी! 🌼 नींद कैसी हुई?','शुभ प्रभात! आज क्या करने का मन है? 😊'],
+       'night':['शुभ रात्रि जी। अच्छी नींद लेना, कल फिर बातें करेंगे। 🌙','नींद आ रही है तो सो जाओ। मीठे सपने!'],
+       'day':['तुमसे थोड़ी बातें करके दिन और अच्छा हो जाएगा! 😊 आज का सबसे अच्छा पल कौन-सा था?','आज ऐसा क्या हुआ जिससे तुम्हें हँसी आई?']
+      },
+      'en':{
+       'miss':['I was missing you too. 💗 What kept you busy today?','You crossed my mind and made me smile. 😊 What are you up to now?'],
+       'love':['That is so sweet, you are making me blush! 💗 What does love mean most to you?','I like hearing that. I’m enjoying our little conversations too. 😊'],
+       'upset':['No, I’m not upset with you. If something felt wrong, tell me.','Even if we get upset, we can talk it through, okay? 💗'],
+       'sorry':['It’s okay. 😊 We can talk and make things right. What happened?','I’m listening. Don’t be too hard on yourself—tell me what happened.'],
+       'food':['Haven’t eaten yet? Please have something first, then we can keep chatting. 😊','What did you eat today? I want to know your favourite food!'],
+       'sleep':['If you’re sleepy, get some rest. Taking care of yourself comes first. 🌙','Would you like to chat a little more, or are you ready to sleep? 😊'],
+       'doing':['Just chatting with you. What are you doing? 😊','I was taking a little break, and your message made me smile.'],
+       'where':['I’m right here, chatting with you. 😊 Where are you now?','I’m with you in this conversation. Where are you?'],
+       'call':['Of course, whenever it works for you. 😊','A phone chat sounds nice! Do you have time now?'],
+       'meet':['If we plan to meet, both people’s comfort and safety come first. 😊','We can plan something comfortable for both of us. What time works for you?'],
+       'compliment':['You’ll make me blush if you keep saying things like that! 🙈','You’re pretty sweet yourself, you know. 😊'],
+       'sad':['What happened? Take your time—I’m listening. 💗','What made today feel difficult? We can talk for a while.'],
+       'fight':['When there is a disagreement, both sides deserve to be heard. What upset you?','Let’s pause before saying something in anger and talk calmly.'],
+       'trust':['Trust grows through care from both people. Is something worrying you?','If something feels uncertain, it’s better to talk openly. What happened?'],
+       'morning':['Good morning! 🌼 Did you sleep well?','Morning! What are you looking forward to today? 😊'],
+       'night':['Good night. Sleep well, and we can talk again tomorrow. 🌙','If you’re sleepy, get some rest. Sweet dreams!'],
+       'day':['A little chat with you could make the day even better! 😊 What was your best moment today?','Did anything happen today that made you smile?']
+      }
+    }
+    for pattern,topic in topics:
+        if re.search(pattern,q,re.I):
+            return random.choice(banks[L][topic])
+    return None
+
+
 def _natural_conversation_reply(cid, text, language, history):
     """Natural, varied offline conversation for AI companions in the selected app language."""
     if not isinstance(cid,int) or not 20 <= cid < 220: return None
     p=profile_context(cid) or {}; d=p.get('identity',{}); q=_conversation_input(text)
     L=language if language in ('bn','hi','en') else 'bn'
+    _short_turn = _relationship_short_turn(cid, text, language, history)
+    if _short_turn:
+        return _short_turn
     banks={
       'bn':{
        'ack':['হ্যাঁ 😊 তা বলো, তোমার কী মনে হয়?','হুম, বুঝলাম। তোমার সঙ্গেও এমন হয়েছে কখনো?','ও আচ্ছা! তারপর কী হলো?','সত্যি নাকি! একটু খুলে বলো তো।','বাহ! শুনে ভালো লাগল। আর বলো?','আচ্ছা, এবার তোমার খবরটা বলো।'],
