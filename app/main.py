@@ -1028,7 +1028,7 @@ def _qa_question_matches(user_text, candidate):
 
     # Compare both native-script and approximate Romanized forms so users can
     # mix Bengali/Hindi script with Latin spelling in the same conversation.
-    has_indic = bool(re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', user_key))
+    has_indic = bool(re.search(r'[\u0980-\u09ff\u0900-\u097f]', user_key))
     candidate_indic = bool(re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', candidate_key))
     roman_user = norm(_indic_to_roman(user_key)) if has_indic else user_key
     roman_candidate = norm(_indic_to_roman(candidate_key)) if candidate_indic else candidate_key
@@ -1041,7 +1041,7 @@ def _qa_question_matches(user_text, candidate):
     # Match short fragments using meaningful tokens. A small edit-distance
     # tolerance handles common Roman Bengali/Hindi spelling variations.
     stop = {'ami','tumi','tomar','amar','ki','kya','tum','hai','ho','the','you','are','is','me','my','i','a','an','to','do','please','what','how','can','could','would'}
-    token_pattern = r'[a-z0-9]+|[\\u0980-\\u09ff]+|[\\u0900-\\u097f]+'
+    token_pattern = r'[a-z0-9]+|[\u0980-\u09ff]+|[\u0900-\u097f]+'
     query_tokens = {t for t in re.findall(token_pattern, roman_user) if len(t) > 2 and t not in stop}
     candidate_tokens = {t for t in re.findall(token_pattern, roman_candidate) if len(t) > 2 and t not in stop}
     if not query_tokens or not candidate_tokens:
