@@ -209,15 +209,15 @@ function rememberedProfileAnswer(p,text){
   if(!k||!Number.isInteger(Number(k.cat))||!Number.isInteger(Number(k.i)))continue;
   const sender=person(Number(k.cat),Number(k.i)),name=sender.name.toLowerCase(),parts=name.split(/\\s+/),d=profileDetails(sender);
   const mentions=q.includes(name)||parts.some(x=>x.length>2&&q.includes(x));
-  const refersToShared=/\\b(her|she|that girl|that person|this girl|who is she|what is her)\\b|ওর|তার|তাকে|ওকে|ওর নাম|তার নাম|उसका|उसकी|उसे|वह|ये|यह|उसके/i.test(q);
+  const refersToShared=/\\b(her|she|that girl|that person|this girl|who is she|what is her)\\b|ওর|তার|তাকে|ওকে|ওর নাম|তার নাম|उसका|उसकी|उसे|वह|ये|यह|उसके|uska|uski|use|woh|wo|uske/i.test(q);
   if(!mentions&&!(known.length===1&&refersToShared))continue;
   const category=cats[sender.cat][l];
-  const asksAll=/(সব(কিছু|কটা| তথ্য| বল| জান)|সবই বল|পুরো প্রোফাইল|ডিটেইলস|বিস্তারিত|everything|full profile|all details|tell me all|पूरा परिचय|सब कुछ|सारी जानकारी|सब बताओ|पूरी प्रोफ़ाइल)/i.test(q);
+  const asksAll=/(সব\\s*(কিছু|কটা|তথ্য|বল|জান)|সবই বল|পুরো প্রোফাইল|ডিটেইলস|বিস্তারিত|everything|full profile|all details|tell me all|pura|sab kuch|sab batao|पूरा परिचय|सब कुछ|सारी जानकारी|सब बताओ|पूरी प्रोफ़ाइल)/i.test(q);
   const asksAddress=hasIntent(q,[['address','where','ঠিকানা','কোথায়','কোথায়','বাড়ি','বাড়ি','বাসা','पता','कहाँ','कहां','घर']]);
   const asksPhone=hasIntent(q,[['phone','mobile','number','নম্বর','মোবাইল','ফোন','नंबर','मोबाइल','फोन']]);
   const asksLikes=hasIntent(q,[['like','likes','পছন্দ','ভালো লাগে','पसंद','अच्छा लगता']]);
   const asksDislikes=hasIntent(q,[['dislike','অপছন্দ','পছন্দ নয়','नापसंद','पसंद नहीं']]);
-  const asksAbout=hasIntent(q,[['about','intro','পরিচয়','পরিচয়','সম্পর্কে','বলো','বর্ণনা','बारे','परिचय','बताओ','कौन']]);
+  const asksAbout=hasIntent(q,[['about','intro','bare','batao','kaun','পরিচয়','পরিচয়','সম্পর্কে','বলো','বর্ণনা','बारे','परिचय','बताओ','कौन']]);
   const asksName=hasIntent(q,[['name','naam','নাম','नाम']]);
   const intro=l==='bn'?'হ্যাঁ, আমি '+sender.name+'-কে চিনি। '+k.relation+' ও '+category+' ক্যাটাগরির চরিত্র।':
    l==='hi'?'हाँ, मैं '+sender.name+' को जानती हूँ। '+k.relation+' यह '+category+' श्रेणी की किरदार है।':
@@ -385,7 +385,7 @@ function shareChosenProfiles(){
   internalJealousFollowups(sender,recipient).forEach(content=>incoming.push({role:'bot',shareId,content}));
   const queueKey='maya_pending_profile_shares_'+recipient.id;let queue=[];try{const value=JSON.parse(localStorage.getItem(queueKey)||'[]');if(Array.isArray(value))queue=value;}catch(e){}
   queue.push({record,messages:incoming});try{localStorage.setItem(queueKey,JSON.stringify(queue.slice(-100)));}catch(e){}
-  if(isOnline(recipient))deliverPendingShares(recipient);
+  
  }
  const firstRecipient=recipientIds.map(id=>person(activeCat,Number(id)-(20+activeCat*20))).find(Boolean);
  shareMode=false;shareSelected.clear();
