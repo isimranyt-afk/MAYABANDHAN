@@ -648,6 +648,36 @@ def profile_context(cid):
     existing=next((x for x in ALL_CHARS if x.get('id')==cid),None)
     return existing or ai_companion_profile(cid)
 
+def ai_category_unknown_reply(category_id, text, language, history, character_id=None):
+    """100 varied fallback combinations for each companion category and selected language."""
+    if language not in ('bn', 'hi', 'en') or not isinstance(category_id, int) or not 0 <= category_id < 10:
+        return None
+    themes = {
+      'bn': ['আমাদের গল্প', 'বন্ধুত্ব', 'ভাঙা সম্পর্কের অনুভূতি', 'ভালো লাগা ও যত্ন', 'হাসি-মজার আড্ডা', 'ঘর-সংসার ও পারস্পরিক যত্ন', 'মিষ্টি কল্পনা ও গল্প', 'নতুন পরিচয় ও পছন্দ', 'শৈশবের স্মৃতি', 'দূরে থেকেও যোগাযোগ'],
+      'hi': ['हमारी बातचीत', 'दोस्ती', 'टूटे रिश्ते की भावनाएँ', 'पसंद और अपनापन', 'हँसी-मज़ाक की बातें', 'घर और आपसी देखभाल', 'प्यारी कल्पनाएँ और कहानियाँ', 'नई पहचान और पसंद', 'बचपन की यादें', 'दूरी में भी जुड़ाव'],
+      'en': ['our conversation', 'friendship', 'feelings after a breakup', 'affection and care', 'fun and laughter', 'home and mutual care', 'sweet imagination and stories', 'getting to know each other', 'childhood memories', 'staying connected across distance']
+    }
+    lead = {
+      'bn': ['তোমার কথাটা মন দিয়ে শুনছি। 💗', 'তোমার সঙ্গে গল্পটা আরও এগিয়ে নিতে চাই। 🌷', 'তোমার ভাবনাকে গুরুত্ব দিচ্ছি। 😊', 'চলো, বিষয়টা একটু অন্য দিক থেকেও দেখি। ✨', 'তোমার মনের কথাটা বুঝতে চাই। 💕', 'আমি মন দিয়ে আছি, আরাম করে বলো। 🌸', 'তোমার কথায় একটা নতুন দিক পেলাম। 💞', 'তাড়াহুড়ো না করে ধীরে ধীরে বলি। 🌙', 'তোমার অভিজ্ঞতাটা জানতে ইচ্ছে করছে। 💖', 'এই কথোপকথনটা সুন্দরভাবে এগিয়ে নিতে চাই। 😊'],
+      'hi': ['मैं तुम्हारी बात ध्यान से सुन रही हूँ। 💗', 'तुमसे बातचीत आगे बढ़ाना अच्छा लगेगा। 🌷', 'तुम्हारी सोच मेरे लिए अहम है। 😊', 'चलो, इसे एक दूसरे नज़रिए से भी देखते हैं। ✨', 'मैं तुम्हारे मन की बात समझना चाहती हूँ। 💕', 'मैं यहीं हूँ, आराम से बताओ। 🌸', 'तुम्हारी बात से एक नया पहलू मिला। 💞', 'बिना जल्दबाज़ी धीरे-धीरे बात करते हैं। 🌙', 'तुम्हारा अनुभव जानना चाहती हूँ। 💖', 'चलो इस बातचीत को अच्छे से आगे बढ़ाते हैं। 😊'],
+      'en': ['I am listening carefully. 💗', 'I would like to keep our conversation going. 🌷', 'Your point of view matters. 😊', 'Let us look at this from another angle. ✨', 'I want to understand what is on your mind. 💕', 'I am here, so take your time. 🌸', 'You have brought up an interesting angle. 💞', 'There is no need to rush this conversation. 🌙', 'I would like to hear about your experience. 💖', 'Let us take this conversation somewhere meaningful. 😊']
+    }[language]
+    follow = {
+      'bn': ['কোন দিকটা তোমার কাছে সবচেয়ে গুরুত্বপূর্ণ?', 'এ বিষয়ে তোমার নিজের অভিজ্ঞতা কেমন?', 'কোন ছোট্ট ঘটনাটা তোমার মনে আগে আসে?', 'তুমি চাইলে এখান থেকে কোন দিকটা নিয়ে শুরু করব?', 'এ ব্যাপারে তোমার প্রত্যাশাটা কী ছিল?', 'কোন বিষয়টা তোমাকে সবচেয়ে বেশি ভাবায়?', 'তোমার কাছে ভালোভাবে এগোনোর উপায় কী?', 'আরেকটু বিস্তারিত বলবে, যাতে ঠিকভাবে বুঝতে পারি?', 'এ ব্যাপারে তোমার পছন্দটা কী?', 'এর সঙ্গে জড়ানো আর কোনো কথা কি মনে আছে?'],
+      'hi': ['इसका कौन-सा पहलू तुम्हारे लिए सबसे अहम है?', 'इस बारे में तुम्हारा अपना अनुभव कैसा रहा?', 'कौन-सी छोटी घटना सबसे पहले याद आती है?', 'तुम चाहो तो हम किस पहलू से शुरुआत करें?', 'इससे तुम्हारी क्या उम्मीद थी?', 'कौन-सी बात तुम्हें सबसे ज़्यादा सोचने पर मजबूर करती है?', 'तुम्हारे हिसाब से इसे बेहतर ढंग से कैसे आगे बढ़ाएँ?', 'थोड़ा और बताओ ताकि मैं ठीक से समझ सकूँ?', 'इस मामले में तुम्हारी पसंद क्या है?', 'क्या इससे जुड़ी कोई और बात मन में है?'],
+      'en': ['Which part matters most to you?', 'What has your own experience been like?', 'What small moment comes to mind first?', 'Where would you like us to begin?', 'What were you hoping for here?', 'Which part has made you think the most?', 'What would a good way forward look like to you?', 'Could you share a little more so I understand?', 'What is your personal preference about this?', 'Is there another thought connected to this?']
+    }[language]
+    theme = themes[language][category_id]
+    expanded = [f'{a} {theme} নিয়ে তোমার ভাবনাটা জানতে চাই। {b}' if language == 'bn' else (f'{a} {theme} के बारे में तुम्हारी सोच जानना चाहती हूँ। {b}' if language == 'hi' else f'{a} I would like to hear your thoughts about {theme}. {b}') for a in lead for b in follow]
+    recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
+    choices = [line for line in expanded if line not in recent]
+    reply = random.choice(choices or expanded)
+    if isinstance(character_id, int) and 20 <= character_id < 220:
+        style = _CATEGORY_CHARACTER_VOICES[language][(character_id - 20) % 20]
+        reply = f'{style} {reply}'
+    return reply
+
+
 def ai_companion_offline_reply(cid, text, language, history):
     profile=ai_companion_profile(cid)
     if not profile:
@@ -664,25 +694,7 @@ def ai_companion_offline_reply(cid, text, language, history):
         return choose('শুনে মনে হচ্ছে তোমার মনটা ভালো নেই। চাইলে ধীরে ধীরে বলো—আমি মন দিয়ে শুনছি। 💗','लगता है तुम्हारा मन ठीक नहीं है। चाहो तो धीरे-धीरे बताओ—मैं ध्यान से सुन रही हूँ। 💗','It sounds like you’re having a hard time. If you want, tell me at your own pace—I’m listening. 💗')
     if re.search(r'^(হাই|হ্যালো|নমস্কার|হ্যালো|hi|hello|hey|नमस्ते|हाय)\b',text.strip(),re.I):
         return choose('হ্যালো! 😊 আজ তোমার দিনটা কেমন যাচ্ছে?','नमस्ते! 😊 आज तुम्हारा दिन कैसा जा रहा है?','Hey there! 😊 How is your day going?')
-    if cat==1 or cat==4:
-        return choose('আচ্ছা, বুঝলাম! 😄 তারপর কী হলো? আরেকটু খুলে বলো, শুনছি।','अच्छा, समझ गई! 😄 फिर क्या हुआ? थोड़ा और बताओ, सुन रही हूँ।','Got it! 😄 What happened next? Tell me a little more—I’m listening.')
-    if cat==2:
-        return choose('তোমার অনুভূতিটা গুরুত্বপূর্ণ। কোন ব্যাপারটা এখন সবচেয়ে বেশি মনে পড়ছে?','तुम्हारी भावनाएँ मायने रखती हैं। इस समय सबसे ज़्यादा किस बात की याद आ रही है?','Your feelings matter. What part of it has been on your mind the most?')
-    if cat==0:
-        return choose('তোমার দিনটা কেমন গেল? ভালো-মন্দ যা-ই হোক, মন খুলে বলো—আমি মন দিয়ে শুনছি। 💗','तुम्हारा दिन कैसा रहा? अच्छा हो या मुश्किल, खुलकर बताओ—मैं ध्यान से सुन रही हूँ। 💗','How was your day? Whatever happened, tell me openly—I’m here to listen. 💗')
-    if cat==3:
-        return choose('তোমার সঙ্গে সুন্দর মুহূর্ত আর মনের কথা ভাগ করে নিতে ভালো লাগে। আজ কোন ছোট্ট জিনিসটা তোমাকে খুশি করেছে? 🌹','तुम्हारे साथ प्यारे पल और दिल की बातें बाँटना अच्छा लगता है। आज किस छोटी-सी बात ने तुम्हें खुश किया? 🌹','I love sharing thoughtful moments with you. What little thing made you smile today? 🌹')
-    if cat==5:
-        return choose('দিনের কাজের ফাঁকে নিজের যত্নও নিও। আজ তোমার কী সাহায্য বা সঙ্গ দরকার? 🏡','दिनभर की ज़िम्मेदारियों के बीच अपना ख़याल भी रखना। आज तुम्हें किस मदद या साथ की ज़रूरत है? 🏡','Remember to care for yourself amid the day’s responsibilities. What kind of support would help today? 🏡')
-    if cat==6:
-        return choose('আহা, আজ এত মিষ্টি মুড কেন? চলো, একটা মজার গল্প বা ছোট্ট খেলা দিয়ে শুরু করি! 🧸','अरे वाह, आज इतना प्यारा मूड क्यों है? चलो, कोई मज़ेदार कहानी या छोटा-सा खेल शुरू करें! 🧸','Aww, what has you in such a sweet mood today? Let’s start with a fun little story or game! 🧸')
-    if cat==7:
-        return choose('নতুন করে একে অপরকে জানার মজাই আলাদা। তোমার পছন্দের ঘোরার জায়গা বা কফির আড্ডা কেমন? ☕','एक-दूसरे को नए सिरे से जानने का अपना मज़ा है। तुम्हें कैसी जगह घूमना या कॉफ़ी पर बातें करना पसंद है? ☕','Getting to know each other is part of the fun. What kind of place or coffee date do you enjoy? ☕')
-    if cat==8:
-        return choose('মনে আছে, ছোটবেলার গল্পে কত কিছু জমে থাকে! তোমার সবচেয়ে মজার স্মৃতিটা কোনটা?','बचपन की यादों में कितनी बातें छिपी होती हैं! तुम्हारी सबसे मज़ेदार याद कौन-सी है?','Childhood memories hold so many stories! What is one of your funniest memories?')
-    if cat==9:
-        return choose('তোমার কথা মনে পড়ছিল। আজ তোমার দিন কেমন কাটছে? সময় পেলে একটু গল্প করি। 💌','तुम्हारी याद आ रही थी। आज तुम्हारा दिन कैसा बीत रहा है? समय मिले तो थोड़ी बातें करें। 💌','I was thinking of you. How is your day going? Let’s catch up when you have a moment. 💌')
-    return choose('আমি তোমার কথা শুনছি 😊 এটা নিয়ে তোমার নিজের কী মনে হয়?','मैं तुम्हारी बात सुन रही हूँ 😊 इस बारे में तुम्हारा क्या ख़याल है?','I’m listening 😊 What do you think about it?')
+    return ai_category_unknown_reply(cat, text, language, history, cid)
 
 PROFILE_LEX=PROFILES.get('lex',{})
 PROFILE_GLOBAL=PROFILES.get('replies_global',{})
