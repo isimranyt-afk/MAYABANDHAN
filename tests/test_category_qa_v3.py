@@ -59,5 +59,14 @@ def test_each_character_gets_a_distinct_category_qa_voice():
 
 def test_partial_two_keyword_question_matching_is_supported():
     from app.main import _qa_question_matches
-    assert _qa_question_matches("miss you", "Do you miss me when we are apart?")
+    assert _qa_question_matches("miss distance", "Do you miss me across this distance?")
     assert _qa_question_matches("school memories", "Tell me about your school memories")
+
+
+def test_structured_category_suggestion_contains_five_real_profile_ids():
+    result = ai_category_qa_answer(0, "best friend", "en", include_metadata=True)
+    assert result["reply"] and "Best Friend" in result["reply"]
+    suggestion = result["category_suggestion"]
+    assert suggestion["category_id"] == 1
+    assert len(suggestion["character_ids"]) == 5
+    assert all(40 <= value < 60 for value in suggestion["character_ids"])
