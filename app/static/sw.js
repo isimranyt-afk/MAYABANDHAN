@@ -1,4 +1,4 @@
-const C='maya-v134';
+const C='maya-v135';
 const CORE=['/','/static/style.css','/static/chat-lock.css','/static/ai-companions.css','/static/ai-companions.js','/static/app.js','/static/love-logo.webp','/static/manifest.json','/static/photos/avatars.webp','/static/photos/profile-photos-50.webp','/static/admin.html','/static/password.html'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()).then(()=>{ if(self.registration.active) self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>cs.forEach(c=>c.postMessage({type:'MAYA_UPDATE_READY'}))); })));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('maya-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
