@@ -1068,7 +1068,7 @@ def _is_romanized_bengali_input(text):
     if re.search(r'[\u0980-\u09ff\u0900-\u097f]',raw) or not re.search(r'[A-Za-z]',raw):
         return False
     tokens=set(_conversation_input(raw).split())
-    hints={'ami','amar','tumi','tomar','tomake','tomader','kemon','kothay','keno','korcho','korchi','korbe','korbo','bhalo','achho','ache','achhe','kheyecho','ghum','oviman','bhalobasho','daw','dao','jaccho','ascho','khub','mone','porche','icche','sotti','bujhte','bolo','bolbe','koro','aj','kal','kothao','bari','barite','bondhu','mon','kharap','rag','khawa'}
+    hints={'ami','amar','tumi','tomar','tomake','tomader','amake','kemon','kothay','keno','korcho','korchi','korbe','korbo','korchho','korchis','bhalo','valo','achho','acho','ache','achhe','kheyecho','kheyechis','ghum','oviman','bhalobasho','bhalobashi','daw','dao','jaccho','ascho','khub','mone','porche','icche','sotti','bujhte','bolo','bolbe','koro','aj','kal','kothao','bari','barite','bondhu','mon','kharap','rag','khawa','ektu','kaj','korchilam','korchhilam','ki','na','hobe','hoy','hoyeche','tumi','amar','tomar','kotha','bolo','bolchi','shono','shuncho','miss','bhalobasha','valobasha','pochondo','khub','onek','ekhon','kirokom','koto','ke','keno','jabo','jabe','jabo','ashbo','dekha','phone','call'}
     return bool(tokens & hints)
 
 def _relationship_corpus_reply(cid, text, language, history):
@@ -1077,8 +1077,7 @@ def _relationship_corpus_reply(cid, text, language, history):
         return None
     data = REL_DIALOGUES
     L = language if language in ('bn', 'hi', 'en') else 'bn'
-    if L == 'bn' and _is_romanized_bengali_input(text):
-        L = 'roman'
+    romanized_bn = L == 'bn' and _is_romanized_bengali_input(text)
     q = _conversation_input(text)
     patterns = [
         (r'মিস কর|মনে পড়|মনে পর|miss me|miss you|missing|yaad|याद|মনে পড়ে', 'miss'),
@@ -1124,23 +1123,26 @@ def _relationship_corpus_reply(cid, text, language, history):
     if not bank:
         return None
     reply_bank = bank[1] if stage in (0, 2) else bank[3]
-    return reply_bank[int(digits[stage * 2 + 1], 16) % len(reply_bank)]
+    reply = reply_bank[int(digits[stage * 2 + 1], 16) % len(reply_bank)]
+    return _indic_to_roman(reply) if romanized_bn else reply
 
 
 def _relationship_short_turn(cid, text, language, history):
     """Short, context-aware relationship chat turns; all replies follow the selected app language."""
     L=language if language in ('bn','hi','en') else 'bn'
+    romanized_bn = L == 'bn' and _is_romanized_bengali_input(text)
     q=_conversation_input(text)
     _corpus_reply = _relationship_corpus_reply(cid, text, language, history)
     if _corpus_reply:
-        return _corpus_reply
+        return _indic_to_roman(_corpus_reply) if romanized_bn else _corpus_reply
     rows=list(history or [])
     previous=rows[:-1] if rows else []
     last_bot=next((str(r['content']) for r in reversed(previous) if r['role']=='assistant' and r['content']), '')
     last_user=next((str(r['content']) for r in reversed(previous) if r['role']=='user' and r['content']), '')
     def pick(bn,hi,en):
         bank={'bn':bn,'hi':hi,'en':en}[L]
-        return random.choice(bank)
+        value=random.choice(bank)
+        return _indic_to_roman(value) if romanized_bn else value
     # Brief acknowledgements should continue the previous turn instead of restarting a topic.
     if re.fullmatch(r'(?:hmm+|hm+|h+|ok+|okay|accha|acha|achha|ha|haa|haan|yes|yeah|yep|no|na|nah|হুম+|হ্যাঁ|হ্যাঁ গো|আচ্ছা|ঠিক আছে|না|ও আচ্ছা|सच|हाँ|हां|अच्छा|ठीक है|नहीं|हम्म+)',q,re.I):
         if last_bot:
@@ -2307,10 +2309,30 @@ def _load_ai_category_file(category_id):
                         qa[lang].append({'id': f"{cat['key']}_{lang}_v8_{extra_id + 1:05d}",
                                          'question': question, 'aliases': [_indic_to_roman(question)],
                                          'answer': answer})
+            # Append V9: 1,340 additional Q&A entries for each category and language.
+            v9_path = BASE / 'category_qa_v9_addon.json'
+            v9 = {}
+            if v9_path.is_file():
+                v9 = json.loads(v9_path.read_text(encoding='utf-8'))
+                for lang in ('bn', 'hi', 'en'):
+                    themes = cat['themes'][lang]
+                    contexts = bank['contexts'][lang]
+                    q_templates = v9['question_templates'][lang]
+                    a_templates = v9['answer_templates'][lang]
+                    for extra_id in range(1340):
+                        theme = themes[extra_id % len(themes)]
+                        context = contexts[(extra_id // len(themes)) % len(contexts)]
+                        topic = f"{theme} — {context}"
+                        template_id = extra_id // 20
+                        question = q_templates[template_id].replace('{t}', topic)
+                        answer = a_templates[template_id].replace('{t}', topic)
+                        qa[lang].append({'id': f"{cat['key']}_{lang}_v9_{extra_id + 1:04d}",
+                                         'question': question, 'aliases': [_indic_to_roman(question)],
+                                         'answer': answer})
             counts = {lang: len(qa[lang]) for lang in qa}
-            if any(count != 41400 for count in counts.values()):
+            if any(count != 42740 for count in counts.values()):
                 return {}
-            return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': v8.get('version', v7.get('version', v6.get('version', v5.get('version', addon.get('version', bank['version']))))), 'qa_count_per_language': 41400, 'qa_counts': counts, 'qa': qa}
+            return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': v9.get('version', v8.get('version', v7.get('version', v6.get('version', v5.get('version', addon.get('version', bank['version'])))))), 'qa_count_per_language': 42740, 'qa_counts': counts, 'qa': qa}
         except Exception as exc:
             print('[CATEGORY_QA_V3] load failed:', type(exc).__name__)
             return {}
@@ -2544,7 +2566,30 @@ def _category_qa_search_index(category_id, language):
                 for token in set(re.findall(r'[a-z0-9]{3,}', norm(roman))):
                     if token not in {'the','and','you','your','are','for','with','what','when','where','how','can','could','would','this','that','from','into'}:
                         postings.setdefault(token, []).append(idx)
-        if len(entries) != 41400:
+        # V9 adds 1,340 topic-specific combinations per category and language.
+        v9_path = BASE / 'category_qa_v9_addon.json'
+        if v9_path.is_file():
+            v9 = json.loads(v9_path.read_text(encoding='utf-8'))
+            themes = cat['themes'][language]
+            contexts = bank['contexts'][language]
+            q_templates = v9['question_templates'][language]
+            a_templates = v9['answer_templates'][language]
+            for extra_id in range(1340):
+                theme = themes[extra_id % len(themes)]
+                context = contexts[(extra_id // len(themes)) % len(contexts)]
+                topic = f"{theme} — {context}"
+                template_id = extra_id // 20
+                question = q_templates[template_id].replace('{t}', topic)
+                answer = a_templates[template_id].replace('{t}', topic)
+                roman = _indic_to_roman(question)
+                idx = len(entries)
+                entries.append((roman, answer))
+                exact[norm(question)] = idx
+                exact[norm(roman)] = idx
+                for token in set(re.findall(r'[a-z0-9]{3,}', norm(roman))):
+                    if token not in {'the','and','you','your','are','for','with','what','when','where','how','can','could','would','this','that','from','into'}:
+                        postings.setdefault(token, []).append(idx)
+        if len(entries) != 42740:
             return {}, (), {}
         return exact, tuple(entries), {token: tuple(ids) for token, ids in postings.items()}
     except Exception as exc:
@@ -3085,7 +3130,8 @@ async def chat(x:Chat,request:Request):
     english_tokens=set(re.findall(r'[a-z]+',text.lower()))
     english_hints={'what','how','why','when','where','who','which','can','could','would','should','do','does','did','is','are','am','the','you','your','my','me','we','i','it','this','that','please','hello','good','bad','friend','love','shop','neighbor','neighbour','help','tell','give','want','need','like','feel','have','has','was','were','will','thanks','thank','about','with','from','for','and'}
     romanized_hints={'ami','amar','tumi','tomar','mai','main','tu','tera','teri','tum','apko','mujhse','humko','humse','karein','kemon','kothay','keno','korbo','korbe','bhalo','achho','ache','hobe','ham','hum','tum','tumhara','tumhari','kya','kaise','kyun','hai','ho','kar','karo','mera','meri','mujhe','aap','apka','apni','ke','liye','mein','kaun','kab','kahan','tumse','tumko','tumhe','karna','karta','karte'}
-    english_question=latin_input and (len(english_tokens & english_hints)>=2 or bool(english_tokens & {'hello','hi','hey','morning','afternoon','evening','goodbye','bye'})) and not (english_tokens & (romanized_hints | {'hi'}))
+    romanized_bengali = latin_input and _is_romanized_bengali_input(text)
+    english_question=latin_input and not romanized_bengali and (len(english_tokens & english_hints)>=2 or bool(english_tokens & {'hello','hi','hey','morning','afternoon','evening','goodbye','bye'})) and not (english_tokens & (romanized_hints | {'hi'}))
     english_qa_hit=None
     category_suggestion=None
     # Immediately revoke 18+ mode as soon as a user discloses being under 18,
