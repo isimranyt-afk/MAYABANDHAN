@@ -699,6 +699,24 @@ if(chatHeader){
 }
 function goHome(){stopProactiveConversation();document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');syncMayaUpdateLine();active=null;chatSessionId=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
+let localAIRequestCounter=0;
+const localAIRequests=new Map();
+window.onLocalAIResult=(id,ok,value)=>{
+ const pending=localAIRequests.get(String(id));if(!pending)return;
+ localAIRequests.delete(String(id));if(ok)pending.resolve(value);else pending.reject(new Error(value||'On-device model failed'));
+};
+window.onLocalAIModelReady=(ok,message)=>{
+ if(ok)toast(language==='bn'?'মডেল প্রস্তুত। এখন চ্যাটে প্রশ্ন করতে পারো।':language==='hi'?'मॉडल तैयार है। अब चैट में सवाल पूछें।':'Model ready. You can now ask questions in chat.');
+ else toast(message||updateText('error'));
+};
+function requestLocalAI(prompt){
+ return new Promise((resolve,reject)=>{
+  const id=String(++localAIRequestCounter)+'-'+Date.now();
+  localAIRequests.set(id,{resolve,reject});
+  try{window.AndroidLocalAI.generate(prompt,id)}catch(e){localAIRequests.delete(id);reject(e)}
+  setTimeout(()=>{if(localAIRequests.has(id)){localAIRequests.delete(id);reject(new Error('মডেল উত্তর দিতে বেশি সময় নিচ্ছে। আবার চেষ্টা করো।'))}},180000);
+ });
+}
 async function sendChatText(text){
  if(busy||!active||!text)return;
  const input=$('#messageInput');input.value='';bubble('user',text);
@@ -708,8 +726,26 @@ async function sendChatText(text){
  const dots=document.createElement('span');dots.className='typing-dots';dots.textContent='…';
  typing.append(avatar,label,dots);$('#messages').append(typing);$('#messages').scrollTop=$('#messages').scrollHeight;
  busy=true;$('#send').disabled=true;$('#voiceHold').disabled=true;
- try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,session_id:chatSessionId,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
- catch(err){typing.remove();bubble('assistant',tr('failed'));toast(err.message)}
+ try{
+  if(window.AndroidLocalAI){
+   if(!AndroidLocalAI.hasModel()){typing.remove();AndroidLocalAI.chooseModel();throw new Error(language==='bn'?'প্রথমে অ্যাপ আপডেট থেকে অনুমোদিত .litertlm মডেল ফাইল নির্বাচন করো।':language==='hi'?'पहले ऐप अपडेट से स्वीकृत .litertlm मॉडल फ़ाइल चुनें।':'First choose a licensed .litertlm model file from App Update.')}
+   const history=await api('/api/history/'+encodeURIComponent(uid)+'/'+active.id);
+   const recent=(Array.isArray(history)?history:[]).slice(-18).map(m=>{
+    const role=m.role==='assistant'?'সহচর':'ব্যবহারকারী';
+    const body=m.content_type&&m.content_type!=='text'?'['+(m.content_type||'event')+'] '+String(m.content||'')+' '+JSON.stringify(m.metadata||{}):String(m.content||'');
+    return role+': '+body.slice(0,1800);
+   }).join('\n');
+   const languageName=language==='hi'?'Hindi':language==='en'?'English':'Bengali';
+   const prompt='You are '+charName(active.id)+', a warm, natural conversational companion in MAYABANDHAN. Reply in '+languageName+'. Understand Bengali written in Bengali script, Bengali transliteration in Latin letters, Hindi and Hinglish, and English. Match the user’s language and script. Keep replies conversational, relevant, and concise; do not invent personal facts. Use prior context to maintain continuity.\n\nPrevious conversation:\n'+recent+'\n\nUser: '+text+'\nAssistant:';
+   const reply=await requestLocalAI(prompt);
+   await api('/api/chat/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,session_id:chatSessionId,event_type:'text',role:'user',content:text,metadata:{source:'on_device_ai'}})});
+   await api('/api/chat/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,session_id:chatSessionId,event_type:'text',role:'assistant',content:reply,metadata:{source:'on_device_ai'}})});
+   typing.remove();bubble('assistant',reply);
+  }else{
+   const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,session_id:chatSessionId,text})});
+   typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0);
+  }
+ }catch(err){typing.remove();bubble('assistant',tr('failed'));toast(err.message)}
  finally{busy=false;$('#send').disabled=false;$('#voiceHold').disabled=false}
 }
 let proactiveTimer=null,proactiveBusy=false;
@@ -833,6 +869,7 @@ function restoreMayaUpdateButton(line){
 }
 function showMayaUpdate(){
  if(mayaUpdateBusy)return;
+ if(window.AndroidLocalAI&&!AndroidLocalAI.hasModel()){AndroidLocalAI.chooseModel();toast(language==='bn'?'অনুমোদিত .litertlm মডেল ফাইল নির্বাচন করো।':language==='hi'?'स्वीकृत .litertlm मॉडल फ़ाइल चुनें।':'Choose a licensed .litertlm model file.');return;}
  if(!mayaUpdateRegistration){location.reload();return;}
  mayaUpdateBusy=true;mayaUpdateAvailable=false;syncMayaUpdateLine();
  const line=$('#mayaHomeUpdateLine');
