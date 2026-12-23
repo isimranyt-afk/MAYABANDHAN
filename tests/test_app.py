@@ -288,3 +288,25 @@ def test_admin_announcement_publish_and_clear(monkeypatch):
     cleared=client.delete('/api/admin/announcement',headers=headers)
     assert cleared.status_code==200
     assert client.get('/api/announcement').json()['message']==''
+
+
+def test_ai_character_identity_answers_bengali_romanized_hindi_and_english():
+    from app.main import profile_reply, profile_context
+    bn = profile_reply("তোমার বাবার নাম কী?", 20, language="bn")
+    roman = profile_reply("T-U-M-I B-A-B-A R N-A-M K-I", 20, language="bn")
+    hi = profile_reply("तुम्हारे पिता का नाम क्या है?", 21, language="hi")
+    en = profile_reply("What is your neighbourhood?", 22, language="en")
+    assert bn and "বাবার নাম" in bn
+    assert roman and "বাবার নাম" in roman
+    assert hi and "पिता का नाम" in hi
+    assert en and "neighbourhood" in en
+    assert profile_context(20)["identity"]["father"] != profile_context(21)["identity"]["father"]
+    assert profile_reply("আমার বাবার নাম কী?", 20, language="bn") is None
+
+
+def test_ai_character_identity_covers_family_and_home_questions():
+    from app.main import profile_reply
+    assert profile_reply("তোমার কজন ভাই বোন?", 35, language="bn")
+    assert profile_reply("তোমার নানার বাড়ি কোথায়?", 45, language="bn")
+    assert profile_reply("तुम्हारा घर कहाँ है?", 55, language="hi")
+    assert profile_reply("What is your father's name?", 65, language="en")
