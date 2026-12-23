@@ -173,7 +173,8 @@ function renderGirls(){
  updatePresence();
 }
 function firstGreeting(p){
- const l=lang(),n=p.name;
+ const l=lang(),n=person(p.cat,p.i).name;
+ p.name=n;
  return l==='bn'?'হাই! আমি '+n+'। তোমার সঙ্গে কথা বলার জন্য অপেক্ষা করছিলাম। এতক্ষণ কোথায় ছিলে? 💗':l==='hi'?'हाय! मैं '+n+' हूँ। मैं तुमसे बात करने का इंतज़ार कर रही थी। इतनी देर कहाँ थे? 💗':'Hi! I’m '+n+'. I was waiting to talk with you. Where have you been? 💗';
 }
 function editDistance(a,b){
@@ -267,6 +268,8 @@ function localCharacterAnswer(p,text){
 }
 function isCurrentShareMessage(m){return !!(m&&typeof m.shareId==='string'&&m.shareId.length>0&&(m.role==='profile-card'||(m.role==='bot'&&typeof m.content==='string'&&m.content.length<=280)));}
 async function openGirl(p){
+ // Resolve the profile name from the currently selected language at chat-open time.
+ p={...p,name:person(p.cat,p.i).name};
  activeGirl=p;touchChatActivity(p.id);shareMode=false;shareSelected.clear();session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');applyChatWallpaper(p);$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;addStoryRing($('#aiChatPhoto'),p);$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=readPendingTexts(p.id);heldReplies=[];saveHeldReplies(p.id,[]);clearCompanionUnread(p.id);const localHistoryReady=localStorage.getItem(chatHistoryReadyKey(p.id))==='1';let hasHistory=restoreChatHistory(p);if(!localHistoryReady){try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+p.id);if(h.length){hasHistory=true;writeChatHistory(p.id,h.map((m,i)=>({id:'server'+Date.now()+i,role:m.role==='user'?'user':'bot',content:String(m.content||''),time:Date.now()+i})));restoreChatHistory(p);}else localStorage.setItem(chatHistoryReadyKey(p.id),'1');}catch(e){restoringChat=false;localStorage.setItem(chatHistoryReadyKey(p.id),'1');}}if(isOnline(p))deliverPendingShares(p);updatePresence();if(isOnline(p))processPending();
 
  if(!hasHistory&&activeGirl?.id===p.id)message('bot',firstGreeting(p));
