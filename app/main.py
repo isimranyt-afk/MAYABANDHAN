@@ -3366,6 +3366,14 @@ async def chat(x:Chat,request:Request):
                     local=saved_local or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
         if local and not answer:
             answer=local; provider='Original bot knowledge'
+        # Unknown questions first get a chance with the optional local multilingual model.
+        # Saved Q&A above always wins; model replies are cached for exact repeats.
+        if not answer and provider != 'Safety':
+            model_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
+            model_reply,model_name=await ask_provider(model_messages,p,romantic=bool(u['adult']),language=x.language,max_tokens=300)
+            if model_reply:
+                answer=model_reply
+                provider=model_name or 'Local Ollama'
         # AI companion IDs 20–219 use their own category-aware offline persona.
         # This keeps every category usable even when no external model key is configured.
         if not answer and 20 <= cid < 220:
@@ -3380,14 +3388,6 @@ async def chat(x:Chat,request:Request):
                 # never saved Q&A, profile facts, greetings, or emotional support.
                 is_profile_or_greeting = bool(re.search(r'(?:তোমার নাম|তোর নাম|তুমি কে|তুই কে|your name|who are you|तुम्हारा नाम|तुम कौन|tomar naam|tomar nam|tumar naam|tumar nam|tumhara naam|tumhara nam|aapka naam|apka naam|naam kya hai|^(?:হাই|হ্যালো|নমস্কার|hi|hello|hey|नमस्ते|हায়)\b|মন খারাপ|কষ্ট|দুঃখ|একাকী|একা লাগ|sad|upset|lonely|hurt|परेशान|उदास|अकेला)',text,re.I))
                 unknown_reply_used = not is_profile_or_greeting
-        # Unknown questions first get a chance with the optional local multilingual model.
-        # Saved Q&A above always wins; model replies are cached for exact repeats.
-        if not answer and provider != 'Safety':
-            model_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
-            model_reply,model_name=await ask_provider(model_messages,p,romantic=bool(u['adult']),language=x.language,max_tokens=300)
-            if model_reply:
-                answer=model_reply
-                provider=model_name or 'Local Ollama'
         # Unknown questions go directly to the built-in romantic conversation pool.
         if not answer:
             answer=romantic_unknown_reply(x.language, hist)
