@@ -705,8 +705,9 @@ window.onLocalAIResult=(id,ok,value)=>{
  const pending=localAIRequests.get(String(id));if(!pending)return;
  localAIRequests.delete(String(id));if(ok)pending.resolve(value);else pending.reject(new Error(value||'On-device model failed'));
 };
+window.onLocalAIDownloadProgress=(percent)=>{toast((language==='bn'?'AI মডেল ডাউনলোড হচ্ছে: ':language==='hi'?'AI मॉडल डाउनलोड हो रहा है: ':'Downloading AI model: ')+percent+'%')};
 window.onLocalAIModelReady=(ok,message)=>{
- if(ok)toast(language==='bn'?'মডেল প্রস্তুত। এখন চ্যাটে প্রশ্ন করতে পারো।':language==='hi'?'मॉडल तैयार है। अब चैट में सवाल पूछें।':'Model ready. You can now ask questions in chat.');
+ if(ok)toast(language==='bn'?'AI মডেল প্রস্তুত। এখন প্রশ্ন করো।':language==='hi'?'AI मॉडल तैयार है। अब सवाल पूछें।':'AI model ready. Ask a question now.');
  else toast(message||updateText('error'));
 };
 function requestLocalAI(prompt){
@@ -728,7 +729,7 @@ async function sendChatText(text){
  busy=true;$('#send').disabled=true;$('#voiceHold').disabled=true;
  try{
   if(window.AndroidLocalAI){
-   if(!AndroidLocalAI.hasModel()){typing.remove();AndroidLocalAI.chooseModel();throw new Error(language==='bn'?'প্রথমে অ্যাপ আপডেট থেকে অনুমোদিত .litertlm মডেল ফাইল নির্বাচন করো।':language==='hi'?'पहले ऐप अपडेट से स्वीकृत .litertlm मॉडल फ़ाइल चुनें।':'First choose a licensed .litertlm model file from App Update.')}
+   if(!AndroidLocalAI.hasModel()){typing.remove();AndroidLocalAI.downloadModel();throw new Error(language==='bn'?'প্রথমে অ্যাপ আপডেট থেকে AI মডেল ডাউনলোড করো।':language==='hi'?'पहले ऐप अपडेट से AI मॉडल डाउनलोड करें।':'Download the AI model from App Update first.')}
    const history=await api('/api/history/'+encodeURIComponent(uid)+'/'+active.id);
    const recent=(Array.isArray(history)?history:[]).slice(-18).map(m=>{
     const role=m.role==='assistant'?'সহচর':'ব্যবহারকারী';
@@ -869,7 +870,7 @@ function restoreMayaUpdateButton(line){
 }
 function showMayaUpdate(){
  if(mayaUpdateBusy)return;
- if(window.AndroidLocalAI&&!AndroidLocalAI.hasModel()){AndroidLocalAI.chooseModel();toast(language==='bn'?'অনুমোদিত .litertlm মডেল ফাইল নির্বাচন করো।':language==='hi'?'स्वीकृत .litertlm मॉडल फ़ाइल चुनें।':'Choose a licensed .litertlm model file.');return;}
+ if(window.AndroidLocalAI){if(AndroidLocalAI.hasModel()){toast(language==='bn'?'AI মডেল আগে থেকেই ইনস্টল আছে।':language==='hi'?'AI मॉडल पहले से इंस्टॉल है।':'AI model is already installed.');return;}const notice=language==='bn'?'প্রায় ৫৮৫ MB-এর Gemma AI মডেল ডাউনলোড হবে। চালিয়ে গেলে Gemma লাইসেন্সের শর্ত মেনে নিচ্ছো। ডাউনলোডের জন্য ইন্টারনেট ও পর্যাপ্ত স্টোরেজ লাগবে।':'A Gemma AI model of about 585 MB will be downloaded. Continuing means you agree to the Gemma license terms. Internet and enough free storage are required.';if(confirm(notice)){AndroidLocalAI.downloadModel();}return;}
  if(!mayaUpdateRegistration){location.reload();return;}
  mayaUpdateBusy=true;mayaUpdateAvailable=false;syncMayaUpdateLine();
  const line=$('#mayaHomeUpdateLine');
