@@ -5,6 +5,8 @@ from app.main import (
     _indic_to_roman,
     _load_ai_category_file,
     _reply_matches_language,
+    _AI_FIRST_NAMES,
+    _AI_SURNAMES,
     ai_category_qa_answer,
 )
 
@@ -36,8 +38,8 @@ def test_romanized_question_alias_returns_selected_language_answer():
 def test_cross_category_recommendation_names_five_real_category_profiles():
     reply = ai_category_qa_answer(0, "best friend", "en")
     assert reply and "Best Friend" in reply
-    names_text = reply.split("You could talk with ", 1)[1].split(" there.", 1)[0]
-    assert len(names_text.split(", ")) == 5
+    category_names = [_AI_FIRST_NAMES["en"][idx] + " " + _AI_SURNAMES["en"][1] for idx in range(20, 40)]
+    assert sum(name in reply for name in category_names) == 5
 
 
 def test_category_redirect_understands_roman_bengali_and_hindi():
