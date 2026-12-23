@@ -319,15 +319,12 @@ function renderChatEvent(event){
  }
  window.mayaSaveChatEvent=saveChatEvent;
  function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));if(id>=10){d.classList.add('boy-avatar');const img=document.createElement('img');img.className='boy-avatar-art';img.alt=charName(id);img.src=boyAvatarSvg(id);d.append(img)}else{d.classList.add('girl-avatar');const img=document.createElement('img');img.className='girl-avatar-art';img.alt=charName(id);img.src=girlAvatarSvg(id);d.append(img)}$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
-function newMayaSessionId(){return window.crypto?.randomUUID?crypto.randomUUID():('maya-'+Date.now()+'-'+Math.random().toString(36).slice(2))}
-function sessionStorageKey(characterId){return 'maya_session_'+uid+'_'+characterId}
-function chatGreeting(){return ({bn:'হ্যালো! আজ কোথায় আছো? কী করছো? 😊',hi:'हैलो! आज कहाँ हो और क्या कर रहे हो? 😊',en:'Hello! Where are you today, and what are you up to? 😊',ta:'வணக்கம்! இன்று எங்கே இருக்கிறீர்கள்? என்ன செய்கிறீர்கள்? 😊',te:'హలో! ఈరోజు ఎక్కడ ఉన్నారు? ఏమి చేస్తున్నారు? 😊',mr:'नमस्कार! आज कुठे आहात? काय करत आहात? 😊',gu:'નમસ્તે! આજે ક્યાં છો? શું કરી રહ્યા છો? 😊',kn:'ನಮಸ್ಕಾರ! ಇಂದು ಎಲ್ಲಿದ್ದೀರಿ? ಏನು ಮಾಡುತ್ತಿದ್ದೀರಿ? 😊',ml:'നമസ്കാരം! ഇന്ന് എവിടെയാണ്? എന്താണ് ചെയ്യുന്നത്? 😊',pa:'ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਅੱਜ ਕਿੱਥੇ ਹੋ? ਕੀ ਕਰ ਰਹੇ ਹੋ? 😊',ur:'السلام علیکم! آج کہاں ہیں؟ کیا کر رہے ہیں؟ 😊',or:'ନମସ୍କାର! ଆଜି କେଉଁଠି ଅଛନ୍ତି? କ’ଣ କରୁଛନ୍ତି? 😊',as:'নমস্কাৰ! আজি ক’ত আছা? কি কৰি আছা? 😊'})[language]||'Hello! What are you up to today? 😊')}
 async function openChat(c){
  document.body.classList.add('chat-open');
- active=c;chatSessionId=localStorage.getItem(sessionStorageKey(c.id))||'legacy';localStorage.setItem(sessionStorageKey(c.id),chatSessionId);
+ active=c;chatSessionId=(window.crypto?.randomUUID?crypto.randomUUID():('maya-'+Date.now()+'-'+Math.random().toString(36).slice(2)));
  $('#activeName').textContent=charName(c.id);$('#activeAvatar').dataset.statusCharacter=String(c.id);setCharacterAvatar($('#activeAvatar'),c.id);updateCharacterStatusRings();$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#mayaHomeUpdateLine')?.classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
- try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id+'?session_id='+encodeURIComponent(chatSessionId));if(h.length)h.forEach(m=>{if(m.content_type&&m.content_type!=='text')renderChatEvent(m);else{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)}});else bubble('assistant',chatGreeting())}
+ try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{if(m.content_type&&m.content_type!=='text')renderChatEvent(m);else{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)}});else bubble('assistant',({bn:'হ্যালো! আজ কোথায় আছো? কী করছো? 😊',hi:'हैलो! आज कहाँ हो और क्या कर रहे हो? 😊',en:'Hello! Where are you today, and what are you up to? 😊',ta:'வணக்கம்! இன்று எங்கே இருக்கிறீர்கள்? என்ன செய்கிறீர்கள்? 😊',te:'హలో! ఈరోజు ఎక్కడ ఉన్నారు? ఏమి చేస్తున్నారు? 😊',mr:'नमस्कार! आज कुठे आहात? काय करत आहात? 😊',gu:'નમસ્તે! આજે ક્યાં છો? શું કરી રહ્યા છો? 😊',kn:'ನಮಸ್ಕಾರ! ಇಂದು ಎಲ್ಲಿದ್ದೀರಿ? ಏನು ಮಾಡುತ್ತಿದ್ದೀರಿ? 😊',ml:'നമസ്കാരം! ഇന്ന് എവിടെയാണ്? എന്താണ് ചെയ്യുന്നത്? 😊',pa:'ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਅੱਜ ਕਿੱਥੇ ਹੋ? ਕੀ ਕਰ ਰਹੇ ਹੋ? 😊',ur:'السلام علیکم! آج کہاں ہیں؟ کیا کر رہے ہیں؟ 😊',or:'ନମସ୍କାର! ଆଜି କେଉଁଠି ଅଛନ୍ତି? କ’ଣ କରୁଛନ୍ତି? 😊',as:'নমস্কাৰ! আজি ক’ত আছা? কি কৰি আছা? 😊'})[language]||'Hello! What are you up to today? 😊')}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
  startProactiveConversation();
 }
@@ -702,36 +699,6 @@ if(chatHeader){
 }
 function goHome(){stopProactiveConversation();document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');syncMayaUpdateLine();active=null;chatSessionId=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
-const chatgptNewChatButton=$('#chatgptNewChat');
-if(chatgptNewChatButton){
- chatgptNewChatButton.addEventListener('click',e=>{
-  e.preventDefault();e.stopPropagation();
-  if(busy||!active)return;
-  chatSessionId=newMayaSessionId();
-  localStorage.setItem(sessionStorageKey(active.id),chatSessionId);
-  $('#messages').innerHTML='';
-  $('#messageInput').value='';
-  bubble('assistant',chatGreeting());
-  $('#messageInput').focus();
-  toast(language==='bn'?'নতুন চ্যাট শুরু হয়েছে':language==='hi'?'नई चैट शुरू हुई':'New chat started');
- });
-}
-function showMayaPlanComingSoon(){
- const screen=$('#comingSoonScreen');if(!screen)return;
- const label=$('#comingSoonLanguage');if(label)label.textContent=language==='bn'?'প্ল্যান আপডেট':language==='hi'?'प्लान अपडेट':'Plan update';
- const heading=$('#comingSoonHeading');if(heading)heading.textContent='Coming Soon';
- const detail=$('#comingSoonDetail');if(detail)detail.textContent=language==='bn'?'MAYABANDHAN-এর প্ল্যান আপডেট সুবিধা শিগগিরই আসছে। আপাতত আগের চ্যাটে ফিরে যেতে পারো।':language==='hi'?'MAYABANDHAN प्लान अपडेट जल्द आ रहा है। अभी आप पिछली चैट पर लौट सकते हैं।':'MAYABANDHAN plan updates are coming soon. You can return to your chat for now.';
- const back=$('#comingSoonBack');if(back)back.textContent=language==='bn'?'চ্যাটে ফিরে যাও':language==='hi'?'चैट पर लौटें':'Back to chat';
- const pill=$('.coming-soon-pill');if(pill)pill.textContent='Coming Soon';
- screen.dataset.source='plan';screen.classList.remove('hidden');screen.setAttribute('aria-hidden','false');
-}
-function showMayaLimitActions(){
- const box=document.createElement('div');box.className='maya-limit-actions';
- const label=document.createElement('p');label.textContent=language==='bn'?'AI ব্যবহারের সীমা শেষ হয়েছে।':language==='hi'?'AI उपयोग की सीमा पूरी हो गई है।':'AI usage limit reached.';
- const update=document.createElement('button');update.type='button';update.textContent=language==='bn'?'প্ল্যান আপডেট':'Update Plan';update.addEventListener('click',showMayaPlanComingSoon);
- const fresh=document.createElement('button');fresh.type='button';fresh.textContent=language==='bn'?'নতুন চ্যাট':'New Chat';fresh.addEventListener('click',()=>chatgptNewChatButton?.click());
- box.append(label,update,fresh);$('#messages').append(box);$('#messages').scrollTop=$('#messages').scrollHeight;
-}
 async function sendChatText(text){
  if(busy||!active||!text)return;
  const input=$('#messageInput');input.value='';bubble('user',text);
@@ -741,7 +708,7 @@ async function sendChatText(text){
  const dots=document.createElement('span');dots.className='typing-dots';dots.textContent='…';
  typing.append(avatar,label,dots);$('#messages').append(typing);$('#messages').scrollTop=$('#messages').scrollHeight;
  busy=true;$('#send').disabled=true;$('#voiceHold').disabled=true;
- try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,session_id:chatSessionId,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0);if(r.limit_reached)showMayaLimitActions()}
+ try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,session_id:chatSessionId,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
  catch(err){typing.remove();bubble('assistant',tr('failed'));toast(err.message)}
  finally{busy=false;$('#send').disabled=false;$('#voiceHold').disabled=false}
 }
