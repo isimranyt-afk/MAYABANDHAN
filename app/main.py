@@ -3157,7 +3157,10 @@ async def chat(x:Chat,request:Request):
     session_id=x.session_id.strip() or 'legacy'
     unknown_reply_used=False
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
-    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? AND session_id=? ORDER BY id DESC LIMIT 120',(x.user_id,cid,session_id)).fetchall()
+    if session_id=='legacy':
+        hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 120',(x.user_id,cid)).fetchall()
+    else:
+        hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? AND session_id=? ORDER BY id DESC LIMIT 120',(x.user_id,cid,session_id)).fetchall()
     cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close()
@@ -3327,7 +3330,7 @@ def history(user_id:str,character_id:int,request:Request,session_id:str=''):
     require_user(request,user_id)
     # Each New Chat session is isolated; omitting session_id preserves legacy all-history behavior.
     c=db()
-    if session_id:
+    if session_id and session_id!='legacy':
         rows=c.execute('SELECT role,content,created,image_character,image_index,content_type,metadata_json FROM messages WHERE user_id=? AND character_id=? AND session_id=? ORDER BY id',(user_id,character_id,session_id)).fetchall()
     else:
         rows=c.execute('SELECT role,content,created,image_character,image_index,content_type,metadata_json FROM messages WHERE user_id=? AND character_id=? ORDER BY id',(user_id,character_id)).fetchall()
