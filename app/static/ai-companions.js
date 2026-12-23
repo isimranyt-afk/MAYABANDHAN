@@ -169,7 +169,7 @@ function statusReplyParts(record){
  const pool=[];for(let a=0;a<5;a++)for(let b=0;b<5;b++){const first=bank[a][b],second=bank[(a+b+1)%5][(b*2+a)%5];pool.push(first+' '+second);}
  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
  const quote=l==='bn'?'তোমার স্টোরির “'+s+'” কথাটা':l==='hi'?'तुम्हारी स्टोरी की “'+s+'” बात':'The “'+s+'” part of your story';
- pool[0]=quote+' सच में दिल को छू गई।';
+ pool[0]=quote+(l==='bn'?' সত্যিই মন ছুঁয়ে গেল।':l==='hi'?' सच में दिल को छू गई।':' really touched my heart.');
  const moodLine=mood===1?(l==='bn'?'মন খারাপ কোরো না, আমি আছি।':l==='hi'?'उदास मत होना, मैं हूँ।':'Please do not feel low; I am here.'):mood===2?(l==='bn'?'তোমার এই আনন্দটা আমারও ভালো লাগল।':l==='hi'?'तुम्हारी यह खुशी मुझे भी अच्छी लगी।':'Your happiness made me smile too.'):'';
  if(moodLine)pool[1]=moodLine;
  return pool.slice(0,5).map((line,i)=>line+(i===4?' 💗':''));
