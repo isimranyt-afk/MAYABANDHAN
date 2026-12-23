@@ -53,6 +53,7 @@ class LocalAiBridge(private val activity: MainActivity) {
                 if (connection.responseCode !in 200..299) throw IllegalStateException("মডেল ডাউনলোড সার্ভার থেকে উত্তর পাওয়া যায়নি: HTTP " + connection.responseCode)
                 val digest = MessageDigest.getInstance("SHA-256")
                 var total = 0L
+                var lastProgress = -1
                 connection.inputStream.use { input ->
                     partial.outputStream().buffered().use { output ->
                         val buffer = ByteArray(1024 * 1024)
@@ -63,11 +64,11 @@ class LocalAiBridge(private val activity: MainActivity) {
                             digest.update(buffer, 0, count)
                             total += count
                             val percent = ((total * 100) / MODEL_BYTES).toInt().coerceIn(0, 99)
-                            callback("window.onLocalAIDownloadProgress && window.onLocalAIDownloadProgress($percent)")
+                            if (percent != lastProgress) { lastProgress = percent; callback("window.onLocalAIDownloadProgress && window.onLocalAIDownloadProgress($percent)") }
                         }
                     }
                 }
-                val hash = digest.digest().joinToString("") { "%02x".format(it) }
+                val hash = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
                 if (total != MODEL_BYTES || hash != MODEL_SHA256) {
                     partial.delete()
                     throw IllegalStateException("ডাউনলোড করা মডেল যাচাই করা যায়নি। ফাইলটি মুছে দেওয়া হয়েছে।")
