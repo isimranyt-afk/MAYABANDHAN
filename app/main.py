@@ -2346,10 +2346,21 @@ def _category_redirect_target(text, language=None, exclude_category=None):
         if target != exclude_category and re.search(pattern, raw, re.I):
             return target
 
-    # Keep cross-category routing fast: explicit category intent rules above
-    # handle clear topic changes. Do not build nine additional 41k-entry indexes
-    # on every unmatched turn; the selected category's full Q&A index is still
-    # checked by ai_category_qa_answer immediately after this function returns.
+    # Match the authored category themes as well as the short legacy keywords.
+    # This avoids building all 41k-entry Q&A indexes just to detect a category hop.
+    try:
+        bank = _load_ai_category_seed()
+        for category in bank.get('categories', []):
+            target = category.get('id')
+            if not isinstance(target, int) or target == exclude_category:
+                continue
+            themes = category.get('themes', {}).get(language or 'en', [])
+            for theme in themes:
+                phrase = norm(theme)
+                if len(phrase) >= 5 and phrase in raw:
+                    return target
+    except Exception:
+        pass
     return None
 
 _CATEGORY_CHARACTER_VOICES = {
@@ -2672,6 +2683,16 @@ def ai_category_qa_answer(category_id, text, language, character_id=None, includ
           ]
         }
         reply = random.choice(suggestions[language])
+        # Name the five actual profiles in the destination category so the
+        # recommendation is actionable even when the client cannot render cards.
+        surname = _AI_SURNAMES[language][1]
+        names = [f"{_AI_FIRST_NAMES[language][idx]} {surname}" for idx in selected]
+        if language == 'en':
+            reply += " Try one of these five: " + ", ".join(names) + "."
+        elif language == 'bn':
+            reply += " এদের মধ্যে কাউকে বেছে নিতে পারো: " + ", ".join(names) + "।"
+        else:
+            reply += " इनमें से किसी एक को चुन सकते हो: " + ", ".join(names) + "।"
         if include_metadata:
             return {'reply': reply, 'category_suggestion': {
                 'category_id': target,
