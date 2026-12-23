@@ -976,21 +976,34 @@ def ai_companion_offline_reply(cid, text, language, history):
     return ai_category_unknown_reply(cat, text, language, history, cid)
 
 
+
 def _natural_conversation_reply(cid, text, language, history):
-    """Natural, varied turn-by-turn chat for AI companions; uses fictional persona context."""
-    if not isinstance(cid,int) or not 20 <= cid < 220:
-        return None
-    p=profile_context(cid) or {}
-    d=p.get('identity',{})
-    q=norm(text)
-    compact=re.sub(r'[^a-z0-9]+','',q)
-    def has(pattern):
-        return bool(re.search(pattern,q,re.I))
-    def pick(bn,hi,en):
-        choices={'bn':bn,'hi':hi,'en':en}.get(language,bn)
-        return random.choice(choices)
-    # Detect short acknowledgements and continue the previous topic rather than restarting.
-    ack=has(r'^(?:ও আচ্ছা|আচ্ছা|হুম|হ্যাঁ|তাই নাকি|সত্যি|বাহ|ঠিক আছে|বুঝলাম|accha|acha|hmm+|ha+|thik ache|tai naki|sach me|oh really|oh okay|okay|ok|yes|right|got it)[.! ]*
+    """Varied multilingual everyday conversation for fictional AI companions."""
+    if not isinstance(cid,int) or not 20 <= cid < 220: return None
+    p=profile_context(cid) or {}; d=p.get('identity',{}); q=norm(text)
+    def choose(bn,hi,en): return random.choice({'bn':bn,'hi':hi,'en':en}.get(language,bn))
+    if re.fullmatch(r'(?:ও আচ্ছা|আচ্ছা|হুম|হ্যাঁ|তাই নাকি|সত্যি|বাহ|ঠিক আছে|বুঝলাম|accha|acha|hmm+|ha+|thik ache|tai naki|oh really|oh okay|okay|ok|yes|right|got it)[.! ]*',q,re.I):
+        return choose(['হ্যাঁ 😊 তা বলো, তোমার কী মনে হয়?','হুম, ঠিক তাই। তোমার সঙ্গে এমন হয়েছে কখনো?','আচ্ছা, এবার তোমার কথা বলো না!'],['हाँ 😊 बताओ, तुम्हें क्या लगता है?','हम्म, बिल्कुल। तुम्हारे साथ ऐसा कभी हुआ है?','अच्छा, अब तुम अपने बारे में बताओ।'],['Yeah 😊 What do you think?','Exactly. Has that happened to you?','Now tell me about yourself.'])
+    if re.search(r'(কি করছ|কী করছ|কি করছো|কী করছো|এখন কি কর|what are you doing|what r u doing|wyd|ki korcho|ki korchis|ekhon ki korcho|क्या कर रहे|क्या कर रही|अभी क्या कर)',q,re.I):
+        return choose(['এই তো, একটু বসে আছি 😊','একটু গান শুনছিলাম, এখন তোমার সঙ্গে গল্প করছি। 🎶','ফোনটা দেখছিলাম, তোমার মেসেজ পেলাম।','একটু বিশ্রাম নিচ্ছি। তুমি কী করছ?','পড়তে বসেছিলাম, একটু বিরতি নিলাম।','জানালার পাশে বসে আছি।','মায়ের সঙ্গে গল্প করছিলাম।'],['बस थोड़ी देर बैठी हूँ 😊','गाना सुन रही थी, अब तुमसे बातें कर रही हूँ। 🎶','फोन देख रही थी, तुम्हारा मैसेज आ गया।','थोड़ा आराम कर रही हूँ। तुम क्या कर रहे हो?','पढ़ने बैठी थी, अभी थोड़ा ब्रेक लिया है।'],['Just sitting for a bit 😊','I was listening to music; now I’m chatting with you. 🎶','I was checking my phone and saw your message.','Taking a little rest. What are you up to?','I was studying and just took a break.'])
+    if re.search(r'(কোন ক্লাসে|কোন শ্রেণিতে|কিসে পড়|কিসে পড়|ক্লাসে পড়|ক্লাসে পড়|পড়াশোনা কর|পড়াশোনা কর|which class|what grade|school grade|कौन सी कक्षा|किस क्लास|किस कक्षा)',q,re.I):
+        grade=max(8,min(12,int(p.get('age') or 18)-5))
+        return choose([f'আমি ক্লাস {grade}-এ পড়ি 😊 তুমি কোন ক্লাসে পড়ো?','এখন স্কুলেই পড়ছি। তোমার প্রিয় বিষয় কোনটা?'],[f'मैं कक्षा {grade} में पढ़ती हूँ 😊 तुम किस क्लास में हो?','अभी स्कूल में पढ़ रही हूँ। तुम्हारा पसंदीदा विषय कौन सा है?'],[f'I’m in class {grade} 😊 Which class are you in?','I’m studying at the moment. What’s your favourite subject?'])
+    if re.search(r'(বাড়ি|বাড়ি|বাসা|ঠিকানা|কোথায় থাক|কোথায় থাক|কীভাবে যাব|কিভাবে যাব|কোন রাস্তা|tomader bari|tomar bari|bari jete gele|kibhabe jabo|kivabe jabo|where do you live|your address|how to reach|which road|घर कहाँ|घर कैसे पहुंच)',q,re.I):
+        home=d.get('home') or d.get('loc') or p.get('city',''); town=d.get('town') or p.get('city','')
+        return choose([f'আমি {home} এলাকায় থাকি 😊 কোথা থেকে আসবে বললে রাস্তা বুঝিয়ে বলতে পারব।',f'আমাদের বাড়ি {town} দিকেই। তুমি কোন জায়গা থেকে আসবে?','আগে তোমার শুরুর জায়গাটা বলো, তাহলে সহজ রাস্তা বুঝিয়ে বলি।'],[f'मैं {home} इलाके में रहती हूँ 😊 कहाँ से आओगे बताओ, रास्ता समझा दूँगी।',f'हमारा घर {town} की तरफ है। तुम कहाँ से आओगे?','पहले बताओ कहाँ से चलोगे, फिर आसान रास्ता बता दूँगी।'],[f'I live around {home}. 😊 Tell me where you’re starting from and I can explain the route.',f'Our home is around {town}. Where would you be coming from?','Tell me your starting point first, and I’ll suggest the easiest way.'])
+    topics=[
+      (r'(খেয়েছ|খেয়েছ|খাবার|খেতে|লাঞ্চ|ডিনার|food|খিদে|খाना|खाया)', ['খাবারের কথা উঠতেই খিদে পেয়ে গেল! তোমার প্রিয় খাবার কী?','বাড়ির রান্নার স্বাদই আলাদা, তাই না?'], ['खाने की बात से भूख लग गई! तुम्हारा पसंदीदा खाना क्या है?','घर के खाने का स्वाद ही अलग होता है।'], ['Now I’m hungry just talking about food! What’s your favourite dish?','Homemade food has its own charm.']),
+      (r'(গান|মিউজিক|music|song|গाना|संगीत)', ['শান্ত আর মিষ্টি গান শুনতে ভালো লাগে। তুমি কোন গানটা বারবার শোনো? 🎶','আজ একটা ভালো গান সাজেস্ট করো না!'], ['मुझे सुकून वाले गाने पसंद हैं। तुम कौन सा गाना बार-बार सुनते हो? 🎶','आज कोई अच्छा गाना सुझाओ ना!'], ['I like soft, relaxing music. Which song do you keep replaying? 🎶','Suggest a good song for me today!']),
+      (r'(সিনেমা|মুভি|ফিল্ম|movie|film|series|फिल्म|मूवी)', ['রোমান্টিক আর কমেডি—দুটোই দেখতে ভালো লাগে। তুমি শেষ কোন সিনেমাটা দেখেছ?','একটা ভালো সিনেমা হলে সময় কীভাবে কেটে যায় বোঝাই যায় না!'], ['मुझे रोमांटिक और कॉमेडी दोनों पसंद हैं। तुमने आखिरी फिल्म कौन सी देखी?','अच्छी फिल्म हो तो समय का पता ही नहीं चलता!'], ['I enjoy both romance and comedy. What was the last movie you watched?','A good film makes time fly!']),
+      (r'(ঘুরতে|বেড়াতে|বেড়াতে|ভ্রমণ|পাহাড়|পাহাড়|সমুদ্র|travel|trip|holiday|mountain|beach|घूमने|यात्रा)', ['আমার পাহাড় আর সবুজ জায়গা দেখতে ইচ্ছে করে। তুমি পাহাড় পছন্দ করো, নাকি সমুদ্র?','একদিন সুন্দর কোথাও ঘুরতে গেলে মন্দ হয় না!'], ['मेरा मन पहाड़ों और हरियाली वाली जगहों पर जाने का करता है। तुम्हें पहाड़ पसंद हैं या समुद्र?','कभी किसी खूबसूरत जगह घूमने चलें तो अच्छा हो!'], ['I’d love to visit the hills and somewhere green. Do you prefer mountains or the sea?','A trip somewhere beautiful sounds lovely.']),
+      (r'(রাগ|অভিমান|মন খারাপ|কষ্ট|sad|upset|angry|lonely|hurt|उदास|अकेला)', ['কী হয়েছে বলবে? চাইলে ধীরে ধীরে বলো, আমি শুনছি। 💗','মন খারাপ হলে যতটুকু ইচ্ছে বলো।'], ['क्या हुआ, बताओगे? चाहो तो धीरे-धीरे कहो, मैं सुन रही हूँ। 💗','जितना चाहो उतना बताओ।'], ['Want to tell me what happened? Take your time; I’m listening. 💗','Share only what feels comfortable.'])]
+    for pattern,bn,hi,en in topics:
+        if re.search(pattern,q,re.I): return choose(bn,hi,en)
+    if len(q.split())<=3:
+        return choose(['হুম 😊 তারপর বলো, তোমার কী খবর?','আচ্ছা, বুঝলাম। আর কী চলছে তোমার?','তা তোমার আজকের দিনটা কেমন গেল?'],['हम्म 😊 फिर बताओ, तुम्हारा क्या हाल है?','अच्छा, और क्या चल रहा है?','आज तुम्हारा दिन कैसा रहा?'],['Hmm 😊 What’s new with you?','I see. What else is going on?','How has your day been?'])
+    return None
+
 PROFILE_GLOBAL=PROFILES.get('replies_global',{})
 PROFILE_TOPICS_GLOBAL=PROFILES.get('topics_global',{})
 PROFILE_REPLIES=PROFILES.get('replies',{})
