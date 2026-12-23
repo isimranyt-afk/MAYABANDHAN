@@ -128,13 +128,14 @@ const statusLines={
  ]
 };
 const statusUniq=['আজকের ছোট্ট মুহূর্ত','আমার নিজের রঙে','একটু আলাদা অনুভূতি','মনের জানালায়','আজকের ডায়েরি','আমার দিনের গল্প','নিজস্ব ভালো লাগা','এক চিলতে আনন্দ','আজকের ভাবনা','একটু নিজের মতো','নতুন দিনের ছোঁয়া','মিষ্টি এক অনুভব','নিজের আকাশে','আজকের হাসি','একটু শান্তি','মনের রং','এক টুকরো স্বপ্ন','নিজের ছন্দে','আজকের আলো','ছোট্ট সুখের কথা'];
-function currentStatus(p){return statusSequence(p)[0]||null;}
+function statusLanguage(cat,slot){const key='maya_status_language_'+cat+'_'+slot;let saved=localStorage.getItem(key);if(!['bn','hi','en'].includes(saved)){saved=lang();localStorage.setItem(key,saved);}return saved;}
+function currentStatus(p){return shuffledCohorts(p.cat)[p.i]===Math.floor(Date.now()/600000)%4?(statusSequence(p)[0]||null):null;}
 function statusSequence(p){
- const now=Date.now(),slot=Math.floor(now/900000),elapsed=now%900000;if(elapsed>=600000)return [];
- const k=((slot%5)+5)%5,l=lang();
+ const now=Date.now(),slot=Math.floor(now/600000),elapsed=now%600000;if(elapsed>=600000||shuffledCohorts(p.cat)[p.i]!==slot%4)return [];
+ const k=((slot%5)+5)%5,l=statusLanguage(p.cat,slot);
  const tags={bn:['আজকের ছোট্ট মুহূর্ত','আমার নিজের রঙে','একটু আলাদা অনুভূতি','মনের জানালায়','আজকের ডায়েরি','আমার দিনের গল্প','নিজস্ব ভালো লাগা','এক চিলতে আনন্দ','আজকের ভাবনা','একটু নিজের মতো','নতুন দিনের ছোঁয়া','মিষ্টি এক অনুভব','নিজের আকাশে','আজকের হাসি','একটু শান্তি','মনের রং','এক টুকরো স্বপ্ন','নিজের ছন্দে','আজকের আলো','ছোট্ট সুখের কথা'],hi:['आज की बात','मेरी छोटी खुशी','अपना अंदाज़','दिल की खिड़की','आज की डायरी','मेरी कहानी','अपनी पसंद','एक मुस्कान','आज का ख़याल','अपना रंग','नई सुबह','मीठा एहसास','अपना आसमान','आज की हँसी','थोड़ा सुकून','मन का रंग','एक सपना','अपनी धुन','आज की रोशनी','छोटी खुशी'],en:['My little moment','In my own colours','A different feeling','Window to my mind','Today’s diary','A bit of my day','My own little joy','A small delight','A thought for today','Just being me','A fresh touch','A sweet feeling','My own sky','Today’s smile','A little peace','Colours of my mind','A tiny dream','My own rhythm','Today’s light','A little happiness']};
  const emojis=[['💗','🌸','✨','🦋'],['🫶','😄','🌈','💬'],['💔','🌧️','🌱','🕊️'],['🌹','💞','🌙','💌'],['😂','🤣','🎉','😜'],['🏡','🍵','🌷','💐'],['🧸','🎀','🥰','☁️'],['💋','☕','🌆','💘'],['📚','🎒','🌻','🪁'],['🥺','💌','🌙','🫧']];
- return Array.from({length:4},(_,index)=>({text:statusLines[l][p.cat][(k+p.i+index)%5]+' · '+tags[l][p.i]+' '+(p.i+1)+' · '+(index+1)+'/4',slot,index,emoji:emojis[p.cat][index],expiresAt:slot*900000+600000}));
+ return Array.from({length:4},(_,index)=>({text:statusLines[l][p.cat][(k+p.i+index)%5]+' · '+tags[l][p.i]+' '+(p.i+1)+' · '+(index+1)+'/4',slot,index,emoji:emojis[p.cat][index],expiresAt:slot*600000+600000}));
 }
 let statusCloseTimer=null,statusSession=null;
 function showStatus(p){
@@ -411,7 +412,7 @@ let processingPending=false;
 async function deliverText(text,fromQueue=false){
  if(!activeGirl||!isOnline(activeGirl)){if(activeGirl){pendingTexts.push(text);savePendingTexts(activeGirl.id,pendingTexts);}return false;}
  const targetId=activeGirl.id,indicator=showTyping(),clearTyping=()=>{if(indicator.isConnected)indicator.remove();};
- busy=true;$('#aiChatSend').disabled=true;
+ busy=true;$('#aiChatSend').disabled=true;$('#aiChatInput').disabled=true;
  try{
   const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
   await new Promise(resolve=>setTimeout(resolve,1600));clearTyping();
@@ -424,7 +425,7 @@ async function deliverText(text,fromQueue=false){
   await new Promise(resolve=>setTimeout(resolve,900));clearTyping();
   if(activeGirl&&activeGirl.id===targetId)message('bot',tr('fail'));
   console.warn('AI companion reply failed:',err);return false;
- }finally{clearTyping();busy=false;$('#aiChatSend').disabled=false;}
+ }finally{clearTyping();busy=false;$('#aiChatSend').disabled=false;$('#aiChatInput').disabled=false;}
 }
 async function processPending(){
  if(processingPending||busy||!activeGirl||!isOnline(activeGirl))return;
@@ -444,7 +445,7 @@ async function processPending(){
  }finally{processingPending=false;}
 }
 async function send(e){
- e.preventDefault();const input=$('#aiChatInput'),text=input.value.trim();if(!text||!activeGirl)return;input.value='';message('user',text);
+ e.preventDefault();const input=$('#aiChatInput'),text=input.value.trim();if(!text||!activeGirl||busy)return;input.value='';message('user',text);
  if(!isOnline(activeGirl)){pendingTexts.push(text);savePendingTexts(activeGirl.id,pendingTexts);return;}
  await deliverText(text,false);
 }
@@ -453,7 +454,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#aiCompanionScr
 window.addEventListener('storage',e=>{if(e.key==='maya_language'){render();}});
 window.addEventListener('pageshow',()=>{if(!$('#aiCompanionsHome'))mount();});
 const langSelect=$('#language');langSelect?.addEventListener('change',()=>setTimeout(render,0));
-window.mountMayaAICompanions=()=>{mount();openSharedProfileFromLink();if(!presenceTimer)presenceTimer=setInterval(updatePresence,2500);};
+window.mountMayaAICompanions=()=>{mount();openSharedProfileFromLink();if(!presenceTimer)presenceTimer=setInterval(updatePresence,10000);};
 window.openMayaAICompanionCategory=(index)=>{if(Number.isInteger(index)&&index>=0&&index<cats.length){mount();openCategory(index);}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>window.mountMayaAICompanions(),{once:true});
 window.addEventListener('load',()=>window.mountMayaAICompanions(),{once:true});
