@@ -965,16 +965,55 @@ except Exception as exc:
 
 def _reply_matches_language(value, language):
     value = str(value or '')
-    has_bn = bool(re.search(r'[\u0980-\u09ff]', value))
-    has_hi = bool(re.search(r'[\u0900-\u097f]', value))
+    has_bn = bool(re.search(r'[\\u0980-\\u09ff]', value))
+    has_hi = bool(re.search(r'[\\u0900-\\u097f]', value))
     has_latin = bool(re.search(r'[A-Za-z]', value))
+    latin_words = re.findall(r'[A-Za-z]{2,}', value)
+    # Permit the standard abbreviation AI, but reject foreign-language
+    # phrases accidentally mixed into Bengali/Hindi replies.
+    has_foreign_latin = any(word.lower() != 'ai' for word in latin_words)
     if language == 'en':
         return has_latin and not has_bn and not has_hi
     if language == 'hi':
-        return has_hi and not has_bn
+        return has_hi and not has_bn and not has_foreign_latin
     if language == 'bn':
-        return has_bn and not has_hi
+        return has_bn and not has_hi and not has_foreign_latin
     return False
+
+@lru_cache(maxsize=10)
+def _load_ai_category_file(category_id):
+    if not isinstance(category_id, int) or not 0 <= category_id < 10:
+        return {}
+    files = sorted((BASE / 'category_qa').glob(f'{category_id:02d}_*.json'))
+    if len(files) != 1:
+        return {}
+    try:
+        data = json.loads(files[0].read_text(encoding='utf-8'))
+        return data if data.get('category_id') == category_id else {}
+    except Exception:
+        return {}
+
+def ai_category_qa_answer(category_id, text, language):
+    data = _load_ai_category_file(category_id)
+    if not data or language not in ('bn', 'hi', 'en'):
+        return None
+    key = norm(text)
+    # Temporary category readiness check: type C / সি / सी in this category chat.
+    if key in {'c', 'সি', 'सी'}:
+        return {
+            'bn': 'হ্যাঁ, এই ক্যাটাগরির প্রশ্ন-উত্তর আলাদা করা হয়েছে। এই ক্যাটাগরির নিজস্ব প্রশ্ন-উত্তর শিগগিরই আসছে।',
+            'hi': 'हाँ, इस श्रेणी के सवाल-जवाब अलग कर दिए गए हैं। इस श्रेणी के अपने सवाल-जवाब जल्द आ रहे हैं।',
+            'en': 'Yes, this category has its own separate Q&A file. Category-specific questions and answers are coming soon.'
+        }[language]
+    entries = data.get('qa', {}).get(language, [])
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        question = norm(entry.get('question', ''))
+        answer = str(entry.get('answer', '')).strip()
+        if question and key == question and _reply_matches_language(answer, language):
+            return answer
+    return None
 
 def romantic_unknown_reply(language, history):
     safe_defaults = {
@@ -1298,6 +1337,10 @@ async def chat(x:Chat,request:Request):
     else:
         uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}[x.language]).strip(); answer=None; provider=None
         local=None
+        if 20 <= cid < 220:
+            answer = ai_category_qa_answer((cid - 20) // 20, text, x.language)
+            if answer:
+                provider = 'Category-specific Q&A'
         # Offline conversational context: short acknowledgements inherit the last topic,
         # and ordinary statements receive a natural follow-up question.
         previous=list(reversed(hist))[:-1]
