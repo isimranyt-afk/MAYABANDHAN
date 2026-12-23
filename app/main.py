@@ -1110,7 +1110,28 @@ def _category_redirect_target(text):
             return target
     return None
 
-def ai_category_qa_answer(category_id, text, language):
+_CATEGORY_CHARACTER_VOICES = {
+ 'bn': [
+  'আমি নরম ও যত্নশীল সুরে বলি—','আমার কথায় একটু দুষ্টুমি মেশে—','আমি শান্তভাবে ভেবে উত্তর দিই—','আমি সরাসরি কিন্তু আন্তরিকভাবে বলি—','আমি মিষ্টি ভঙ্গিতে বলি—',
+  'আমি হাসিমুখে কথা বলতে ভালোবাসি—','আমি অনুভূতিকে গুরুত্ব দিয়ে বলি—','আমি বাস্তব দিকটা আগে ভাবি—','আমি ধীরে ও মন দিয়ে বলি—','আমি একটু কাব্যিকভাবে বলি—',
+  'আমি বন্ধুর মতো সহজ করে বলি—','আমি উৎসাহ দিয়ে পাশে থাকি—','আমি লাজুক মিষ্টি ভঙ্গিতে বলি—','আমি খোলামেলা কথা বলতে পছন্দ করি—','আমি মজার ছলে বলি—',
+  'আমি চিন্তাভাবনা করে উত্তর দিই—','আমি আদুরে সুরে বলি—','আমি সাহস জোগানোর মতো করে বলি—','আমি আন্তরিকতা দিয়ে বলি—','আমি ছোট ও পরিষ্কার কথায় বলি—'
+ ],
+ 'hi': [
+  'मैं नरम और परवाह भरे अंदाज़ में कहता/कहती हूँ—','मेरी बातों में थोड़ी शरारत रहती है—','मैं शांत मन से सोचकर जवाब देता/देती हूँ—','मैं सीधी लेकिन सच्ची बात कहता/कहती हूँ—','मैं प्यारे अंदाज़ में कहता/कहती हूँ—',
+  'मुझे मुस्कुराकर बात करना पसंद है—','मैं भावनाओं को महत्व देकर कहता/कहती हूँ—','मैं पहले व्यावहारिक पहलू देखता/देखती हूँ—','मैं धीरे और ध्यान से बात करता/करती हूँ—','मैं थोड़ा काव्यात्मक अंदाज़ रखता/रखती हूँ—',
+  'मैं दोस्त की तरह सरल बात करता/करती हूँ—','मैं हौसला बढ़ाकर साथ देता/देती हूँ—','मैं थोड़ा संकोची और प्यारे अंदाज़ में कहता/कहती हूँ—','मुझे खुलकर बात करना पसंद है—','मैं मज़ाकिया अंदाज़ में कहता/कहती हूँ—',
+  'मैं सोच-समझकर जवाब देता/देती हूँ—','मैं स्नेह भरे अंदाज़ में कहता/कहती हूँ—','मैं हिम्मत देने वाले अंदाज़ में कहता/कहती हूँ—','मैं दिल से और ईमानदारी से कहता/कहती हूँ—','मैं छोटी और साफ़ बातों में जवाब देता/देती हूँ—'
+ ],
+ 'en': [
+  'I answer in a gentle, caring way—','I like to add a little playful mischief—','I take a calm moment to think—','I speak directly but sincerely—','I use a sweet and affectionate tone—',
+  'I like to keep the conversation cheerful—','I give feelings room and attention—','I look at the practical side first—','I speak slowly and thoughtfully—','I sometimes use a poetic touch—',
+  'I keep things simple, like a close friend—','I try to encourage you as I answer—','I use a shy, sweet tone—','I prefer open and honest conversation—','I enjoy a little playful humour—',
+  'I think things through before replying—','I use a warm and affectionate tone—','I try to make my words reassuring—','I speak with heartfelt sincerity—','I prefer short and clear replies—'
+ ]
+}
+
+def ai_category_qa_answer(category_id, text, language, character_id=None):
     data = _load_ai_category_file(category_id)
     if not data or language not in ('bn', 'hi', 'en'):
         return None
@@ -1152,6 +1173,9 @@ def ai_category_qa_answer(category_id, text, language):
         if any(_qa_question_matches(text, candidate) for candidate in candidates if candidate):
             answer = str(entry.get('answer', '')).strip()
             if answer and _reply_matches_language(answer, language):
+                if isinstance(character_id, int) and 20 <= character_id < 220:
+                    style = _CATEGORY_CHARACTER_VOICES[language][(character_id - 20) % 20]
+                    answer = f"{style} {answer}"
                 return answer
     return None
 
@@ -1478,7 +1502,7 @@ async def chat(x:Chat,request:Request):
         uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}[x.language]).strip(); answer=None; provider=None
         local=None
         if 20 <= cid < 220:
-            answer = ai_category_qa_answer((cid - 20) // 20, text, x.language)
+            answer = ai_category_qa_answer((cid - 20) // 20, text, x.language, character_id=cid)
             if answer:
                 provider = 'Category-specific Q&A'
         # Offline conversational context: short acknowledgements inherit the last topic,

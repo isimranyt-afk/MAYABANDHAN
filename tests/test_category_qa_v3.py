@@ -47,3 +47,11 @@ def test_category_redirect_understands_roman_bengali_and_hindi():
     assert _category_redirect_target("dosti ke baare mein") == 1
     assert _category_redirect_target("chotobelar bondhu") == 8
     assert _category_redirect_target("bachpan ka dost") == 8
+
+
+def test_each_character_gets_a_distinct_category_qa_voice():
+    data = _load_ai_category_file(0)
+    question = data["qa"]["bn"][0]["question"]
+    first = ai_category_qa_answer(0, question, "bn", character_id=20)
+    second = ai_category_qa_answer(0, question, "bn", character_id=21)
+    assert first and second and first != second
