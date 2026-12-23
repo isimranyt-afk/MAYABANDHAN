@@ -41,7 +41,7 @@ const bios={bn:['কলকাতা • বই ও গান ভালোবা�
 function tr(k){const w=words[language]||words.en;return w[k]??words.en[k]??k}
 function friendFallback(){return language==='bn'?'বন্ধু':language==='hi'?'दोस्त':'friend'}
 function localizedRequestError(detail){const value=String(detail||'');const bn=/[\u0980-\u09ff]/.test(value),hi=/[\u0900-\u097f]/.test(value),latin=/[A-Za-z]/.test(value);if(language==='bn'&&bn&&!hi)return value;if(language==='hi'&&hi&&!bn)return value;if(language==='en'&&latin&&!bn&&!hi)return value;return language==='bn'?'অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।':language==='hi'?'अनुरोध पूरा नहीं हो सका। कृपया फिर कोशिश करें।':'The request could not be completed. Please try again.'}
-function liveUiText(key){const copy={bn:{loadError:'ইউজারদের তালিকা লোড করা যায়নি। আবার চেষ্টা করুন।',empty:'এখনো অন্য কোনো রেজিস্টার্ড ইউজার নেই।',official:'● অফিসিয়াল অ্যাকাউন্ট',online:'● অনলাইন',offline:'○ অফলাইন'},hi:{loadError:'यूज़र्स की सूची लोड नहीं हो सकी। फिर कोशिश करें।',empty:'अभी कोई अन्य पंजीकृत यूज़र नहीं है।',official:'● आधिकारिक अकाउंट',online:'● ऑनलाइन',offline:'○ ऑफ़लाइन'},en:{loadError:'Could not load the user list. Please try again.',empty:'There are no other registered users yet.',official:'● Official Account',online:'● Online',offline:'○ Offline'}};return (copy[language]||copy.en)[key]||copy.en[key]}
+function liveUiText(key){const copy={bn:{loadError:'ইউজারদের তালিকা লোড করা যায়নি। আবার চেষ্টা করুন।',empty:'এখনো অন্য কোনো রেজিস্টার্ড ইউজার নেই।',official:'● অফিসিয়াল অ্যাকাউন্ট',online:'● অনলাইন',offline:'○ অফলাইন',storyAvailable:'● স্টোরি আছে',likedStory:'আপনার স্টোরিতে লাইক দিয়েছেন',commentedStory:'আপনার স্টোরিতে মন্তব্য করেছেন'},hi:{loadError:'यूज़र्स की सूची लोड नहीं हो सकी। फिर कोशिश करें।',empty:'अभी कोई अन्य पंजीकृत यूज़र नहीं है।',official:'● आधिकारिक अकाउंट',online:'● ऑनलाइन',offline:'○ ऑफ़लाइन',storyAvailable:'● स्टोरी उपलब्ध है',likedStory:'ने आपकी स्टोरी पसंद की',commentedStory:'ने आपकी स्टोरी पर टिप्पणी की'},en:{loadError:'Could not load the user list. Please try again.',empty:'There are no other registered users yet.',official:'● Official Account',online:'● Online',offline:'○ Offline',storyAvailable:'● Story available',likedStory:'liked your story',commentedStory:'commented on your story'}};return (copy[language]||copy.en)[key]||copy.en[key]}
 function storyUiText(key){const copy={bn:{delete:'আমার স্টোরি মুছুন',close:'বন্ধ করুন',like:'♡ লাইক',liked:'♥ লাইক হয়েছে',comment:'💬 মন্তব্য',share:'↗ শেয়ার',brand:'MAYABANDHAN স্টোরি'},hi:{delete:'मेरी स्टोरी हटाएँ',close:'बंद करें',like:'♡ पसंद',liked:'♥ पसंद किया',comment:'💬 टिप्पणी',share:'↗ शेयर',brand:'MAYABANDHAN स्टोरी'},en:{delete:'Delete my story',close:'Close',like:'♡ Like',liked:'♥ Liked',comment:'💬 Comment',share:'↗ Share',brand:'MAYABANDHAN Story'}};return (copy[language]||copy.en)[key]||copy.en[key]}
 function charName(id){return (names[language]||names.en)[id]||(names.en||[])[id]||' '}
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
@@ -57,9 +57,9 @@ async function api(url,opts){const headers=new Headers((opts||{}).headers||{});c
 function showComingSoon(selected,source='app'){
  const screen=$('#comingSoonScreen');if(!screen)return;
  const label=$('#comingSoonLanguage');if(label)label.textContent=COMING_SOON_LANGUAGES[selected]||'This language';
- const heading=$('#comingSoonHeading');if(heading)heading.textContent='Coming Soon';
- const detail=$('#comingSoonDetail');if(detail)detail.textContent='This language is coming soon to MAYABANDHAN. For now, please use Bengali, Hindi, or English.';
- const back=$('#comingSoonBack');if(back)back.textContent='Go back';
+ const heading=$('#comingSoonHeading');if(heading)heading.textContent=language==='bn'?'শিগগিরই আসছে':language==='hi'?'जल्द आ रहा है':'Coming Soon';
+ const detail=$('#comingSoonDetail');if(detail)detail.textContent=language==='bn'?'এই ভাষাটি শিগগিরই MAYABANDHAN-এ আসবে। আপাতত বাংলা, হিন্দি বা ইংরেজি ব্যবহার করুন।':language==='hi'?'यह भाषा जल्द ही MAYABANDHAN में उपलब्ध होगी। अभी बंगाली, हिंदी या अंग्रेज़ी चुनें।':'This language is coming soon to MAYABANDHAN. For now, please use Bengali, Hindi, or English.';
+ const back=$('#comingSoonBack');if(back)back.textContent=language==='bn'?'ফিরে যান':language==='hi'?'वापस जाएँ':'Go back';
  screen.dataset.source=source;screen.classList.remove('hidden');screen.setAttribute('aria-hidden','false');
 }
 function closeComingSoon(){const screen=$('#comingSoonScreen');if(!screen)return;screen.classList.add('hidden');screen.setAttribute('aria-hidden','true');['#language','#authLanguage','#gateLanguage'].forEach(id=>{const el=$(id);if(el)el.value=language})}
@@ -123,7 +123,7 @@ function renderLiveUsers(users){
   const avatar=liveText('span','live-user-avatar'+(user.has_status?' has-character-status':''),'');
   if(user.is_official){const logo=document.createElement('img');logo.src=liveAvatarFor(user.id);logo.alt='Love Is Everything';avatar.appendChild(logo)}else avatar.textContent=liveAvatarFor(user.id);
   if(user.has_status){avatar.title=language==='bn'?'স্টোরি দেখতে চাপ দাও':language==='hi'?'स्टोरी देखने के लिए टैप करें':'Tap to view story';avatar.addEventListener('click',e=>{e.stopPropagation();openUserStories(user.id,user.name)})}
-  const details=liveText('span','live-user-details','');const nameLine=liveText('span','live-user-name-line','');nameLine.appendChild(liveText('b','',user.name));nameLine.appendChild(liveText('i',user.is_official?'live-verified-badge':'live-normal-check','✓'));details.appendChild(nameLine);details.appendChild(liveText('small',user.is_official?'is-online':user.online?'is-online':'',user.is_official?liveUiText('official'):user.online?liveUiText('online'):liveUiText('offline')));if(user.has_status)details.appendChild(liveText('small','live-story-label',language==='bn'?'● স্টোরি আছে':language==='hi'?'● स्टोरी है':'● Story available'));if(Number(user.unread_count||0)>0)details.appendChild(liveText('i','live-unread-badge live-user-unread',Number(user.unread_count)>9?'9+':String(user.unread_count)));
+  const details=liveText('span','live-user-details','');const nameLine=liveText('span','live-user-name-line','');nameLine.appendChild(liveText('b','',user.name));nameLine.appendChild(liveText('i',user.is_official?'live-verified-badge':'live-normal-check','✓'));details.appendChild(nameLine);details.appendChild(liveText('small',user.is_official?'is-online':user.online?'is-online':'',user.is_official?liveUiText('official'):user.online?liveUiText('online'):liveUiText('offline')));if(user.has_status)details.appendChild(liveText('small','live-story-label',liveUiText('storyAvailable')));if(Number(user.unread_count||0)>0)details.appendChild(liveText('i','live-unread-badge live-user-unread',Number(user.unread_count)>9?'9+':String(user.unread_count)));
   row.append(avatar,details,liveText('span','live-user-arrow','›'));row.onclick=()=>openLiveChat(user);box.appendChild(row);
  });
 }
@@ -136,7 +136,7 @@ function renderLiveMessage(message){
  if(String(message.content||'').startsWith('MAYA_STORY_REF:')){
   let ref;try{ref=JSON.parse(message.content.slice('MAYA_STORY_REF:'.length))}catch{ref=null}
   if(ref&&ref.type==='story_reference'){
-   row=liveText('div','live-message story-reference',ref.action==='like'?'❤️ '+ref.actor+' liked your story':ref.actor+' commented on your story');
+   row=liveText('div','live-message story-reference','❤️ '+ref.actor+' '+liveUiText(ref.action==='like'?'likedStory':'commentedStory'));
    row.appendChild(liveText('div','story-reference-caption','“'+(ref.story||'')+'”'));
    if(ref.action==='comment')row.appendChild(liveText('div','story-reference-comment','💬 '+(ref.comment||'')));
   }
