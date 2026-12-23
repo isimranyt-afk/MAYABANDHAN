@@ -1,0 +1,15 @@
+{
+  "category_id": 4,
+  "category_key": "funny_friend",
+  "category_names": {
+    "bn": "মজার বন্ধু",
+    "hi": "मज़ेदार दोस्त",
+    "en": "Funny Friend"
+  },
+  "status": "coming_soon",
+  "qa": {
+    "bn": [],
+    "hi": [],
+    "en": []
+  }
+}
