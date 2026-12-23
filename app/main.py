@@ -3284,7 +3284,7 @@ async def chat(x:Chat,request:Request):
     if romanized_bengali:
         # Keep the response in the same Roman-Bengali writing style as the input,
         # even when the answer came from the native-script Q&A bank.
-        if re.search(r'[\\u0980-\\u09ff]', str(answer or '')):
+        if re.search(r'[\u0980-\u09ff]', str(answer or '')):
             answer = _indic_to_roman(answer)
     elif not _reply_matches_language(answer, x.language):
         answer = romantic_unknown_reply(x.language, hist)
