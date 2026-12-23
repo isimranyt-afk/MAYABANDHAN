@@ -207,12 +207,12 @@ function rememberedProfileAnswer(p,text){
  if(!known.length)return '';
  for(const k of known){
   if(!k||!Number.isInteger(Number(k.cat))||!Number.isInteger(Number(k.i)))continue;
-  const sender=person(Number(k.cat),Number(k.i)),name=sender.name.toLowerCase(),parts=name.split(/\\s+/),d=profileDetails(sender);
+  const sender=person(Number(k.cat),Number(k.i)),name=sender.name.toLowerCase(),parts=name.split(/\s+/),d=profileDetails(sender);
   const mentions=q.includes(name)||parts.some(x=>x.length>2&&q.includes(x));
-  const refersToShared=/\\b(her|she|that girl|that person|this girl|who is she|what is her)\\b|ওর|তার|তাকে|ওকে|ওর নাম|তার নাম|उसका|उसकी|उसे|वह|ये|यह|उसके|uska|uski|use|woh|wo|uske/i.test(q);
+  const refersToShared=/\b(her|she|that girl|that person|this girl|who is she|what is her)\b|ওর|তার|তাকে|ওকে|ওর নাম|তার নাম|उसका|उसकी|उसे|वह|ये|यह|उसके|uska|uski|use|woh|wo|uske/i.test(q);
   if(!mentions&&!(known.length===1&&refersToShared))continue;
   const category=cats[sender.cat][l];
-  const asksAll=/(সব\\s*(কিছু|কটা|তথ্য|বল|জান)|সবই বল|পুরো প্রোফাইল|ডিটেইলস|বিস্তারিত|everything|full profile|all details|tell me all|pura|sab kuch|sab batao|पूरा परिचय|सब कुछ|सारी जानकारी|सब बताओ|पूरी प्रोफ़ाइल)/i.test(q);
+  const asksAll=/(সব\s*(কিছু|কটা|তথ্য|বল|জান)|সবই বল|পুরো প্রোফাইল|ডিটেইলস|বিস্তারিত|everything|full profile|all details|tell me all|pura|sab kuch|sab batao|पूरा परिचय|सब कुछ|सारी जानकारी|सब बताओ|पूरी प्रोफ़ाइल)/i.test(q);
   const asksAddress=hasIntent(q,[['address','where','ঠিকানা','কোথায়','কোথায়','বাড়ি','বাড়ি','বাসা','पता','कहाँ','कहां','घर']]);
   const asksPhone=hasIntent(q,[['phone','mobile','number','নম্বর','মোবাইল','ফোন','नंबर','मोबाइल','फोन']]);
   const asksLikes=hasIntent(q,[['like','likes','পছন্দ','ভালো লাগে','पसंद','अच्छा लगता']]);
@@ -222,9 +222,9 @@ function rememberedProfileAnswer(p,text){
   const intro=l==='bn'?'হ্যাঁ, আমি '+sender.name+'-কে চিনি। '+k.relation+' ও '+category+' ক্যাটাগরির চরিত্র।':
    l==='hi'?'हाँ, मैं '+sender.name+' को जानती हूँ। '+k.relation+' यह '+category+' श्रेणी की किरदार है।':
    'Yes, I know '+sender.name+'. '+k.relation+' She belongs to the '+category+' category.';
-  if(asksAll)return l==='bn'?intro+'\\nঠিকানা: '+d.address+'\\nডেমো মোবাইল: '+d.phone+'\\nপরিচয়: '+d.about+'\\nপছন্দ: '+d.like+'\\nঅপছন্দ: '+d.dislike:
-   l==='hi'?intro+'\\nपता: '+d.address+'\\nडेमो मोबाइल: '+d.phone+'\\nपरिचय: '+d.about+'\\nपसंद: '+d.like+'\\nनापसंद: '+d.dislike:
-   intro+'\\nAddress: '+d.address+'\\nDemo mobile: '+d.phone+'\\nAbout: '+d.about+'\\nLikes: '+d.like+'\\nDislikes: '+d.dislike;
+  if(asksAll)return l==='bn'?intro+'\nঠিকানা: '+d.address+'\nডেমো মোবাইল: '+d.phone+'\nপরিচয়: '+d.about+'\nপছন্দ: '+d.like+'\nঅপছন্দ: '+d.dislike:
+   l==='hi'?intro+'\nपता: '+d.address+'\nडेमो मोबाइल: '+d.phone+'\nपरिचय: '+d.about+'\nपसंद: '+d.like+'\nनापसंद: '+d.dislike:
+   intro+'\nAddress: '+d.address+'\nDemo mobile: '+d.phone+'\nAbout: '+d.about+'\nLikes: '+d.like+'\nDislikes: '+d.dislike;
   if(asksAddress)return l==='bn'?sender.name+'-এর ঠিকানা '+d.address+'।':l==='hi'?sender.name+' का पता '+d.address+' है।':sender.name+' lives at '+d.address+'.';
   if(asksPhone)return l==='bn'?sender.name+'-এর ডেমো নম্বর '+d.phone+'।':l==='hi'?sender.name+' का डेमो नंबर '+d.phone+' है।':sender.name+'’s demo number is '+d.phone+'.';
   if(asksLikes)return l==='bn'?sender.name+'-এর পছন্দ '+d.like+'।':l==='hi'?sender.name+' को '+d.like+' पसंद है।':sender.name+' likes '+d.like+'.';
