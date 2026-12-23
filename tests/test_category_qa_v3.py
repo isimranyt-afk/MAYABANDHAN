@@ -130,6 +130,16 @@ def test_v6_addon_has_5000_entries_per_category_and_language():
         assert len(addon['answer_templates'][language]) == 250
         assert len(set(addon['answer_templates'][language])) == 250
 
+def test_v5_question_only_addon_generates_complete_topic_specific_answers():
+    data = _load_ai_category_file(0)
+    assert data
+    for language in ("bn", "hi", "en"):
+        entries = [entry for entry in data["qa"][language] if "_v5_" in entry["id"]]
+        assert len(entries) == 1000
+        assert all(entry["question"].strip() and entry["answer"].strip() for entry in entries)
+        assert len({entry["answer"] for entry in entries}) == 1000
+
+
 def test_v5_addon_has_1000_distinct_question_templates_per_language():
     import json
     from pathlib import Path
