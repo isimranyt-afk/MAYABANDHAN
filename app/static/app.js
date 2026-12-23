@@ -830,104 +830,100 @@ if(navigator.virtualKeyboard){try{navigator.virtualKeyboard.overlaysContent=fals
 bindWallpaperLongPress();bootAuth();
 let mayaUpdateRegistration=null,mayaUpdateReloading=false,mayaUpdateBusy=false,mayaUpdateAvailable=false;
 function syncMayaUpdateLine(){
- const line=$('#mayaHomeUpdateLine');
- if(!line)return;
+ const line=$('#mayaHomeUpdateLine');if(!line)return;
  const homeVisible=$('#homeView')&&!$('#homeView').classList.contains('hidden');
  line.classList.toggle('hidden',!homeVisible);
 }
-function setMayaUpdateAvailable(){
- mayaUpdateAvailable=true;
- syncMayaUpdateLine();
-}
+function setMayaUpdateAvailable(){mayaUpdateAvailable=true;syncMayaUpdateLine()}
 function watchMayaServiceWorker(reg){
  mayaUpdateRegistration=reg;
- if(reg.waiting&&navigator.serviceWorker.controller)setMayaUpdateAvailable(true);
+ if(reg.waiting&&navigator.serviceWorker.controller)setMayaUpdateAvailable();
  reg.addEventListener('updatefound',()=>{
-  const worker=reg.installing;
-  if(!worker)return;
-  worker.addEventListener('statechange',()=>{
-   if(worker.state==='installed'&&navigator.serviceWorker.controller)setMayaUpdateAvailable(true);
-  });
+  const worker=reg.installing;if(!worker)return;
+  worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)setMayaUpdateAvailable()});
  });
 }
 function restoreMayaUpdateButton(line){
- const fresh=document.createElement('button');
- fresh.id='mayaAppUpdate';fresh.type='button';
+ const fresh=document.createElement('button');fresh.id='mayaAppUpdate';fresh.type='button';
  fresh.innerHTML='<span class="update-mini-icon">↻</span><span id="mayaAppUpdateLabel"></span><span class="update-mini-arrow">›</span>';
  fresh.querySelector('#mayaAppUpdateLabel').textContent=updateText('label');
- line.replaceChildren(fresh);
- fresh.addEventListener('click',showMayaUpdate);
+ line.replaceChildren(fresh);fresh.addEventListener('click',showMayaUpdate);
 }
 function showMayaUpdate(){
  if(mayaUpdateBusy)return;
- if(!mayaUpdateRegistration){location.reload();return;}
- mayaUpdateBusy=true;mayaUpdateAvailable=false;syncMayaUpdateLine();
- const line=$('#mayaHomeUpdateLine');
- const button=$('#mayaAppUpdate');
- if(!line||!button){mayaUpdateBusy=false;return}
- const progress=document.createElement('div');
- progress.className='maya-inline-update-progress';
+ if(!mayaUpdateRegistration){location.reload();return}
+ const line=$('#mayaHomeUpdateLine'),button=$('#mayaAppUpdate');
+ if(!line||!button)return;
+ mayaUpdateBusy=true;mayaUpdateAvailable=false;
+ const progress=document.createElement('div');progress.className='maya-inline-update-progress';
  progress.innerHTML='<div class="maya-inline-update-track"><div class="maya-inline-update-fill"></div></div><span class="maya-inline-update-percent">0%</span><span class="maya-inline-update-status"></span>';
  button.replaceWith(progress);
- const fill=progress.querySelector('.maya-inline-update-fill');
- const percent=progress.querySelector('.maya-inline-update-percent');
- const status=progress.querySelector('.maya-inline-update-status');
- let value=0,activated=false,workerFound=false;
- status.textContent=updateText('prepare');
- const timer=setInterval(()=>{if(value<90){value=Math.min(90,value+(value<35?3:1));fill.style.width=value+'%';percent.textContent=value+'%';status.textContent=value<35?updateText('prepare'):updateText('apply')}},150);
- const finish=()=>{
-  if(activated)return;activated=true;clearInterval(timer);
-  fill.style.width='100%';percent.textContent='100%';status.textContent=updateText('processing');
-  setTimeout(()=>{
-   status.textContent=updateText('done');
-   setTimeout(()=>location.reload(),1100);
-  },500);
+ const fill=progress.querySelector('.maya-inline-update-fill'),percent=progress.querySelector('.maya-inline-update-percent'),status=progress.querySelector('.maya-inline-update-status');
+ fill.style.width='0%';percent.textContent='0%';status.textContent=updateText('prepare');
+ // Service Worker APIs do not expose byte progress. 100% is reserved for confirmed activation,
+ // or for a completed check proving the already-active worker is current.
+ let finished=false;
+ const complete=(message,reload)=>{
+  if(finished)return;finished=true;fill.style.width='100%';percent.textContent='100%';status.textContent=message;
+  if(reload){mayaUpdateReloading=true;setTimeout(()=>location.reload(),900)}
+  else setTimeout(()=>{restoreMayaUpdateButton(line);mayaUpdateBusy=false;syncMayaUpdateLine()},2200);
  };
- navigator.serviceWorker.addEventListener('controllerchange',finish,{once:true});
+ const fail=()=>{
+  if(finished)return;finished=true;percent.textContent='';status.textContent=updateText('error');
+  const retry=document.createElement('button');retry.className='update-retry';retry.textContent=updateText('retry');
+  retry.onclick=()=>{restoreMayaUpdateButton(line);mayaUpdateBusy=false;mayaUpdateAvailable=true;syncMayaUpdateLine()};
+  progress.appendChild(retry);
+ };
+ const waitForControl=worker=>new Promise((resolve,reject)=>{
+  const timeout=setTimeout(()=>{navigator.serviceWorker.removeEventListener('controllerchange',onChange);reject(new Error('Activation timed out'))},30000);
+  const onChange=()=>{
+   if(mayaUpdateRegistration.active&&mayaUpdateRegistration.active.state==='activated'&&navigator.serviceWorker.controller){
+    clearTimeout(timeout);navigator.serviceWorker.removeEventListener('controllerchange',onChange);resolve(true);
+   }
+  };
+  navigator.serviceWorker.addEventListener('controllerchange',onChange);worker.addEventListener('statechange',onChange);onChange();
+ });
  (async()=>{
   try{
    await mayaUpdateRegistration.update();
-   let waiting=mayaUpdateRegistration.waiting;
-   if(waiting){workerFound=true;waiting.postMessage({type:'MAYA_SKIP_WAITING'});return}
-   let installing=mayaUpdateRegistration.installing;
-   if(installing){
-    workerFound=true;
-    installing.addEventListener('statechange',()=>{
-     if(installing.state==='installed'&&navigator.serviceWorker.controller)installing.postMessage({type:'MAYA_SKIP_WAITING'});
-     else if(installing.state==='activated')finish();
-    });
-    return;
+   let worker=mayaUpdateRegistration.waiting||mayaUpdateRegistration.installing;
+   if(worker){
+    status.textContent=updateText('apply');
+    if(worker.state==='installed'&&mayaUpdateRegistration.waiting)worker.postMessage({type:'MAYA_SKIP_WAITING'});
+    else if(worker.state==='installing'){
+     await new Promise((resolve,reject)=>{
+      const timeout=setTimeout(()=>reject(new Error('Install timed out')),60000);
+      const onState=()=>{
+       if(worker.state==='installed'){clearTimeout(timeout);worker.removeEventListener('statechange',onState);resolve()}
+       else if(worker.state==='redundant'){clearTimeout(timeout);worker.removeEventListener('statechange',onState);reject(new Error('Install failed'))}
+      };
+      worker.addEventListener('statechange',onState);onState();
+     });
+     if(mayaUpdateRegistration.waiting)mayaUpdateRegistration.waiting.postMessage({type:'MAYA_SKIP_WAITING'});
+    }
+    await waitForControl(worker);
+    complete(updateText('done'),true);return;
    }
-   clearInterval(timer);
-   status.textContent=updateText('none');percent.textContent='';
-   setTimeout(()=>{
-    progress.remove();restoreMayaUpdateButton(line);mayaUpdateBusy=false;
-    syncMayaUpdateLine();
-   },1800);
-  }catch(err){
-   clearInterval(timer);status.textContent=updateText('error');percent.textContent='';
-   const retry=document.createElement('button');retry.className='update-retry';retry.textContent=updateText('retry');
-   retry.onclick=()=>{progress.remove();restoreMayaUpdateButton(line);mayaUpdateBusy=false;mayaUpdateAvailable=true;syncMayaUpdateLine()};
-   progress.appendChild(retry);
-  }
+   if(mayaUpdateRegistration.active&&mayaUpdateRegistration.active.state==='activated'&&navigator.serviceWorker.controller){
+    complete(updateText('none'),false);return;
+   }
+   throw new Error('No active worker after update check');
+  }catch(err){console.error('MAYABANDHAN update failed',err);fail()}
  })();
 }
 const mayaIsStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
 if('serviceWorker'in navigator){
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(mayaUpdateReloading)return;mayaUpdateReloading=true;if(mayaUpdateBusy)return;location.reload()});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(mayaUpdateReloading||mayaUpdateBusy)return;mayaUpdateReloading=true;location.reload();
+ });
  navigator.serviceWorker.register('/static/sw.js').then(reg=>{
-  watchMayaServiceWorker(reg);
-  setMayaUpdateAvailable();
-  reg.update().catch(()=>{});
-  setInterval(()=>{
-   reg.update().catch(()=>{});
-   setMayaUpdateAvailable();
-  },5*60*1000);
- }).catch(()=>{});
+  watchMayaServiceWorker(reg);reg.update().catch(()=>{});
+  setInterval(()=>reg.update().catch(()=>{}),5*60*1000);
+ }).catch(err=>console.error('MAYABANDHAN service worker registration failed',err));
 }
 $('#mayaAppUpdate')?.addEventListener('click',showMayaUpdate);
-window.addEventListener('pageshow',()=>{if(mayaUpdateRegistration){mayaUpdateRegistration.update().catch(()=>{});setMayaUpdateAvailable();}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mayaUpdateRegistration){mayaUpdateRegistration.update().catch(()=>{});setMayaUpdateAvailable();}});
+window.addEventListener('pageshow',()=>{if(mayaUpdateRegistration)mayaUpdateRegistration.update().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mayaUpdateRegistration)mayaUpdateRegistration.update().catch(()=>{})});
 
 $('#cancelAccount')?.addEventListener('click',async()=>{const confirmText=language==='bn'?'আপনি কি নিশ্চিত? অ্যাকাউন্ট বাতিল করলে আপনার লগইন, চ্যাট ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে যাবে। পরে একই নম্বর দিয়ে নতুন অ্যাকাউন্ট খুলতে পারবেন।':language==='hi'?'क्या आप निश्चित हैं? अकाउंट रद्द करने पर आपका लॉगिन, चैट और सहेजी गई जानकारी हमेशा के लिए मिट जाएगी। बाद में उसी नंबर से नया अकाउंट बना सकते हैं।':'Are you sure? Cancelling your account permanently deletes your login, chats and saved data. You can create a new account later with the same number.';if(!window.confirm(confirmText))return;const button=$('#cancelAccount');if(button)button.disabled=true;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});try{await api('/api/auth/logout',{method:'POST'})}catch(e){}['maya_uid','maya_remember_token','maya_name'].forEach(k=>localStorage.removeItem(k));location.reload()}catch(e){if(button)button.disabled=false;toast(e.message||'Could not cancel account')}});
 $('#deleteAccount').onclick=async()=>{if(!confirm(language==='bn'?'সব চ্যাট, নাম ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে ফেলবে?':language==='hi'?'क्या आप सभी चैट, नाम और सहेजी गई जानकारी हमेशा के लिए मिटाना चाहते हैं?':'Permanently delete all chats, name and saved data?'))return;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});localStorage.removeItem('maya_name');localStorage.removeItem('maya_uid');toast(language==='bn'?'তথ্য মুছে ফেলা হয়েছে':language==='hi'?'जानकारी मिटा दी गई':'Data deleted');setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}};
