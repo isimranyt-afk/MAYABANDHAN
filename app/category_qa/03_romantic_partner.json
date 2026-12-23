@@ -1,0 +1,15 @@
+{
+  "category_id": 3,
+  "category_key": "romantic_partner",
+  "category_names": {
+    "bn": "রোমান্টিক পার্টনার",
+    "hi": "रोमांटिक पार्टनर",
+    "en": "Romantic Partner"
+  },
+  "status": "coming_soon",
+  "qa": {
+    "bn": [],
+    "hi": [],
+    "en": []
+  }
+}
