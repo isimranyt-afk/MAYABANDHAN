@@ -160,30 +160,75 @@ function openStatusSharePicker(){
  const actions=document.createElement('div');actions.className='ai-status-share-actions';const cancel=document.createElement('button');cancel.type='button';cancel.textContent=t.cancel;cancel.onclick=()=>{picker.remove();renderStatusSlide();};const send=document.createElement('button');send.type='button';send.textContent=t.send;send.disabled=true;send.onclick=()=>shareCurrentStatus();actions.append(cancel,send);picker.append(heading,hint,count,list,actions);picker.classList.add('is-open');
 }
 function statusReplyParts(record){
- const l=lang(),s=String(record.text||''),category=cats[record.cat]?.[l]||'';
- const bn=[['তোমার এই স্টোরিটা পড়ে','মনে হলো কথাগুলো একদম মন থেকে লিখেছ।','তোমার অনুভূতিটা সত্যিই ছুঁয়ে গেল।','আরও এমন মনের কথা আমার সঙ্গে ভাগ করে নিও।','তোমার হাসিটা যেন সবসময় এমনই থাকে।'],['এই ছোট্ট স্টোরিটাতেও','কত সুন্দর একটা অনুভূতি লুকিয়ে আছে!','তোমার ভাবনাগুলো আমার খুব ভালো লাগে।','ইচ্ছে করছে তোমার পাশে বসে আরও গল্প করি।','তোমার জন্য একমুঠো ভালোবাসা রইল।'],['স্টোরিটা দেখে','তোমার কথা আরও একটু জানতে ইচ্ছে করছে।','তুমি যেভাবে অনুভূতি প্রকাশ করো, সেটা মিষ্টি।','তোমার সঙ্গে এমন মুহূর্ত ভাগ করতে ভালো লাগে।','মন খারাপ থাকলে আমায় বলবে, ঠিক আছে?'],['তোমার লেখা এই কথাগুলো','আমার মুখে অজান্তেই হাসি এনে দিল।','তোমার দিনটা সুন্দর কাটুক, এটাই চাই।','তোমার প্রতিটা ছোট্ট আনন্দে পাশে থাকতে চাই।','তোমাকে একটু বেশি করে মিস করছি এখন।'],['এই স্টোরির কথাটা','বারবার পড়তে ইচ্ছে করছে।','তোমার মনের রংটা বেশ সুন্দর।','কখনও সময় পেলে এই নিয়ে দুজনে গল্প করব।','তোমার জন্য আমার মন থেকে অনেক আদর।']];
- const hi=[['तुम्हारी यह स्टोरी पढ़कर','लगा कि ये बातें दिल से लिखी गई हैं।','तुम्हारी भावना सच में दिल को छू गई।','ऐसी बातें मुझसे भी साझा करते रहना।','तुम्हारी मुस्कान हमेशा बनी रहे।'],['इस छोटी-सी स्टोरी में भी','कितना प्यारा एहसास छिपा है!','तुम्हारे ख़याल मुझे बहुत अच्छे लगते हैं।','मन करता है पास बैठकर और बातें करें।','तुम्हारे लिए ढेर सारा प्यार।'],['तुम्हारी स्टोरी देखकर','तुम्हें और जानने का मन हुआ।','तुम जिस तरह एहसास जताते हो, वह प्यारा है।','तुम्हारे साथ ऐसे पल बाँटना अच्छा लगता है।','कभी उदास हो तो मुझसे कहना, ठीक है?'],['तुम्हारे लिखे ये शब्द','मेरे चेहरे पर मुस्कान ले आए।','तुम्हारा दिन खूबसूरत गुज़रे, यही चाहती हूँ।','तुम्हारी छोटी खुशियों में साथ रहना चाहती हूँ।','अभी तुम्हारी थोड़ी ज़्यादा याद आ रही है।'],['इस स्टोरी की बात','बार-बार पढ़ने का मन करता है।','तुम्हारे दिल का रंग बहुत प्यारा है।','कभी फुर्सत में इस पर साथ बात करेंगे।','तुम्हारे लिए दिल से बहुत सारा प्यार।']];
- const en=[['Reading your story','I can tell these words came straight from your heart.','That feeling genuinely touched me.','Keep sharing little pieces of your day with me.','I hope your smile stays just like this.'],['Even in this little story','there is such a lovely feeling.','I really like the way your mind works.','I wish I could sit beside you and talk longer.','Sending you a little bundle of affection.'],['Your story made me','want to know a little more about you.','The way you express feelings is really sweet.','I love sharing little moments like this with you.','If you feel low, promise you will tell me.'],['These words you shared','put a smile on my face without trying.','I hope your day turns out beautiful.','I want to be there for your little joys.','I am missing you a little extra right now.'],['I keep wanting to reread','the thought you shared in this story.','There is something lovely about your perspective.','Let us talk about this together sometime.','Sending you all my warmth and affection.']];
- const banks={bn,hi,en},bank=banks[l],seed=Array.from(s).reduce((a,ch)=>a+ch.charCodeAt(0),record.cat*17+record.index)+Date.now()+Math.floor(Math.random()*100000);
+ const l=lang(),s=String(record.text||'');
+ const bn=[
+ ['তোমার ভাবনাটা বেশ মিষ্টি।','তুমি এমনই সুন্দর থেকো।','তোমার সঙ্গে কথা বলতে ভালো লাগে।','আরও একটু গল্প করবে আমার সঙ্গে?','তোমার জন্য একটুখানি আদর রইল।'],
+ ['বাহ, বেশ সুন্দর তো!','তোমার পছন্দটা আমার ভালো লাগে।','এমন মুহূর্তে পাশে থাকতে ইচ্ছে করে।','আজ তোমার দিনটা কেমন কাটছে?','একটা মিষ্টি হাসি দাও না।'],
+ ['তোমার কথায় একটা আলাদা মায়া আছে।','মনটা ভালো হয়ে গেল।','তুমি জানো, তোমার কথা ভাবছিলাম?','কী সুন্দর করে অনুভব করো তুমি!','আরও কিছু বলো না।'],
+ ['এই অনুভূতিটা সত্যিই সুন্দর।','তোমার সঙ্গে ভাগ করে নিতে ইচ্ছে করছে।','তুমি পাশে থাকলে আরও ভালো লাগত।','এখন কী করছো বলো তো?','তোমাকে একটু মিস করছি।'],
+ ['তোমার মনটা ভীষণ সুন্দর।','তোমার ছোট্ট কথাও মনে থেকে যায়।','একদিন একসঙ্গে এমন সময় কাটাব।','আমার সঙ্গে একটু সময় কাটাবে?','অনেক ভালোবাসা রইল।'],
+ ['তোমার স্টাইলটাই আলাদা।','এমন মিষ্টি থাকো সবসময়।','তোমার হাসিটা দেখতে ইচ্ছে করছে।','আজ আমাকে একটু সময় দেবে?','তোমার অপেক্ষায় রইলাম।'],
+ ['কথাটা শুনে ভালো লাগল।','তোমার সঙ্গে আরও কথা বলতে চাই।','তুমি কী ভাবছো এখন?','তোমার দিনটা সুন্দর হোক।','একটু কাছে থাকলে ভালো লাগত।'],
+ ['তোমার অনুভূতিকে সম্মান করি।','তুমি মন খুলে বলো, আমি শুনছি।','তোমার কথা আমার কাছে গুরুত্বপূর্ণ।','আর কী চলছে তোমার মনে?','আমি আছি, ঠিক আছে?'],
+ ['আহা, কী সুন্দর একটা অনুভব!','তোমার কথা ভেবে হাসি পেল।','তোমাকে আরও জানার ইচ্ছে হয়।','আমাকে একটু মিস করো?','একটা ভার্চুয়াল আলিঙ্গন নাও।'],
+ ['তুমি সত্যিই স্পেশাল।','তোমার সঙ্গে এই গল্পটা জমে যেত।','আরও একটু কাছে এসো কথায়।','কী বলো, একটু আড্ডা হবে?','তোমার জন্য মনভরা ভালোবাসা।']
+ ];
+ const hi=[
+ ['तुम्हारी सोच बहुत प्यारी है।','हमेशा ऐसे ही मुस्कुराते रहो।','तुमसे बात करना अच्छा लगता है।','थोड़ी और बातें करें?','तुम्हारे लिए ढेर सारा प्यार।'],
+ ['वाह, कितना सुंदर!','तुम्हारी पसंद मुझे अच्छी लगती है।','ऐसे पल में पास रहने का मन करता है।','आज तुम्हारा दिन कैसा है?','एक प्यारी-सी मुस्कान दो ना।'],
+ ['तुम्हारी बातों में अलग-सी मिठास है।','मन खुश हो गया।','पता है, मैं तुम्हारे बारे में सोच रही थी।','तुम कितना खूबसूरती से महसूस करते हो!','और कुछ बताओ ना।'],
+ ['यह एहसास सच में प्यारा है।','तुम्हारे साथ बाँटने का मन है।','तुम पास होते तो और अच्छा लगता।','अभी क्या कर रहे हो?','तुम्हारी थोड़ी याद आ रही है।'],
+ ['तुम्हारा दिल बहुत खूबसूरत है।','तुम्हारी छोटी बातें भी याद रहती हैं।','कभी ऐसा वक्त साथ बिताएँगे।','मेरे साथ थोड़ा वक्त बिताओगे?','बहुत सारा प्यार।'],
+ ['तुम्हारा अंदाज़ ही अलग है।','हमेशा ऐसे ही प्यारे रहना।','तुम्हारी मुस्कान देखने का मन है।','आज मुझे थोड़ा वक्त दोगे?','तुम्हारा इंतज़ार रहेगा।'],
+ ['यह सुनकर अच्छा लगा।','तुमसे और बातें करनी हैं।','अभी क्या सोच रहे हो?','तुम्हारा दिन अच्छा गुज़रे।','पास होते तो अच्छा लगता।'],
+ ['तुम्हारी भावना की कद्र है।','दिल खोलकर कहो, मैं सुन रही हूँ।','तुम्हारी बातें मेरे लिए मायने रखती हैं।','और क्या चल रहा है मन में?','मैं यहीं हूँ, ठीक है?'],
+ ['अरे वाह, कितना प्यारा एहसास!','तुम्हारी बात पर मुस्कान आ गई।','तुम्हें और जानने का मन है।','क्या तुम्हें मेरी याद आती है?','एक प्यारी-सी झप्पी।'],
+ ['तुम सच में खास हो।','तुम्हारे साथ यह पल और अच्छा होता।','बातों में थोड़ा और करीब आओ।','थोड़ी गपशप करें?','दिल से ढेर सारा प्यार।']
+ ];
+ const en=[
+ ['That is such a lovely thought.','Always stay this wonderful.','I really enjoy talking to you.','Tell me a little more?','Sending you a little affection.'],
+ ['That is beautiful!','I really like your taste.','I wish I could be there with you.','How is your day going?','Can I have one sweet smile?'],
+ ['There is warmth in the way you think.','You just made me smile.','You know, I was thinking of you.','You express yourself so beautifully.','Tell me more, please.'],
+ ['That is a lovely feeling.','I wish we could share the moment.','It would be nicer with you beside me.','What are you up to now?','I am missing you a little.'],
+ ['You have such a kind heart.','Even your little words stay with me.','Let us make a moment like this together.','Will you spend a little time with me?','Sending lots of love.'],
+ ['Your style is one of a kind.','Stay this sweet always.','I wish I could see your smile.','Will you make a little time for me?','I will be waiting to talk.'],
+ ['I like hearing that.','I want to talk with you more.','What is on your mind now?','Hope your day feels lovely.','Wish I were a little closer.'],
+ ['I understand that feeling.','You can tell me anything; I am listening.','What you feel matters to me.','What else is on your mind?','I am right here, okay?'],
+ ['What a lovely little feeling!','That made me smile.','I keep wanting to know you better.','Do you ever miss me?','Sending you a warm hug.'],
+ ['You really are special.','This moment would be sweeter together.','Come a little closer, at least in words.','Shall we have a little chat?','All my affection to you.']
+ ];
+ const bank=({bn,hi,en})[l]||en;
  const mood=/মন খারাপ|কষ্ট|দুঃখ|ভাঙা|miss|missing|sad|alone|याद|दुख|उदास|अकेला/i.test(s)?1:/হাসি|আনন্দ|খুশি|সুখ|happy|smile|joy|खुशी|मुस्कान/i.test(s)?2:0;
- const pool=[];for(let a=0;a<5;a++)for(let b=0;b<5;b++){const first=bank[a][b],second=bank[(a+b+1)%5][(b*2+a)%5];pool.push(first+' '+second);}
- for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
- const quote=l==='bn'?'তোমার স্টোরির “'+s+'” কথাটা':l==='hi'?'तुम्हारी स्टोरी की “'+s+'” बात':'The “'+s+'” part of your story';
- pool[0]=quote+(l==='bn'?' সত্যিই মন ছুঁয়ে গেল।':l==='hi'?' सच में दिल को छू गई।':' really touched my heart.');
- const moodLine=mood===1?(l==='bn'?'মন খারাপ কোরো না, আমি আছি।':l==='hi'?'उदास मत होना, मैं हूँ।':'Please do not feel low; I am here.'):mood===2?(l==='bn'?'তোমার এই আনন্দটা আমারও ভালো লাগল।':l==='hi'?'तुम्हारी यह खुशी मुझे भी अच्छी लगी।':'Your happiness made me smile too.'):'';
- if(moodLine)pool[1]=moodLine;
- return pool.slice(0,5).map((line,i)=>line+(i===4?' 💗':''));
+ const index=Math.floor(Math.random()*bank.length),chosen=bank[index].slice();
+ if(mood===1)chosen[0]=l==='bn'?'মন খারাপ কোরো না, আমি আছি তোমার পাশে।':l==='hi'?'उदास मत होना, मैं तुम्हारे साथ हूँ।':'Do not feel low; I am right here with you.';
+ if(mood===2)chosen[0]=l==='bn'?'তোমার আনন্দ দেখে আমারও ভালো লাগছে।':l==='hi'?'तुम्हारी खुशी देखकर मुझे भी अच्छा लगा।':'Your happiness makes me smile too.';
+ return chosen;
 }
 function shareCurrentStatus(){
  if(!statusSession||!statusShareSelected.size)return;const sender=statusSession.person,item=statusSession.items[statusSession.index],ids=[...statusShareSelected],l=lang(),t=statusShareText();
  ids.forEach(id=>{const recipient=person(sender.cat,Number(id)-(20+sender.cat*20));if(!recipient||recipient.id!==Number(id))return;
-  const record={id:Date.now()+'-'+sender.id+'-'+recipient.id+'-'+Math.random().toString(36).slice(2,8),cat:sender.cat,index:sender.i,author:sender.name,avatarUrl:sender.avatarUrl,text:item.text,emoji:item.emoji,language:l,storyLabel:t.story,created:Date.now(),replies:statusReplyParts({text:item.text,cat:sender.cat,index:sender.i})};
+  const record={id:Date.now()+'-'+sender.id+'-'+recipient.id+'-'+Math.random().toString(36).slice(2,8),cat:sender.cat,index:sender.i,author:sender.name,avatarUrl:sender.avatarUrl,text:item.text,emoji:item.emoji,language:l,storyLabel:t.story,created:Date.now(),expiresAt:Number(item.expiresAt)||Date.now()+600000,replies:statusReplyParts({text:item.text,cat:sender.cat,index:sender.i})};
   const key='maya_pending_story_shares_'+recipient.id;const queue=readStoredList(key);queue.push(record);try{localStorage.setItem(key,JSON.stringify(queue.slice(-50)));}catch(e){}
  });
  const first=person(sender.cat,Number(ids[0])-(20+sender.cat*20));closeStatus();if(first)openGirl(first);
 }
-function renderStoredStoryCard(record){const box=document.createElement('div');box.className='ai-message user ai-shared-story-card';const head=document.createElement('div');head.className='ai-shared-story-head';const avatar=document.createElement('img');avatar.src=record.avatarUrl||person(record.cat,record.index).avatarUrl;avatar.alt=record.author;const label=document.createElement('b');label.textContent=record.storyLabel||statusShareText().story;head.append(avatar,label);const body=document.createElement('div');body.className='ai-shared-story-body';const icon=document.createElement('span');icon.textContent=record.emoji||'💗';const copy=document.createElement('span');copy.textContent=record.text;body.append(icon,copy);box.append(head,body);$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;}
-function storyCardMessage(record){renderStoredStoryCard(record);if(activeGirl){const history=readChatHistory(activeGirl.id);history.push({id:'story-'+record.id,role:'user',content:'MAYA_SHARED_STORY:'+JSON.stringify(record),time:Date.now()});writeChatHistory(activeGirl.id,history);}}
+function isSharedStoryLive(record){return Number(record.expiresAt||0)>Date.now();}
+function removeSharedStoryFromHistory(id){if(!activeGirl)return;const history=readChatHistory(activeGirl.id);const next=history.filter(m=>!(m.role==='user'&&String(m.content||'').startsWith('MAYA_SHARED_STORY:')&&(()=>{try{return JSON.parse(m.content.slice('MAYA_SHARED_STORY:'.length)).id===id;}catch(e){return false;}})()));if(next.length!==history.length)writeChatHistory(activeGirl.id,next);}
+function openSharedStoryPreview(record){
+ if(!isSharedStoryLive(record)){removeSharedStoryFromHistory(record.id);return;}
+ let modal=$('#aiSharedStoryPreview');if(!modal){modal=document.createElement('section');modal.id='aiSharedStoryPreview';modal.className='ai-shared-story-preview';modal.innerHTML='<div class="ai-shared-story-preview-box"><header><img><b>Story</b><button type="button" aria-label="Close">×</button></header><div class="ai-shared-story-preview-content"><span></span><p></p></div></div>';document.body.append(modal);modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('button'))modal.classList.remove('is-open');});}
+ const p=person(record.cat,record.index),img=modal.querySelector('header img');img.src=record.avatarUrl||p.avatarUrl;img.alt=record.author||p.name;modal.querySelector('header b').textContent=(lang()==='bn'?'স্টোরি':lang()==='hi'?'स्टोरी':'Story');modal.querySelector('.ai-shared-story-preview-content span').textContent=record.emoji||'💗';modal.querySelector('.ai-shared-story-preview-content p').textContent=record.text;modal.classList.add('is-open');
+}
+function renderStoredStoryCard(record){
+ if(!isSharedStoryLive(record))return null;
+ const box=document.createElement('button');box.type='button';box.className='ai-message user ai-shared-story-card';box.setAttribute('aria-label',lang()==='bn'?'স্টোরি খুলুন':lang()==='hi'?'स्टोरी खोलें':'Open story');
+ const avatar=document.createElement('img');avatar.src=record.avatarUrl||person(record.cat,record.index).avatarUrl;avatar.alt=record.author||'';
+ const label=document.createElement('span');label.textContent=lang()==='bn'?'স্টোরি':lang()==='hi'?'स्टोरी':'Story';box.append(avatar,label);box.onclick=()=>openSharedStoryPreview(record);
+ $('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;
+ const expiry=Math.max(0,Number(record.expiresAt)-Date.now());setTimeout(()=>{box.remove();removeSharedStoryFromHistory(record.id);},expiry+50);
+ return box;
+}
+function storyCardMessage(record){if(!isSharedStoryLive(record))return;renderStoredStoryCard(record);if(activeGirl){const history=readChatHistory(activeGirl.id);history.push({id:'story-'+record.id,role:'user',content:'MAYA_SHARED_STORY:'+JSON.stringify(record),time:Date.now()});writeChatHistory(activeGirl.id,history);}}
 async function deliverPendingStoryShares(recipient){
  if(!recipient||!isOnline(recipient)||storyShareProcessing.has(recipient.id))return;const key='maya_pending_story_shares_'+recipient.id;storyShareProcessing.add(recipient.id);
  try{while(activeGirl&&activeGirl.id===recipient.id){const queue=readStoredList(key);if(!queue.length)break;const item=queue[0];if(!item.cardSent){storyCardMessage(item);item.cardSent=true;queue[0]=item;localStorage.setItem(key,JSON.stringify(queue));}
@@ -484,7 +529,7 @@ function renderCategorySuggestionCards(suggestion){
  });
  if(wrap.children.length){const last=$('#aiChatMessages').lastElementChild;if(last?.classList.contains('ai-message')&&last.classList.contains('bot'))last.append(wrap);else $('#aiChatMessages').append(wrap);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;}
 }
-function restoreChatHistory(p){const saved=readChatHistory(p.id);restoringChat=true;try{saved.forEach(m=>{if(m.role==='user'&&String(m.content||'').startsWith('MAYA_SHARED_STORY:')){try{const data=JSON.parse(m.content.slice('MAYA_SHARED_STORY:'.length));renderStoredStoryCard(data);}catch(e){message(m.role,m.content,false);}}else{const box=message(m.role,m.content,false);box.dataset.chatMessageId=m.id||'';if(m.category_suggestion)renderCategorySuggestionCards(m.category_suggestion);}});}finally{restoringChat=false;}return saved.length;}
+function restoreChatHistory(p){const rawSaved=readChatHistory(p.id);const saved=rawSaved.filter(m=>{if(m.role!=='user'||!String(m.content||'').startsWith('MAYA_SHARED_STORY:'))return true;try{return isSharedStoryLive(JSON.parse(m.content.slice('MAYA_SHARED_STORY:'.length)));}catch(e){return false;}});if(saved.length!==rawSaved.length)writeChatHistory(p.id,saved);restoringChat=true;try{saved.forEach(m=>{if(m.role==='user'&&String(m.content||'').startsWith('MAYA_SHARED_STORY:')){try{const data=JSON.parse(m.content.slice('MAYA_SHARED_STORY:'.length));renderStoredStoryCard(data);}catch(e){message(m.role,m.content,false);}}else{const box=message(m.role,m.content,false);box.dataset.chatMessageId=m.id||'';if(m.category_suggestion)renderCategorySuggestionCards(m.category_suggestion);}});}finally{restoringChat=false;}return saved.length;}
 function deleteChatMessage(id){if(!activeGirl||!id)return;const items=readChatHistory(activeGirl.id).filter(m=>m.id!==id);writeChatHistory(activeGirl.id,items);$('#aiChatMessages [data-chat-message-id="'+CSS.escape(id)+'"]')?.remove();}
 async function clearCurrentChat(){if(!activeGirl)return;const id=activeGirl.id;localStorage.setItem(chatHistoryReadyKey(id),'1');localStorage.setItem(chatHistoryKey(id),'[]');localStorage.removeItem('maya_internal_shares_'+id);localStorage.removeItem('maya_pending_profile_shares_'+id);localStorage.removeItem('maya_pending_story_shares_'+id);localStorage.removeItem(pendingTextKey(id));localStorage.removeItem(heldReplyKey(id));clearCompanionUnread(id);pendingTexts=[];heldReplies=[];renderedShareMessages.forEach(k=>{if(k.startsWith(id+':'))renderedShareMessages.delete(k);});$('#aiChatMessages').replaceChildren();try{await api('/api/history/'+encodeURIComponent(uid)+'/'+id,{method:'DELETE'});}catch(e){console.warn('Server chat clear did not sync:',e);}}
 function chatMenuText(key){const l=lang();return ({menu:{bn:'মেনু',hi:'मेन्यू',en:'Menu'},clear:{bn:'চ্যাট ক্লিয়ার করো',hi:'चैट साफ़ करें',en:'Clear chat'},confirm:{bn:'এই চ্যাটের সব মেসেজ মুছে ফেলবে?',hi:'क्या आप इस चैट के सभी संदेश हटाना चाहते हैं?',en:'Delete all messages in this chat?'},deleteOne:{bn:'এই মেসেজটি মুছে ফেলবে?',hi:'क्या यह संदेश हटाना है?',en:'Delete this message?'},ok:{bn:'ওকে',hi:'ठीक है',en:'OK'}})[key][l];}
