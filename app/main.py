@@ -1016,15 +1016,16 @@ def _load_ai_category_file(category_id):
 def _category_redirect_target(text):
     raw = norm(text)
     rules = [
-      (5, r'\b(wife|marriage|marry|shaadi|shadi|biye|bou|bouma|husband|spouse)\b|বিয়ে|বিয়ে|বউ|স্ত্রী|স্বামী|शादी|पत्नी|पति|विवाह'),
-      (2, r'\b(breakup|ex|heartbreak|separation|tuta dil)\b|ব্রেকআপ|বিচ্ছেদ|প্রাক্তন|दिल टूट|ब्रेकअप'),
-      (7, r'\b(date|dating|first date|proposal|propose|ask out)\b|ডেট|প্রথম দেখা|প্রপোজ|डेट|प्रपोज'),
-      (8, r'\b(childhood|school days|old school|bachpan|chotobela)\b|ছোটবেলা|শৈশব|স্কুলের বন্ধু|बचपन|स्कूल के दिन'),
-      (1, r'\b(best friend|friendship|bondhutto|dosti)\b|বন্ধুত্ব|বেস্ট ফ্রেন্ড|दोस्ती|सबसे अच्छी दोस्त'),
-      (4, r'\b(joke|funny|make me laugh|hasao)\b|জোক|কৌতুক|হাসাও|मज़ाक|चुटकुला'),
-      (9, r'\b(miss you|missing you|long distance|durutto)\b|মিস করছি|মনে পড়ে|দূরত্বের সম্পর্ক|याद आती|लॉन्ग डिस्टेंस'),
-      (3, r'\b(romantic|romance|love story|romantic partner)\b|রোমান্টিক|প্রেমের কথা|रोमांटिक|प्यार भरी'),
-      (6, r'\b(baby talk|cute talk|sweet story|lori)\b|বেবি টক|আদুরে কথা|लोरी|क्यूट बेबी')
+      (5, r'\b(wife|marriage|marry|shaadi|shadi|biye|biya|bou|bouma|husband|spouse|patni|biwi)\b|বিয়ে|বিয়ে|বউ|স্ত্রী|স্বামী|शादी|पत्नी|पति|विवाह'),
+      (2, r'\b(breakup|break up|ex|heartbreak|separation|tuta dil|mon bhanga)\b|ব্রেকআপ|বিচ্ছেদ|প্রাক্তন|दिल टूट|ब्रेकअप'),
+      (7, r'\b(date|dating|first date|proposal|propose|ask out|date e jawa)\b|ডেট|প্রথম দেখা|প্রপোজ|डेट|प्रपोज'),
+      (8, r'\b(childhood|school days|old school|bachpan|chotobela|school er bondhu)\b|ছোটবেলা|শৈশব|স্কুলের বন্ধু|बचपन|स्कूल के दिन'),
+      (1, r'\b(best friend|friendship|bondhutto|dosti|bestie)\b|বন্ধুত্ব|বেস্ট ফ্রেন্ড|दोस्ती|सबसे अच्छी दोस्त'),
+      (4, r'\b(joke|funny|make me laugh|hasao|moja|mojar kotha)\b|জোক|কৌতুক|হাসাও|মজা|मज़ाक|चुटकुला'),
+      (9, r'\b(miss you|missing you|long distance|durutto|miss korchi|mone pore|yaad aati)\b|মিস করছি|মনে পড়ে|দূরত্বের সম্পর্ক|याद आती|लॉन्ग डिस्टेंस'),
+      (3, r'\b(romantic|romance|love story|romantic partner|bhalobasha|pyar|pyaar)\b|রোমান্টিক|প্রেমের কথা|ভালোবাসা|रोमांटिक|प्यार भरी'),
+      (6, r'\b(baby talk|cute talk|sweet story|lori|adorer kotha)\b|বেবি টক|আদুরে কথা|লোরি|लोरी|क्यूट बेबी'),
+      (0, r'\b(girlfriend|girl friend|gf|premika|priyojon)\b|গার্লফ্রেন্ড|প্রেমিকা|প্রিয়তমা|প্রিয়তমা|गर्लफ्रेंड|प्रेमिका')
     ]
     for target, pattern in rules:
         if re.search(pattern, raw, re.I):
