@@ -1021,28 +1021,45 @@ def _indic_to_roman(value):
 def _qa_question_matches(user_text, candidate):
     user_key = norm(user_text)
     candidate_key = norm(candidate)
+    if not user_key or not candidate_key:
+        return False
     if user_key == candidate_key:
         return True
-    # Roman Bengali/Hindi is compared with a transliterated form of native-script questions.
-    if re.search(r'[\u0980-\u09ff\u0900-\u097f]', candidate_key):
-        roman_candidate = norm(_indic_to_roman(candidate_key))
-        if user_key == roman_candidate:
-            return True
-        if len(user_key) >= 8 and difflib.SequenceMatcher(None, user_key, roman_candidate).ratio() >= 0.78:
-            return True
-    elif len(user_key) >= 8 and difflib.SequenceMatcher(None, user_key, candidate_key).ratio() >= 0.84:
+
+    # Compare both native-script and approximate Romanized forms so users can
+    # mix Bengali/Hindi script with Latin spelling in the same conversation.
+    has_indic = bool(re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', user_key))
+    candidate_indic = bool(re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', candidate_key))
+    roman_user = norm(_indic_to_roman(user_key)) if has_indic else user_key
+    roman_candidate = norm(_indic_to_roman(candidate_key)) if candidate_indic else candidate_key
+    if roman_user == roman_candidate:
         return True
-    # Short, natural fragments should match when two or more meaningful words
-    # overlap; ignore conversational filler to avoid generic false positives.
-    stop = {'ami','tumi','tomar','amar','ki','kya','tum','hai','ho','the','you','are','is','me','my','i','a','an','to','do','ki','please'}
-    query_tokens = {t for t in re.findall(r'[a-z0-9]+|[\\u0980-\\u09ff]+|[\\u0900-\\u097f]+', user_key) if len(t) > 2 and t not in stop}
-    candidate_tokens = {t for t in re.findall(r'[a-z0-9]+|[\\u0980-\\u09ff]+|[\\u0900-\\u097f]+', candidate_key) if len(t) > 2 and t not in stop}
-    if len(query_tokens) >= 2 and len(query_tokens & candidate_tokens) >= 2:
-        return True
-    if len(query_tokens) == 1:
-        token = next(iter(query_tokens))
-        return len(token) >= 6 and token in candidate_tokens
-    return False
+    if min(len(roman_user), len(roman_candidate)) >= 8:
+        if difflib.SequenceMatcher(None, roman_user, roman_candidate).ratio() >= 0.78:
+            return True
+
+    # Match short fragments using meaningful tokens. A small edit-distance
+    # tolerance handles common Roman Bengali/Hindi spelling variations.
+    stop = {'ami','tumi','tomar','amar','ki','kya','tum','hai','ho','the','you','are','is','me','my','i','a','an','to','do','please','what','how','can','could','would'}
+    token_pattern = r'[a-z0-9]+|[\\u0980-\\u09ff]+|[\\u0900-\\u097f]+'
+    query_tokens = {t for t in re.findall(token_pattern, roman_user) if len(t) > 2 and t not in stop}
+    candidate_tokens = {t for t in re.findall(token_pattern, roman_candidate) if len(t) > 2 and t not in stop}
+    if not query_tokens or not candidate_tokens:
+        return False
+
+    def token_matches(token):
+        for candidate_token in candidate_tokens:
+            if token == candidate_token:
+                return True
+            if min(len(token), len(candidate_token)) >= 4 and difflib.SequenceMatcher(None, token, candidate_token).ratio() >= 0.82:
+                return True
+        return False
+
+    matched = sum(1 for token in query_tokens if token_matches(token))
+    if len(query_tokens) >= 2:
+        return matched >= 2
+    token = next(iter(query_tokens))
+    return len(token) >= 6 and token_matches(token)
 
 def _load_ai_category_file(category_id):
     if not isinstance(category_id, int) or not 0 <= category_id < 10:
@@ -1105,14 +1122,14 @@ def _category_redirect_target(text):
     raw = norm(text)
     rules = [
       (5, r'\b(wife|marriage|married life|husband|spouse|shaadi|shadi|biye|biya|bou|bouma|patni|biwi|grihostho|sangsar)\b|বিয়ে|বিয়ে|বউ|স্ত্রী|স্বামী|সংসার|शादी|पत्नी|पति|विवाह'),
-      (2, r'\b(breakup|break up|ex partner|ex boyfriend|ex girlfriend|heartbreak|separation|tuta dil|mon bhanga|alag ho gaye|chhod diya|breakup memories|after breakup)\b|ব্রেকআপ|বিচ্ছেদ|প্রাক্তন|সম্পর্ক ভেঙে|दिल टूट|ब्रेकअप|अलग हो गए'),
+      (2, r'\b(breakup|break up|ex partner|ex boyfriend|ex girlfriend|heartbreak|separation|tuta dil|mon bhanga|alag ho gaye|chhod diya|breakup memories|after breakup|ex|move on|separation pain)\b|ব্রেকআপ|বিচ্ছেদ|প্রাক্তন|সম্পর্ক ভেঙে|दिल टूट|ब्रेकअप|अलग हो गए'),
       (7, r'\b(dating partner|first date|dating|date e jawa|date par|ask out|propose|pehli date|pehli mulaqat|date plan|first meeting)\b|ডেটিং|প্রথম ডেট|প্রথম দেখা|প্রপোজ|डेटिंग|पहली डेट|पहली मुलाक़ात|डेट पर'),
-      (8, r'\b(childhood friend|childhood|school days|old school friend|bachpan|chotobela|school er bondhu|purono school|chotobelar bondhu|school memories|school memory|childhood memories|bachpan ki yaadein)\b|ছোটবেলা|শৈশব|স্কুলের বন্ধু|স্কুলজীবন|बचपन|स्कूल के दिन|बचपन का दोस्त'),
-      (1, r'\b(best friend|bestie|friendship|bondhutto|dosti|yaari|close friend)\b|বন্ধুত্ব|বেস্ট ফ্রেন্ড|ঘনিষ্ঠ বন্ধু|दोस्ती|यारी|सबसे अच्छा दोस्त|सबसे अच्छी दोस्त'),
+      (8, r'\b(childhood friend|childhood|school days|old school friend|bachpan|chotobela|school er bondhu|purono school|chotobelar bondhu|school memories|school memory|school friend|old classmate|childhood memories|bachpan ki yaadein|purana school dost)\b|ছোটবেলা|শৈশব|স্কুলের বন্ধু|স্কুলজীবন|बचपन|स्कूल के दिन|बचपन का दोस्त'),
+      (1, r'\b(best friend|bestie|friendship|bondhutto|bondhu|dosti|yaari|yaar|close friend)\b|বন্ধুত্ব|বেস্ট ফ্রেন্ড|ঘনিষ্ঠ বন্ধু|दोस्ती|यारी|सबसे अच्छा दोस्त|सबसे अच्छी दोस्त'),
       (4, r'\b(funny friend|joke|funny|make me laugh|hasao|moja|mojar kotha|chutkula)\b|জোক|কৌতুক|হাসাও|মজা|মজার কথা|मज़ाक|चुटकुला|हँसाओ'),
-      (9, r'\b(miss you|missing you|long distance|durutto|miss korchi|miss korcho|mone pore|mone porche|yaad aati|yaad aa rahi|tumhari yaad|miss distance|waiting for you)\b|মিস করছি|মনে পড়ে|দূরত্বের সম্পর্ক|দূরে থাকি|याद आती|याद आ रही|लॉन्ग डिस्टेंस'),
+      (9, r'\b(miss you|missing you|long distance|durutto|miss korchi|miss korcho|mone pore|mone porche|yaad aati|yaad aa rahi|tumhari yaad|miss distance|waiting for you|long distance love|door se yaad|miss kori)\b|মিস করছি|মনে পড়ে|দূরত্বের সম্পর্ক|দূরে থাকি|याद आती|याद आ रही|लॉन्ग डिस्टेंस'),
       (6, r'\b(cute baby talk|baby talk|cute talk|sweet baby|lori|adorer kotha|lullaby)\b|বেবি টক|আদুরে কথা|লোরি|ঘুমপাড়ানি|लोरी|क्यूट बेबी|प्यारी बातें'),
-      (0, r'\b(girlfriend|girl friend|gf|premika|priyojon|girlfriend wali|bhalobasha|valobasha|bhalobashi|valobashi|pyar|pyaar|love you|love me)\b|গার্লফ্রেন্ড|প্রেমিকা|প্রিয়তমা|প্রিয়তমা|गर्लफ्रेंड|प्रेमिका'),
+      (0, r'\b(girlfriend|girl friend|gf|premika|priyojon|girlfriend wali|bhalobasha|valobasha|bhalobashi|valobashi|bhalobasa|valobasa|prem|premika|pyar|pyaar|love you|love me)\b|গার্লফ্রেন্ড|প্রেমিকা|প্রিয়তমা|প্রিয়তমা|गर्लफ्रेंड|प्रेमिका'),
       (3, r'\b(romantic partner|romantic relationship|romance|romantic|love story|prem kahani|romantic baat)\b|রোমান্টিক পার্টনার|রোমান্টিক সম্পর্ক|প্রেমের গল্প|रोमांटिक पार्टनर|रोमांटिक रिश्ता|प्यार की कहानी')
     ]
     for target, pattern in rules:
