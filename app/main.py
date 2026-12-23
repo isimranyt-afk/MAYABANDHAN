@@ -2102,7 +2102,9 @@ def _indic_to_roman(value):
             continue
         else:
             out.append(ch)
-    return re.sub(r'\s+', ' ', ''.join(out)).strip()
+    roman = re.sub(r'\s+', ' ', ''.join(out)).strip()
+    # Indic sentence punctuation should become ordinary Roman punctuation.
+    return roman.replace('।', '.').replace('॥', '.')
 
 def _qa_question_matches(user_text, candidate):
     user_key = norm(user_text)
