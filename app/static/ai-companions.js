@@ -239,7 +239,7 @@ function renderStoredStoryCard(record){
  if(!isSharedStoryLive(record))return null;
  const box=document.createElement('button');box.type='button';box.className='ai-message user ai-shared-story-card';box.setAttribute('aria-label',lang()==='bn'?'স্টোরি খুলুন':lang()==='hi'?'स्टोरी खोलें':'Open story');
  const avatar=document.createElement('img');avatar.src=record.avatarUrl||person(record.cat,record.index).avatarUrl;avatar.alt=record.author||'';
- const label=document.createElement('span');label.textContent=lang()==='bn'?'স্টোরি':lang()==='hi'?'स्टोरी':'Story';box.append(avatar,label);box.onclick=()=>openSharedStoryPreview(record);
+ const label=document.createElement('span');label.textContent=lang()==='bn'?'স্টোরি':lang()==='hi'?'स्टोरी':'Story';box.append(avatar,label);box.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openSharedStoryPreview(record);});
  $('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;
  const expiry=Math.max(0,Number(record.expiresAt)-Date.now());setTimeout(()=>{box.remove();removeSharedStoryFromHistory(record.id);},expiry+50);
  return box;
