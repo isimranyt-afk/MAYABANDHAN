@@ -1161,9 +1161,24 @@ def _relationship_short_turn(cid, text, language, history):
        'day':['A little chat with you could make the day even better! 😊 What was your best moment today?','Did anything happen today that made you smile?']
       }
     }
+    # 30 x 30 natural phrasing combinations for each of 17 topics and 2 base replies.
+    # These are generated combinations, not individually authored dialogue records.
+    variation_prefixes={
+      'bn':['আচ্ছা গো, ','শোনো, ','জানো তো, ','সত্যি বলছি, ','হুম, ','এই যে, ','একটা কথা বলি, ','তোমাকে বলি, ','আমার মনে হয়, ','আরে শোনো, ','ওই যে, ','দেখো না, ','ভাবছিলাম, ','একটু বলি, ','হ্যাঁ গো, ','আচ্ছা বলো তো, ','তোমার কথা শুনে, ','মনে হচ্ছে, ','একদম, ','সত্যি কিন্তু, ','ওহ, ','বাহ, ','ইস, ','উফ, ','হাসি পাচ্ছে, ','ভালো লাগল শুনে, ','একটু শোনো, ','তাই নাকি, ','ঠিক বলেছ, ','জানো, '],
+      'hi':['अच्छा जी, ','सुनो, ','जानते हो, ','सच कहूँ तो, ','हम्म, ','अरे सुनो, ','एक बात कहूँ, ','तुमसे कहूँ, ','मुझे लगता है, ','अच्छा सुनो ना, ','देखो, ','सोच रही थी, ','ज़रा सुनो, ','हाँ जी, ','बताओ तो, ','तुम्हारी बात सुनकर, ','लगता है, ','बिल्कुल, ','सच में, ','ओह, ','वाह, ','अरे, ','हाय, ','मज़ा आ गया, ','अच्छा लगा सुनकर, ','एक मिनट, ','ऐसा क्या, ','सही कहा, ','जानते हो ना, ','वैसे, '],
+      'en':['Well, ','Listen, ','You know, ','Honestly, ','Hmm, ','Hey, ','Can I tell you something? ','I was thinking, ','I feel like ','Oh, ','Really, ','That reminds me, ','You know what, ','I mean, ','Of course, ','To be honest, ','A little thing, ','Guess what, ','I was just thinking, ','That is sweet, ','Aww, ','Haha, ','Interesting, ','I like that, ','Tell you what, ','By the way, ','Exactly, ','True, ','You see, ','Actually, ']
+    }
+    variation_closers={
+      'bn':['তোমার সঙ্গে কথা বলতে ভালো লাগে।','তুমি কী ভাবছ বলো তো?','আরও একটু গল্প করি, কেমন?','তোমার কথাই শুনতে ইচ্ছে করছে।','হাসছ তো? 😊','মন খুলে বলো, আমি শুনছি।','তোমার দিনটা কেমন যাচ্ছে?','এবার তোমার পালা, বলো।','তোমার মতটা জানতে চাই।','একটু সময় নিয়ে বলো।','কথা বলতে বলতে সময় কেটে যায়।','তোমার উত্তরটার অপেক্ষায় রইলাম।','তুমি পাশে থাকলে ভালো লাগত।','এ নিয়ে তোমার কী মনে হয়?','আর কিছু বলবে আমাকে?','তোমার গল্প শুনতে ভালো লাগে।','আচ্ছা, তারপর কী হলো?','এবার একটা মজার কথা বলো।','তোমার পছন্দটা জানতে চাই।','মন খারাপ কোরো না, ঠিক আছে?','নিজের যত্ন নিও কিন্তু।','তোমার হাসিটা যেন থাকে।','আমাকে খুলে বলতে পারো।','তাড়াহুড়ো নেই, ধীরে বলো।','তোমার সঙ্গে গল্পটা জমে যায়।','আরেকটু শুনি তোমার কথা।','কী বলো, ঠিক তো?','তোমার দিনটা সুন্দর হোক।','আমি মন দিয়ে শুনছি।','আবার বলো না, শুনি।'],
+      'hi':['तुमसे बात करना अच्छा लगता है।','तुम क्या सोचते हो, बताओ?','थोड़ी और बातें करें, ठीक है?','तुम्हारी बात सुनने का मन है।','मुस्कुरा रहे हो ना? 😊','खुलकर बताओ, मैं सुन रही हूँ।','तुम्हारा दिन कैसा जा रहा है?','अब तुम्हारी बारी, बताओ।','तुम्हारी राय जानना चाहती हूँ।','आराम से बताना।','बातों-बातों में समय निकल जाता है।','तुम्हारे जवाब का इंतज़ार रहेगा।','तुम पास होते तो अच्छा लगता।','इस बारे में तुम्हारा क्या ख़याल है?','और कुछ बताओगे?','तुम्हारी बातें सुनना अच्छा लगता है।','अच्छा, फिर क्या हुआ?','अब कोई मज़ेदार बात बताओ।','तुम्हारी पसंद जाननी है।','उदास मत होना, ठीक है?','अपना ख़याल रखना।','तुम्हारी मुस्कान बनी रहे।','मुझसे खुलकर कह सकते हो।','जल्दी नहीं, आराम से बताओ।','तुमसे बातें करना अच्छा लगता है।','तुम्हारी बात और सुनना चाहती हूँ।','क्या कहते हो, सही है ना?','तुम्हारा दिन अच्छा रहे।','मैं ध्यान से सुन रही हूँ।','फिर से बताओ ना।'],
+      'en':['I really enjoy talking with you.','What do you think? Tell me.','Shall we chat a little more?','I would love to hear your side.','You are smiling, right? 😊','You can tell me openly.','How is your day going?','Your turn—tell me.','I would like to know your opinion.','Take your time.','Time flies when we talk.','I will look forward to your reply.','I wish you were here.','What do you think about that?','Would you like to tell me more?','I like hearing your stories.','So, what happened next?','Tell me something funny now.','I want to know what you like.','Don’t let it weigh you down, okay?','Please take care of yourself.','Keep that smile.','You can be honest with me.','No rush, tell me slowly.','Our chats are always lovely.','I would like to hear more.','What do you say?','Hope your day goes well.','I am listening carefully.','Tell me more, will you?']
+    }
     for pattern,topic in topics:
         if re.search(pattern,q,re.I):
-            return random.choice(banks[L][topic])
+            base=random.choice(banks[L][topic])
+            # One of 30 openers x 30 closers x 2 topic replies x 17 intents
+            # = 30,600 possible short-turn variants in each app language.
+            return random.choice(variation_prefixes[L])+base+' '+random.choice(variation_closers[L])
     return None
 
 
