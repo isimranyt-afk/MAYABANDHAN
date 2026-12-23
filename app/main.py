@@ -875,6 +875,16 @@ def ai_category_unknown_reply(category_id, text, language, history, character_id
     for _lead in followup_leadins[language]:
         followups[language].extend(_lead + _item for _item in tuple(followups[language][:16]))
 
+    # A second fivefold expansion: twenty more distinct lead-ins per language.
+    extra_followup_leadins = {
+      'bn': ['একটা দিক থেকে ভাবলে—','তোমার কথাটা ধরে এগোই—','সহজ করে জানতে চাই—','আমার কৌতূহল হচ্ছে—','একটু নিজের মতো করে বলো—','ধরো এমন পরিস্থিতি এলো—','তোমার অনুভূতিটা বুঝতে চাই—','একটা উদাহরণ দিলে—','স্মৃতির দিক থেকে দেখলে—','বাস্তবভাবে ভাবলে—','তোমার পছন্দকে গুরুত্ব দিয়ে বলি—','একটু সময় নিয়ে উত্তর দাও—','এবার তোমার মতটা শুনি—','খোলামেলা আলোচনা করলে—','অন্যভাবে প্রশ্নটা করি—','তোমার জায়গায় নিজেকে রাখলে—','একটু কল্পনা করে বলো—','কোন বিষয়টা আগে মনে পড়ে—','তোমার কাছে ব্যাপারটা কেমন—','আরেকটু বিস্তারিত জানতে চাই—'],
+      'hi': ['एक नज़रिए से देखें तो—','तुम्हारी बात को आगे बढ़ाते हुए—','सीधे-सीधे पूछूँ तो—','मेरी जिज्ञासा है—','अपने अंदाज़ में बताओ—','मान लो ऐसी स्थिति आ जाए—','तुम्हारी भावना समझना चाहूँगी—','एक उदाहरण देकर बताओ—','यादों के नज़रिए से देखें तो—','व्यावहारिक रूप से सोचें तो—','तुम्हारी पसंद को अहमियत देते हुए—','थोड़ा समय लेकर जवाब देना—','अब तुम्हारी राय सुनूँ—','खुलकर चर्चा करें तो—','एक अलग तरीके से पूछूँ—','खुद को तुम्हारी जगह रखकर सोचूँ तो—','ज़रा कल्पना करके बताओ—','सबसे पहले क्या याद आता है—','तुम्हें यह बात कैसी लगती है—','थोड़ा और विस्तार से बताओ—'],
+      'en': ['From another point of view—','Building on what you just said—','Let me ask in a simple way—','I am curious about this—','Tell me in your own way—','Imagine this situation came up—','I would like to understand how you feel—','Could you give me an example—','Looking at it through a memory—','Thinking about it practically—','Keeping your preferences in mind—','Take your time before answering—','Now I would love to hear your view—','If we talk about it openly—','Let me phrase the question differently—','Putting myself in your shoes—','Imagine it for a moment—','What comes to mind first—','How does this feel to you—','I would love a little more detail—']
+    }
+    for _lead in extra_followup_leadins[language]:
+        followups[language].extend(_lead + _item for _item in tuple(followups[language][:16]))
+
+
     voice_openers = {
       'bn': ['আচ্ছা,','শোনো,','হুম,','জানো,','একটু বলি,','মনে হচ্ছে,','সত্যি বলতে,','আমার তো মনে হয়,','চলো,','একটা কথা,','ভাবতে গেলে,','মিষ্টি করে বলি,','হাসতে হাসতে বলি,','মন খুলে বলি,','আমার ছোট্ট মত হলো,','তোমার কথা ভেবেই বলছি,','একটু কাব্যিকভাবে বলি,','বন্ধুর মতো বলি,','নরম করে বলি,','খোলাখুলি বলি,'],
       'hi': ['अच्छा,','सुनो,','हम्म,','जानते हो,','एक बात कहूँ,','मुझे लगता है,','सच कहूँ तो,','मेरे ख़याल से,','चलो,','एक छोटी बात,','सोचूँ तो,','प्यार से कहूँ,','हँसते हुए कहूँ,','दिल खोलकर कहूँ,','मेरी छोटी-सी राय है,','तुम्हें ध्यान में रखकर कहूँ,','थोड़ा शायराना होकर कहूँ,','दोस्त की तरह कहूँ,','नरमी से कहूँ,','खुलकर कहूँ,'],
