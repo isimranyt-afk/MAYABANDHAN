@@ -3038,6 +3038,46 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
         print('[LOCAL_MODEL] unavailable:',type(exc).__name__)
     return None, None
 
+
+async def ask_configured_ai(messages, character, romantic=False, language='bn', max_tokens=420):
+    """Primary hosted-model conversation engine; tries configured providers in order."""
+    lang={'bn':'Bengali','hi':'Hindi','en':'English'}.get(language,'Bengali')
+    try: persona=json.dumps(character,ensure_ascii=False)[:3500] if isinstance(character,dict) else ''
+    except Exception: persona=''
+    system=('You are MAYABANDHAN, a natural, emotionally intelligent conversational companion. '
+      'Answer the newest user message directly and specifically; do not dodge it, merely acknowledge it, or repeat generic phrases. '
+      'Explain factual questions accurately. For casual chat, react to the actual detail and ask at most one relevant follow-up. '
+      'Use conversation history to resolve pronouns and short replies. Never say "I will remember" unless asked. '
+      'Do not fabricate personal experiences or claim to be human. Character profile: '+persona+'. '
+      'Reply only in '+lang+', including when input is transliterated. Keep casual replies to 1-4 natural sentences; '
+      'give fuller answers when asked. Respect safety, privacy and age-appropriate boundaries.')
+    msgs=[{'role':'system','content':system}]+[{'role':m.get('role','user'),'content':str(m.get('content',''))[-5000:]} for m in (messages or [])[-18:] if m.get('role') in ('user','assistant')]
+    providers=[
+      ('Gemini',(os.getenv('GEMINI_API_KEY') or '').strip(),'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',(os.getenv('GEMINI_MODELS') or 'gemini-2.5-flash').split(',')[0].strip()),
+      ('Groq',(os.getenv('GROQ_API_KEY') or '').strip(),'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
+      ('OpenRouter',(os.getenv('OPENROUTER_API_KEY') or os.getenv('OPENROUTER_KEY') or '').strip(),'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
+      ('SambaNova',(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip(),'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
+      ('Cohere',(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip(),'cohere','https://api.cohere.com/v2/chat',os.getenv('COHERE_MODEL','command-r-plus'))]
+    async with httpx.AsyncClient(timeout=httpx.Timeout(22,connect=5)) as client:
+      for name,key,kind,url,model in providers:
+        if not key: continue
+        try:
+          if kind=='gemini':
+            contents=[{'role':'model' if m['role']=='assistant' else 'user','parts':[{'text':m['content']}]} for m in msgs[1:]]
+            resp=await client.post(url.format(model=model),headers={'x-goog-api-key':key},json={'systemInstruction':{'parts':[{'text':system}]},'contents':contents,'generationConfig':{'temperature':0.78,'maxOutputTokens':max_tokens}})
+            resp.raise_for_status()
+            data=resp.json(); answer=''.join(z.get('text','') for z in data.get('candidates',[{}])[0].get('content',{}).get('parts',[])).strip()
+          elif kind=='cohere':
+            resp=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':[{'role':'system','content':system}]+[{'role':m['role'],'content':m['content']} for m in msgs[1:]],'max_tokens':max_tokens,'temperature':0.78})
+            resp.raise_for_status(); answer=''.join(z.get('text','') for z in resp.json().get('message',{}).get('content',[]) if z.get('type')=='text').strip()
+          else:
+            resp=await client.post(url,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},json={'model':model,'messages':msgs,'max_tokens':max_tokens,'temperature':0.78})
+            resp.raise_for_status(); answer=str(resp.json().get('choices',[{}])[0].get('message',{}).get('content') or '').strip()
+          if answer and len(answer)<=12000: return answer,name
+        except Exception as exc: print('[AI_PROVIDER]',name,'failed:',type(exc).__name__)
+    return None,None
+
+
 class Setup(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
     name:str=Field(default='বন্ধু',max_length=60)
@@ -4788,6 +4828,13 @@ async def chat(x:Chat,request:Request):
             legacy_answer=_legacy_cached_answer('legacy_ai_cache',x.language,text)
             if legacy_answer:
                 answer=legacy_answer; provider='Legacy AI cache'
+        # Hosted AI is primary for Bengali, Hindi and English as well, not just canned replies.
+        if provider != 'Safety' and not photo_requested:
+            ai_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
+            ai_reply,ai_provider=await ask_configured_ai(ai_messages,p,romantic=bool(u['adult']),language=x.language)
+            if ai_reply:
+                answer=ai_reply
+                provider=ai_provider or 'Hosted AI'
         # For the ten additional app languages, use the configured AI provider as the
         # language-understanding and response layer. It receives the full recent context,
         # so existing character, safety, and conversation behavior is retained.
