@@ -70,3 +70,10 @@ def test_structured_category_suggestion_contains_five_real_profile_ids():
     assert suggestion["category_id"] == 1
     assert len(suggestion["character_ids"]) == 5
     assert all(40 <= value < 60 for value in suggestion["character_ids"])
+
+
+def test_partial_keywords_route_to_their_intended_categories():
+    assert _category_redirect_target("school memories") == 8
+    assert _category_redirect_target("miss distance") == 9
+    assert _category_redirect_target("bhalobashi") == 0
+    assert _category_redirect_target("date plan") == 7
