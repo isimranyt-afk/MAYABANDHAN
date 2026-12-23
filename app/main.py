@@ -965,8 +965,8 @@ except Exception as exc:
 
 def _reply_matches_language(value, language):
     value = str(value or '')
-    has_bn = bool(re.search(r'[\\u0980-\\u09ff]', value))
-    has_hi = bool(re.search(r'[\\u0900-\\u097f]', value))
+    has_bn = bool(re.search(r'[\u0980-\u09ff]', value))
+    has_hi = bool(re.search(r'[\u0900-\u097f]', value))
     has_latin = bool(re.search(r'[A-Za-z]', value))
     latin_words = re.findall(r'[A-Za-z]{2,}', value)
     # Permit the standard abbreviation AI, but reject foreign-language
@@ -1467,6 +1467,8 @@ class ProactiveChat(BaseModel):
 @app.post('/api/proactive')
 async def proactive_chat(x:ProactiveChat,request:Request):
     require_user(request,x.user_id)
+    # Companion chats only reply to explicit user messages; no unsolicited follow-ups.
+    return {'message':None}
     if x.language not in ('bn','hi','en'):
         raise HTTPException(400,'Only Bengali, Hindi, and English are currently supported')
     c=db()
