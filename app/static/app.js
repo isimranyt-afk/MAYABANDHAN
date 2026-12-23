@@ -1122,10 +1122,34 @@ $('#logoutBtn').onclick=async()=>{
  localStorage.removeItem('maya_uid');localStorage.removeItem('maya_remember_token');location.reload();
 };
 async function bootAuth(){
- // Allow the same app to open in a normal browser as well as installed PWA mode.
+ // Chrome shows the multilingual install page; the installed PWA opens the 4 PM app.
  const gate=$('#installGate');
+ const shell=$('.shell');
+ if(!mayaIsStandalone){
+  if(gate)gate.style.display='flex';
+  if(shell)shell.style.display='none';
+  const supportedGateLanguages=['bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as'];
+  const savedGateLanguage=localStorage.getItem('maya_gate_language')||localStorage.getItem('maya_language')||'bn';
+  language=supportedGateLanguages.includes(savedGateLanguage)?savedGateLanguage:'bn';
+  document.documentElement.lang=language;
+  renderInstallGate();
+  const gateLanguage=$('#gateLanguage');
+  if(gateLanguage){
+   gateLanguage.value=language;
+   gateLanguage.addEventListener('change',()=>{
+    const selected=gateLanguage.value;
+    if(!supportedGateLanguages.includes(selected))return;
+    language=selected;
+    localStorage.setItem('maya_gate_language',selected);
+    document.documentElement.lang=selected;
+    renderInstallGate();
+    gateLanguage.value=selected;
+   });
+  }
+  return;
+ }
  if(gate)gate.style.display='none';
- const shell=$('.shell');if(shell)shell.style.display='';
+ if(shell)shell.style.display='';
  const splash=$('#launchSplash');
  splash?.classList.remove('hidden');
  // Do not hold the login screen for an artificial delay; check the session immediately.
