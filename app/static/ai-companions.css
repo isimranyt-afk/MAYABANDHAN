@@ -137,3 +137,13 @@
 
 /* Character identity beside the live typing indicator. */
 .ai-typing-with-avatar{display:flex;align-items:center;gap:9px;max-width:90%;padding:7px 12px!important;min-height:42px}.ai-typing-avatar{width:28px;height:28px;min-width:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-size:17px;box-shadow:0 0 0 2px #ffffff35}.ai-typing-label{display:inline-block}.ai-message.typing::after{margin-left:2px}
+
+
+/* Show the active character's DP beside every bot reply. */
+.ai-message.bot:not(.typing){position:relative;margin-left:42px;overflow:visible}
+.ai-message.bot:not(.typing)::before{content:attr(data-bot-avatar);position:absolute;left:-42px;top:2px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;font-size:19px;background:linear-gradient(145deg,#e8afd1,#765078);border:2px solid #f7d5ea;box-shadow:0 3px 10px #0005}
+.ai-message.bot:not(.typing)[data-bot-tone="1"],.ai-message.bot:not(.typing)[data-bot-tone="7"]{--bot-dp-bg:linear-gradient(145deg,#e8b8a4,#8c536b)}
+.ai-message.bot:not(.typing)::before{background:var(--bot-dp-bg,linear-gradient(145deg,#e8afd1,#765078))}
+.ai-category-suggestion-card{min-height:112px;min-width:92px}
+.ai-category-suggestion-card .ai-avatar{flex:0 0 48px;width:48px;height:48px;border:2px solid #f7d5ea;box-shadow:0 3px 10px #0005}
+.ai-category-suggestion-card b{display:block;max-width:100%;overflow-wrap:anywhere;font-weight:800}
