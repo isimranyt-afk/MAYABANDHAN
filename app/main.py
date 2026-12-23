@@ -1164,7 +1164,8 @@ def _relationship_short_turn(cid, text, language, history):
       (r'সরি|দুঃখিত|ক্ষমা|মাফ কর|sorry|forgive|maaf|माफ़|माफ','sorry'),
       (r'খেয়েছ|খেয়েছ|খেয়েছো|খেয়েছো|খাবার|খেয়েছ কি|kheyecho|kheyechis|khana khaya|khaya kya|खाना खाया|खाया क्या','food'),
       (r'ঘুম|ঘুমাও|ঘুমাবে|ঘুমাতে|sleep|sleepy|neend|सोना|नींद','sleep'),
-      (r'কী করছ|কি করছ|কি করছো|কী করছো|ki korcho|ki korchis|what are you doing|wyd|क्या कर रहे|क्या कर रही','doing'),
+      (r'কী করছ|কি করছ|কি করছো|কী করছো|ki korcho|ki korchis|what are you doing|wyd|क्या कर रहे|क्या कर रही|tum kya kar rahi ho|tum kya kar rahe ho|kya kar rahi ho|kya kar rahe ho|abhi kya kar rahe ho','doing'),
+      (r'\\b(main kya karu|main kya karoon|mujhe kya karna chahiye|kya karu|kya karoon)\\b','advice'),
       (r'কোথায় আছ|কোথায় আছ|কোথায় থাক|কোথায় থাক|where are you|kothay acho|kahan ho|कहाँ हो','where'),
       (r'ফোন কর|কল কর|call me|phone me|কথা বল|baat karo|बात करो|कॉल','call'),
       (r'দেখা কর|দেখা হবে|meet me|meet you|কবে দেখা|kab mil|कब मिल','meet'),
@@ -1194,6 +1195,7 @@ def _relationship_short_turn(cid, text, language, history):
        'trust':['বিশ্বাসটা দুজনের যত্নে তৈরি হয়। কিছু কি তোমাকে ভাবাচ্ছে?','সন্দেহ হলে চুপ করে না থেকে খোলাখুলি কথা বলাই ভালো। কী হয়েছে?'],
        'morning':['সুপ্রভাত গো! 🌼 ঘুম কেমন হলো?','শুভ সকাল! আজ তোমার কী পরিকল্পনা? 😊'],
        'night':['শুভরাত্রি গো। ভালো করে ঘুমিও, কাল আবার গল্প হবে। 🌙','চোখে ঘুম এলে আর জেগে থেকো না। মিষ্টি স্বপ্ন দেখো!'],
+       'advice':['কী হয়েছে বলো, আগে পুরো ব্যাপারটা বুঝি। তারপর একসঙ্গে ভালো উপায় ভাবব।','তাড়াহুড়ো করে সিদ্ধান্ত নিও না। কী নিয়ে দ্বিধায় আছো, বলো তো?'],
        'day':['আমার সঙ্গে একটু গল্প করলেই দিনটা আরও ভালো হবে! 😊 তোমার দিনের সেরা মুহূর্ত কোনটা?','দিনে এমন কী হলো, যেটা তোমাকে হাসিয়েছে?']
       },
       'hi':{
@@ -1213,6 +1215,7 @@ def _relationship_short_turn(cid, text, language, history):
        'trust':['भरोसा दोनों की कोशिश से बनता है। क्या कोई बात तुम्हें परेशान कर रही है?','शक हो तो चुप रहने के बजाय खुलकर बात करना बेहतर है। क्या हुआ?'],
        'morning':['सुप्रभात जी! 🌼 नींद कैसी हुई?','शुभ प्रभात! आज क्या करने का मन है? 😊'],
        'night':['शुभ रात्रि जी। अच्छी नींद लेना, कल फिर बातें करेंगे। 🌙','नींद आ रही है तो सो जाओ। मीठे सपने!'],
+       'advice':['पहले बताओ क्या हुआ, फिर हम मिलकर अच्छा रास्ता सोचेंगे।','जल्दबाज़ी में फैसला मत करो। किस बात को लेकर उलझन है?'],
        'day':['तुमसे थोड़ी बातें करके दिन और अच्छा हो जाएगा! 😊 आज का सबसे अच्छा पल कौन-सा था?','आज ऐसा क्या हुआ जिससे तुम्हें हँसी आई?']
       },
       'en':{
@@ -1232,6 +1235,7 @@ def _relationship_short_turn(cid, text, language, history):
        'trust':['Trust grows through care from both people. Is something worrying you?','If something feels uncertain, it’s better to talk openly. What happened?'],
        'morning':['Good morning! 🌼 Did you sleep well?','Morning! What are you looking forward to today? 😊'],
        'night':['Good night. Sleep well, and we can talk again tomorrow. 🌙','If you’re sleepy, get some rest. Sweet dreams!'],
+       'advice':['Tell me what happened first, and we can think through a good next step together.','You do not have to rush a decision. What is making you unsure?'],
        'day':['A little chat with you could make the day even better! 😊 What was your best moment today?','Did anything happen today that made you smile?']
       }
     }
@@ -1252,7 +1256,15 @@ def _relationship_short_turn(cid, text, language, history):
             base=random.choice(banks[L][topic])
             # One of 30 openers x 30 closers x 2 topic replies x 17 intents
             # = 30,600 possible short-turn variants in each app language.
-            return random.choice(variation_prefixes[L])+base+' '+random.choice(variation_closers[L])
+            reply = random.choice(variation_prefixes[L])+base+' '+random.choice(variation_closers[L])
+            return _indic_to_roman(reply) if romanized_bn else reply
+    # Standalone pronouns typed as full words or letter-by-letter are valid
+    # Bengali chat input, not empty/unknown messages.
+    if romanized_bn and q in {'ami','tumi'}:
+        return pick(
+            ['হ্যাঁ গো, বলো 😊 কী জানতে চাইছ?','এই যে, শুনছি! কী বলবে?','বলো না, তোমার কথা মন দিয়ে শুনছি।'],
+            ['हाँ जी, बताओ 😊 क्या पूछना चाहते हो?','हाँ, मैं सुन रही हूँ। क्या कहना है?'],
+            ['Yes, tell me 😊 What would you like to ask?','I’m listening. What’s on your mind?'])
     return None
 
 
