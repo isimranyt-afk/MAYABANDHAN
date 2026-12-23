@@ -805,7 +805,7 @@ function syncMayaUpdateLine(){
  const line=$('#mayaHomeUpdateLine');
  if(!line)return;
  const homeVisible=$('#homeView')&&!$('#homeView').classList.contains('hidden');
- line.classList.toggle('hidden',!((mayaUpdateAvailable||mayaUpdateBusy)&&homeVisible));
+ line.classList.toggle('hidden',!homeVisible);
 }
 function setMayaUpdateAvailable(force=false){
  if(!force&&mayaUpdateCooldownActive())return;
@@ -832,7 +832,8 @@ function restoreMayaUpdateButton(line){
  fresh.addEventListener('click',showMayaUpdate);
 }
 function showMayaUpdate(){
- if(mayaUpdateBusy||!mayaUpdateRegistration)return;
+ if(mayaUpdateBusy)return;
+ if(!mayaUpdateRegistration){location.reload();return;}
  mayaUpdateBusy=true;mayaUpdateAvailable=false;syncMayaUpdateLine();
  const line=$('#mayaHomeUpdateLine');
  const button=$('#mayaAppUpdate');
