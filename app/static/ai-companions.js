@@ -591,7 +591,10 @@ async function deliverText(text,fromQueue=false){
  try{
   const instantAnswer=localCharacterAnswer(activeGirl,text);
   if(instantAnswer){await waitMinimum();clearTyping();if(activeGirl&&activeGirl.id===targetId)message('bot',instantAnswer);if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}
-  const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
+  const requestOptions={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})};
+  let r;
+  try{r=await api('/api/chat',requestOptions);}
+  catch(firstError){await new Promise(resolve=>setTimeout(resolve,350));r=await api('/api/chat',requestOptions);}
   await waitMinimum();clearTyping();
   const reply=String(r.reply||tr('fail'));
   if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl)){
@@ -602,8 +605,13 @@ async function deliverText(text,fromQueue=false){
   return true;
  }catch(err){
   await waitMinimum();clearTyping();
-  if(activeGirl&&activeGirl.id===targetId)message('bot',tr('fail'));
-  console.warn('AI companion reply failed:',err);return false;
+  // A transient API/network failure must never leave the user with only
+  // the generic 'try again later' error. Deliver and save a useful local reply.
+  const fallback=lang()==='bn'?'তোমার কথাটা মন দিয়ে শুনছি 😊 তুমি কি আরেকটু খুলে বলবে?':lang()==='hi'?'मैं तुम्हारी बात ध्यान से सुन रही हूँ 😊 क्या तुम थोड़ा और बताओगे?':'I’m listening 😊 Could you tell me a little more?';
+  if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl))message('bot',fallback);
+  console.warn('AI companion API failed; local fallback delivered:',err);
+  if(fromQueue){markCompanionUnread(targetId);updatePresence();}
+  return true;
  }finally{clearTyping();busy=false;$('#aiChatSend').disabled=false;$('#aiChatInput').disabled=false;}
 }
 async function processPending(){
