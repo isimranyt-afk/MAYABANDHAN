@@ -698,7 +698,12 @@ $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').oncl
 async function sendChatText(text){
  if(busy||!active||!text)return;
  const input=$('#messageInput');input.value='';bubble('user',text);
- const typing=bubble('assistant',tr('typing'));typing.classList.add('typing');busy=true;$('#send').disabled=true;$('#voiceHold').disabled=true;
+ const typing=document.createElement('div');typing.className='bubble bot typing';typing.setAttribute('role','status');typing.setAttribute('aria-live','polite');
+ const avatar=document.createElement('img');avatar.className='typing-avatar';avatar.alt=charName(active.id);avatar.src=active.id>=10?boyAvatarSvg(active.id):girlAvatarSvg(active.id);
+ const label=document.createElement('span');label.className='typing-label';label.textContent=tr('typing');
+ const dots=document.createElement('span');dots.className='typing-dots';dots.textContent='…';
+ typing.append(avatar,label,dots);$('#messages').append(typing);$('#messages').scrollTop=$('#messages').scrollHeight;
+ busy=true;$('#send').disabled=true;$('#voiceHold').disabled=true;
  try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,session_id:chatSessionId,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
  catch(err){typing.remove();bubble('assistant',tr('failed'));toast(err.message)}
  finally{busy=false;$('#send').disabled=false;$('#voiceHold').disabled=false}
@@ -1119,7 +1124,7 @@ async function bootAuth(){
  const shell=$('.shell');if(shell)shell.style.display='';
  const splash=$('#launchSplash');
  splash?.classList.remove('hidden');
- await new Promise(resolve=>setTimeout(resolve,7000));
+ // Do not hold the login screen for an artificial delay; check the session immediately.
  let session=null,sessionChecked=false;
  for(let attempt=0;attempt<3;attempt++){
   try{session=await api('/api/auth/session');sessionChecked=true;break}
