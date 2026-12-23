@@ -1822,9 +1822,13 @@ def profile_reply(text, cid, adult=False, language='bn'):
         # the known final character name from the route contract, and never
         # fabricate missing family/job facts for the other retired profiles.
         intents=profile_intents(text)
-        if cid==19 and 'name' in intents:
+        q=norm(text)
+        if cid==19 and ('name' in intents or re.search(r'(tomar|tomader|your).*(nam|name)',q)):
             return 'আমার নাম আকরাম। তোমার নাম কী? 😊'
-        if 'mother' in intents and 'job' in intents:
+        if (('mother' in intents and 'job' in intents) or
+            (re.search(r'\b(tomar|tomader|your)\b',q) and
+             re.search(r'\b(maa|ma|mother)\b',q) and
+             re.search(r'\b(ki kore|ki kaj|what does|work|kaj kore)\b',q))):
             return 'আমার মায়ের পেশা সম্পর্কে নির্ভরযোগ্য তথ্য এখানে সংরক্ষিত নেই, তাই ভুল তথ্য দিতে চাই না।'
         return None
     identity=_identity_answer(text,cid,language)
@@ -3692,7 +3696,7 @@ def require_admin(request,x_admin_key=None):
     raise HTTPException(403,'Admin authentication failed')
 
 class AdminLogin(BaseModel):
-    email:str=Field(min_length=3,max_length=254)
+    email:Optional[str]=Field(default=None,max_length=254)
     password:str=Field(min_length=1,max_length=128)
 class AdminOtpRequest(BaseModel):
     email:str=Field(min_length=3,max_length=254)
@@ -3772,8 +3776,8 @@ def admin_create_password(x:AdminCreatePassword):
 
 @app.post('/api/admin/login')
 def admin_login(x:AdminLogin,response:Response):
-    email=x.email.strip().lower()
-    if not hmac.compare_digest(email,_admin_email()): raise HTTPException(403,'Wrong Email')
+    email=(x.email or '').strip().lower()
+    if email and not hmac.compare_digest(email,_admin_email()): raise HTTPException(403,'Wrong Email')
     if not _verify_admin_password(x.password): raise HTTPException(403,'পাসওয়ার্ড সঠিক নয়')
     _issue_admin_session(response)
     return {'ok':True}
