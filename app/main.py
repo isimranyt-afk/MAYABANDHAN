@@ -2350,9 +2350,8 @@ def _category_redirect_target(text, language=None, exclude_category=None):
     # This avoids building all 41k-entry Q&A indexes just to detect a category hop.
     try:
         bank = _load_ai_category_seed()
-        for category in bank.get('categories', []):
-            target = category.get('id')
-            if not isinstance(target, int) or target == exclude_category:
+        for target, category in enumerate(bank.get('categories', [])):
+            if target == exclude_category:
                 continue
             themes = category.get('themes', {}).get(language or 'en', [])
             for theme in themes:
