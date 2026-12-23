@@ -189,7 +189,19 @@ function hasIntent(text,groups){
   return tokens.some(t=>t===w||(w.length>=4&&t.length>=4&&editDistance(t,w)<=Math.max(1,Math.floor(w.length*.25))));
  }));
 }
-function knownProfiles(p){try{const value=JSON.parse(localStorage.getItem('maya_known_profiles_'+p.id)||'[]');return Array.isArray(value)?value:[];}catch(e){return [];}}
+function knownProfiles(p){
+ try{
+  const value=JSON.parse(localStorage.getItem('maya_known_profiles_'+p.id)||'[]');
+  if(!Array.isArray(value))return [];
+  const normalized=value.map(k=>{
+   if(!k||!Number.isInteger(Number(k.cat))||!Number.isInteger(Number(k.i)))return k;
+   const sender=person(Number(k.cat),Number(k.i));
+   return {...k,name:sender.name,details:profileDetails(sender)};
+  });
+  localStorage.setItem('maya_known_profiles_'+p.id,JSON.stringify(normalized));
+  return normalized;
+ }catch(e){return [];}
+}
 function rememberedProfileAnswer(p,text){const l=lang(),q=String(text||'').toLowerCase(),known=knownProfiles(p);if(!known.length)return '';for(const k of known){const sender=person(k.cat,k.i),name=String(k.name||sender.name).toLowerCase(),parts=name.split(/\s+/),d=k.details||profileDetails(sender);if(!q.includes(name)&&!parts.some(x=>x.length>2&&q.includes(x)))continue;const asksAddress=hasIntent(q,[['address','where','ঠিকানা','পता','কहाँ','কहां']]);const asksPhone=hasIntent(q,[['phone','mobile','number','নম্বর','মোবাইল','नंबर','मोबाइल']]);const asksLikes=hasIntent(q,[['like','likes','পছন্দ','पसंद']]);const asksDislikes=hasIntent(q,[['dislike','অপছন্দ','नापसंद']]);const asksAbout=hasIntent(q,[['about','পরিচয়','পরিচয়','बारे','परिचय']]);if(asksAddress)return l==='bn'?sender.name+'-এর ঠিকানা '+d.address+'।':l==='hi'?sender.name+' का पता '+d.address+' है।':sender.name+' lives at '+d.address+'.';if(asksPhone)return l==='bn'?sender.name+'-এর ডেমো নম্বর '+d.phone+'।':l==='hi'?sender.name+' का डेमो नंबर '+d.phone+' है।':sender.name+'’s demo number is '+d.phone+'.';if(asksLikes)return l==='bn'?sender.name+'-এর পছন্দ '+d.like+'।':l==='hi'?sender.name+' को '+d.like+' पसंद है।':sender.name+' likes '+d.like+'.';if(asksDislikes)return l==='bn'?sender.name+'-এর অপছন্দ '+d.dislike+'।':l==='hi'?sender.name+' को '+d.dislike+' पसंद नहीं है।':sender.name+' dislikes '+d.dislike+'.';if(asksAbout)return l==='bn'?sender.name+' সম্পর্কে: '+d.about: l==='hi'?sender.name+' के बारे में: '+d.about:'About '+sender.name+': '+d.about;return l==='bn'?'হ্যাঁ, '+sender.name+'-কে আমি চিনি। '+k.relation+' ওর ঠিকানা '+d.address+'।':l==='hi'?'हाँ, मैं '+sender.name+' को जानती हूँ। '+k.relation+' इसका पता '+d.address+' है।':'Yes, I know '+sender.name+'. '+k.relation+' Her address is '+d.address+'.';}return '';}
 function buildLocalCharacterAnswer(p,text){
  const remembered=rememberedProfileAnswer(p,text);if(remembered)return remembered;
@@ -409,7 +421,15 @@ function deliverPendingShares(recipient){
  let transcript=[],known=[];
  try{const value=JSON.parse(localStorage.getItem('maya_internal_shares_'+recipient.id)||'[]');if(Array.isArray(value))transcript=value.filter(isCurrentShareMessage);}catch(e){}
  try{const value=JSON.parse(localStorage.getItem('maya_known_profiles_'+recipient.id)||'[]');if(Array.isArray(value))known=value;}catch(e){}
- queue.forEach(item=>{if(!item||!item.record||!Array.isArray(item.messages))return;item.messages=item.messages.filter(isCurrentShareMessage);if(!item.messages.length)return;known=known.filter(x=>!(x.cat===item.record.cat&&x.i===item.record.i));known.push(item.record);transcript.push(...item.messages);});
+ queue.forEach(item=>{
+  if(!item||!item.record)return;
+  const cat=Number(item.record.cat),i=Number(item.record.i);
+  if(!Number.isInteger(cat)||cat<0||cat>=10||!Number.isInteger(i)||i<0||i>=20)return;
+  const sender=person(cat,i),shareId=(Array.isArray(item.messages)?item.messages.find(m=>m&&typeof m.shareId==='string')?.shareId:null)||('share-'+Date.now()+'-'+sender.id+'-'+recipient.id);
+  item.record={...item.record,name:sender.name,details:profileDetails(sender)};
+  item.messages=[{role:'profile-card',shareId,profile:{name:sender.name,avatar:sender.avatar,tone:sender.tone,cat:sender.cat,i:sender.i,sharedAt:item.record.sharedAt||Date.now()}},{role:'bot',shareId,content:internalRecognitionFor(sender,recipient)},...internalJealousFollowups(sender,recipient).map(content=>({role:'bot',shareId,content}))];
+  known=known.filter(x=>!(x.cat===item.record.cat&&x.i===item.record.i));known.push(item.record);transcript.push(...item.messages);
+ });
  try{localStorage.setItem('maya_known_profiles_'+recipient.id,JSON.stringify(known.slice(-200)));localStorage.setItem('maya_internal_shares_'+recipient.id,JSON.stringify(transcript.slice(-300)));localStorage.removeItem(queueKey);if(activeGirl&&activeGirl.id===recipient.id)queue.forEach(item=>renderSharedMessages(item.messages||[],recipient.id));}catch(e){}
 }
 let processingPending=false;
