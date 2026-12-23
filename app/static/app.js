@@ -829,23 +829,13 @@ composerInput.addEventListener('blur',()=>{document.body.classList.remove('chat-
 if(navigator.virtualKeyboard){try{navigator.virtualKeyboard.overlaysContent=false}catch(e){}}
 bindWallpaperLongPress();bootAuth();
 let mayaUpdateRegistration=null,mayaUpdateReloading=false,mayaUpdateBusy=false,mayaUpdateAvailable=false;
-const MAYA_UPDATE_COOLDOWN_KEY='maya_update_hidden_until';
-const MAYA_UPDATE_COOLDOWN=60*60*1000;
-const updateWords={
- bn:{label:'অ্যাপ আপডেট',prepare:'আপডেটের ফাইল প্রস্তুত হচ্ছে…',apply:'নতুন সংস্করণ ইনস্টল হচ্ছে…',processing:'প্রসেসিং হচ্ছে…',done:'আপডেট সম্পূর্ণ হয়েছে!',none:'নতুন আপডেট নেই।',error:'আপডেট করা যায়নি। আবার চেষ্টা করুন।',retry:'আবার চেষ্টা করুন'},
- hi:{label:'ऐप अपडेट',prepare:'अपडेट फ़ाइलें तैयार हो रही हैं…',apply:'नया वर्ज़न इंस्टॉल हो रहा है…',processing:'प्रोसेसिंग हो रही है…',done:'अपडेट पूरा हुआ!',none:'कोई नया अपडेट नहीं है।',error:'अपडेट नहीं हो पाया। फिर कोशिश करें।',retry:'फिर कोशिश करें'},
- en:{label:'App Update',prepare:'Preparing update files…',apply:'Installing the new version…',processing:'Processing…',done:'Update complete!',none:'No new update is available.',error:'Update failed. Please try again.',retry:'Try again'}
-};
-const updateText=k=>(updateWords[language]||updateWords.en)[k]||updateWords.en[k];
-function mayaUpdateCooldownActive(){return Date.now()<Number(localStorage.getItem(MAYA_UPDATE_COOLDOWN_KEY)||0)}
 function syncMayaUpdateLine(){
  const line=$('#mayaHomeUpdateLine');
  if(!line)return;
  const homeVisible=$('#homeView')&&!$('#homeView').classList.contains('hidden');
  line.classList.toggle('hidden',!homeVisible);
 }
-function setMayaUpdateAvailable(force=false){
- if(!force&&mayaUpdateCooldownActive())return;
+function setMayaUpdateAvailable(){
  mayaUpdateAvailable=true;
  syncMayaUpdateLine();
 }
@@ -870,37 +860,6 @@ function restoreMayaUpdateButton(line){
 }
 function showMayaUpdate(){
  if(mayaUpdateBusy)return;
- if(window.AndroidLocalAI){
-  const line=$('#mayaHomeUpdateLine');
-  const button=$('#mayaAppUpdate');
-  if(!line||!button)return;
-  const progress=document.createElement('div');
-  progress.className='maya-inline-update-progress';
-  progress.innerHTML='<div class="maya-inline-update-track"><div class="maya-inline-update-fill"></div></div><span class="maya-inline-update-percent">0%</span><span class="maya-inline-update-status"></span>';
-  button.replaceWith(progress);
-  const fill=progress.querySelector('.maya-inline-update-fill');
-  const percent=progress.querySelector('.maya-inline-update-percent');
-  const status=progress.querySelector('.maya-inline-update-status');
-  const setProgress=(value,label)=>{
-   const n=Math.max(0,Math.min(100,Number(value)||0));
-   fill.style.width=n+'%';percent.textContent=n+'%';
-   status.textContent=label|| (n>=100?(language==='bn'?'সম্পন্ন':language==='hi'?'पूरा हुआ':'Complete'):(language==='bn'?'আপডেট হচ্ছে':language==='hi'?'अपडेट हो रहा है':'Updating'));
-  };
-  window.onLocalAIDownloadProgress=(value)=>setProgress(value);
-  window.onLocalAIModelReady=(ok,message)=>{
-   if(ok){setProgress(100,language==='bn'?'সম্পন্ন':language==='hi'?'पूरा हुआ':'Complete');mayaUpdateBusy=false;return;}
-   status.textContent=message|| (language==='bn'?'আপডেট ব্যর্থ হয়েছে':language==='hi'?'अपडेट विफल हुआ':'Update failed');
-   percent.textContent='';
-   const retry=document.createElement('button');retry.className='update-retry';retry.textContent=language==='bn'?'আবার চেষ্টা':language==='hi'?'फिर कोशिश करें':'Retry';
-   retry.onclick=()=>{progress.remove();restoreMayaUpdateButton(line);mayaUpdateBusy=false;showMayaUpdate();};
-   progress.appendChild(retry);mayaUpdateBusy=false;
-  };
-  mayaUpdateBusy=true;
-  if(AndroidLocalAI.hasModel()){setProgress(100,language==='bn'?'সম্পন্ন':language==='hi'?'पूरा हुआ':'Complete');mayaUpdateBusy=false;return;}
-  setProgress(0);
-  try{AndroidLocalAI.downloadModel();}catch(error){window.onLocalAIModelReady(false,error.message||'Update failed');}
-  return;
- }
  if(!mayaUpdateRegistration){location.reload();return;}
  mayaUpdateBusy=true;mayaUpdateAvailable=false;syncMayaUpdateLine();
  const line=$('#mayaHomeUpdateLine');
@@ -919,7 +878,6 @@ function showMayaUpdate(){
  const finish=()=>{
   if(activated)return;activated=true;clearInterval(timer);
   fill.style.width='100%';percent.textContent='100%';status.textContent=updateText('processing');
-  localStorage.setItem(MAYA_UPDATE_COOLDOWN_KEY,String(Date.now()+MAYA_UPDATE_COOLDOWN));
   setTimeout(()=>{
    status.textContent=updateText('done');
    setTimeout(()=>location.reload(),1100);
@@ -944,7 +902,6 @@ function showMayaUpdate(){
    status.textContent=updateText('none');percent.textContent='';
    setTimeout(()=>{
     progress.remove();mayaUpdateBusy=false;
-    localStorage.setItem(MAYA_UPDATE_COOLDOWN_KEY,String(Date.now()+MAYA_UPDATE_COOLDOWN));
     syncMayaUpdateLine();
    },1800);
   }catch(err){
@@ -960,15 +917,17 @@ if('serviceWorker'in navigator){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(mayaUpdateReloading)return;mayaUpdateReloading=true;if(mayaUpdateBusy)return;location.reload()});
  navigator.serviceWorker.register('/static/sw.js').then(reg=>{
   watchMayaServiceWorker(reg);
-  if(!mayaUpdateCooldownActive())setMayaUpdateAvailable(true);
+  setMayaUpdateAvailable();
   reg.update().catch(()=>{});
   setInterval(()=>{
    reg.update().catch(()=>{});
-   if(!mayaUpdateCooldownActive())setMayaUpdateAvailable(true);
-  },60*60*1000);
+   setMayaUpdateAvailable();
+  },5*60*1000);
  }).catch(()=>{});
 }
 $('#mayaAppUpdate')?.addEventListener('click',showMayaUpdate);
+window.addEventListener('pageshow',()=>{if(mayaUpdateRegistration){mayaUpdateRegistration.update().catch(()=>{});setMayaUpdateAvailable();}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mayaUpdateRegistration){mayaUpdateRegistration.update().catch(()=>{});setMayaUpdateAvailable();}});
 
 $('#cancelAccount')?.addEventListener('click',async()=>{const confirmText=language==='bn'?'আপনি কি নিশ্চিত? অ্যাকাউন্ট বাতিল করলে আপনার লগইন, চ্যাট ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে যাবে। পরে একই নম্বর দিয়ে নতুন অ্যাকাউন্ট খুলতে পারবেন।':language==='hi'?'क्या आप निश्चित हैं? अकाउंट रद्द करने पर आपका लॉगिन, चैट और सहेजी गई जानकारी हमेशा के लिए मिट जाएगी। बाद में उसी नंबर से नया अकाउंट बना सकते हैं।':'Are you sure? Cancelling your account permanently deletes your login, chats and saved data. You can create a new account later with the same number.';if(!window.confirm(confirmText))return;const button=$('#cancelAccount');if(button)button.disabled=true;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});try{await api('/api/auth/logout',{method:'POST'})}catch(e){}['maya_uid','maya_remember_token','maya_name'].forEach(k=>localStorage.removeItem(k));location.reload()}catch(e){if(button)button.disabled=false;toast(e.message||'Could not cancel account')}});
 $('#deleteAccount').onclick=async()=>{if(!confirm(language==='bn'?'সব চ্যাট, নাম ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছে ফেলবে?':language==='hi'?'क्या आप सभी चैट, नाम और सहेजी गई जानकारी हमेशा के लिए मिटाना चाहते हैं?':'Permanently delete all chats, name and saved data?'))return;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});localStorage.removeItem('maya_name');localStorage.removeItem('maya_uid');toast(language==='bn'?'তথ্য মুছে ফেলা হয়েছে':language==='hi'?'जानकारी मिटा दी गई':'Data deleted');setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}};
