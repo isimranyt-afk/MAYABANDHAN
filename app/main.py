@@ -2351,16 +2351,16 @@ def _category_redirect_target(text, language=None, exclude_category=None):
     """
     raw = norm(text)
     rules = [
-      (5, r'\b(wife|marriage|married life|husband|spouse|shaadi|shadi|biye|biya|bou|bouma|patni|biwi|grihostho|sangsar)\b|বিয়ে|বিয়ে|বউ|স্ত্রী|স্বামী|সংসার|शादी|पत्नी|पति|विवाह'),
-      (2, r'\b(breakup|break up|ex partner|ex boyfriend|ex girlfriend|heartbreak|separation|tuta dil|mon bhanga|alag ho gaye|chhod diya|breakup memories|after breakup|ex|move on|separation pain)\b|ব্রেকআপ|বিচ্ছেদ|প্রাক্তন|সম্পর্ক ভেঙে|दिल टूट|ब्रेकअप|अलग हो गए'),
-      (7, r'\b(dating partner|first date|dating|date e jawa|date par|ask out|propose|pehli date|pehli mulaqat|date plan|first meeting)\b|ডেটিং|প্রথম ডেট|প্রথম দেখা|প্রপোজ|डेटिंग|पहली डेट|पहली मुलाक़ात|डेट पर'),
-      (8, r'\b(childhood friend|childhood|school days|old school friend|bachpan|chotobela|school er bondhu|purono school|chotobelar bondhu|school memories|school memory|school friend|old classmate|childhood memories|bachpan ki yaadein|purana school dost)\b|ছোটবেলা|শৈশব|স্কুলের বন্ধু|স্কুলজীবন|बचपन|स्कूल के दिन|बचपन का दोस्त'),
-      (1, r'\b(best friend|bestie|friendship|bondhutto|bondhu|dosti|yaari|yaar|close friend)\b|বন্ধুত্ব|বেস্ট ফ্রেন্ড|ঘনিষ্ঠ বন্ধু|दोस्ती|यारी|सबसे अच्छा दोस्त|सबसे अच्छी दोस्त'),
-      (4, r'\b(funny friend|joke|funny|make me laugh|hasao|moja|mojar kotha|chutkula)\b|জোক|কৌতুক|হাসাও|মজা|মজার কথা|मज़ाक|चुटकुला|हँसाओ'),
-      (9, r'\b(miss you|missing you|long distance|durutto|miss korchi|miss korcho|mone pore|mone porche|yaad aati|yaad aa rahi|tumhari yaad|miss distance|waiting for you|long distance love|door se yaad|miss kori)\b|মিস করছি|মনে পড়ে|দূরত্বের সম্পর্ক|দূরে থাকি|याद आती|याद आ रही|लॉन्ग डिस्टेंस'),
-      (6, r'\b(cute baby talk|baby talk|cute talk|sweet baby|lori|adorer kotha|lullaby)\b|বেবি টক|আদুরে কথা|লোরি|ঘুমপাড়ানি|लोरी|क्यूट बेबी|प्यारी बातें'),
-      (0, r'\b(girlfriend|girl friend|gf|premika|priyojon|girlfriend wali|bhalobasha|valobasha|bhalobashi|valobashi|bhalobasa|valobasa|prem|premika|pyar|pyaar|love you|love me)\b|গার্লফ্রেন্ড|প্রেমিকা|প্রিয়তমা|প্রিয়তমা|गर्लफ्रेंड|प्रेमिका'),
-      (3, r'\b(romantic partner|romantic relationship|romance|romantic|love story|prem kahani|romantic baat)\b|রোমান্টিক পার্টনার|রোমান্টিক সম্পর্ক|প্রেমের গল্প|रोमांटिक पार्टनर|रोमांटिक रिश्ता|प्यार की कहानी')
+      (5, r'\b(wife|marriage|married life|husband|spouse|shaadi|shadi|biye|biya|bou|bouma|patni|biwi|grihostho|sangsar|household work|sharing household work|household chores|housework)\b|বিয়ে|বিয়ে|বউ|স্ত্রী|স্বামী|সংসার|शादी|पत्नी|पति|विवाह'),
+      (2, r'\b(breakup|break up|ex partner|ex boyfriend|ex girlfriend|heartbreak|separation|tuta dil|mon bhanga|alag ho gaye|chhod diya|breakup memories|after breakup|ex|move on|separation pain|understanding why it ended|why it ended|relationship ended|what caused it to end)\b|ব্রেকআপ|বিচ্ছেদ|প্রাক্তন|সম্পর্ক ভেঙে|दिल टूट|ब्रेकअप|अलग हो गए'),
+      (7, r'\b(dating partner|first date|dating|date e jawa|date par|ask out|propose|pehli date|pehli mulaqat|date plan|first meeting|first introduction|the first introduction|introduction)\b|ডেটিং|প্রথম ডেট|প্রথম দেখা|প্রপোজ|डेटिंग|पहली डेट|पहली मुलाक़ात|डेट पर'),
+      (8, r'\b(childhood friend|childhood|school days|old school friend|bachpan|chotobela|school er bondhu|purono school|chotobelar bondhu|school memories|school memory|school friend|old classmate|childhood memories|bachpan ki yaadein|purana school dost|first day at school|first day of school)\b|ছোটবেলা|শৈশব|স্কুলের বন্ধু|স্কুলজীবন|बचपन|स्कूल के दिन|बचपन का दोस्त'),
+      (1, r'\b(best friend|bestie|friendship|bondhutto|bondhu|dosti|yaari|yaar|close friend|keeping a secret|secret|confide|confidential)\b|বন্ধুত্ব|বেস্ট ফ্রেন্ড|ঘনিষ্ঠ বন্ধু|दोस्ती|यारी|सबसे अच्छा दोस्त|सबसे अच्छी दोस्त'),
+      (4, r'\b(funny friend|joke|funny|make me laugh|hasao|moja|mojar kotha|chutkula|badly timed comment|awkward joke|funny comment)\b|জোক|কৌতুক|হাসাও|মজা|মজার কথা|मज़ाक|चुटकुला|हँसाओ'),
+      (9, r'\b(miss you|missing you|long distance|durutto|miss korchi|miss korcho|mone pore|mone porche|yaad aati|yaad aa rahi|tumhari yaad|miss distance|waiting for you|long distance love|door se yaad|miss kori|quiet of night|quiet at night|night silence|silent night)\b|মিস করছি|মনে পড়ে|দূরত্বের সম্পর্ক|দূরে থাকি|याद आती|याद आ रही|लॉन्ग डिस्टेंस'),
+      (6, r'\b(cute baby talk|baby talk|cute talk|sweet baby|lori|adorer kotha|lullaby|bedtime story|bedtime stories)\b|বেবি টক|আদুরে কথা|লোরি|ঘুমপাড়ানি|लोरी|क्यूट बेबी|प्यारी बातें'),
+      (0, r'\b(girlfriend|girl friend|gf|premika|priyojon|girlfriend wali|bhalobasha|valobasha|bhalobashi|valobashi|bhalobasa|valobasa|prem|premika|pyar|pyaar|love you|love me|expressing affection|affection)\b|গার্লফ্রেন্ড|প্রেমিকা|প্রিয়তমা|প্রিয়তমা|गर्लफ्रेंड|प्रेमिका'),
+      (3, r'\b(romantic partner|romantic relationship|romance|romantic|love story|prem kahani|romantic baat|language of love|love language)\b|রোমান্টিক পার্টনার|রোমান্টিক সম্পর্ক|প্রেমের গল্প|रोमांटिक पार्टनर|रोमांटिक रिश्ता|प्यार की कहानी')
     ]
     for target, pattern in rules:
         if target != exclude_category and re.search(pattern, raw, re.I):
@@ -2692,6 +2692,17 @@ def ai_category_qa_answer(category_id, text, language, character_id=None, includ
           ]
         }
         reply = random.choice(suggestions[language])
+        selected_names = [
+            f"{_AI_FIRST_NAMES[language][idx]} {_AI_SURNAMES[language][target]}"
+            for idx in selected
+        ]
+        names_text = ', '.join(selected_names)
+        if language == 'bn':
+            reply += f" পছন্দের পাঁচজন: {names_text}।"
+        elif language == 'hi':
+            reply += f" ये पाँच किरदार चुन सकते हो: {names_text}।"
+        else:
+            reply += f" Five characters you can choose: {names_text}."
         if include_metadata:
             return {'reply': reply, 'category_suggestion': {
                 'category_id': target,
