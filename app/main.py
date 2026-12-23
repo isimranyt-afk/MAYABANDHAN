@@ -1032,6 +1032,16 @@ def _qa_question_matches(user_text, candidate):
             return True
     elif len(user_key) >= 8 and difflib.SequenceMatcher(None, user_key, candidate_key).ratio() >= 0.84:
         return True
+    # Short, natural fragments should match when two or more meaningful words
+    # overlap; ignore conversational filler to avoid generic false positives.
+    stop = {'ami','tumi','tomar','amar','ki','kya','tum','hai','ho','the','you','are','is','me','my','i','a','an','to','do','ki','please'}
+    query_tokens = {t for t in re.findall(r'[a-z0-9]+|[\\u0980-\\u09ff]+|[\\u0900-\\u097f]+', user_key) if len(t) > 2 and t not in stop}
+    candidate_tokens = {t for t in re.findall(r'[a-z0-9]+|[\\u0980-\\u09ff]+|[\\u0900-\\u097f]+', candidate_key) if len(t) > 2 and t not in stop}
+    if len(query_tokens) >= 2 and len(query_tokens & candidate_tokens) >= 2:
+        return True
+    if len(query_tokens) == 1:
+        token = next(iter(query_tokens))
+        return len(token) >= 6 and token in candidate_tokens
     return False
 
 def _load_ai_category_file(category_id):
@@ -1131,7 +1141,7 @@ _CATEGORY_CHARACTER_VOICES = {
  ]
 }
 
-def ai_category_qa_answer(category_id, text, language, character_id=None):
+def ai_category_qa_answer(category_id, text, language, character_id=None, include_metadata=False):
     data = _load_ai_category_file(category_id)
     if not data or language not in ('bn', 'hi', 'en'):
         return None
@@ -1164,7 +1174,13 @@ def ai_category_qa_answer(category_id, text, language, character_id=None):
             f'{cat_name} is a better match for this question. You can visit {", ".join(picks)} in that category. 😊'
           ]
         }
-        return random.choice(suggestions[language])
+        reply = random.choice(suggestions[language])
+        if include_metadata:
+            return {'reply': reply, 'category_suggestion': {
+                'category_id': target,
+                'character_ids': [20 + target * 20 + idx for idx in selected]
+            }}
+        return reply
     entries = data.get('qa', {}).get(language, [])
     for entry in entries:
         if not isinstance(entry, dict):
@@ -1176,8 +1192,10 @@ def ai_category_qa_answer(category_id, text, language, character_id=None):
                 if isinstance(character_id, int) and 20 <= character_id < 220:
                     style = _CATEGORY_CHARACTER_VOICES[language][(character_id - 20) % 20]
                     answer = f"{style} {answer}"
+                if include_metadata:
+                    return {'reply': answer, 'category_suggestion': None}
                 return answer
-    return None
+    return {'reply': None, 'category_suggestion': None} if include_metadata else None
 
 def romantic_unknown_reply(language, history):
     safe_defaults = {
@@ -1501,8 +1519,11 @@ async def chat(x:Chat,request:Request):
     else:
         uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}[x.language]).strip(); answer=None; provider=None
         local=None
+        category_suggestion=None
         if 20 <= cid < 220:
-            answer = ai_category_qa_answer((cid - 20) // 20, text, x.language, character_id=cid)
+            qa_result = ai_category_qa_answer((cid - 20) // 20, text, x.language, character_id=cid, include_metadata=True)
+            answer = qa_result.get('reply') if isinstance(qa_result, dict) else qa_result
+            category_suggestion = qa_result.get('category_suggestion') if isinstance(qa_result, dict) else None
             if answer:
                 provider = 'Category-specific Q&A'
         # Offline conversational context: short acknowledgements inherit the last topic,
@@ -1609,7 +1630,7 @@ async def chat(x:Chat,request:Request):
     if provider in ('Offline fallback','Romantic fallback'): out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
     out.commit(); out.close()
     print(f'[CHAT_LATENCY] provider={provider} ms={(time.perf_counter()-chat_started)*1000:.1f}')
-    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index}
+    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index,'category_suggestion':category_suggestion}
 @app.get('/api/history/{user_id}/{character_id}')
 def history(user_id:str,character_id:int,request:Request,session_id:str=''):
     require_user(request,user_id)
