@@ -1061,7 +1061,7 @@ def _conversation_input(text):
 
 def _is_romanized_bengali_input(text):
     raw=str(text or '')
-    if re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]',raw) or not re.search(r'[A-Za-z]',raw):
+    if re.search(r'[\u0980-\u09ff\u0900-\u097f]',raw) or not re.search(r'[A-Za-z]',raw):
         return False
     tokens=set(_conversation_input(raw).split())
     hints={'ami','amar','tumi','tomar','tomake','tomader','kemon','kothay','keno','korcho','korchi','korbe','korbo','bhalo','achho','ache','achhe','kheyecho','ghum','oviman','bhalobasho','daw','dao','jaccho','ascho','khub','mone','porche','icche','sotti','bujhte','bolo','bolbe','koro','aj','kal','kothao','bari','barite','bondhu','mon','kharap','rag','khawa'}
