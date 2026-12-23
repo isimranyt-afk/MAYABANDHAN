@@ -5477,3 +5477,25 @@ def save_chat_event(x:ChatEvent,request:Request):
     event_id=c.execute('SELECT last_insert_rowid()').fetchone()[0]
     c.commit(); c.close()
     return {'ok':True,'id':event_id,'event_type':event_type}
+
+
+# Keep the first registered handler for each HTTP path/method pair. Some historical
+# feature additions duplicated route declarations; FastAPI would otherwise retain
+# unreachable duplicate routes and expose misleading OpenAPI entries.
+_seen_route_keys = set()
+_unique_routes = []
+for _route in app.router.routes:
+    _path = getattr(_route, 'path', None)
+    _methods = getattr(_route, 'methods', None)
+    if _path is not None and _methods:
+        _key = (_path, tuple(sorted(_methods)))
+        if _key in _seen_route_keys:
+            continue
+        _seen_route_keys.add(_key)
+    _unique_routes.append(_route)
+app.router.routes = _unique_routes
+
+
+@app.get('/health')
+def health():
+    return {'ok': True}
