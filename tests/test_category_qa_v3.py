@@ -11,15 +11,15 @@ from app.main import (
 )
 
 
-def test_v3_has_2000_questions_per_category_and_language():
+def test_v3_has_5000_questions_per_category_and_language():
     for category_id in range(10):
         data = _load_ai_category_file(category_id)
         assert data["qa_version"] == "3.0.0"
-        assert data["qa_count_per_language"] == 2000
+        assert data["qa_count_per_language"] == 5000
         for language in ("bn", "hi", "en"):
             entries = data["qa"][language]
-            assert len(entries) == 2000
-            assert len({entry["question"] for entry in entries}) == 2000
+            assert len(entries) == 5000
+            assert len({entry["question"] for entry in entries}) == 5000
             assert all(entry["answer"] for entry in entries)
             assert all(_reply_matches_language(entry["answer"], language) for entry in entries)
 
