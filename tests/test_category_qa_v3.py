@@ -19,8 +19,8 @@ def test_v8_has_41400_questions_per_category_and_language():
         for language in ("bn", "hi", "en"):
             entries = data["qa"][language]
             assert len(entries) == 41400
-            assert len({entry["question"] for entry in entries}) == 31400
-            assert len({entry["answer"] for entry in entries}) == 31400
+            assert len({entry["question"] for entry in entries}) == 41400
+            assert len({entry["answer"] for entry in entries}) == 41400
             assert all(entry["answer"] for entry in entries)
             assert all(_reply_matches_language(entry["answer"], language) for entry in entries)
 
