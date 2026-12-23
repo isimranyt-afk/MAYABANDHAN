@@ -1059,12 +1059,22 @@ def _conversation_input(text):
     }
     return compact_map.get(compact,q)
 
+def _is_romanized_bengali_input(text):
+    raw=str(text or '')
+    if re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]',raw) or not re.search(r'[A-Za-z]',raw):
+        return False
+    tokens=set(_conversation_input(raw).split())
+    hints={'ami','amar','tumi','tomar','tomake','tomader','kemon','kothay','keno','korcho','korchi','korbe','korbo','bhalo','achho','ache','achhe','kheyecho','ghum','oviman','bhalobasho','daw','dao','jaccho','ascho','khub','mone','porche','icche','sotti','bujhte','bolo','bolbe','koro','aj','kal','kothao','bari','barite','bondhu','mon','kharap','rag','khawa'}
+    return bool(tokens & hints)
+
 def _relationship_corpus_reply(cid, text, language, history):
     """Select the next short reply from the 40,000-record relationship dialogue corpus."""
     if not isinstance(cid, int) or not 20 <= cid < 220:
         return None
     data = REL_DIALOGUES
     L = language if language in ('bn', 'hi', 'en') else 'bn'
+    if L == 'bn' and _is_romanized_bengali_input(text):
+        L = 'roman'
     q = _conversation_input(text)
     patterns = [
         (r'মিস কর|মনে পড়|মনে পর|miss me|miss you|missing|yaad|याद|মনে পড়ে', 'miss'),
@@ -1110,7 +1120,7 @@ def _relationship_corpus_reply(cid, text, language, history):
     if not bank:
         return None
     reply_bank = bank[1] if stage in (0, 2) else bank[3]
-    return reply_bank[int(digits[stage * 2 + 1], 16)]
+    return reply_bank[int(digits[stage * 2 + 1], 16) % len(reply_bank)]
 
 
 def _relationship_short_turn(cid, text, language, history):
@@ -1699,6 +1709,48 @@ PROFILE_GLOBAL=PROFILES.get('replies_global',{})
 PROFILE_TOPICS_GLOBAL=PROFILES.get('topics_global',{})
 PROFILE_REPLIES=PROFILES.get('replies',{})
 
+# The deployed profiles.json intentionally contains no legacy sample profiles.
+# Keep profile-intent matching self-contained so every chat request can run.
+PROFILE_LEX = PROFILES.get('profile_lex') or {
+    'me':['আমি','আমার','ami','amar','my','me','mujhe','mera','मेरी','मेरा'],
+    'you':['তুমি','তোমার','তোমাকে','tumi','tomar','tomake','you','your','tum','tumhara','tumhari','आप','तुम'],
+    'who':['কে','কে তুমি','ke','who','kaun','कौन'],
+    'q':['কি','কী','কেন','কেমন','কি','ki','kya','what','which','क्या'],
+    'name':['নাম','nam','naam','name','नाम'],
+    'age':['বয়স','বয়স','boyosh','umar','age','उम्र'],
+    'qage':['কত','koto','how old','kitne','कितने'],
+    'where':['কোথায়','কোথায়','kothay','where','कहाँ','कहां'],
+    'cityv':['থাক','বাস','thako','thaki','live','stay','रहते','रहती'],
+    'cityn':['শহর','গ্রাম','এলাকা','city','town','village','শহর','शहर','गाँव'],
+    'origin':['কোথা থেকে','from where','kotha theke','where from','कहाँ से'],
+    'sibling':['ভাইবোন','ভাই বোন','bhai bon','siblings','भाई बहन'],
+    'brother':['ভাই','bhai','brother','भाई','भैया'],
+    'sister':['বোন','bon','sister','behen','बहन'],
+    'poss':['তোমার','তোমাদের','tomar','tomader','your','tumhara','tumhari','আপনার','तुम्हारा','तुम्हारी'],
+    'countq':['কজন','কতজন','koyjon','koto jon','how many','कितने'],
+    'has':['আছে','ache','achhe','has','have','है'],
+    'father':['বাবা','বাবার','baba','babar','father','papa','পিতা','पिता','पापा'],
+    'mother':['মা','মায়ের','মায়ের','ma','maa','mother','mayer','mummy','माँ','माता'],
+    'family':['পরিবার','poribar','family','parivar','परिवार'],
+    'job':['কাজ','চাকরি','kaj','chakri','job','work','काम','नौकरी'],
+    'study':['পড়াশোনা','পড়াশোনা','porashona','study','পড়','पढ़ाई'],
+    'doq':['কর','কী কর','koro','kor','what do','do you','क्या करते'],
+    'foodw':['খাবার','খেতে','খাওয়া','khabar','khete','food','খানা','खाना'],
+    'colorw':['রং','rong','color','colour','रंग'],
+    'songw':['গান','gaan','song','gana','गाना'],
+    'moview':['সিনেমা','মুভি','movie','film','cinema','फिल्म','मूवी'],
+    'like':['পছন্দ','pochondo','like','pasand','पसंद'],
+    'fav':['প্রিয়','প্রিয়','priyo','favourite','favorite','pasandida','पसंदीदा'],
+    'cook':['রান্না','ranna','cook','cooking','खाना बनाना'],
+    'hobbyw':['শখ','shokh','hobby','শখের','शौक'],
+    'about':['নিজের সম্পর্কে','nijer somporke','about yourself','নিজের কথা','अपने बारे'],
+    'rel':['সম্পর্ক','relation','relationship','rishta','रिश्ता'],
+    'habit':['অভ্যাস','ovvash','habit','aadat','आदत'],
+    'photo':['ছবি','ফটো','photo','foto','pic','picture','ছবি','फोटो'],
+    'give':['দাও','দে','dao','daw','send','give','भेजो','दो'],
+    'show':['দেখাও','dekhao','show','দেখাবে','दिखाओ']
+}
+
 def _lex_hit(text, category):
     words=PROFILE_LEX.get(category,[])
     padded=' '+norm(text)+' '
@@ -1989,7 +2041,11 @@ def _reply_matches_language(value, language):
     if language == 'hi':
         return has_hi and not has_bn and not has_foreign_latin
     if language == 'bn':
-        return has_bn and not has_hi and not has_foreign_latin
+        if has_bn and not has_hi and not has_foreign_latin:
+            return True
+        # Romanized Bengali replies are valid when the user is typing Bengali
+        # with Latin letters (e.g. "Tumi ki korcho?").
+        return not has_bn and not has_hi and _is_romanized_bengali_input(value)
     return False
 
 @lru_cache(maxsize=10)
