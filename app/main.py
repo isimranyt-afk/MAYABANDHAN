@@ -1236,6 +1236,10 @@ def _natural_conversation_reply(cid, text, language, history):
     if not isinstance(cid,int) or not 20 <= cid < 220: return None
     p=profile_context(cid) or {}; d=p.get('identity',{}); q=_conversation_input(text)
     L=language if language in ('bn','hi','en') else 'bn'
+    # Hindi script must always receive a Hindi-script answer, even if a cached
+    # relationship corpus entry is missing or tagged with the wrong language.
+    if L=='hi' and re.search(r'(क्या कर रही|क्या कर रहे|अभी क्या कर|तुम.*क्या कर)',str(text),re.I):
+        return random.choice(['अभी तुमसे बातें कर रही हूँ 😊 तुम क्या कर रहे हो?','थोड़ा आराम कर रही थी, तुम्हारा संदेश देखकर अच्छा लगा।','बस तुम्हारे साथ बातचीत कर रही हूँ। 😊'])
     _short_turn = _relationship_short_turn(cid, text, language, history)
     if _short_turn and _reply_matches_language(_short_turn, L):
         return _short_turn
@@ -1832,6 +1836,8 @@ def profile_reply(text, cid, adult=False, language='bn'):
              re.search(r'\b(maa|ma|mother)\b',q) and
              re.search(r'\b(ki kore|ki kaj|what does|work|kaj kore)\b',q))):
             return 'আমার মায়ের পেশা সম্পর্কে নির্ভরযোগ্য তথ্য এখানে সংরক্ষিত নেই, তাই ভুল তথ্য দিতে চাই না।'
+        if re.search(r'\b(your|tomar|tomader)\b',q) and re.search(r'\b(favourite|favorite|food|khabar)\b',q):
+            return 'আমার পছন্দের খাবার সম্পর্কে নির্ভরযোগ্য তথ্য এখানে সংরক্ষিত নেই, তাই ভুল তথ্য দিতে চাই না।'
         return None
     identity=_identity_answer(text,cid,language)
     if identity: return identity
