@@ -383,3 +383,20 @@ def test_curated_romanized_questions_are_restored_after_startup():
     assert multilingual_qa_answer("tumi kemon acho", "bn")
     assert multilingual_qa_answer("aap kaise ho", "hi")
     assert multilingual_qa_answer("how are you", "en")
+
+def test_chat_api_answers_romanized_bengali_for_ai_companion():
+    uid = "ci_roman_bengali_chat_user"
+    setup = client.post("/api/setup", json={
+        "user_id": uid, "name": "Test", "mode": "friend",
+        "character_id": 20, "adult": False
+    })
+    assert setup.status_code == 200
+    response = client.post("/api/chat", json={
+        "user_id": uid, "character_id": 20,
+        "language": "bn", "text": "Tumi ki korcho?"
+    })
+    assert response.status_code == 200
+    body = response.json()
+    assert body.get("reply")
+    assert body.get("provider") != "Romantic fallback"
+    assert body["reply"].isascii()
