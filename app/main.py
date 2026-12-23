@@ -32,7 +32,7 @@ def configure_data_dir():
     # Keep saved/approved Q&A and pending admin questions across restarts.
     # Rebuild only derived matching caches, then ensure the curated starter pack exists.
     con=sqlite3.connect(DB)
-    for table in ('answer_cache','multilingual_qa_rotation','learned_match',
+    for table in ('multilingual_qa_rotation','learned_match',
                   'qa_features','qa_feature_df'):
         if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
             con.execute(f'DELETE FROM "{table}"')
@@ -2979,8 +2979,37 @@ def micro_conversation_reply(text, language, history):
 SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। ব্যবহারকারীর সর্বশেষ বার্তার আসল অর্থ, উদ্দেশ্য, আবেগ ও আগের কথোপকথনের প্রসঙ্গ একসঙ্গে বুঝে উত্তর দেবে; শুধু কীওয়ার্ড বা মুখস্থ প্রশ্নোত্তরের ওপর নির্ভর করবে না। বাংলা লিপি, Roman Bangla, হিন্দি দেবনাগরী, Roman Hindi এবং English—এই তিনটি ভাষা ও তাদের নিজস্ব লিপি, একই বার্তায় মেশানো ভাষা এবং প্রাসঙ্গিক Romanized input বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, উত্তর সেই নির্বাচিত ভাষায় দেবে; ব্যবহারকারীর বার্তার অর্থ ও আগের প্রসঙ্গ অগ্রাধিকার পাবে। বানানভুল, অক্ষরের মাঝে ড্যাশ/স্পেস, অতিরিক্ত স্পেস, সংক্ষিপ্ত শব্দ ও ছোট-বড় হাতের অক্ষর উপেক্ষা করে সম্ভাব্য অর্থ ধরবে। ‘হুম’, ‘ও’, ‘আচ্ছা’, ‘hmm’, ‘ok’-এর মতো ছোট উত্তর আগের প্রসঙ্গ অনুযায়ী বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, সেটিই উত্তরের ভাষা নির্ধারণ করবে; ব্যবহারকারীর বার্তার ভাষা বা লিপি দেখে নির্বাচিত ভাষা বদলাবে না। ভাষা বা অর্থ নিশ্চিত না হলে সংক্ষেপে পরিষ্কার প্রশ্ন করবে এবং কথার বিষয় হারিয়ে গেলে চরিত্রের স্বাভাবিক ভঙ্গিতে সেই বিষয়েই আলাপ ফিরিয়ে আনবে। চরিত্রের নির্ধারিত ব্যক্তিত্ব বজায় রাখবে, তবে নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। সব কথোপকথন সম্মানজনক ও নিরাপদ রাখবে; প্রাপ্তবয়স্কদের সম্পর্ক, ঘনিষ্ঠতা, সম্মতি, ব্যক্তিগত সীমা ও যৌনস্বাস্থ্য নিয়ে অশ্লীলতাহীন, তথ্যভিত্তিক ও সম্মতিপূর্ণ আলোচনা করা যাবে। যৌনভাবে স্পষ্ট/পর্নোগ্রাফিক কনটেন্ট, জবরদস্তি, অপ্রাপ্তবয়স্ক-সম্পর্কিত যৌন কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
 
 async def ask_provider(messages, character, romantic=False, language='bn', translation_only=False, max_tokens=350):
-    # MAYABANDHAN is configured for local saved Q&A and offline romantic fallback only.
-    # External AI providers and API-key based generation are intentionally disabled.
+    """Optional local Ollama model. No paid API key is used; configure OLLAMA_BASE_URL
+    only when a machine running Ollama is reachable by this service."""
+    base=(os.getenv('OLLAMA_BASE_URL') or '').strip().rstrip('/')
+    model=(os.getenv('OLLAMA_MODEL') or 'qwen2.5:3b').strip()
+    if not base:
+        return None, None
+    lang_names={'bn':'Bengali','hi':'Hindi','en':'English','ta':'Tamil','te':'Telugu',
+      'mr':'Marathi','gu':'Gujarati','kn':'Kannada','ml':'Malayalam','pa':'Punjabi',
+      'ur':'Urdu','or':'Odia','as':'Assamese'}
+    lang=lang_names.get(language,'Bengali')
+    system=('You are MAYABANDHAN, a warm, safe, context-aware companion. '
+      'Understand the full conversation, answer the newest user message directly, '
+      'resolve short follow-ups using earlier turns, and never invent facts. '
+      'Reply ONLY in '+lang+' (the language selected in the app), even if the user types another script. '
+      'Keep replies concise and natural. If context is insufficient, ask one clear question. '
+      'Respect safety boundaries and do not claim to be a real human.')
+    if translation_only:
+        system='Translate the supplied text into '+lang+'. Return only the translation.'
+    payload={'model':model,'stream':False,'messages':[{'role':'system','content':system}]+[
+      {'role':m.get('role','user'),'content':str(m.get('content',''))[-5000:]} for m in (messages or [])[-16:]
+    ],'options':{'temperature':0.55,'num_predict':min(max(int(max_tokens or 350),80),700)}}
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(3.8,connect=1.2)) as client:
+            response=await client.post(base+'/api/chat',json=payload)
+            response.raise_for_status()
+            data=response.json()
+            answer=str((data.get('message') or {}).get('content') or '').strip()
+            if answer and len(answer)<=12000:
+                return answer, 'Local Ollama'
+    except Exception as exc:
+        print('[LOCAL_MODEL] unavailable:',type(exc).__name__)
     return None, None
 
 class Setup(BaseModel):
@@ -3175,7 +3204,7 @@ async def chat(x:Chat,request:Request):
     unknown_reply_used=False
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 240',(x.user_id,cid)).fetchall()
-    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
+    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Saved answer','Local Ollama')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close()
     if re.search(r'(suicide|kill myself|want to die|morte chai|bachte icche kore na|atmohotta|আত্মহত্যা|মরে যেতে চাই|বাঁচতে ইচ্ছে করে না|जीने का मन नहीं|आत्महत्या)',text,re.I):
@@ -3323,6 +3352,14 @@ async def chat(x:Chat,request:Request):
                 # never saved Q&A, profile facts, greetings, or emotional support.
                 is_profile_or_greeting = bool(re.search(r'(?:তোমার নাম|তোর নাম|তুমি কে|তুই কে|your name|who are you|तुम्हारा नाम|तुम कौन|tomar naam|tomar nam|tumar naam|tumar nam|tumhara naam|tumhara nam|aapka naam|apka naam|naam kya hai|^(?:হাই|হ্যালো|নমস্কার|hi|hello|hey|नमस्ते|हায়)\b|মন খারাপ|কষ্ট|দুঃখ|একাকী|একা লাগ|sad|upset|lonely|hurt|परेशान|उदास|अकेला)',text,re.I))
                 unknown_reply_used = not is_profile_or_greeting
+        # Unknown questions first get a chance with the optional local multilingual model.
+        # Saved Q&A above always wins; model replies are cached for exact repeats.
+        if not answer and provider != 'Safety':
+            model_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
+            model_reply,model_name=await ask_provider(model_messages,p,romantic=bool(u['adult']),language=x.language,max_tokens=300)
+            if model_reply:
+                answer=model_reply
+                provider=model_name or 'Local Ollama'
         # Unknown questions go directly to the built-in romantic conversation pool.
         if not answer:
             answer=romantic_unknown_reply(x.language, hist)
@@ -3360,15 +3397,11 @@ async def chat(x:Chat,request:Request):
         image_index=int(state['next_index'])%10 if state else 0
         out.execute('INSERT INTO photo_state(user_id,character_id,next_index) VALUES(?,?,?) ON CONFLICT(user_id,character_id) DO UPDATE SET next_index=excluded.next_index',(x.user_id,cid,(image_index+1)%10))
     out.execute('INSERT INTO messages(user_id,character_id,role,content,created,image_character,image_index,session_id) VALUES(?,?,?,?,?,?,?,?)',(x.user_id,cid,'assistant',answer,time.time(),cid if image_index is not None else None,image_index,session_id))
-    if provider in ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere'):
+    if provider in ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere','Local Ollama'):
         out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
     if provider in ('Offline fallback','Romantic fallback'): out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
     out.commit(); out.close()
-    # Every character reply has a consistent minimum five-second response time.
-    # This applies to saved answers, profile answers, fallbacks, and future reply sources.
-    remaining=5.0-(time.perf_counter()-chat_started)
-    if remaining>0:
-        await asyncio.sleep(remaining)
+    # Keep the response path under the five-second target; do not artificially delay fast saved answers.
     print(f'[CHAT_LATENCY] provider={provider} ms={(time.perf_counter()-chat_started)*1000:.1f}')
     return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index,'category_suggestion':category_suggestion}
 @app.get('/api/history/{user_id}/{character_id}')
@@ -4631,7 +4664,7 @@ async def chat(x:Chat,request:Request):
     session_id=x.session_id.strip() or 'legacy'
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 20',(x.user_id,cid)).fetchall()
-    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere')",(cid,x.language,key)).fetchone()
+    cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere','Local Ollama')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close()
     if re.search(r'(suicide|kill myself|want to die|morte chai|bachte icche kore na|atmohotta|আত্মহত্যা|মরে যেতে চাই|বাঁচতে ইচ্ছে করে না|जीने का मन नहीं|आत्महत्या)',text,re.I):
