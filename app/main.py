@@ -1165,7 +1165,7 @@ def _relationship_short_turn(cid, text, language, history):
       (r'খেয়েছ|খেয়েছ|খেয়েছো|খেয়েছো|খাবার|খেয়েছ কি|kheyecho|kheyechis|khana khaya|khaya kya|खाना खाया|खाया क्या','food'),
       (r'ঘুম|ঘুমাও|ঘুমাবে|ঘুমাতে|sleep|sleepy|neend|सोना|नींद','sleep'),
       (r'কী করছ|কি করছ|কি করছো|কী করছো|ki korcho|ki korchis|what are you doing|wyd|क्या कर रहे|क्या कर रही|tum kya kar rahi ho|tum kya kar rahe ho|kya kar rahi ho|kya kar rahe ho|abhi kya kar rahe ho','doing'),
-      (r'\\b(main kya karu|main kya karoon|mujhe kya karna chahiye|kya karu|kya karoon)\\b','advice'),
+      (r'\b(main kya karu|main kya karoon|mujhe kya karna chahiye|kya karu|kya karoon)\b','advice'),
       (r'কোথায় আছ|কোথায় আছ|কোথায় থাক|কোথায় থাক|where are you|kothay acho|kahan ho|कहाँ हो','where'),
       (r'ফোন কর|কল কর|call me|phone me|কথা বল|baat karo|बात करो|कॉल','call'),
       (r'দেখা কর|দেখা হবে|meet me|meet you|কবে দেখা|kab mil|कब मिल','meet'),
