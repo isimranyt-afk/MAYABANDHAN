@@ -310,3 +310,13 @@ def test_ai_character_identity_covers_family_and_home_questions():
     assert profile_reply("তোমার নানার বাড়ি কোথায়?", 45, language="bn")
     assert profile_reply("तुम्हारा घर कहाँ है?", 55, language="hi")
     assert profile_reply("What is your father's name?", 65, language="en")
+
+
+def test_personal_identity_answers_continue_with_related_followups_in_selected_language():
+    from app.main import profile_reply
+    bn = profile_reply("তোমার বাবার নাম কী?", 20, language="bn")
+    hi = profile_reply("तुम्हारी माँ का नाम क्या है?", 21, language="hi")
+    en = profile_reply("What is your village?", 22, language="en")
+    assert bn and "বাবার নাম" in bn and "স্মৃতি" in bn
+    assert hi and "माँ" in hi and ("याद" in hi or "बात" in hi)
+    assert en and "village" in en and "favourite memory" in en
