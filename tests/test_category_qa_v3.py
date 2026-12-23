@@ -11,7 +11,7 @@ from app.main import (
 )
 
 
-def test_v3_has_exactly_400_questions_per_category_and_language():
+def test_v3_has_800_questions_per_category_and_language():
     for category_id in range(10):
         data = _load_ai_category_file(category_id)
         assert data["qa_version"] == "3.0.0"
@@ -77,3 +77,16 @@ def test_partial_keywords_route_to_their_intended_categories():
     assert _category_redirect_target("miss distance") == 9
     assert _category_redirect_target("bhalobashi") == 0
     assert _category_redirect_target("date plan") == 7
+
+
+def test_mixed_script_and_common_roman_spelling_variants_match():
+    from app.main import _qa_question_matches
+    assert _qa_question_matches("স্কুলের বন্ধু", "schooler bondhu")
+    assert _qa_question_matches("bondhutto niye kotha", "বন্ধুত্ব নিয়ে কথা বলি")
+    assert _qa_question_matches("school memries", "Tell me about school memories")
+
+
+def test_short_generic_words_do_not_match_every_question():
+    from app.main import _qa_question_matches
+    assert not _qa_question_matches("hello", "Tell me about school memories")
+    assert not _qa_question_matches("friend", "Tell me about school memories")
