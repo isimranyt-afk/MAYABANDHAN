@@ -156,3 +156,9 @@
 .ai-reply-avatar .ai-person-avatar-img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
 .ai-typing-avatar{overflow:hidden;padding:0;}
 .ai-chat-head #aiChatPhoto,.ai-girl-row .ai-avatar,.ai-category-suggestion-card .ai-avatar,.ai-status-person .ai-avatar,.ai-profile-avatar{overflow:hidden;}
+
+/* Ensure actual portrait images fill every DP, including suggestion cards. */
+.ai-avatar{position:relative;overflow:hidden;isolation:isolate;}
+.ai-avatar .ai-person-avatar-img{grid-area:1/1;display:block!important;width:100%!important;height:100%!important;min-width:100%;min-height:100%;max-width:none;object-fit:cover;object-position:center;border-radius:50%;}
+.ai-reply-avatar{display:block!important;}
+.ai-category-suggestion-card{flex:0 0 auto;}
