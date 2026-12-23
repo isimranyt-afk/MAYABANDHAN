@@ -227,3 +227,6 @@ body.chat-open #chatView{overflow:hidden!important}
 #homeView .char-name{font-size:clamp(8px,2.5vw,12px)!important;line-height:1.2!important;margin:2px 0 0!important;white-space:normal!important;overflow-wrap:anywhere!important}
 #homeView .char-bio{font-size:clamp(6px,1.7vw,9px)!important;line-height:1.15!important;min-height:0!important;-webkit-line-clamp:3!important;overflow-wrap:anywhere!important}
 #homeView .char-action{font-size:clamp(6px,1.7vw,9px)!important;line-height:1.15!important;margin-top:3px!important;white-space:normal!important;overflow-wrap:anywhere!important}
+
+/* Final override: compact chat header portrait on every screen size. */
+#chatView .chat-head .active-avatar{flex:0 0 24px!important;width:24px!important;height:24px!important;min-width:24px!important;max-width:24px!important}
