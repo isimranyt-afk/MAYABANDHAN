@@ -1083,9 +1083,9 @@ def _load_ai_category_file(category_id):
                             answer = f"{cat['voice'][lang]} {action} {bridge}, {followup}"
                             qa[lang].append({'id': f"{cat['key']}_{lang}_{len(qa[lang]) + 1:04d}", 'question': question, 'aliases': [_indic_to_roman(question)], 'answer': answer})
             counts = {lang: len(qa[lang]) for lang in qa}
-            if any(count != 2000 for count in counts.values()):
+            if any(count != 5000 for count in counts.values()):
                 return {}
-            return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': bank['version'], 'qa_count_per_language': 2000, 'qa_counts': counts, 'qa': qa}
+            return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': bank['version'], 'qa_count_per_language': 5000, 'qa_counts': counts, 'qa': qa}
         except Exception as exc:
             print('[CATEGORY_QA_V3] load failed:', type(exc).__name__)
             return {}
