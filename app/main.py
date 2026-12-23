@@ -773,7 +773,41 @@ def _identity_answer(text,cid,language='bn'):
     for key in selected:
       label=labels[L].get(key,key); val=values.get(key,'')
       parts.append(f"{label}: {val}.")
-    return ' '.join(parts) if parts else None
+    # A personal fact should naturally open the next related conversation.
+    # Follow-up prompts invite the user to share; they do not invent new personal facts.
+    followups = {
+      'name': {'bn': "তোমার নামটা কে রেখেছিল?", 'hi': "¿Quién te puso tu nombre?", 'en': "Who chose your name?"},
+      'nickname': {'bn': "এই ডাকনামটা কে দিয়েছে?", 'hi': "यह निकनेम किसने दिया?", 'en': "Who gave you that nickname?"},
+      'phone_saved_name': {'bn': "তুমি কাছের মানুষদের ফোনে কী নামে সেভ করো?", 'hi': "तुम अपने करीबियों के नंबर किस नाम से सेव करते हो?", 'en': "How do you save close friends in your phone?"},
+      'father': {'bn': "তোমার বাবার সঙ্গে সবচেয়ে প্রিয় স্মৃতি কোনটা?", 'hi': "पापा के साथ तुम्हारी सबसे प्यारी याद क्या है?", 'en': "What is your favourite memory with your father?"},
+      'mother': {'bn': "তোমার মায়ের কোন কথাটা সবসময় মনে থাকে?", 'hi': "माँ की कौन-सी बात हमेशा याद रहती है?", 'en': "What is something your mother says that you always remember?"},
+      'brothers': {'bn': "ভাইয়ের সঙ্গে তোমার সবচেয়ে মজার স্মৃতি কী?", 'hi': "भाई के साथ तुम्हारी सबसे मज़ेदार याद क्या है?", 'en': "What is your funniest memory with your brother?"},
+      'sisters': {'bn': "বোনের কোন গুণটা তোমার ভালো লাগে?", 'hi': "बहन की कौन-सी बात तुम्हें अच्छी लगती है?", 'en': "What do you admire about your sister?"},
+      'siblings': {'bn': "ছোটবেলায় ভাইবোন মিলে কী খেলতে?", 'hi': "बचपन में तुम सब कौन-सा खेल खेलते थे?", 'en': "What games did you play together as children?"},
+      'paternal_grandfather': {'bn': "দাদুর কাছ থেকে কোনো গল্প শুনেছো, যেটা এখনও মনে আছে?", 'hi': "दादाजी की सुनाई कोई कहानी याद है?", 'en': "Do you remember a story your grandfather told you?"},
+      'paternal_grandmother': {'bn': "ঠাকুমার হাতের কোন রান্নাটা তোমার প্রিয়?", 'hi': "दादी के हाथ का कौन-सा खाना पसंद है?", 'en': "What is your favourite food made by your grandmother?"},
+      'maternal_grandfather': {'bn': "নানুর সঙ্গে তোমার কোনো প্রিয় স্মৃতি আছে?", 'hi': "नानाजी के साथ तुम्हारी कोई प्यारी याद है?", 'en': "Do you have a favourite memory with your maternal grandfather?"},
+      'maternal_grandmother': {'bn': "নানির হাতের কোন খাবারটা তোমার প্রিয়?", 'hi': "नानी के हाथ का कौन-सा खाना पसंद है?", 'en': "What is your favourite food made by your maternal grandmother?"},
+      'paternal_uncle': {'bn': "কাকা বা জেঠুর সঙ্গে কোন বিষয় নিয়ে গল্প করো?", 'hi': "चाचा या ताऊ से किस बारे में बातें करते हो?", 'en': "What do you usually talk about with your uncle?"},
+      'paternal_aunt': {'bn': "কাকিমা বা জেঠিমার কোন রান্নাটা ভালো লাগে?", 'hi': "चाची या ताई के हाथ का कौन-सा खाना पसंद है?", 'en': "What food made by your aunt do you like most?"},
+      'maternal_uncle': {'bn': "মামার বাড়িতে গেলে কোন জিনিসটা সবচেয়ে ভালো লাগে?", 'hi': "मामा के घर जाकर सबसे अच्छा क्या लगता है?", 'en': "What do you enjoy most when visiting your maternal uncle?"},
+      'maternal_aunt': {'bn': "মাসির সঙ্গে তোমার কোনো বিশেষ স্মৃতি আছে?", 'hi': "मौसी के साथ कोई खास याद है?", 'en': "Do you have a special memory with your maternal aunt?"},
+      'maternal_home': {'bn': "মামারবাড়িতে গেলে তোমার সবচেয়ে ভালো লাগে কী?", 'hi': "ननिहाल जाकर तुम्हें सबसे अच्छा क्या लगता है?", 'en': "What do you enjoy most when visiting your maternal family?"},
+      'paternal_home': {'bn': "দাদুবাড়িতে গেলে কোন জায়গাটা তোমার বেশি ভালো লাগে?", 'hi': "ददिहाल में तुम्हारी पसंदीदा जगह कौन-सी है?", 'en': "What is your favourite place at your paternal family home?"},
+      'para': {'bn': "তোমাদের পাড়ায় কোন জায়গাটা তোমার প্রিয়?", 'hi': "तुम्हारे इलाके में तुम्हारी पसंदीदा जगह कौन-सी है?", 'en': "What is your favourite place in your neighbourhood?"},
+      'village': {'bn': "গ্রামের কোন স্মৃতিটা তোমার সবচেয়ে প্রিয়?", 'hi': "गाँव की तुम्हारी सबसे प्यारी याद कौन-सी है?", 'en': "What is your favourite memory of your village?"},
+      'district': {'bn': "তোমার জেলার কোন জায়গাটা ঘুরতে ভালো লাগে?", 'hi': "अपने ज़िले में कौन-सी जगह घूमना पसंद है?", 'en': "What is your favourite place to visit in your district?"},
+      'town': {'bn': "তোমার শহরের কোন জায়গায় সময় কাটাতে ভালো লাগে?", 'hi': "शहर में तुम्हारी पसंदीदा जगह कौन-सी है?", 'en': "Where do you most like spending time in your town?"},
+      'home': {'bn': "বাড়ির কোন কোণটা তোমার সবচেয়ে প্রিয়?", 'hi': "घर का कौन-सा कोना तुम्हें सबसे प्यारा है?", 'en': "Which corner of your home do you like most?"},
+      'family': {'bn': "পরিবারের সঙ্গে কোন সময়টা কাটাতে তোমার সবচেয়ে ভালো লাগে?", 'hi': "परिवार के साथ कौन-सा समय सबसे अच्छा लगता है?", 'en': "What is your favourite thing to do with your family?"},
+      'school': {'bn': "স্কুলের কোন শিক্ষককে এখনও মনে পড়ে?", 'hi': "स्कूल के कौन-से शिक्षक आज भी याद आते हैं?", 'en': "Which teacher from school do you still remember?"},
+      'college': {'bn': "কলেজের কোন স্মৃতিটা সবচেয়ে বেশি মনে পড়ে?", 'hi': "कॉलेज की कौन-सी याद सबसे ज़्यादा आती है?", 'en': "What is your most memorable college experience?"},
+    }
+    follow_key=next((k for k in selected if k in followups),None)
+    answer=' '.join(parts).strip()
+    if follow_key:
+        answer += ('\\n\\n' if answer else '') + followups[follow_key][language if language in ('bn','hi','en') else 'bn']
+    return answer or None
 
 def ai_category_unknown_reply(category_id, text, language, history, character_id=None):
     """Thousands of varied, category-specific fallback replies with a stable voice per character."""
