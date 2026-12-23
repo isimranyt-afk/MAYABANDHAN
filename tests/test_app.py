@@ -374,7 +374,7 @@ def test_romanized_bengali_photo_intent_and_relationship_reply_are_safe():
     assert _is_romanized_bengali_input("Tumi ki korcho?")
     assert not _is_romanized_bengali_input("How are you?")
     reply = _relationship_corpus_reply(20, "Tumi ki korcho?", "bn", [])
-    assert reply and not any('\\u0980' <= ch <= '\\u09ff' or '\\u0900' <= ch <= '\\u097f' for ch in reply)
+    assert reply and not any(0x0980 <= ord(ch) <= 0x09ff or 0x0900 <= ord(ch) <= 0x097f for ch in reply)
     assert _reply_matches_language(reply, "bn")
 
 
@@ -399,7 +399,7 @@ def test_chat_api_answers_romanized_bengali_for_ai_companion():
     body = response.json()
     assert body.get("reply")
     assert body.get("provider") != "Romantic fallback"
-    assert not any('\\u0980' <= ch <= '\\u09ff' or '\\u0900' <= ch <= '\\u097f' for ch in body['reply'])
+    assert not any(0x0980 <= ord(ch) <= 0x09ff or 0x0900 <= ord(ch) <= 0x097f for ch in body['reply'])
 
 def test_relationship_chat_recognizes_all_recent_romanized_samples():
     from app.main import _relationship_short_turn
@@ -409,8 +409,8 @@ def test_relationship_chat_recognizes_all_recent_romanized_samples():
     ]
     for prompt in prompts:
         reply = _relationship_short_turn(20, prompt, "bn", [])
-        assert reply and not any('\\u0980' <= ch <= '\\u09ff' or '\\u0900' <= ch <= '\\u097f' for ch in reply), (prompt, reply)
+        assert reply and not any(0x0980 <= ord(ch) <= 0x09ff or 0x0900 <= ord(ch) <= 0x097f for ch in reply), (prompt, reply)
     hindi_prompts = ["Tum kya kar rahi ho?", "Main kya karu"]
     for prompt in hindi_prompts:
         reply = _relationship_short_turn(20, prompt, "hi", [])
-        assert reply and any("\u0900" <= ch <= "\u097f" for ch in reply), (prompt, reply)
+        assert reply and any(0x0900 <= ord(ch) <= 0x097f for ch in reply), (prompt, reply)
