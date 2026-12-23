@@ -14,7 +14,7 @@ from app.main import (
 def test_v4_has_15400_questions_per_category_and_language():
     for category_id in range(10):
         data = _load_ai_category_file(category_id)
-        assert data["qa_version"] == "3.0.0"
+        assert data["qa_version"] == "4.0.0"
         assert data["qa_count_per_language"] == 15400
         for language in ("bn", "hi", "en"):
             entries = data["qa"][language]
