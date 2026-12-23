@@ -1,0 +1,15 @@
+{
+  "category_id": 1,
+  "category_key": "best_friend",
+  "category_names": {
+    "bn": "বেস্ট ফ্রেন্ড",
+    "hi": "सबसे अच्छी दोस्त",
+    "en": "Best Friend"
+  },
+  "status": "coming_soon",
+  "qa": {
+    "bn": [],
+    "hi": [],
+    "en": []
+  }
+}
