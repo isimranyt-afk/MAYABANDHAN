@@ -1401,7 +1401,7 @@ async def chat(x:Chat,request:Request):
                     saved_local=multilingual_qa_answer(text,x.language)
                     if not saved_local and norm(match_text)!=key: saved_local=multilingual_qa_answer(match_text,x.language)
                     local=saved_local or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
-        if local:
+        if local and not answer:
             answer=local; provider='Original bot knowledge'
         # AI companion IDs 20–219 use their own category-aware offline persona.
         # This keeps every category usable even when no external model key is configured.
