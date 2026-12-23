@@ -699,6 +699,13 @@ if(chatHeader){
 }
 function goHome(){stopProactiveConversation();document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');syncMayaUpdateLine();active=null;chatSessionId=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
+const chatgptNewChatButton=$('#chatgptNewChat');
+if(chatgptNewChatButton){
+ chatgptNewChatButton.addEventListener('click',e=>{
+  e.preventDefault();e.stopPropagation();
+  window.open('https://chatgpt.com/','_blank','noopener,noreferrer');
+ });
+};
 async function sendChatText(text){
  if(busy||!active||!text)return;
  const input=$('#messageInput');input.value='';bubble('user',text);
