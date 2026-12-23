@@ -1178,7 +1178,7 @@ def ai_category_qa_answer(category_id, text, language, character_id=None, includ
         if include_metadata:
             return {'reply': reply, 'category_suggestion': {
                 'category_id': target,
-                'character_ids': [20 + target * 20 + idx for idx in selected]
+                'character_ids': [20 + idx for idx in selected]
             }}
         return reply
     entries = data.get('qa', {}).get(language, [])
