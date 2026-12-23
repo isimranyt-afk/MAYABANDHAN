@@ -428,6 +428,21 @@ function readChatHistory(id){try{const v=JSON.parse(localStorage.getItem(chatHis
 function writeChatHistory(id,items){try{localStorage.setItem(chatHistoryKey(id),JSON.stringify(items));localStorage.setItem(chatHistoryReadyKey(id),'1');}catch(e){console.warn('Could not save the complete local chat history:',e);}}
 function persistChatMessage(role,text,id){if(restoringChat||!activeGirl||!['user','bot'].includes(role)||!text)return;const target=id||activeGirl.id,items=readChatHistory(target);items.push({id:'m'+Date.now().toString(36)+(++chatMessageCounter).toString(36),role,content:String(text),time:Date.now()});writeChatHistory(target,items);}
 function message(role,text,persist=true){const box=document.createElement('div');box.className='ai-message '+role;box.textContent=text;if(['user','bot'].includes(role)){const itemId='m'+Date.now().toString(36)+(++chatMessageCounter).toString(36);box.dataset.chatMessageId=itemId;if(persist&&activeGirl){const items=readChatHistory(activeGirl.id);items.push({id:itemId,role,content:String(text),time:Date.now()});writeChatHistory(activeGirl.id,items);}}$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;}
+function renderCategorySuggestionCards(suggestion){
+ if(!suggestion||!Array.isArray(suggestion.character_ids)||!suggestion.character_ids.length)return;
+ const cat=Number(suggestion.category_id);if(!Number.isInteger(cat)||cat<0||cat>=cats.length)return;
+ const wrap=document.createElement('div');wrap.className='ai-category-suggestion-cards';
+ suggestion.character_ids.slice(0,5).forEach(id=>{
+  const index=Number(id)-20-cat*20;if(!Number.isInteger(index)||index<0||index>=20)return;
+  const p=person(cat,index),card=document.createElement('button');card.type='button';card.className='ai-category-suggestion-card';
+  const avatar=document.createElement('span');avatar.className='ai-avatar tone-'+p.tone;avatar.textContent=p.avatar;
+  const name=document.createElement('b');name.textContent=p.name;
+  const label=document.createElement('small');label.textContent=cats[cat][lang()];
+  card.append(avatar,name,label);card.setAttribute('aria-label',p.name+' · '+cats[cat][lang()]);
+  card.onclick=()=>{openCategory(cat);openGirl(p);};wrap.append(card);
+ });
+ if(wrap.children.length){const last=$('#aiChatMessages').lastElementChild;if(last?.classList.contains('ai-message')&&last.classList.contains('bot'))last.append(wrap);else $('#aiChatMessages').append(wrap);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;}
+}
 function restoreChatHistory(p){const saved=readChatHistory(p.id);restoringChat=true;try{saved.forEach(m=>{const box=message(m.role,m.content,false);box.dataset.chatMessageId=m.id||'';});}finally{restoringChat=false;}return saved.length;}
 function deleteChatMessage(id){if(!activeGirl||!id)return;const items=readChatHistory(activeGirl.id).filter(m=>m.id!==id);writeChatHistory(activeGirl.id,items);$('#aiChatMessages [data-chat-message-id="'+CSS.escape(id)+'"]')?.remove();}
 async function clearCurrentChat(){if(!activeGirl)return;const id=activeGirl.id;localStorage.setItem(chatHistoryReadyKey(id),'1');localStorage.setItem(chatHistoryKey(id),'[]');localStorage.removeItem('maya_internal_shares_'+id);localStorage.removeItem('maya_pending_profile_shares_'+id);localStorage.removeItem(pendingTextKey(id));localStorage.removeItem(heldReplyKey(id));clearCompanionUnread(id);pendingTexts=[];heldReplies=[];renderedShareMessages.forEach(k=>{if(k.startsWith(id+':'))renderedShareMessages.delete(k);});$('#aiChatMessages').replaceChildren();try{await api('/api/history/'+encodeURIComponent(uid)+'/'+id,{method:'DELETE'});}catch(e){console.warn('Server chat clear did not sync:',e);}}
@@ -478,7 +493,7 @@ async function deliverText(text,fromQueue=false){
   const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
   await new Promise(resolve=>setTimeout(resolve,1600));clearTyping();
   const reply=String(r.reply||tr('fail'));
-  if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl))message('bot',reply);
+  if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl)){message('bot',reply);renderCategorySuggestionCards(r.category_suggestion);}
   if(fromQueue){markCompanionUnread(targetId);updatePresence();}
   return true;
  }catch(err){
