@@ -1272,20 +1272,24 @@ async def chat(x:Chat,request:Request):
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close()
     if re.search(r'(suicide|kill myself|want to die|morte chai|bachte icche kore na|atmohotta|আত্মহত্যা|মরে যেতে চাই|বাঁচতে ইচ্ছে করে না|जीने का मन नहीं|आत्महत्या)',text,re.I):
-        answer='তোমার কথা শুনে খারাপ লাগছে। এখনই কাছের বিশ্বস্ত কাউকে পাশে ডাকো। ভারতে Tele-MANAS 14416 নম্বরে কথা বলতে পারো; তাৎক্ষণিক বিপদে 112 বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি শুনছি।'
+        answer={
+            'bn':'তোমার কথা শুনে খারাপ লাগছে। এখনই কাছের বিশ্বস্ত কাউকে পাশে ডাকো। ভারতে Tele-MANAS 14416 নম্বরে কথা বলতে পারো; তাৎক্ষণিক বিপদে 112 বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি শুনছি।',
+            'hi':'तुम्हारी बात सुनकर दुख हुआ। अभी किसी भरोसेमंद व्यक्ति को अपने पास बुलाओ। भारत में Tele-MANAS 14416 पर बात कर सकते हो; तुरंत खतरा हो तो 112 या नज़दीकी अस्पताल से संपर्क करो। मैं सुन रही हूँ।',
+            'en':'I’m sorry you’re going through this. Please ask someone you trust to stay with you now. In India, call Tele-MANAS at 14416; if you are in immediate danger, call 112 or go to the nearest hospital. I’m here to listen.'
+        }[x.language]
         provider='Safety'
     elif not bool(u['adult']) and re.search(r'(?:\b(?:sex|sexual|consent|condom|contraception|sti|std|intimacy|masturbation)\b|যৌন|সম্মতি|কনডম|গর্ভনিরোধ|যৌনবাহিত|ঘনিষ্ঠতা|সহবাস|হস্তমৈথুন|सेक्स|सहमति|कंडोम|गर्भनिरोध|यौन|करीबी|हस्तमैथुन)',text,re.I):
-        answer='এই বিষয়গুলো নিয়ে বিস্তারিত আলোচনা শুধু প্রাপ্তবয়স্ক মোডে করা যাবে। নিরাপদ ও সম্মানজনক কথোপকথন বজায় রাখি।'
+        answer={'bn':'এই বিষয়গুলো নিয়ে বিস্তারিত আলোচনা শুধু প্রাপ্তবয়স্ক মোডে করা যাবে। নিরাপদ ও সম্মানজনক কথোপকথন বজায় রাখি।','hi':'इन विषयों पर विस्तार से बातचीत केवल वयस्क मोड में की जा सकती है। चलिए सुरक्षित और सम्मानजनक बातचीत रखें।','en':'Detailed discussion of these topics is available only in adult mode. Let’s keep the conversation safe and respectful.'}[x.language]
         provider='Safety'
     elif re.search(r'(?:\b(?:sex|sexy|nude|nudes|porn|xxx|fuck|boobs|chod|madarchod|bhenchod)\b|সেক্স|চোদ|নগ্ন|সহবাস|लिंग|सेक्स|नग्न)',text,re.I) and not (bool(u['adult']) and re.search(r'(?:\b(?:sex|sexual|consent|condom|contraception|sti|std|intimacy|partner|pressure|pain|health|privacy)\b|যৌন|সম্মতি|কনডম|গর্ভনিরোধ|সংক্রমণ|ঘনিষ্ঠতা|হস্তমৈথুন|সঙ্গী|চাপ|ব্যথা|স্বাস্থ্য|গোপনীয়তা|सेक्स|सहमति|कंडोम|गर्भनिरोध|संक्रमण|करीबी|हस्तमैथुन|साथी|दबाव|दर्द|स्वास्थ्य|निजता)',text,re.I)):
         answer='এই ধরনের যৌন বা অশালীন কথোপকথনে আমি অংশ নিই না। প্রাপ্তবয়স্কদের যৌনস্বাস্থ্য, সম্মতি ও নিরাপত্তা নিয়ে নির্ভরযোগ্য তথ্য চাইলে সে বিষয়ে সাহায্য করতে পারি।'
         provider='Safety'
     elif re.search(r"(?:\b(?:i am|i'm|ami|amar boyos|amar age)\D{0,4}(?:1[0-7]|[7-9])\s*(?:bochor|bosor|years?|yrs|yo)\b|(?:আমার বয়স|আমার বয়স|আমি)\D{0,4}(?:১[০-৭]|[০-৯]|1[0-7]|[7-9])\s*(?:বছর|years?)|\b(?:i am|i'm)\s+(?:1[0-7]|[7-9])\b|(?:मेरी उम्र|मैं)\D{0,4}(?:1[0-7]|[7-9])\s*(?:साल|वर्ष))",text,re.I):
         user_db=db(); user_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,)); user_db.commit(); user_db.close()
-        answer='বুঝেছি। তাহলে আমরা শুধু বন্ধুর মতো নিরাপদ ও সম্মানজনকভাবে গল্প করব 😊'
+        answer={'bn':'বুঝেছি। তাহলে আমরা শুধু বন্ধুর মতো নিরাপদ ও সম্মানজনকভাবে গল্প করব 😊','hi':'समझ गई। तो हम सिर्फ़ दोस्त की तरह सुरक्षित और सम्मानजनक बातें करेंगे 😊','en':'Understood. We’ll keep our conversation safe and respectful, just like friends 😊'}[x.language]
         provider='Safety'
     elif (not bool(u['adult'])) and re.search(r'(love|kiss|chum|hug|romance|girlfriend|boyfriend|প্রেম|ভালোবাস|চুমু|রোমান্টিক|प्यार|चुम्बन|रोमांस)',text,re.I):
-        answer='আমরা বন্ধুর মতোই কথা বলব 😊 অন্য কিছু নিয়ে গল্প করি?'
+        answer={'bn':'আমরা বন্ধুর মতোই কথা বলব 😊 অন্য কিছু নিয়ে গল্প করি?','hi':'हम दोस्त की तरह ही बात करेंगे 😊 किसी और विषय पर बातें करें?','en':'We’ll keep things friendly 😊 Shall we chat about something else?'}[x.language]
         provider='Safety'
     else:
         uname=(u['name'] or 'বন্ধু').strip(); answer=None; provider=None
