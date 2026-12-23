@@ -503,15 +503,12 @@ def auth_forgot_complete(x:AuthForgotComplete,request:Request):
 
 @lru_cache(maxsize=1)
 def qa_keys():
-    # Compatibility helper; avoid rebuilding a huge key list on every chat turn.
-    global _QA_KEYS_CACHE
-    try:
-        return _QA_KEYS_CACHE
-    except NameError:
-        con=db()
-        _QA_KEYS_CACHE=tuple(r[0] for r in con.execute('SELECT DISTINCT key FROM qa').fetchall())
-        con.close()
-        return _QA_KEYS_CACHE
+    # The LRU cache is explicitly cleared whenever an admin approves/adds Q&A.
+    # Never retain a second module-global copy, which would survive cache_clear().
+    con=db()
+    keys=tuple(r[0] for r in con.execute('SELECT DISTINCT key FROM qa').fetchall())
+    con.close()
+    return keys
 
 def plain(text):
     for a,b in (("chh","c"),("ch","c"),("sh","s"),("bh","b"),("v","b"),("kh","k"),("gh","g"),("th","t"),("dh","d"),("ph","f"),("jh","j"),("z","j"),("w","o"),("y","i")):
@@ -1240,7 +1237,7 @@ def _natural_conversation_reply(cid, text, language, history):
     p=profile_context(cid) or {}; d=p.get('identity',{}); q=_conversation_input(text)
     L=language if language in ('bn','hi','en') else 'bn'
     _short_turn = _relationship_short_turn(cid, text, language, history)
-    if _short_turn:
+    if _short_turn and _reply_matches_language(_short_turn, L):
         return _short_turn
     banks={
       'bn':{
@@ -3782,7 +3779,19 @@ def admin_logout(response:Response):
 
 @app.post('/api/admin/setup-password')
 def admin_setup_password(x:AdminSetupPassword,response:Response):
-    raise HTTPException(410,'নিরাপত্তার জন্য পুরোনো setup-token পদ্ধতি বন্ধ। ইমেইল OTP ব্যবহার করুন')
+    # One-time, expiring setup token; never accept a static default password.
+    if admin_password_configured():
+        raise HTTPException(409,'অ্যাডমিন পাসওয়ার্ড ইতিমধ্যে সেট করা আছে')
+    expected=os.getenv('ADMIN_SETUP_TOKEN','')
+    expires=float(os.getenv('ADMIN_SETUP_EXPIRES','0') or 0)
+    if not expected or expires < time.time() or not hmac.compare_digest(x.token,expected):
+        raise HTTPException(403,'সেটআপ লিঙ্কের মেয়াদ শেষ বা টোকেন ভুল')
+    hashed=_hash_admin_password(x.new_password)
+    c=db()
+    c.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?)',(hashed,time.time()))
+    c.commit(); c.close()
+    _issue_admin_session(response)
+    return {'ok':True,'message':'অ্যাডমিন পাসওয়ার্ড সেট হয়েছে'}
 
 @app.post('/api/admin/password')
 def admin_change_password(x:AdminPasswordChange,request:Request,response:Response):
