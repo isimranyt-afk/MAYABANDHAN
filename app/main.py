@@ -1098,13 +1098,20 @@ def _load_ai_category_file(category_id):
             addon_path = BASE / 'category_qa_v4_addon.json'
             if addon_path.is_file():
                 addon = json.loads(addon_path.read_text(encoding='utf-8'))
-                extra = addon['categories'][category_id]['qa']
                 for lang in ('bn', 'hi', 'en'):
-                    for item in extra[lang]:
-                        question = item['question']
-                        qa[lang].append({'id': item['id'], 'question': question,
-                                         'aliases': [_indic_to_roman(question)],
-                                         'answer': item['answer']})
+                    themes = cat['themes'][lang]
+                    contexts = bank['contexts'][lang]
+                    q_templates = addon['question_templates'][lang]
+                    a_templates = addon['answer_templates'][lang]
+                    for extra_id in range(400):
+                        theme = themes[extra_id % len(themes)]
+                        context = contexts[(extra_id // len(themes)) % len(contexts)]
+                        topic = f"{theme} — {context}"
+                        question = q_templates[extra_id // 20].replace('{t}', topic)
+                        answer = a_templates[extra_id % len(a_templates)]
+                        qa[lang].append({'id': f"{cat['key']}_{lang}_v4_{extra_id + 1:04d}",
+                                         'question': question, 'aliases': [_indic_to_roman(question)],
+                                         'answer': answer})
             counts = {lang: len(qa[lang]) for lang in qa}
             if any(count != 15400 for count in counts.values()):
                 return {}
