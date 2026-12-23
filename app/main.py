@@ -1419,7 +1419,7 @@ def _natural_conversation_reply(cid, text, language, history):
       ('misunderstanding',r'ভুল বোঝাবুঝি|ভুল বুঝেছ|misunderstanding|misunderstood|गलतफहमी|गलत समझ'),
       ('privacy',r'গোপনীয়তা|গোপনীয়তা|পাসওয়ার্ড|পাসওয়ার্ড|ওটিপি|privacy|password|\bOTP\b|गोपनीयता|पासवर्ड|ओटीपी'),
       ('gift',r'উপহার|গিফট|উপহার দেব|gift|present|birthday gift|तोहफा|उपहार|गिफ्ट'),
-      ('weekend',r'উইকএন্ড|সপ্তাহান্ত|ছুটির দিন|weekend|days off|weekend plan|सप्ताहांत|वीकेंड')
+      ('weekend',r'উইকএন্ড|সপ্তাহান্ত|ছুটির দিন|weekend|days off|weekend plan|सप्ताहांत|वीकेंड'),
 ('daily_chores',r'ঘরের কাজ|ঘর পরিষ্কার|কাপড় গুছানো|chores|housework|household work|ghar ka kaam|घर का काम|सफाई'),
       ('household',r'বাড়ির কাজ|বাড়ি সাজানো|ঘর সাজানো|household|home decor|घर सजाना|घर के काम'),
       ('siblings',r'ভাইবোন|ভাই বোন|দাদা|দিদি|ভাই|বোন|siblings|brother|sister|bhai|behen|भाई|बहन'),
