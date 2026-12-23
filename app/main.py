@@ -1239,9 +1239,14 @@ def _natural_conversation_reply(cid, text, language, history):
     # Hindi script must always receive a Hindi-script answer, even if a cached
     # relationship corpus entry is missing or tagged with the wrong language.
     _raw_text=str(text)
+    _bengali_doing=bool(re.search(r'[\u0980-\u09FF]',_raw_text) and re.search(r'(কি কর|কী কর|করছ)',_raw_text))
     _hindi_doing=bool(re.search(r'[\u0900-\u097F]',_raw_text) and re.search(r'(क्या.*कर|कर रही|कर रहे)',_raw_text))
+    if _bengali_doing:
+        return random.choice(['এই তো, তোমার সঙ্গে গল্প করছি 😊','একটু বিশ্রাম নিচ্ছিলাম, তোমার মেসেজ পেলাম।','এখন তোমার সঙ্গেই কথা বলছি। তুমি কী করছো?'])
     if (L=='hi' or _hindi_doing) and _hindi_doing:
         return random.choice(['अभी तुमसे बातें कर रही हूँ 😊 तुम क्या कर रहे हो?','थोड़ा आराम कर रही थी, तुम्हारा संदेश देखकर अच्छा लगा।','बस तुम्हारे साथ बातचीत कर रही हूँ। 😊'])
+    if L=='en' and re.search(r'(what are you doing|what r u doing|\bwyd\b)',_raw_text,re.I):
+        return random.choice(['I am here chatting with you 😊 What are you up to?','I was taking a little break, and your message made me smile.','Just enjoying our conversation. What are you doing? 😊'])
     _short_turn = _relationship_short_turn(cid, text, language, history)
     # Use the varied intent bank for a fresh conversation; corpus continuation
     # is only appropriate once there is prior chat context to continue.
