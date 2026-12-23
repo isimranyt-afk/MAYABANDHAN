@@ -367,3 +367,19 @@ def test_natural_conversation_has_selected_language_and_varied_turns():
     assert en.isascii() is False  # English response may include emoji punctuation.
     outputs={_natural_conversation_reply(20,"তুমি এখন কী করছো?","bn",[]) for _ in range(12)}
     assert len(outputs)>1
+
+def test_romanized_bengali_photo_intent_and_relationship_reply_are_safe():
+    from app.main import profile_intents, _is_romanized_bengali_input, _relationship_corpus_reply, _reply_matches_language
+    assert "photo" in profile_intents("tomar photo dao")
+    assert _is_romanized_bengali_input("Tumi ki korcho?")
+    assert not _is_romanized_bengali_input("How are you?")
+    reply = _relationship_corpus_reply(20, "Tumi ki korcho?", "bn", [])
+    assert reply and reply.isascii()
+    assert _reply_matches_language(reply, "bn")
+
+
+def test_curated_romanized_questions_are_restored_after_startup():
+    from app.main import multilingual_qa_answer
+    assert multilingual_qa_answer("tumi kemon acho", "bn")
+    assert multilingual_qa_answer("aap kaise ho", "hi")
+    assert multilingual_qa_answer("how are you", "en")
