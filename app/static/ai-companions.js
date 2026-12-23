@@ -32,7 +32,8 @@ const words={
 let activeCat=0,activeGirl=null,session='',busy=false,pendingTexts=[],heldReplies=[],presenceTimer=null,shareMode=false,shareSelected=new Set(),handledSharedProfile=false;const renderedShareMessages=new Set(),shareRenderChains=new Map();
 const lang=()=>{const selected=document.querySelector('#language')?.value||localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(selected)?selected:'bn';};
 const tr=k=>words[lang()][k];
-function person(cat,i){const l=lang(),n=first[l][cat*20+i],s=surnames[l][cat];return {id:20+cat*20+i,name:n+' '+s,cat,i,avatar:'👩🏻',tone:(cat*7+i*3)%12};}
+function person(cat,i){const l=lang(),n=first[l][cat*20+i],s=surnames[l][cat],portraits=[10,14,17,21,25,32,37,44,51,59];return {id:20+cat*20+i,name:n+' '+s,cat,i,avatar:'👩🏻',avatarUrl:'https://randomuser.me/api/portraits/women/'+portraits[(cat*7+i*3)%portraits.length]+'.jpg',tone:(cat*7+i*3)%12};}
+function setPersonAvatar(el,p){if(!el||!p)return;el.replaceChildren();const img=document.createElement('img');img.className='ai-person-avatar-img';img.src=p.avatarUrl||person(p.cat,p.i).avatarUrl;img.alt=p.name||'';img.loading='lazy';img.decoding='async';img.onerror=()=>{img.remove();el.textContent=p.avatar||'👩🏻';};el.append(img);}
 
 const chatWallpaperMotifs=[
  '<path d="M50 78C42 68 18 54 18 35C18 13 45 10 50 29C55 10 82 13 82 35C82 54 58 68 50 78Z"/>',
@@ -87,7 +88,7 @@ function shuffledCohorts(cat){
  for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
  const map={};a.forEach((idx,pos)=>map[idx]=Math.floor(pos/5));cohortCache.set(cat,map);return map;
 }
-function isOnline(p){const block=Math.floor(Date.now()/300000)%4;return shuffledCohorts(p.cat)[p.i]!==block;}
+function isOnline(p){return !!p;}
 
 const statusLines={
  bn:[
@@ -142,7 +143,7 @@ function showStatus(p){
  const items=statusSequence(p);if(!items.length)return;let layer=$('#aiStatusViewer');
  if(!layer){layer=document.createElement('section');layer.id='aiStatusViewer';layer.className='ai-status-viewer';layer.innerHTML='<div class="ai-status-progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="ai-status-person"><span class="ai-avatar"></span><b></b><button type="button" class="ai-status-close" aria-label="Close">×</button></div><div class="ai-status-stage"><div class="ai-status-decor" aria-hidden="true"></div><div class="ai-status-text"></div><div class="ai-status-hint"></div><button type="button" class="ai-status-nav ai-status-prev" aria-label="Previous status">‹</button><button type="button" class="ai-status-nav ai-status-next" aria-label="Next status">›</button></div>';$('#aiCompanionScreen').append(layer);
  layer.querySelector('.ai-status-close').onclick=closeStatus;layer.querySelector('.ai-status-prev').onclick=e=>{e.stopPropagation();moveStatus(-1);};layer.querySelector('.ai-status-next').onclick=e=>{e.stopPropagation();moveStatus(1);};layer.addEventListener('click',e=>{if(e.target===layer)closeStatus();});}
- clearTimeout(statusCloseTimer);statusSession={person:p,items,index:0};layer.querySelector('.ai-avatar').textContent=p.avatar;layer.querySelector('.ai-avatar').className='ai-avatar tone-'+p.tone;layer.querySelector('.ai-status-person b').textContent=p.name;
+ clearTimeout(statusCloseTimer);statusSession={person:p,items,index:0};layer.querySelector('.ai-avatar').className='ai-avatar tone-'+p.tone;setPersonAvatar(layer.querySelector('.ai-avatar'),p);layer.querySelector('.ai-status-person b').textContent=p.name;
  layer.querySelector('.ai-status-close').setAttribute('aria-label',lang()==='bn'?'বন্ধ করুন':lang()==='hi'?'बंद करें':'Close');layer.querySelector('.ai-status-prev').setAttribute('aria-label',lang()==='bn'?'আগের স্ট্যাটাস':lang()==='hi'?'पिछला स्टेटस':'Previous status');layer.querySelector('.ai-status-next').setAttribute('aria-label',lang()==='bn'?'পরের স্ট্যাটাস':lang()==='hi'?'अगला स्टेटस':'Next status');
  layer.querySelector('.ai-status-hint').textContent=lang()==='bn'?'ডানদিকে ট্যাপ করলে পরের স্ট্যাটাস · বামদিকে ট্যাপ করলে আগেরটি':lang()==='hi'?'अगला स्टेटस देखने के लिए दाईं ओर · पिछला देखने के लिए बाईं ओर टैप करें':'Tap right for next status · tap left for previous';
  layer.classList.add('is-open');renderStatusSlide();
@@ -169,7 +170,7 @@ function renderGirls(){
  const list=$('#aiGirlList');if(!list)return;list.replaceChildren();const l=lang();
  const title=document.createElement('div');title.className='ai-list-intro';title.textContent=shareMode?shareUiText().choose:tr('choose');list.append(title);
  if(shareMode){const bar=document.createElement('div');bar.className='ai-share-selection-bar';const count=document.createElement('span');count.id='aiShareCount';count.textContent=shareUiText().count(shareSelected.size);const cancel=document.createElement('button');cancel.type='button';cancel.textContent=shareUiText().cancel;cancel.onclick=()=>{shareMode=false;shareSelected.clear();$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');};const go=document.createElement('button');go.type='button';go.textContent=shareUiText().share;go.disabled=!shareSelected.size;go.onclick=shareChosenProfiles;bar.append(count,cancel,go);list.append(bar);}
- const ordered=Array.from({length:20},(_,i)=>person(activeCat,i)).sort((a,b)=>chatActivityTime(b.id)-chatActivityTime(a.id)||a.i-b.i);for(const p of ordered){if(shareMode&&activeGirl&&p.id===activeGirl.id)continue;const row=document.createElement('button');row.type='button';row.className='ai-girl-row';row.dataset.characterId=String(p.id);if(shareSelected.has(p.id))row.classList.add('ai-share-picked');const img=document.createElement('span');img.className='ai-avatar tone-'+p.tone;img.textContent=p.avatar;img.setAttribute('aria-hidden','true');addStoryRing(img,p);const copy=document.createElement('span');copy.className='ai-girl-copy';const name=document.createElement('b');name.textContent=p.name;const status=document.createElement('small');status.className='ai-presence';copy.append(name,status);syncUnreadLabel(copy,p.id);const arrow=document.createElement('span');arrow.className='ai-row-arrow';arrow.textContent=shareMode?(shareSelected.has(p.id)?'✓':'+'):'›';row.append(img,copy,arrow);row.onclick=()=>{if(shareMode){toggleShareChoice(p);return;}openGirl(p);};list.append(row);}
+ const ordered=Array.from({length:20},(_,i)=>person(activeCat,i)).sort((a,b)=>chatActivityTime(b.id)-chatActivityTime(a.id)||a.i-b.i);for(const p of ordered){if(shareMode&&activeGirl&&p.id===activeGirl.id)continue;const row=document.createElement('button');row.type='button';row.className='ai-girl-row';row.dataset.characterId=String(p.id);if(shareSelected.has(p.id))row.classList.add('ai-share-picked');const img=document.createElement('span');img.className='ai-avatar tone-'+p.tone;img.setAttribute('aria-hidden','true');setPersonAvatar(img,p);addStoryRing(img,p);const copy=document.createElement('span');copy.className='ai-girl-copy';const name=document.createElement('b');name.textContent=p.name;const status=document.createElement('small');status.className='ai-presence';copy.append(name,status);syncUnreadLabel(copy,p.id);const arrow=document.createElement('span');arrow.className='ai-row-arrow';arrow.textContent=shareMode?(shareSelected.has(p.id)?'✓':'+'):'›';row.append(img,copy,arrow);row.onclick=()=>{if(shareMode){toggleShareChoice(p);return;}openGirl(p);};list.append(row);}
  updatePresence();
 }
 function firstGreeting(p){
@@ -270,7 +271,7 @@ function isCurrentShareMessage(m){return !!(m&&typeof m.shareId==='string'&&m.sh
 async function openGirl(p){
  // Resolve the profile name from the currently selected language at chat-open time.
  p={...p,name:person(p.cat,p.i).name};
- activeGirl=p;touchChatActivity(p.id);shareMode=false;shareSelected.clear();session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');applyChatWallpaper(p);$('#aiChatPhoto').textContent=p.avatar;$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;addStoryRing($('#aiChatPhoto'),p);$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=readPendingTexts(p.id);heldReplies=[];saveHeldReplies(p.id,[]);clearCompanionUnread(p.id);const localHistoryReady=localStorage.getItem(chatHistoryReadyKey(p.id))==='1';let hasHistory=restoreChatHistory(p);if(!localHistoryReady){try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+p.id);if(h.length){hasHistory=true;writeChatHistory(p.id,h.map((m,i)=>({id:'server'+Date.now()+i,role:m.role==='user'?'user':'bot',content:String(m.content||''),time:Date.now()+i})));restoreChatHistory(p);}else localStorage.setItem(chatHistoryReadyKey(p.id),'1');}catch(e){restoringChat=false;localStorage.setItem(chatHistoryReadyKey(p.id),'1');}}if(isOnline(p))deliverPendingShares(p);updatePresence();if(isOnline(p))processPending();
+ activeGirl=p;touchChatActivity(p.id);shareMode=false;shareSelected.clear();session=crypto.randomUUID?.()||('ai-'+Date.now()+'-'+Math.random().toString(36).slice(2));$('#aiGirlList').classList.add('hidden');$('#aiChatPane').classList.remove('hidden');applyChatWallpaper(p);$('#aiChatPhoto').className='ai-avatar ai-chat-avatar tone-'+p.tone;setPersonAvatar($('#aiChatPhoto'),p);addStoryRing($('#aiChatPhoto'),p);$('#aiChatName').textContent=p.name;$('#aiChatInput').placeholder=tr('type');$('#aiChatMessages').replaceChildren();pendingTexts=readPendingTexts(p.id);heldReplies=[];saveHeldReplies(p.id,[]);clearCompanionUnread(p.id);const localHistoryReady=localStorage.getItem(chatHistoryReadyKey(p.id))==='1';let hasHistory=restoreChatHistory(p);if(!localHistoryReady){try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+p.id);if(h.length){hasHistory=true;writeChatHistory(p.id,h.map((m,i)=>({id:'server'+Date.now()+i,role:m.role==='user'?'user':'bot',content:String(m.content||''),time:Date.now()+i})));restoreChatHistory(p);}else localStorage.setItem(chatHistoryReadyKey(p.id),'1');}catch(e){restoringChat=false;localStorage.setItem(chatHistoryReadyKey(p.id),'1');}}if(isOnline(p))deliverPendingShares(p);updatePresence();if(isOnline(p))processPending();
 
  if(!hasHistory&&activeGirl?.id===p.id)message('bot',firstGreeting(p));
 }
@@ -403,7 +404,7 @@ function openSharedProfileFromLink(){
 function openProfile(p){
  if(!p)return;const d=profileDetails(p);
  $('#aiProfileHeading').textContent=d.labels.heading;$('#aiProfileName').textContent=p.name;$('#aiProfileCategory').textContent=d.cat;
- $('#aiProfileAvatar').textContent=p.avatar;addStoryRing($('#aiProfileAvatar'),p);$('#aiPhoneLabel').textContent=d.labels.phone;$('#aiProfilePhone').textContent=d.phone;
+ setPersonAvatar($('#aiProfileAvatar'),p);addStoryRing($('#aiProfileAvatar'),p);$('#aiPhoneLabel').textContent=d.labels.phone;$('#aiProfilePhone').textContent=d.phone;
  $('#aiNameLabel').textContent=d.labels.name;$('#aiProfileRealName').textContent=p.name;
  $('#aiAddressLabel').textContent=d.labels.address;$('#aiProfileAddress').textContent=d.address;
  $('#aiAboutLabel').textContent=d.labels.about;$('#aiProfileAbout').textContent=d.about;$('#aiLikesLabel').textContent=d.labels.likes;$('#aiProfileLikes').textContent=d.like;$('#aiDislikesLabel').textContent=d.labels.dislikes;$('#aiProfileDislikes').textContent=d.dislike;
@@ -427,7 +428,7 @@ function syncUnreadLabel(container,id){if(!container)return;let badge=container.
 function readChatHistory(id){try{const v=JSON.parse(localStorage.getItem(chatHistoryKey(id))||'[]');return Array.isArray(v)?v.filter(m=>m&&['user','bot'].includes(m.role)&&typeof m.content==='string'):[];}catch(e){return [];}}
 function writeChatHistory(id,items){try{localStorage.setItem(chatHistoryKey(id),JSON.stringify(items));localStorage.setItem(chatHistoryReadyKey(id),'1');}catch(e){console.warn('Could not save the complete local chat history:',e);}}
 function persistChatMessage(role,text,id){if(restoringChat||!activeGirl||!['user','bot'].includes(role)||!text)return;const target=id||activeGirl.id,items=readChatHistory(target);items.push({id:'m'+Date.now().toString(36)+(++chatMessageCounter).toString(36),role,content:String(text),time:Date.now()});writeChatHistory(target,items);}
-function message(role,text,persist=true){const box=document.createElement('div');box.className='ai-message '+role;if(role==='bot'&&activeGirl){box.dataset.botAvatar=activeGirl.avatar||'👩🏻';box.dataset.botTone=String(activeGirl.tone||0);}box.textContent=text;if(['user','bot'].includes(role)){const itemId='m'+Date.now().toString(36)+(++chatMessageCounter).toString(36);box.dataset.chatMessageId=itemId;if(persist&&activeGirl){const items=readChatHistory(activeGirl.id);items.push({id:itemId,role,content:String(text),time:Date.now()});writeChatHistory(activeGirl.id,items);}}$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;}
+function message(role,text,persist=true){const box=document.createElement('div');box.className='ai-message '+role;if(role==='bot'&&activeGirl){box.dataset.botTone=String(activeGirl.tone||0);const avatar=document.createElement('span');avatar.className='ai-reply-avatar ai-avatar tone-'+activeGirl.tone;setPersonAvatar(avatar,activeGirl);box.append(avatar,document.createTextNode(String(text)));}else box.textContent=text;if(['user','bot'].includes(role)){const itemId='m'+Date.now().toString(36)+(++chatMessageCounter).toString(36);box.dataset.chatMessageId=itemId;if(persist&&activeGirl){const items=readChatHistory(activeGirl.id);items.push({id:itemId,role,content:String(text),time:Date.now()});writeChatHistory(activeGirl.id,items);}}$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;}
 function renderCategorySuggestionCards(suggestion){
  if(!suggestion||!Array.isArray(suggestion.character_ids)||!suggestion.character_ids.length)return;
  const cat=Number(suggestion.category_id);if(!Number.isInteger(cat)||cat<0||cat>=cats.length)return;
@@ -435,7 +436,7 @@ function renderCategorySuggestionCards(suggestion){
  suggestion.character_ids.slice(0,5).forEach(id=>{
   const index=Number(id)-20-cat*20;if(!Number.isInteger(index)||index<0||index>=20)return;
   const p=person(cat,index),card=document.createElement('button');card.type='button';card.className='ai-category-suggestion-card';
-  const avatar=document.createElement('span');avatar.className='ai-avatar tone-'+p.tone;avatar.textContent=p.avatar;
+  const avatar=document.createElement('span');avatar.className='ai-avatar tone-'+p.tone;setPersonAvatar(avatar,p);
   const name=document.createElement('b');name.textContent=p.name;
   const label=document.createElement('small');label.textContent=cats[cat][lang()];
   card.append(avatar,name,label);card.setAttribute('aria-label',p.name+' · '+cats[cat][lang()]);
@@ -451,13 +452,13 @@ function installChatMessageDelete(){const box=$('#aiChatMessages');if(!box||box.
 
 function showTyping(){
  const box=document.createElement('div');box.className='ai-message bot typing ai-typing-with-avatar';
- const avatar=document.createElement('span');avatar.className='ai-avatar tone-'+(activeGirl?.tone||0)+' ai-typing-avatar';avatar.textContent=activeGirl?.avatar||'👩🏻';avatar.setAttribute('aria-hidden','true');
+ const avatar=document.createElement('span');avatar.className='ai-avatar tone-'+(activeGirl?.tone||0)+' ai-typing-avatar';if(activeGirl)setPersonAvatar(avatar,activeGirl);avatar.setAttribute('aria-hidden','true');
  const label=document.createElement('span');label.className='ai-typing-label';label.textContent=tr('typing');
  box.append(avatar,label);$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;
 }
 function profileCardMessage(profile){
  const box=document.createElement('button');box.type='button';box.className='ai-message user ai-shared-profile-card';box.style.display='flex';box.style.alignItems='center';box.style.gap='10px';box.style.padding='10px 14px';box.style.width='100%';box.style.textAlign='left';box.style.cursor='pointer';box.setAttribute('aria-label',lang()==='bn'?'শেয়ার করা প্রোফাইল দেখুন':lang()==='hi'?'शेयर की गई प्रोफ़ाइल देखें':'View shared profile');box.onclick=()=>{if(Number.isInteger(profile.cat)&&Number.isInteger(profile.i))openProfile(person(profile.cat,profile.i));};
- const avatar=document.createElement('span');avatar.className='ai-avatar tone-'+(profile.tone||0);avatar.textContent=profile.avatar||'👩🏻';avatar.dataset.statusCat=String(profile.cat);avatar.dataset.statusIndex=String(profile.i);if(Number.isInteger(profile.cat)&&Number.isInteger(profile.i))addStoryRing(avatar,person(profile.cat,profile.i));
+ const avatar=document.createElement('span');avatar.className='ai-avatar tone-'+(profile.tone||0);const sharedPerson=person(Number(profile.cat)||0,Number(profile.i)||0);setPersonAvatar(avatar,sharedPerson);avatar.dataset.statusCat=String(profile.cat);avatar.dataset.statusIndex=String(profile.i);if(Number.isInteger(profile.cat)&&Number.isInteger(profile.i))addStoryRing(avatar,sharedPerson);
  const copy=document.createElement('span');copy.style.display='flex';copy.style.flexDirection='column';copy.style.gap='3px';
  const name=document.createElement('b');name.textContent=profile.name;
  const caption=document.createElement('small');caption.textContent=(cats[Number(profile.cat)]?.[lang()]||'')+' · '+(lang()==='bn'?'সফলভাবে পাঠানো হয়েছে':lang()==='hi'?'सफलतापूर्वक भेजा गया':'Sent successfully');
@@ -488,6 +489,7 @@ function deliverPendingShares(recipient){
  try{localStorage.setItem('maya_known_profiles_'+recipient.id,JSON.stringify(known.slice(-200)));localStorage.setItem('maya_internal_shares_'+recipient.id,JSON.stringify(transcript.slice(-300)));localStorage.removeItem(queueKey);if(activeGirl&&activeGirl.id===recipient.id)queue.forEach(item=>renderSharedMessages(item.messages||[],recipient.id));}catch(e){}
 }
 let processingPending=false;
+function fastCategoryReply(p,text){const l=lang(),line=(statusLines[l]?.[p.cat]||statusLines.en[p.cat])[((p.i+String(text).length)%5)];return l==='bn'?'তোমার কথাটা বুঝেছি 😊 '+line+' তোমার প্রশ্নটা নিয়ে আর একটু কথা বলি?':l==='hi'?'तुम्हारी बात समझ गई 😊 '+line+' इस बारे में थोड़ा और बताओ?':'I understand what you mean 😊 '+line+' Tell me a little more about it?';}
 async function deliverText(text,fromQueue=false){
  if(!activeGirl||!isOnline(activeGirl)){if(activeGirl){pendingTexts.push(text);savePendingTexts(activeGirl.id,pendingTexts);}return false;}
  const targetId=activeGirl.id,indicator=showTyping(),clearTyping=()=>{if(indicator.isConnected)indicator.remove();};
@@ -495,8 +497,10 @@ async function deliverText(text,fromQueue=false){
  try{
   const instantAnswer=localCharacterAnswer(activeGirl,text);
   if(instantAnswer){clearTyping();if(activeGirl&&activeGirl.id===targetId)message('bot',instantAnswer);if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}
-  const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
-  clearTyping();
+  const request=api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})}).then(value=>({value}),error=>({error}));
+  const outcome=await Promise.race([request,new Promise(resolve=>setTimeout(()=>resolve({timeout:true}),2200))]);
+  if(outcome.timeout){clearTyping();const quick=fastCategoryReply(activeGirl,text);const quickBox=activeGirl&&activeGirl.id===targetId?message('bot',quick):null;request.then(result=>{if(result.error||!result.value||!quickBox||!quickBox.isConnected)return;const lateReply=String(result.value.reply||'');if(!lateReply)return;const avatar=quickBox.querySelector('.ai-reply-avatar');quickBox.replaceChildren(...(avatar?[avatar]:[]),document.createTextNode(lateReply));const saved=readChatHistory(targetId);const entry=saved.find(m=>m.id===quickBox.dataset.chatMessageId);if(entry){entry.content=lateReply;writeChatHistory(targetId,saved);}if(result.value.category_suggestion)renderCategorySuggestionCards(result.value.category_suggestion);});if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}
+  if(outcome.error)throw outcome.error;const r=outcome.value;clearTyping();
   const reply=String(r.reply||tr('fail'));
   if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl)){
    message('bot',reply);
