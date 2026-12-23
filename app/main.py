@@ -1574,7 +1574,7 @@ def _natural_conversation_reply(cid, text, language, history):
     if re.fullmatch(r'(?:ও আচ্ছা|আচ্ছা|হুম|হ্যাঁ|তাই নাকি|সত্যি|বাহ|ঠিক আছে|বুঝলাম|accha|hmm|ha|haan|thik ache|tai naki|oh really|oh okay|okay|ok|yes|right|got it|hmm+)[.! ]*',q,re.I):
         return choose('ack')
     patterns=[
-      ('doing',r'কি করছ|কী করছ|করছো|করছিস|ki korcho|ki korchis|ekhon ki korcho|what are you doing|what r u doing|wyd|क्या कर रहे|क्या कर रही|अभी क्या कर|tum kya kar rahi|tum kya kar rahe|main kya kar rahi|mai kya kar rahi'),
+      ('doing',r'কি করছ|কী করছ|করছো|করছিস|ki korcho|ki korchis|ekhon ki korcho|what are you doing|what r u doing|wyd|क्या कर रहे|क्या कर रही|अभी क्या कर|tum kya kar rahi|tum kya kar rahe|tum abhi kya kar rahi|tum abhi kya kar rahe|abhi kya kar rahi|abhi kya kar rahe|main kya kar rahi|mai kya kar rahi'),
       ('study',r'কোন ক্লাসে|কোন শ্রেণিতে|কিসে পড়|কিসে পড়|ক্লাসে পড়|ক্লাসে পড়|পড়াশোনা কর|পড়াশোনা কর|which class|what grade|school grade|kon class|kis class|kaunsi class|tum kis class|kya padh|क्या पढ़ती|कौन सी कक्षा|किस क्लास|किस कक्षा'),
       ('home',r'বাড়ি|বাড়ি|বাসা|ঠিকানা|কোথায় থাক|কোথায় থাক|কীভাবে যাব|কিভাবে যাব|কোন রাস্তা|tomader bari|tomar bari|bari jete|kibhabe jabo|kivabe jabo|bari kothay|kothay thako|where do you live|your address|how to reach|which road|ghar kahan|ghar kaha|tumhara ghar|घर कहाँ|घर कैसे पहुँच|घर कैसे पहुंच'),
       ('school',r'স্কুল|শিক্ষক|পরীক্ষা|রেজাল্ট|টিউশন|হোমওয়ার্ক|homework|teacher|exam|result|tuition|school|pariksha|padhai|स्कूल|शिक्षक|परीक्षा|रिजल्ट|ट्यूशन'),
@@ -1863,7 +1863,18 @@ def profile_reply(text, cid, adult=False, language='bn'):
     if set(intents)&{'siblings','brother','sister','parents','father','mother','family'}:
         redirect=PROFILES.get('redirect',{}).get('romantic' if adult else 'friendly',[])
         if redirect: parts.append(random.choice(redirect))
-    return ' '.join(parts) if parts else None
+    if parts:
+        return ' '.join(parts)
+    # Keep responses honest when the retired 0–19 profile payload is unavailable.
+    if 0 <= cid < 20:
+        q=norm(text)
+        if cid==19 and re.search(r'(tomar|tomader|your).*(nam|name)',q):
+            return 'আমার নাম আকরাম। তোমার নাম কী? 😊'
+        if (re.search(r'\b(tomar|tomader|your)\b',q) and
+            re.search(r'\b(maa|ma|mother)\b',q) and
+            re.search(r'\b(ki kore|ki kaj|what does|work|kaj kore)\b',q)):
+            return 'আমার মায়ের পেশা সম্পর্কে নির্ভরযোগ্য তথ্য এখানে সংরক্ষিত নেই, তাই ভুল তথ্য দিতে চাই না।'
+    return None
 
 
 _LEGACY_TRANSLATION_CACHE={"count":-1,"index":{}}
