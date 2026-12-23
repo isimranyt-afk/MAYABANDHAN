@@ -120,7 +120,17 @@
           "ব্যক্তিগত সীমারেখা",
           "মন খারাপের যত্ন",
           "একসঙ্গে সময়",
-          "আন্তরিক ক্ষমা"
+          "আন্তরিক ক্ষমা",
+          "সকালের মিষ্টি বার্তা",
+          "প্রিয় স্মৃতির অ্যালবাম",
+          "ছোট্ট সারপ্রাইজ",
+          "মন খুলে অনুভূতি বলা",
+          "বিশেষ নামে ডাকা",
+          "একসঙ্গে গান শোনা",
+          "কঠিন দিনে সাহস দেওয়া",
+          "ভবিষ্যতের ছোট পরিকল্পনা",
+          "ভুলের পর নতুন শুরু",
+          "বিশ্বাসের নিশ্চয়তা"
         ],
         "hi": [
           "प्यार जताना",
@@ -132,7 +142,17 @@
           "निजी सीमाएँ",
           "उदासी में साथ",
           "साथ बिताया समय",
-          "दिल से माफ़ी"
+          "दिल से माफ़ी",
+          "सुबह का प्यारा संदेश",
+          "प्यारी यादों का एल्बम",
+          "छोटा सा सरप्राइज़",
+          "दिल की बात कहना",
+          "प्यार से पुकारना",
+          "साथ में गाना सुनना",
+          "मुश्किल दिन में हौसला",
+          "भविष्य की छोटी योजना",
+          "गलती के बाद नई शुरुआत",
+          "भरोसे का एहसास"
         ],
         "en": [
           "expressing affection",
@@ -144,7 +164,17 @@
           "personal boundaries",
           "comfort during sadness",
           "quality time together",
-          "a sincere apology"
+          "a sincere apology",
+          "a sweet morning message",
+          "an album of favourite memories",
+          "a little surprise",
+          "sharing feelings openly",
+          "a special nickname",
+          "listening to music together",
+          "encouragement on a hard day",
+          "a small future plan",
+          "a fresh start after a mistake",
+          "reassurance and trust"
         ]
       }
     },
@@ -171,7 +201,17 @@
           "ভুল বোঝাবুঝি মেটানো",
           "নতুন সাফল্য",
           "ব্যক্তিগত দুর্বলতা",
-          "বিশ্বাসের পরীক্ষা"
+          "বিশ্বাসের পরীক্ষা",
+          "পরীক্ষার আগের সাহস",
+          "রাত জেগে গল্প",
+          "হঠাৎ বেড়াতে যাওয়া",
+          "টাকার টানাটানি",
+          "নতুন শখ শেখা",
+          "বন্ধুর সাফল্যে আনন্দ",
+          "একসঙ্গে রান্না",
+          "মন খারাপের ফোন",
+          "পুরোনো ঝগড়ায় হাসি",
+          "কঠিন গোপন কথা"
         ],
         "hi": [
           "राज़ संभालना",
@@ -183,7 +223,17 @@
           "गलतफ़हमी सुलझाना",
           "नई सफलता",
           "निजी कमज़ोरी",
-          "भरोसे की परीक्षा"
+          "भरोसे की परीक्षा",
+          "परीक्षा से पहले हौसला",
+          "रात भर बातें करना",
+          "अचानक घूमने जाना",
+          "पैसों की तंगी",
+          "नया शौक सीखना",
+          "दोस्त की सफलता की खुशी",
+          "साथ में खाना बनाना",
+          "उदासी में फोन करना",
+          "पुरानी बहस पर हँसना",
+          "मुश्किल राज़ साझा करना"
         ],
         "en": [
           "keeping a secret",
@@ -195,7 +245,17 @@
           "clearing up a misunderstanding",
           "celebrating a new success",
           "sharing a vulnerability",
-          "a test of trust"
+          "a test of trust",
+          "encouragement before an exam",
+          "late-night conversations",
+          "an unplanned outing",
+          "being short of money",
+          "learning a new hobby",
+          "celebrating a friend's success",
+          "cooking together",
+          "a call on a difficult day",
+          "laughing about an old argument",
+          "sharing a difficult secret"
         ]
       }
     },
@@ -222,7 +282,17 @@
           "একাকী সন্ধ্যা",
           "সীমারেখা বজায় রাখা",
           "নতুন অধ্যায় শুরু",
-          "অতীত থেকে শিক্ষা"
+          "অতীত থেকে শিক্ষা",
+          "শেষবার দেখা করার ইচ্ছে",
+          "না বলা কথার ভার",
+          "সোশ্যাল মিডিয়ায় স্মৃতি",
+          "নিজের ভুল মেনে নেওয়া",
+          "একাকিত্ব কাটানো",
+          "বন্ধুদের কাছে সমর্থন",
+          "পুরোনো অভ্যাস বদলানো",
+          "আবার যোগাযোগের সীমা",
+          "নিজের মূল্য বোঝা",
+          "সামনে এগিয়ে যাওয়া"
         ],
         "hi": [
           "अलग होने की वजह समझना",
@@ -234,7 +304,17 @@
           "अकेली शाम",
           "सीमाएँ बनाए रखना",
           "नई शुरुआत करना",
-          "अतीत से सीखना"
+          "अतीत से सीखना",
+          "आख़िरी बार मिलने की इच्छा",
+          "अनकही बातों का बोझ",
+          "सोशल मीडिया की यादें",
+          "अपनी गलती मानना",
+          "अकेलेपन से उबरना",
+          "दोस्तों से सहारा लेना",
+          "पुरानी आदत बदलना",
+          "दोबारा संपर्क की सीमाएँ",
+          "अपनी अहमियत समझना",
+          "आगे बढ़ना"
         ],
         "en": [
           "understanding why it ended",
@@ -246,7 +326,17 @@
           "a lonely evening",
           "maintaining boundaries",
           "starting a new chapter",
-          "learning from the past"
+          "learning from the past",
+          "wanting one last meeting",
+          "the weight of unsaid words",
+          "memories on social media",
+          "owning your mistakes",
+          "overcoming loneliness",
+          "support from friends",
+          "changing old habits",
+          "boundaries around reconnecting",
+          "recognising your own worth",
+          "moving forward"
         ]
       }
     },
@@ -273,7 +363,17 @@
           "সৃজনশীল চমক",
           "কঠিন সিদ্ধান্ত",
           "একসঙ্গে বেড়ে ওঠা",
-          "আস্থা প্রকাশ"
+          "আস্থা প্রকাশ",
+          "প্রেমের ছোট রীতি",
+          "দুজনের পছন্দের তালিকা",
+          "ব্যস্ততার মাঝেও সময়",
+          "একসঙ্গে নতুন জায়গা",
+          "ভালোবাসায় স্বাধীনতা",
+          "মতভেদের পর মিল",
+          "প্রশংসা করার অভ্যাস",
+          "বিশেষ মুহূর্ত তৈরি",
+          "আবেগের নিরাপত্তা",
+          "সম্পর্কের লক্ষ্য"
         ],
         "hi": [
           "प्यार की भाषा",
@@ -285,7 +385,17 @@
           "रचनात्मक सरप्राइज़",
           "मुश्किल फैसला",
           "साथ आगे बढ़ना",
-          "भरोसा जताना"
+          "भरोसा जताना",
+          "प्यार की छोटी रस्म",
+          "दोनों की पसंद की सूची",
+          "व्यस्तता में साथ का समय",
+          "साथ में नई जगह",
+          "प्यार में आज़ादी",
+          "मतभेद के बाद सुलह",
+          "तारीफ़ करने की आदत",
+          "खास पल बनाना",
+          "भावनात्मक सुरक्षा",
+          "रिश्ते के लक्ष्य"
         ],
         "en": [
           "your language of love",
@@ -297,7 +407,17 @@
           "a thoughtful surprise",
           "a difficult decision",
           "growing together",
-          "showing confidence in each other"
+          "showing confidence in each other",
+          "small rituals of affection",
+          "a list of shared favourites",
+          "making time in busy schedules",
+          "exploring somewhere new together",
+          "independence within love",
+          "reconnecting after disagreement",
+          "making appreciation a habit",
+          "creating a special moment",
+          "emotional safety",
+          "shared relationship goals"
         ]
       }
     },
@@ -324,7 +444,17 @@
           "আজব স্বপ্ন",
           "বোকা অজুহাত",
           "হাসি চাপার চেষ্টা",
-          "হঠাৎ বিপত্তি"
+          "হঠাৎ বিপত্তি",
+          "হাসির ডাকনাম",
+          "অদ্ভুত খাবারের জুটি",
+          "ভুল অটোকারেক্ট",
+          "আজব প্রতিযোগিতা",
+          "নাটকীয় অজুহাত",
+          "মজার ছদ্মবেশ",
+          "হাসির স্মৃতি বানানো",
+          "উল্টো-পাল্টা উপদেশ",
+          "অপ্রত্যাশিত কৌতুক",
+          "বন্ধুর নকল করা"
         ],
         "hi": [
           "गलत समय पर कही बात",
@@ -336,7 +466,17 @@
           "अजीब सपना",
           "बेवकूफ़ाना बहाना",
           "हँसी रोकने की कोशिश",
-          "अचानक गड़बड़"
+          "अचानक गड़बड़",
+          "मज़ेदार उपनाम",
+          "अजीब खाने की जोड़ी",
+          "ऑटोकरेक्ट की गलती",
+          "अनोखी प्रतियोगिता",
+          "नाटकीय बहाना",
+          "मज़ेदार भेष",
+          "हँसी भरी याद बनाना",
+          "उल्टी-सीधी सलाह",
+          "अचानक चुटकुला",
+          "दोस्त की नकल करना"
         ],
         "en": [
           "a badly timed comment",
@@ -348,7 +488,17 @@
           "a bizarre dream",
           "a ridiculous excuse",
           "trying not to laugh",
-          "an unexpected mishap"
+          "an unexpected mishap",
+          "funny nicknames",
+          "strange food combinations",
+          "an autocorrect mishap",
+          "a ridiculous competition",
+          "a dramatic excuse",
+          "a silly disguise",
+          "making a funny memory",
+          "backwards advice",
+          "an unexpected punchline",
+          "imitating a friend"
         ]
       }
     },
@@ -375,7 +525,17 @@
           "ঘরের ছোট আনন্দ",
           "ভবিষ্যৎ সঞ্চয়",
           "পারস্পরিক যত্ন",
-          "বিশ্রামের পরিকল্পনা"
+          "বিশ্রামের পরিকল্পনা",
+          "ঘরের কাজের রুটিন",
+          "ছুটির দিনের পরিকল্পনা",
+          "শিশুদের পড়াশোনায় সহায়তা",
+          "আত্মীয়দের সঙ্গে বোঝাপড়া",
+          "স্বাস্থ্যকর অভ্যাস",
+          "পরিবারের জরুরি সিদ্ধান্ত",
+          "একসঙ্গে কেনাকাটা",
+          "কাজের চাপ ভাগ করা",
+          "বাড়ির স্মৃতি সাজানো",
+          "পরস্পরের ব্যক্তিগত সময়"
         ],
         "hi": [
           "घर के काम बाँटना",
@@ -387,7 +547,17 @@
           "घर की छोटी खुशियाँ",
           "भविष्य की बचत",
           "एक-दूसरे की देखभाल",
-          "आराम की योजना"
+          "आराम की योजना",
+          "घर के काम की दिनचर्या",
+          "छुट्टी के दिन की योजना",
+          "बच्चों की पढ़ाई में मदद",
+          "रिश्तेदारों से तालमेल",
+          "स्वस्थ आदतें",
+          "परिवार का ज़रूरी फैसला",
+          "साथ में खरीदारी",
+          "काम का तनाव बाँटना",
+          "घर की यादें सँजोना",
+          "एक-दूसरे का निजी समय"
         ],
         "en": [
           "sharing household work",
@@ -399,7 +569,17 @@
           "small joys at home",
           "saving for the future",
           "caring for each other",
-          "planning time to rest"
+          "planning time to rest",
+          "a household routine",
+          "planning a day off",
+          "supporting children's learning",
+          "getting along with relatives",
+          "healthy daily habits",
+          "an important family decision",
+          "shopping together",
+          "sharing work stress",
+          "preserving family memories",
+          "respecting personal time"
         ]
       }
     },
@@ -426,7 +606,17 @@
           "ঘুমের আগে কথা",
           "নতুন কিছু শেখা",
           "আদুরে প্রশংসা",
-          "নিরাপদ অনুভব"
+          "নিরাপদ অনুভব",
+          "রূপকথার চরিত্র",
+          "ছোট্ট ছড়া বানানো",
+          "রঙিন খেলাধুলা",
+          "নিরাপদ দুষ্টুমি",
+          "প্রিয় কার্টুন",
+          "কল্পনার রাজ্য",
+          "ঘুমের প্রস্তুতি",
+          "নতুন শব্দ শেখা",
+          "প্রশংসায় হাসি",
+          "মন ভালো করার খেলা"
         ],
         "hi": [
           "लोरी की कहानी",
@@ -438,7 +628,17 @@
           "सोने से पहले बातें",
           "कुछ नया सीखना",
           "प्यारी तारीफ़",
-          "सुरक्षित महसूस करना"
+          "सुरक्षित महसूस करना",
+          "परी कथा का किरदार",
+          "छोटी कविता बनाना",
+          "रंगीन खेल",
+          "सुरक्षित शरारत",
+          "पसंदीदा कार्टून",
+          "कल्पना की दुनिया",
+          "सोने की तैयारी",
+          "नए शब्द सीखना",
+          "तारीफ़ पर मुस्कान",
+          "मन खुश करने वाला खेल"
         ],
         "en": [
           "a bedtime story",
@@ -450,7 +650,17 @@
           "talk before sleep",
           "learning something new",
           "an affectionate compliment",
-          "feeling safe and cared for"
+          "feeling safe and cared for",
+          "a fairy-tale character",
+          "making a little rhyme",
+          "colourful games",
+          "safe little mischief",
+          "a favourite cartoon",
+          "an imaginary kingdom",
+          "getting ready for bedtime",
+          "learning new words",
+          "smiling at a compliment",
+          "a game to cheer up"
         ]
       }
     },
@@ -477,7 +687,17 @@
           "সময় মেলানো",
           "অস্বস্তি জানানো",
           "ধীরে এগোনো",
-          "দ্বিতীয় দেখা"
+          "দ্বিতীয় দেখা",
+          "কফি খেতে দেখা",
+          "প্রথম কথার স্মৃতি",
+          "পছন্দের সিনেমা",
+          "ভ্রমণের স্বপ্ন",
+          "ব্যক্তিগত সীমা বোঝা",
+          "মেসেজের উত্তর দেরি",
+          "সৎ পরিচয় দেওয়া",
+          "একসঙ্গে ছবি তোলা",
+          "পরের ডেটের ভাবনা",
+          "সম্পর্কের গতি ঠিক করা"
         ],
         "hi": [
           "पहली मुलाक़ात की बात",
@@ -489,7 +709,17 @@
           "समय मिलाना",
           "असहजता बताना",
           "धीरे आगे बढ़ना",
-          "दूसरी मुलाक़ात"
+          "दूसरी मुलाक़ात",
+          "कॉफी पर मिलना",
+          "पहली बातचीत की याद",
+          "पसंदीदा फ़िल्म",
+          "घूमने का सपना",
+          "निजी सीमाएँ समझना",
+          "मैसेज का देर से जवाब",
+          "ईमानदारी से परिचय देना",
+          "साथ में तस्वीर लेना",
+          "अगली डेट का विचार",
+          "रिश्ते की गति तय करना"
         ],
         "en": [
           "the first introduction",
@@ -501,7 +731,17 @@
           "finding time to meet",
           "expressing discomfort",
           "taking things slowly",
-          "planning a second meeting"
+          "planning a second meeting",
+          "meeting for coffee",
+          "remembering the first conversation",
+          "a favourite movie",
+          "dreaming of a trip",
+          "understanding personal boundaries",
+          "a delayed text reply",
+          "introducing yourself honestly",
+          "taking a photo together",
+          "thinking about the next date",
+          "choosing the pace of dating"
         ]
       }
     },
@@ -528,7 +768,17 @@
           "বার্ষিক অনুষ্ঠানের স্মৃতি",
           "পুরোনো পাড়ার রাস্তা",
           "শৈশবের দুষ্টুমি",
-          "বহুদিন পর দেখা"
+          "বহুদিন পর দেখা",
+          "পাড়ার পুরোনো দোকান",
+          "স্কুলের বন্ধুদের দল",
+          "প্রিয় খেলার নিয়ম",
+          "পরীক্ষার দিনের কাণ্ড",
+          "পিকনিকের স্মৃতি",
+          "প্রথম সাইকেল চালানো",
+          "শৈশবের প্রিয় খাবার",
+          "উৎসবের দিনের আনন্দ",
+          "পুরোনো চিঠি",
+          "হারানো যোগাযোগ খোঁজা"
         ],
         "hi": [
           "स्कूल का पहला दिन",
@@ -540,7 +790,17 @@
           "वार्षिक समारोह की याद",
           "पुरानी गली",
           "बचपन की शरारत",
-          "बहुत समय बाद मिलना"
+          "बहुत समय बाद मिलना",
+          "मोहल्ले की पुरानी दुकान",
+          "स्कूल के दोस्तों का समूह",
+          "पसंदीदा खेल के नियम",
+          "परीक्षा के दिन की घटना",
+          "पिकनिक की याद",
+          "पहली बार साइकिल चलाना",
+          "बचपन का पसंदीदा खाना",
+          "त्योहार की खुशी",
+          "पुराना पत्र",
+          "खोया संपर्क ढूँढना"
         ],
         "en": [
           "the first day at school",
@@ -552,7 +812,17 @@
           "a school annual-day memory",
           "the old neighbourhood lane",
           "a childhood prank",
-          "meeting after many years"
+          "meeting after many years",
+          "the old neighbourhood shop",
+          "the school friends group",
+          "rules of a favourite game",
+          "an exam-day mishap",
+          "a picnic memory",
+          "learning to ride a bicycle",
+          "a childhood favourite food",
+          "joy from a festival day",
+          "an old letter",
+          "finding a lost connection"
         ]
       }
     },
@@ -579,7 +849,17 @@
           "আবার দেখা করার আশা",
           "সময় অঞ্চলের পার্থক্য",
           "একটি পুরোনো গান",
-          "চিঠির মতো বার্তা"
+          "চিঠির মতো বার্তা",
+          "ভয়েস মেসেজ শোনা",
+          "একই সময়ে আকাশ দেখা",
+          "দূর থেকে উৎসব পালন",
+          "হঠাৎ ভিডিও কল",
+          "অপেক্ষার ছোট উপহার",
+          "দৈনিক খোঁজের বার্তা",
+          "দূরত্বের ভুল বোঝাবুঝি",
+          "পরের দেখা গোনা",
+          "একসঙ্গে অনলাইন সিনেমা",
+          "মনের কথা লিখে পাঠানো"
         ],
         "hi": [
           "रात की ख़ामोशी",
@@ -591,7 +871,17 @@
           "फिर मिलने की उम्मीद",
           "समय का अंतर",
           "एक पुराना गीत",
-          "चिट्ठी जैसा संदेश"
+          "चिट्ठी जैसा संदेश",
+          "वॉइस मैसेज सुनना",
+          "एक ही समय आसमान देखना",
+          "दूर से त्योहार मनाना",
+          "अचानक वीडियो कॉल",
+          "इंतज़ार का छोटा तोहफ़ा",
+          "रोज़ हालचाल का संदेश",
+          "दूरी से हुई गलतफ़हमी",
+          "अगली मुलाक़ात का इंतज़ार",
+          "साथ में ऑनलाइन फ़िल्म",
+          "दिल की बात लिखकर भेजना"
         ],
         "en": [
           "the quiet of night",
@@ -603,7 +893,17 @@
           "hoping to meet again",
           "different time zones",
           "an old favourite song",
-          "a message that feels like a letter"
+          "a message that feels like a letter",
+          "listening to a voice message",
+          "looking at the sky at the same time",
+          "celebrating a festival from afar",
+          "an unexpected video call",
+          "a small gift during the wait",
+          "a daily check-in message",
+          "a misunderstanding caused by distance",
+          "counting down to the next meeting",
+          "watching a movie online together",
+          "writing a heartfelt message"
         ]
       }
     }
