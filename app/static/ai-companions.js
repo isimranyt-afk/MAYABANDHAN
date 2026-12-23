@@ -196,7 +196,7 @@ function knownProfiles(p){
   const normalized=value.map(k=>{
    if(!k||!Number.isInteger(Number(k.cat))||!Number.isInteger(Number(k.i)))return k;
    const sender=person(Number(k.cat),Number(k.i));
-   return {...k,name:sender.name,details:profileDetails(sender)};
+   return {...k,name:sender.name,relation:acquaintanceLine({cat:(sender.cat+p.i)%10,i:(sender.i*7+p.i*3)%20}),details:profileDetails(sender)};
   });
   localStorage.setItem('maya_known_profiles_'+p.id,JSON.stringify(normalized));
   return normalized;
