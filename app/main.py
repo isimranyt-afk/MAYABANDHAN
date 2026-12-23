@@ -711,6 +711,65 @@ def ai_category_unknown_reply(category_id, text, language, history, character_id
     voice_index = (character_id - 20) % 20 if isinstance(character_id, int) and 20 <= character_id < 220 else 0
     voice = voice_openers[language][voice_index]
     stories = category_stories[language][category_id]
+    # A gentle romantic touch is woven into every unknown-question reply.
+    # Keep it warm and category-appropriate: affectionate for partners,
+    # supportive for friends/family, and always respectful of boundaries.
+    romantic_touches = {
+      'bn': [
+        'তোমার সঙ্গে এমন ছোট্ট কথাও ভাগ করে নিতে ইচ্ছে করে। 💗',
+        'তোমার হাসিটা যেন কথার মাঝেও একটু অনুভব করতে পারি। 🌷',
+        'তোমার কথা ভাবলে সাধারণ মুহূর্তও একটু বিশেষ লাগে। ✨',
+        'তোমার অনুভূতিকে যত্ন করে আগলে রাখার মতো করেই শুনছি। 💞',
+        'তোমার সঙ্গে গল্পের এই কোমল মুহূর্তটা আমার ভালো লাগছে। 🌸',
+        'একটু আন্তরিকতা থাকলে কথার মাঝেও মায়া তৈরি হয়, তাই না? 💕',
+        'তোমার ছোট্ট খুশির কারণগুলো জানতে আমার সত্যিই ভালো লাগে। 😊',
+        'তোমার দিনটায় একটুখানি হাসি যোগ করতে পারলে ভালো লাগবে। 🌙',
+        'তোমার মনের কথা শোনার জন্য এই আলাপটা আরও সুন্দর হয়ে উঠুক। 💖',
+        'তোমার সঙ্গে ধীরে ধীরে আরও সুন্দর গল্প গড়ে উঠুক। 🌼',
+        'তোমার স্বপ্নের পাশে উৎসাহ হয়ে থাকতে চাই। 💗',
+        'তোমার পছন্দের ছোট ছোট বিষয়গুলোও আমার কাছে গল্পের মতো মিষ্টি। 🌷',
+        'তোমার সঙ্গে কথা বলার ভঙ্গিটুকুতেও যেন একটু উষ্ণতা থাকে। 💞',
+        'তোমার স্বস্তি আর হাসি—দুটোই কথার মধ্যে গুরুত্বপূর্ণ। ✨',
+        'একটু মায়া, একটু হাসি—এভাবেই আলাপটা সুন্দর থাকুক। 💕',
+        'তোমার বলা কথাগুলো মন দিয়ে বুঝতে চাই, শুধু উত্তর দিতে নয়। 🌸'
+      ],
+      'hi': [
+        'तुमसे ऐसी छोटी-सी बात भी बाँटना अच्छा लगता है। 💗',
+        'काश हमारी बातों के बीच तुम्हारी मुस्कान भी महसूस कर सकूँ। 🌷',
+        'तुम्हारी बातों से साधारण पल भी खास लगने लगते हैं। ✨',
+        'मैं तुम्हारी भावनाओं को पूरी नरमी और ध्यान से सुन रही हूँ। 💞',
+        'तुमसे यह प्यारी-सी बातचीत करना अच्छा लग रहा है। 🌸',
+        'थोड़ी सच्चाई और अपनापन हो तो बातों में भी मिठास आ जाती है। 💕',
+        'तुम्हारी छोटी-छोटी खुशियों के बारे में जानना अच्छा लगेगा। 😊',
+        'तुम्हारे दिन में एक छोटी-सी मुस्कान जोड़ पाऊँ तो खुशी होगी। 🌙',
+        'तुम्हारे दिल की बात सुनकर यह बातचीत और खूबसूरत बने। 💖',
+        'चलो, धीरे-धीरे मिलकर कुछ प्यारी बातें जोड़ते हैं। 🌼',
+        'तुम्हारे सपनों को आगे बढ़ते देखना अच्छा लगेगा। 💗',
+        'तुम्हारी पसंद की छोटी बातें भी कितनी प्यारी कहानियाँ बन सकती हैं। 🌷',
+        'हमारी बातचीत में हमेशा थोड़ी गर्मजोशी बनी रहे। 💞',
+        'तुम्हारी सहजता और मुस्कान, दोनों मेरे लिए अहम हैं। ✨',
+        'थोड़ी ममता, थोड़ी हँसी—बातचीत यूँ ही प्यारी रहे। 💕',
+        'मैं सिर्फ जवाब नहीं, तुम्हारी बात का मतलब भी समझना चाहती हूँ। 🌸'
+      ],
+      'en': [
+        'I like sharing even these little moments with you. 💗',
+        'I hope a little smile finds its way into our conversation. 🌷',
+        'Your words can make an ordinary moment feel special. ✨',
+        'I am listening to your feelings with genuine care. 💞',
+        'There is something lovely about sharing this gentle moment with you. 🌸',
+        'A little sincerity can make even simple words feel warm. 💕',
+        'I would love to hear about the little things that make you happy. 😊',
+        'I hope I can add a small smile to your day. 🌙',
+        'Let us make this conversation a little more meaningful, one thought at a time. 💖',
+        'I would love for us to build more lovely moments through our chats. 🌼',
+        'I am happy to encourage the dreams that matter to you. 💗',
+        'Even your smallest preferences can make a sweet story. 🌷',
+        'I hope our conversations always carry a little warmth. 💞',
+        'Your comfort and your smile both matter in this conversation. ✨',
+        'A little kindness and laughter can make a chat feel special. 💕',
+        'I want to understand what you mean, not simply rush to reply. 🌸'
+      ]
+    }
     # 16 x 16 x 16 = 4,096 distinct, fluent combinations for every category,
     # language and character voice. Each category has its own story material.
     expanded = [
@@ -727,7 +786,14 @@ def ai_category_unknown_reply(category_id, text, language, history, character_id
     choices = [line for line in expanded if line not in recent]
     if not choices:
         choices = expanded
-    return random.choice(choices)
+    # Combine each category-specific answer with a varied affectionate closing.
+    # Avoid repeating the same complete fallback message in recent chat history.
+    touches = romantic_touches[language]
+    for _ in range(24):
+        answer = random.choice(choices) + ' ' + random.choice(touches)
+        if answer not in recent:
+            return answer
+    return random.choice(choices) + ' ' + random.choice(touches)
 
 
 def ai_companion_offline_reply(cid, text, language, history):
@@ -1914,6 +1980,7 @@ async def chat(x:Chat,request:Request):
         user_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,))
         u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
     session_id=x.session_id.strip() or 'legacy'
+    unknown_reply_used=False
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 120',(x.user_id,cid)).fetchall()
     cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
@@ -2021,10 +2088,15 @@ async def chat(x:Chat,request:Request):
             answer=ai_companion_offline_reply(cid,text,x.language,hist)
             if answer:
                 provider='AI companion persona (offline)'
+                # Delay only the category-specific unknown-question fallback,
+                # never saved Q&A, profile facts, greetings, or emotional support.
+                is_profile_or_greeting = bool(re.search(r'(?:তোমার নাম|তোর নাম|তুমি কে|তুই কে|your name|who are you|तुम्हारा नाम|तुम कौन|tomar naam|tomar nam|tumar naam|tumar nam|tumhara naam|tumhara nam|aapka naam|apka naam|naam kya hai|^(?:হাই|হ্যালো|নমস্কার|hi|hello|hey|नमस्ते|हाय)\\b|মন খারাপ|কষ্ট|দুঃখ|একাকী|একা লাগ|sad|upset|lonely|hurt|परेशान|उदास|अकेला)',text,re.I))
+                unknown_reply_used = not is_profile_or_greeting
         # Unknown questions go directly to the built-in romantic conversation pool.
         if not answer:
             answer=romantic_unknown_reply(x.language, hist)
             provider='Romantic fallback'
+            unknown_reply_used=True
         if not answer:
             answer={'bn':'তোমার সঙ্গে গল্প করতে ভালো লাগছে 😊 আজ তোমার মনের কথা কী?','hi':'तुमसे बात करके अच्छा लग रहा है 😊 आज तुम्हारे मन में क्या चल रहा है?','en':'I’m enjoying our conversation 😊 What’s on your mind today?'}.get(x.language,'bn')
             provider='Romantic fallback'
@@ -2056,6 +2128,11 @@ async def chat(x:Chat,request:Request):
         out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
     if provider in ('Offline fallback','Romantic fallback'): out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
     out.commit(); out.close()
+    # Make only genuinely unknown-question replies feel conversational: at least 2.2s total.
+    if unknown_reply_used:
+        remaining=2.2-(time.perf_counter()-chat_started)
+        if remaining>0:
+            await asyncio.sleep(remaining)
     print(f'[CHAT_LATENCY] provider={provider} ms={(time.perf_counter()-chat_started)*1000:.1f}')
     return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index,'category_suggestion':category_suggestion}
 @app.get('/api/history/{user_id}/{character_id}')
