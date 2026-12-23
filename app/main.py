@@ -2128,11 +2128,11 @@ async def chat(x:Chat,request:Request):
         out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
     if provider in ('Offline fallback','Romantic fallback'): out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
     out.commit(); out.close()
-    # Make only genuinely unknown-question replies feel conversational: at least 2.2s total.
-    if unknown_reply_used:
-        remaining=2.2-(time.perf_counter()-chat_started)
-        if remaining>0:
-            await asyncio.sleep(remaining)
+    # Every character reply has a consistent minimum five-second response time.
+    # This applies to saved answers, profile answers, fallbacks, and future reply sources.
+    remaining=5.0-(time.perf_counter()-chat_started)
+    if remaining>0:
+        await asyncio.sleep(remaining)
     print(f'[CHAT_LATENCY] provider={provider} ms={(time.perf_counter()-chat_started)*1000:.1f}')
     return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index,'category_suggestion':category_suggestion}
 @app.get('/api/history/{user_id}/{character_id}')
