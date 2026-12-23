@@ -250,10 +250,9 @@ async function deliverPendingStoryShares(recipient){
  try{while(activeGirl&&activeGirl.id===recipient.id){const queue=readStoredList(key);if(!queue.length)break;const item=queue[0];if(!isSharedStoryLive(item)){queue.shift();localStorage.setItem(key,JSON.stringify(queue));continue;}if(!item.cardSent){storyCardMessage(item);item.cardSent=true;queue[0]=item;localStorage.setItem(key,JSON.stringify(queue));}
   const replies=Array.isArray(item.replies)?item.replies:[];let interrupted=false;
   while(Number(item.replyIndex||0)<replies.length){
-   await new Promise(resolve=>setTimeout(resolve,2000));
    if(!isSharedStoryLive(item)||!activeGirl||activeGirl.id!==recipient.id){interrupted=true;break;}
    const stillQueued=readStoredList(key);if(!stillQueued.length||stillQueued[0].id!==item.id){interrupted=true;break;}
-   const indicator=showTyping();await new Promise(resolve=>setTimeout(resolve,900));if(indicator.isConnected)indicator.remove();
+   const indicator=showTyping();await new Promise(resolve=>setTimeout(resolve,5000));if(indicator.isConnected)indicator.remove();
    if(!isSharedStoryLive(item)||!activeGirl||activeGirl.id!==recipient.id){interrupted=true;break;}
    const index=Number(item.replyIndex||0);message('bot',replies[index]);item.replyIndex=index+1;queue[0]=item;localStorage.setItem(key,JSON.stringify(queue));
   }
@@ -575,7 +574,7 @@ function profileCardMessage(profile){
 }
 function renderSharedMessages(messages,recipientId){
  let chain=shareRenderChains.get(recipientId)||Promise.resolve();
- (messages||[]).filter(isCurrentShareMessage).forEach(m=>{const key=recipientId+':'+m.shareId+':'+(m.role==='profile-card'?'card':m.content);if(renderedShareMessages.has(key))return;renderedShareMessages.add(key);chain=chain.then(()=>new Promise(resolve=>{const draw=()=>{if(activeGirl&&activeGirl.id===recipientId){m.role==='profile-card'?profileCardMessage(m.profile||{}):message(m.role,m.content,false);}resolve();};if(m.role==='profile-card'){draw();return;}if(activeGirl&&activeGirl.id===recipientId){const indicator=showTyping();setTimeout(()=>{if(indicator.isConnected)indicator.remove();draw();},1600);}else resolve();}));});
+ (messages||[]).filter(isCurrentShareMessage).forEach(m=>{const key=recipientId+':'+m.shareId+':'+(m.role==='profile-card'?'card':m.content);if(renderedShareMessages.has(key))return;renderedShareMessages.add(key);chain=chain.then(()=>new Promise(resolve=>{const draw=()=>{if(activeGirl&&activeGirl.id===recipientId){m.role==='profile-card'?profileCardMessage(m.profile||{}):message(m.role,m.content,false);}resolve();};if(m.role==='profile-card'){draw();return;}if(activeGirl&&activeGirl.id===recipientId){const indicator=showTyping();setTimeout(()=>{if(indicator.isConnected)indicator.remove();draw();},5000);}else resolve();}));});
  shareRenderChains.set(recipientId,chain);return chain;
 }
 function deliverPendingShares(recipient){
@@ -600,13 +599,13 @@ function deliverPendingShares(recipient){
 let processingPending=false;
 async function deliverText(text,fromQueue=false){
  if(!activeGirl||!isOnline(activeGirl)){if(activeGirl){pendingTexts.push(text);savePendingTexts(activeGirl.id,pendingTexts);}return false;}
- const targetId=activeGirl.id,indicator=showTyping(),clearTyping=()=>{if(indicator.isConnected)indicator.remove();};
+ const targetId=activeGirl.id,replyStartedAt=Date.now(),indicator=showTyping(),clearTyping=()=>{if(indicator.isConnected)indicator.remove();},waitMinimum=async()=>{const remaining=5000-(Date.now()-replyStartedAt);if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));};
  busy=true;$('#aiChatSend').disabled=true;$('#aiChatInput').disabled=true;
  try{
   const instantAnswer=localCharacterAnswer(activeGirl,text);
-  if(instantAnswer){clearTyping();if(activeGirl&&activeGirl.id===targetId)message('bot',instantAnswer);if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}
+  if(instantAnswer){await waitMinimum();clearTyping();if(activeGirl&&activeGirl.id===targetId)message('bot',instantAnswer);if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}
   const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
-  clearTyping();
+  await waitMinimum();clearTyping();
   const reply=String(r.reply||tr('fail'));
   if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl)){
    message('bot',reply);
@@ -615,7 +614,7 @@ async function deliverText(text,fromQueue=false){
   if(fromQueue){markCompanionUnread(targetId);updatePresence();}
   return true;
  }catch(err){
-  clearTyping();
+  await waitMinimum();clearTyping();
   if(activeGirl&&activeGirl.id===targetId)message('bot',tr('fail'));
   console.warn('AI companion reply failed:',err);return false;
  }finally{clearTyping();busy=false;$('#aiChatSend').disabled=false;$('#aiChatInput').disabled=false;}
