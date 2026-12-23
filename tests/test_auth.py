@@ -1,0 +1,67 @@
+import uuid
+import pytest
+from fastapi.testclient import TestClient
+import app.main as main
+
+
+@pytest.mark.parametrize("identifier", [
+    lambda token: f"maya-{token}@example.com",
+    lambda token: f"+9198{token[:8]}",
+])
+def test_register_login_session_and_logout(identifier,monkeypatch):
+    monkeypatch.setenv('AUTH_SECRET','ci-auth-secret-value-at-least-32-bytes-long')
+    token=uuid.uuid4().hex[:8]
+    identity=identifier(token) if "@" in identifier(token) else f"+9198{int(token,16):08d}"
+    client=TestClient(main.app,base_url="https://testserver")
+    user_id=None
+    try:
+        # Protected app routes must not accept a caller-supplied user id alone.
+        denied=client.post("/api/setup",json={
+            "user_id":"forged-user","name":"Test","character_id":0
+        })
+        assert denied.status_code==401
+
+        created=client.post("/api/auth/register",json={
+            "identifier":identity,"password":"secure-test-password","name":"Auth Test"
+        })
+        assert created.status_code==200,created.text
+        user_id=created.json()["user_id"]
+        assert client.get("/api/auth/session").json()["authenticated"] is True
+
+        setup=client.post("/api/setup",json={
+            "user_id":user_id,"name":"Auth Test","character_id":0
+        })
+        assert setup.status_code==200,setup.text
+
+        duplicate=client.post("/api/auth/register",json={
+            "identifier":identity,"password":"secure-test-password","name":"Duplicate"
+        })
+        assert duplicate.status_code==409
+
+        client.cookies.clear()
+        wrong=client.post("/api/auth/login",json={
+            "identifier":identity,"password":"wrong-password"
+        })
+        assert wrong.status_code==401
+
+        login=client.post("/api/auth/login",json={
+            "identifier":identity,"password":"secure-test-password"
+        })
+        assert login.status_code==200,login.text
+        assert client.get("/api/auth/session").json()["user_id"]==user_id
+        assert client.get(f"/api/profile/{user_id}").status_code==200
+
+        assert client.post("/api/auth/logout").status_code==200
+        client.cookies.clear()
+        assert client.get("/api/auth/session").json()["authenticated"] is False
+        assert client.get(f"/api/profile/{user_id}").status_code==401
+    finally:
+        if user_id:
+            c=main.db()
+            c.execute("DELETE FROM messages WHERE user_id=?",(user_id,))
+            c.execute("DELETE FROM auth_accounts WHERE user_id=?",(user_id,))
+            c.execute("DELETE FROM users WHERE id=?",(user_id,))
+            c.execute("DELETE FROM auth_attempts WHERE identity=?",(identity,))
+            c.commit()
+            c.close()
+        client.close()

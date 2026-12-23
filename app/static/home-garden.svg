@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1600" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#120d2b"/><stop offset=".48" stop-color="#38205b"/><stop offset="1" stop-color="#160e2c"/></linearGradient>
+ <radialGradient id="moon"><stop stop-color="#fff9f2"/><stop offset=".65" stop-color="#ffd7ee"/><stop offset="1" stop-color="#eaa4ef"/></radialGradient>
+ <linearGradient id="path" x2="0" y2="1"><stop stop-color="#9c70a8" stop-opacity=".08"/><stop offset="1" stop-color="#f4a9d2" stop-opacity=".42"/></linearGradient>
+ <linearGradient id="lantern" x2="0" y2="1"><stop stop-color="#ffe8a6"/><stop offset="1" stop-color="#ff9b54"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#ffb9e1" stop-opacity=".55"/><stop offset="1" stop-color="#ffb9e1" stop-opacity="0"/></radialGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="26"/></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="8"/></filter>
+ <g id="flower"><circle r="8" fill="#ffe0f0"/><ellipse cy="-12" rx="8" ry="14" fill="#ff80bd"/><ellipse cy="-12" rx="8" ry="14" fill="#e85aa7" transform="rotate(72)"/><ellipse cy="-12" rx="8" ry="14" fill="#ff9acb" transform="rotate(144)"/><ellipse cy="-12" rx="8" ry="14" fill="#e85aa7" transform="rotate(216)"/><ellipse cy="-12" rx="8" ry="14" fill="#ff9acb" transform="rotate(288)"/><circle r="5" fill="#ffe7a6"/></g>
+</defs>
+<rect width="900" height="1600" fill="url(#sky)"/>
+<circle cx="685" cy="250" r="195" fill="#e77bd5" opacity=".14" filter="url(#blur)"/>
+<circle cx="685" cy="250" r="102" fill="url(#moon)"/>
+<g fill="#fff" opacity=".6"><circle cx="150" cy="170" r="2"/><circle cx="340" cy="95" r="2"/><circle cx="520" cy="360" r="2"/><circle cx="810" cy="480" r="2"/><circle cx="430" cy="240" r="1.8"/><circle cx="90" cy="460" r="2"/><circle cx="780" cy="90" r="1.5"/></g>
+<path d="M0 850 Q160 680 330 820 T650 760 T900 840 V1600 H0Z" fill="#21143c" opacity=".72"/>
+<path d="M0 1100 Q190 850 340 1040 T680 980 T900 1080 V1600 H0Z" fill="#140f2b"/>
+<path d="M360 1600 Q420 1260 435 1050 Q450 870 485 770 Q570 880 590 1050 Q630 1320 730 1600Z" fill="url(#path)" opacity=".8"/>
+<path d="M440 1600 Q470 1300 475 1080 Q480 900 490 800" stroke="#f8c5e8" stroke-opacity=".3" stroke-width="5" fill="none"/>
+<g opacity=".7" fill="#f6b8df"><ellipse cx="480" cy="1260" rx="4" ry="11" transform="rotate(35 480 1260)"/><ellipse cx="550" cy="1450" rx="4" ry="11" transform="rotate(-28 550 1450)"/><ellipse cx="420" cy="1500" rx="4" ry="11" transform="rotate(55 420 1500)"/><ellipse cx="515" cy="1110" rx="3" ry="8" transform="rotate(-32 515 1110)"/></g>
+<!-- blossom canopy -->
+<path d="M-40 40 Q160 90 260 260 Q360 380 470 390" stroke="#20132b" stroke-width="44" fill="none"/>
+<path d="M65 10 Q140 180 330 230 M140 110 Q250 210 400 300 M0 280 Q160 300 250 470" stroke="#29162f" stroke-width="18" fill="none"/>
+<g opacity=".98">
+<use href="#flower" x="60" y="90"/><use href="#flower" x="125" y="150"/><use href="#flower" x="205" y="115"/><use href="#flower" x="275" y="220"/><use href="#flower" x="350" y="270"/><use href="#flower" x="420" y="350"/><use href="#flower" x="175" y="320"/><use href="#flower" x="70" y="390"/><use href="#flower" x="250" y="420"/>
+</g>
+<!-- lanterns -->
+<g transform="translate(160 500)"><path d="M0 -160 V-10" stroke="#4b2b45" stroke-width="7"/><path d="M-38 -12 H38 L27 85 H-27Z" fill="#44243d" stroke="#e5a7c9" stroke-width="4"/><path d="M-22 0 H22 L16 70 H-16Z" fill="url(#lantern)"/><circle cy="30" r="82" fill="#ffb85e" opacity=".22" filter="url(#soft)"/><path d="M-45 -12 Q0 -55 45 -12" fill="none" stroke="#e5a7c9" stroke-width="5"/></g>
+<g transform="translate(740 1050) scale(.72)"><path d="M0 -150 V-10" stroke="#4b2b45" stroke-width="8"/><path d="M-38 -12 H38 L27 85 H-27Z" fill="#44243d" stroke="#e5a7c9" stroke-width="4"/><path d="M-22 0 H22 L16 70 H-16Z" fill="url(#lantern)"/><circle cy="30" r="82" fill="#ffb85e" opacity=".25" filter="url(#soft)"/></g>
+<!-- rose beds -->
+<g fill="#2c1741"><path d="M0 1120 Q100 920 250 1080 Q330 1180 310 1600 H0Z"/><path d="M900 1120 Q760 940 680 1120 Q620 1290 650 1600 H900Z"/></g>
+<g>
+<use href="#flower" x="35" y="1180"/><use href="#flower" x="120" y="1100"/><use href="#flower" x="220" y="1220"/><use href="#flower" x="70" y="1380"/><use href="#flower" x="180" y="1480"/><use href="#flower" x="820" y="1190"/><use href="#flower" x="735" y="1290"/><use href="#flower" x="850" y="1430"/><use href="#flower" x="690" y="1510"/>
+</g>
+<g fill="#ff9fcf" opacity=".8"><circle cx="300" cy="700" r="4"/><circle cx="620" cy="610" r="3"/><circle cx="780" cy="740" r="4"/><circle cx="370" cy="900" r="3"/><circle cx="550" cy="520" r="3"/></g>
+<rect width="900" height="1600" fill="url(#glow)" opacity=".12"/>
+<rect width="900" height="1600" fill="#10091d" opacity=".22"/>
+</svg>

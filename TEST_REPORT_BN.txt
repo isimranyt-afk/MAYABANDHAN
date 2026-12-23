@@ -1,0 +1,23 @@
+মায়াবন্ধন — পুনরায় চালানো স্বয়ংক্রিয় পরীক্ষার প্রতিবেদন
+তারিখ: ১৯ ডিসেম্বর ২০২৬
+
+PASS:
+1. Python compileall
+2. JavaScript syntax check (node --check)
+3. FastAPI TestClient smoke test
+4. Homepage HTTP 200
+5. Character API: ১০টি চরিত্র
+6. Character image routes: ১০/১০ HTTP 200
+7. Profile setup endpoint
+8. Chat endpoint (local fallback/knowledge path)
+9. Chat history retrieval
+10. Admin stats without password returns 403
+11. SQLite Q&A row count: 552,983
+12. Fresh install test: database অনুপস্থিত অবস্থায় প্রথম import-এ ৫৫২,৯৮৩ Q&A row তৈরি
+13. ZIP integrity
+
+সীমাবদ্ধতা:
+- API key-গুলো চ্যাটে প্রকাশিত হয়েছে; সেগুলো এই প্যাকেজে সংরক্ষণ করা হয়নি। পুরোনো key revoke করে নতুন key server environment-এ বসাতে হবে।
+- Gemini/Groq/OpenRouter/SambaNova/Cohere-এর লাইভ API call এই পরিবেশে network access না থাকায় যাচাই করা যায়নি।
+- এটি deploy-ready PWA/source project; signed Android APK নয়।
+- Live hosting deploy করতে ব্যবহারকারীর নিজস্ব GitHub/Render account ও অনুমোদন প্রয়োজন।
