@@ -1240,7 +1240,7 @@ def _category_qa_search_index(category_id, language):
                             'bn': f" বিশেষ করে {topic} ক্ষেত্রে তোমার পছন্দ ও স্বস্তিকে গুরুত্ব দেব।",
                             'hi': f" खासकर {topic} के मामले में तुम्हारी पसंद और सहजता को महत्व दूँगा।",
                             'en': f" For {topic}, I would keep your preferences and comfort in mind."
-                        }[lang]
+                        }[language]
                 roman = _indic_to_roman(question)
                 idx = len(entries)
                 entries.append((roman, answer))
