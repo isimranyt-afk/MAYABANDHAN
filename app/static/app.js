@@ -870,7 +870,37 @@ function restoreMayaUpdateButton(line){
 }
 function showMayaUpdate(){
  if(mayaUpdateBusy)return;
- if(window.AndroidLocalAI){if(AndroidLocalAI.hasModel()){toast(language==='bn'?'AI মডেল আগে থেকেই ইনস্টল আছে।':language==='hi'?'AI मॉडल पहले से इंस्टॉल है।':'AI model is already installed.');return;}const notice=language==='bn'?'প্রায় ৫৮৫ MB-এর Gemma AI মডেল ডাউনলোড হবে। চালিয়ে গেলে Gemma লাইসেন্সের শর্ত মেনে নিচ্ছো। ডাউনলোডের জন্য ইন্টারনেট ও পর্যাপ্ত স্টোরেজ লাগবে।':'A Gemma AI model of about 585 MB will be downloaded. Continuing means you agree to the Gemma license terms. Internet and enough free storage are required.';if(confirm(notice)){AndroidLocalAI.downloadModel();}return;}
+ if(window.AndroidLocalAI){
+  const line=$('#mayaHomeUpdateLine');
+  const button=$('#mayaAppUpdate');
+  if(!line||!button)return;
+  const progress=document.createElement('div');
+  progress.className='maya-inline-update-progress';
+  progress.innerHTML='<div class="maya-inline-update-track"><div class="maya-inline-update-fill"></div></div><span class="maya-inline-update-percent">0%</span><span class="maya-inline-update-status"></span>';
+  button.replaceWith(progress);
+  const fill=progress.querySelector('.maya-inline-update-fill');
+  const percent=progress.querySelector('.maya-inline-update-percent');
+  const status=progress.querySelector('.maya-inline-update-status');
+  const setProgress=(value,label)=>{
+   const n=Math.max(0,Math.min(100,Number(value)||0));
+   fill.style.width=n+'%';percent.textContent=n+'%';
+   status.textContent=label|| (n>=100?(language==='bn'?'সম্পন্ন':language==='hi'?'पूरा हुआ':'Complete'):(language==='bn'?'আপডেট হচ্ছে':language==='hi'?'अपडेट हो रहा है':'Updating'));
+  };
+  window.onLocalAIDownloadProgress=(value)=>setProgress(value);
+  window.onLocalAIModelReady=(ok,message)=>{
+   if(ok){setProgress(100,language==='bn'?'সম্পন্ন':language==='hi'?'पूरा हुआ':'Complete');mayaUpdateBusy=false;return;}
+   status.textContent=message|| (language==='bn'?'আপডেট ব্যর্থ হয়েছে':language==='hi'?'अपडेट विफल हुआ':'Update failed');
+   percent.textContent='';
+   const retry=document.createElement('button');retry.className='update-retry';retry.textContent=language==='bn'?'আবার চেষ্টা':language==='hi'?'फिर कोशिश करें':'Retry';
+   retry.onclick=()=>{progress.remove();restoreMayaUpdateButton(line);mayaUpdateBusy=false;showMayaUpdate();};
+   progress.appendChild(retry);mayaUpdateBusy=false;
+  };
+  mayaUpdateBusy=true;
+  if(AndroidLocalAI.hasModel()){setProgress(100,language==='bn'?'সম্পন্ন':language==='hi'?'पूरा हुआ':'Complete');mayaUpdateBusy=false;return;}
+  setProgress(0);
+  try{AndroidLocalAI.downloadModel();}catch(error){window.onLocalAIModelReady(false,error.message||'Update failed');}
+  return;
+ }
  if(!mayaUpdateRegistration){location.reload();return;}
  mayaUpdateBusy=true;mayaUpdateAvailable=false;syncMayaUpdateLine();
  const line=$('#mayaHomeUpdateLine');
