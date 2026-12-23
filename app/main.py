@@ -3281,11 +3281,16 @@ async def chat(x:Chat,request:Request):
     # QA/profile/safety answers must never leak into Hindi or English chats.
     # Final language gate: never return a saved/profile/safety answer in a
     # script that conflicts with the language selected in the app.
-    if not _reply_matches_language(answer, x.language):
+    if romanized_bengali:
+        # Keep the response in the same Roman-Bengali writing style as the input,
+        # even when the answer came from the native-script Q&A bank.
+        if re.search(r'[\\u0980-\\u09ff]', str(answer or '')):
+            answer = _indic_to_roman(answer)
+    elif not _reply_matches_language(answer, x.language):
         answer = romantic_unknown_reply(x.language, hist)
         provider = 'Romantic fallback'
-    # Defensive second check in case a malformed fallback line entered the pool.
-    if not _reply_matches_language(answer, x.language):
+    # Defensive second check for native-script Bengali, Hindi, and English.
+    if not romanized_bengali and not _reply_matches_language(answer, x.language):
         answer = {
             'bn': 'তোমার সঙ্গে কথা বলতে ভালো লাগছে 😊 আজ কী নিয়ে গল্প করবে?',
             'hi': 'तुमसे बात करके अच्छा लग रहा है 😊 आज किस बारे में बात करें?',
