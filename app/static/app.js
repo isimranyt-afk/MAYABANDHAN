@@ -878,7 +878,7 @@ function showMayaUpdate(){
  })();
 }
 const mayaIsStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
-if(mayaIsStandalone&&'serviceWorker'in navigator){
+if('serviceWorker'in navigator){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(mayaUpdateReloading)return;mayaUpdateReloading=true;if(mayaUpdateBusy)return;location.reload()});
  navigator.serviceWorker.register('/static/sw.js').then(reg=>{
   watchMayaServiceWorker(reg);
@@ -1113,15 +1113,8 @@ $('#logoutBtn').onclick=async()=>{
  localStorage.removeItem('maya_uid');localStorage.removeItem('maya_remember_token');location.reload();
 };
 async function bootAuth(){
- const installed=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+ // Allow the same app to open in a normal browser as well as installed PWA mode.
  const gate=$('#installGate');
- if(!installed){
-  const shell=$('.shell');if(shell)shell.style.display='none';
-  if(gate)gate.style.display='flex';
-  const picker=$('#gateLanguage');if(picker){picker.value=language;picker.addEventListener('change',()=>{const selected=picker.value;if(!ACTIVE_LANGUAGES.includes(selected)){showComingSoon(selected,'gate');picker.value=language;return}language=selected;localStorage.maya_language=language;closeComingSoon();renderInstallGate()});}
-  renderInstallGate();
-  return;
- }
  if(gate)gate.style.display='none';
  const shell=$('.shell');if(shell)shell.style.display='';
  const splash=$('#launchSplash');
