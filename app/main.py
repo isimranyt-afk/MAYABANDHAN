@@ -1271,7 +1271,12 @@ def _load_ai_category_file(category_id):
     except Exception:
         return {}
 
-def _category_redirect_target(text):
+def _category_redirect_target(text, language=None, exclude_category=None):
+    """Detect a better-fit category from intent rules and the complete category Q&A bank.
+
+    The language-aware Q&A fallback means questions already present in any category
+    can be routed even when they do not contain one of the small set of legacy keywords.
+    """
     raw = norm(text)
     rules = [
       (5, r'\b(wife|marriage|married life|husband|spouse|shaadi|shadi|biye|biya|bou|bouma|patni|biwi|grihostho|sangsar)\b|বিয়ে|বিয়ে|বউ|স্ত্রী|স্বামী|সংসার|शादी|पत्नी|पति|विवाह'),
@@ -1286,8 +1291,19 @@ def _category_redirect_target(text):
       (3, r'\b(romantic partner|romantic relationship|romance|romantic|love story|prem kahani|romantic baat)\b|রোমান্টিক পার্টনার|রোমান্টিক সম্পর্ক|প্রেমের গল্প|रोमांटिक पार्टनर|रोमांटिक रिश्ता|प्यार की कहानी')
     ]
     for target, pattern in rules:
-        if re.search(pattern, raw, re.I):
+        if target != exclude_category and re.search(pattern, raw, re.I):
             return target
+
+    # Full-bank fallback: compare against every other category's actual Q&A
+    # using the same native-script, Romanized, partial-input and typo-tolerant
+    # matcher used for ordinary answers. Indexes are cached per category/language.
+    languages = (language,) if language in ('bn', 'hi', 'en') else ('bn', 'hi', 'en')
+    for lang in languages:
+        for target in range(10):
+            if target == exclude_category:
+                continue
+            if _find_category_qa_entry(target, lang, text):
+                return target
     return None
 
 _CATEGORY_CHARACTER_VOICES = {
@@ -1506,7 +1522,7 @@ def ai_category_qa_answer(category_id, text, language, character_id=None, includ
     if not isinstance(category_id, int) or not 0 <= category_id < 10 or language not in ('bn', 'hi', 'en'):
         return None
     key = norm(text)
-    target = _category_redirect_target(text)
+    target = _category_redirect_target(text, language=language, exclude_category=category_id)
     if target is not None and target != category_id:
         cat_name = str(AI_COMPANION_CATEGORIES[target][language]).strip()
         # These are the actual 20 generated character profiles assigned to this category.

@@ -172,3 +172,28 @@ def test_v8_addon_has_10000_unique_templates_per_category_and_language():
         assert len(set(addon['question_templates'][language])) == 500
         assert len(addon['answer_templates'][language]) == 500
         assert len(set(addon['answer_templates'][language])) == 500
+
+
+
+def test_full_category_qa_bank_routes_questions_to_the_matching_other_category():
+    # Use real loaded Q&A questions, not hand-picked category keywords.
+    source_category = 0
+    for target_category in range(1, 10):
+        data = _load_ai_category_file(target_category)
+        question = data["qa"]["en"][0]["question"]
+        assert _category_redirect_target(
+            question, language="en", exclude_category=source_category
+        ) == target_category
+
+
+def test_category_suggestion_metadata_uses_the_target_category_profile_ids():
+    for source_category, target_category in ((0, 1), (1, 2), (2, 7), (7, 8), (8, 9)):
+        data = _load_ai_category_file(target_category)
+        question = data["qa"]["en"][0]["question"]
+        result = ai_category_qa_answer(
+            source_category, question, "en", include_metadata=True
+        )
+        assert result["category_suggestion"]["category_id"] == target_category
+        ids = result["category_suggestion"]["character_ids"]
+        assert len(ids) == 5
+        assert all(target_category * 20 + 20 <= value < target_category * 20 + 40 for value in ids)
