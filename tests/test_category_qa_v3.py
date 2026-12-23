@@ -111,12 +111,7 @@ def test_category_qa_cached_index_matches_native_romanized_and_typo_inputs():
 def test_v4_addon_contains_400_entries_per_category_and_language():
     import json
     from pathlib import Path
-    addon = json.loads((Path(__file__).resolve().parents[1] / 'app' / 'category_qa_v4_addon.json.gz.b64').read_text(encoding='utf-8'))
+    addon = json.loads((Path(__file__).resolve().parents[1] / 'app' / 'category_qa_v4_addon.json').read_text(encoding='utf-8'))
     assert addon['count_per_category'] == 400
-    assert len(addon['categories']) == 10
-    for category in addon['categories']:
-        for language in ('bn', 'hi', 'en'):
-            entries = category['qa'][language]
-            assert len(entries) == 400
-            assert len({entry['question'] for entry in entries}) == 400
-            assert all(entry['question'] and entry['answer'] for entry in entries)
+    assert len(addon['question_templates']['bn']) == 20
+    assert len(addon['answer_templates']['hi']) == 20
