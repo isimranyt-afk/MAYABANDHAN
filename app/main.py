@@ -1,4 +1,4 @@
-import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip, base64
+import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip, base64, difflib
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -981,10 +981,87 @@ def _reply_matches_language(value, language):
     return False
 
 @lru_cache(maxsize=10)
+def _indic_to_roman(value):
+    """Approximate common Bengali/Devanagari roman spellings for Q&A matching."""
+    text = unicodedata.normalize('NFC', str(value or '')).lower()
+    bengali = bool(re.search(r'[\\u0980-\\u09ff]', text))
+    consonants = {
+      'ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'ny',
+      'ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'t','থ':'th','দ':'d','ধ':'dh','ন':'n',
+      'প':'p','ফ':'ph','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ল':'l','শ':'sh','ষ':'sh','স':'s','হ':'h','ড়':'r','ঢ়':'rh','য়':'y',
+      'क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'ng','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'ny',
+      'ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n',
+      'प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h'
+    }
+    vowels = {'অ':'o','আ':'a','ই':'i','ঈ':'i','উ':'u','ঊ':'u','ঋ':'ri','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou',
+      'अ':'a','आ':'a','इ':'i','ई':'i','उ':'u','ऊ':'u','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au'}
+    signs = {'া':'a','ি':'i','ী':'i','ু':'u','ূ':'u','ৃ':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou',
+      'ा':'a','ि':'i','ी':'i','ु':'u','ू':'u','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au'}
+    viramas = {'্','्'}
+    out = []
+    for i, ch in enumerate(text):
+        if ch in vowels:
+            out.append(vowels[ch])
+        elif ch in consonants:
+            out.append(consonants[ch])
+            nxt = text[i+1] if i+1 < len(text) else ''
+            if nxt not in signs and nxt not in viramas and nxt not in {' ','\\t','\\n',',','.','?','!','।','॥'} and nxt:
+                out.append('o' if bengali else 'a')
+        elif ch in signs:
+            out.append(signs[ch])
+        elif ch in viramas or ch in {'ँ','ं','ः','ঁ','ং','ঃ'}:
+            if ch in {'ं','ং'}: out.append('n')
+            elif ch in {'ँ','ঁ'}: out.append('n')
+        elif ch in {'़','઼'}:
+            continue
+        else:
+            out.append(ch)
+    return re.sub(r'\\s+', ' ', ''.join(out)).strip()
+
+def _qa_question_matches(user_text, candidate):
+    user_key = norm(user_text)
+    candidate_key = norm(candidate)
+    if user_key == candidate_key:
+        return True
+    # Roman Bengali/Hindi is compared with a transliterated form of native-script questions.
+    if re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', candidate_key):
+        roman_candidate = norm(_indic_to_roman(candidate_key))
+        if user_key == roman_candidate:
+            return True
+        if len(user_key) >= 8 and difflib.SequenceMatcher(None, user_key, roman_candidate).ratio() >= 0.78:
+            return True
+    elif len(user_key) >= 8 and difflib.SequenceMatcher(None, user_key, candidate_key).ratio() >= 0.84:
+        return True
+    return False
+
 def _load_ai_category_file(category_id):
     if not isinstance(category_id, int) or not 0 <= category_id < 10:
         return {}
-    # Expand the compact, versioned Q&A bank into 1,000 distinct entries per language.
+    # V3 is additive and independent: never replace the older v2 seed or legacy files.
+    v3_path = BASE / 'category_qa_v3_seed.json'
+    if v3_path.is_file():
+        try:
+            bank = json.loads(v3_path.read_text(encoding='utf-8'))
+            cat = bank['categories'][category_id]
+            qa = {'bn': [], 'hi': [], 'en': []}
+            for lang in ('bn', 'hi', 'en'):
+                for theme in cat['themes'][lang]:
+                    for context in bank['contexts'][lang]:
+                        topic = f"{theme} — {context}"
+                        for qi, template in enumerate(bank['questions'][lang]):
+                            question = template.replace('{t}', topic)
+                            action = bank['actions'][lang][qi]
+                            bridge = {'bn': 'এই পরিস্থিতিতে', 'hi': 'इस परिस्थिति में', 'en': 'In this situation'}[lang]
+                            answer = f"{cat['voice'][lang]} {action} {bridge}, {topic} নিয়ে তোমার নিজের ভাবনাটাও জানতে চাই।"
+                            qa[lang].append({'id': f"{cat['key']}_{lang}_{len(qa[lang]) + 1:04d}", 'question': question, 'aliases': [_indic_to_roman(question)], 'answer': answer})
+            counts = {lang: len(qa[lang]) for lang in qa}
+            if any(count != 400 for count in counts.values()):
+                return {}
+            return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': bank['version'], 'qa_count_per_language': 400, 'qa_counts': counts, 'qa': qa}
+        except Exception as exc:
+            print('[CATEGORY_QA_V3] load failed:', type(exc).__name__)
+            return {}
+    # Keep v2 as a read-only compatibility fallback if the v3 file is absent.
     v2_path = BASE / 'category_qa_v2_seed.json'
     if v2_path.is_file():
         try:
@@ -992,16 +1069,16 @@ def _load_ai_category_file(category_id):
             cat = bank['categories'][category_id]
             qa = {'bn': [], 'hi': [], 'en': []}
             for lang in ('bn', 'hi', 'en'):
-                for ti, theme in enumerate(cat['themes'][lang]):
-                    for ci, context in enumerate(bank['contexts'][lang]):
+                for theme in cat['themes'][lang]:
+                    for context in bank['contexts'][lang]:
                         topic = f"{theme} — {context}"
                         for qi, template in enumerate(bank['questions'][lang]):
                             question = template.replace('{t}', topic)
                             action = bank['actions'][lang][qi]
                             bridge = {'bn': 'এই পরিস্থিতিতে', 'hi': 'इस परिस्थिति में', 'en': 'In this situation'}[lang]
                             answer = f"{cat['voice'][lang]} {action} {bridge}, {topic} নিয়ে তোমার নিজের ভাবনাটাও জানতে চাই।"
-                            qa[lang].append({'id': f"{cat['key']}_{lang}_{len(qa[lang]) + 1:04d}", 'question': question, 'aliases': [], 'answer': answer})
-            return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': bank['version'], 'qa_count_per_language': 1000, 'qa': qa}
+                            qa[lang].append({'id': f"{cat['key']}_{lang}_{len(qa[lang]) + 1:04d}", 'question': question, 'aliases': [_indic_to_roman(question)], 'answer': answer})
+            return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': bank['version'], 'qa_count_per_language': len(qa['bn']), 'qa': qa}
         except Exception:
             return {}
     files = sorted((BASE / 'category_qa').glob(f'{category_id:02d}_*.json'))
@@ -1016,16 +1093,16 @@ def _load_ai_category_file(category_id):
 def _category_redirect_target(text):
     raw = norm(text)
     rules = [
-      (5, r'\b(wife|marriage|marry|shaadi|shadi|biye|biya|bou|bouma|husband|spouse|patni|biwi)\b|বিয়ে|বিয়ে|বউ|স্ত্রী|স্বামী|शादी|पत्नी|पति|विवाह'),
-      (2, r'\b(breakup|break up|ex|heartbreak|separation|tuta dil|mon bhanga)\b|ব্রেকআপ|বিচ্ছেদ|প্রাক্তন|दिल टूट|ब्रेकअप'),
-      (7, r'\b(date|dating|first date|proposal|propose|ask out|date e jawa)\b|ডেট|প্রথম দেখা|প্রপোজ|डेट|प्रपोज'),
-      (8, r'\b(childhood|school days|old school|bachpan|chotobela|school er bondhu)\b|ছোটবেলা|শৈশব|স্কুলের বন্ধু|बचपन|स्कूल के दिन'),
-      (1, r'\b(best friend|friendship|bondhutto|dosti|bestie)\b|বন্ধুত্ব|বেস্ট ফ্রেন্ড|दोस्ती|सबसे अच्छी दोस्त'),
-      (4, r'\b(joke|funny|make me laugh|hasao|moja|mojar kotha)\b|জোক|কৌতুক|হাসাও|মজা|मज़ाक|चुटकुला'),
-      (9, r'\b(miss you|missing you|long distance|durutto|miss korchi|mone pore|yaad aati)\b|মিস করছি|মনে পড়ে|দূরত্বের সম্পর্ক|याद आती|लॉन्ग डिस्टेंस'),
-      (3, r'\b(romantic|romance|love story|romantic partner|bhalobasha|pyar|pyaar)\b|রোমান্টিক|প্রেমের কথা|ভালোবাসা|रोमांटिक|प्यार भरी'),
-      (6, r'\b(baby talk|cute talk|sweet story|lori|adorer kotha)\b|বেবি টক|আদুরে কথা|লোরি|लोरी|क्यूट बेबी'),
-      (0, r'\b(girlfriend|girl friend|gf|premika|priyojon)\b|গার্লফ্রেন্ড|প্রেমিকা|প্রিয়তমা|প্রিয়তমা|गर्लफ्रेंड|प्रेमिका')
+      (5, r'\\b(wife|marriage|married life|husband|spouse|shaadi|shadi|biye|biya|bou|bouma|patni|biwi|grihostho|sangsar)\\b|বিয়ে|বিয়ে|বউ|স্ত্রী|স্বামী|সংসার|शादी|पत्नी|पति|विवाह'),
+      (2, r'\\b(breakup|break up|ex partner|ex boyfriend|ex girlfriend|heartbreak|separation|tuta dil|mon bhanga|alag ho gaye|chhod diya)\\b|ব্রেকআপ|বিচ্ছেদ|প্রাক্তন|সম্পর্ক ভেঙে|दिल टूट|ब्रेकअप|अलग हो गए'),
+      (7, r'\\b(dating partner|first date|dating|date e jawa|date par|ask out|propose|pehli date|pehli mulaqat)\\b|ডেটিং|প্রথম ডেট|প্রথম দেখা|প্রপোজ|डेटिंग|पहली डेट|पहली मुलाक़ात|डेट पर'),
+      (8, r'\\b(childhood friend|childhood|school days|old school friend|bachpan|chotobela|school er bondhu|purono school)\\b|ছোটবেলা|শৈশব|স্কুলের বন্ধু|স্কুলজীবন|बचपन|स्कूल के दिन|बचपन का दोस्त'),
+      (1, r'\\b(best friend|bestie|friendship|bondhutto|dosti|yaari|close friend)\\b|বন্ধুত্ব|বেস্ট ফ্রেন্ড|ঘনিষ্ঠ বন্ধু|दोस्ती|यारी|सबसे अच्छा दोस्त|सबसे अच्छी दोस्त'),
+      (4, r'\\b(funny friend|joke|funny|make me laugh|hasao|moja|mojar kotha|chutkula)\\b|জোক|কৌতুক|হাসাও|মজা|মজার কথা|मज़ाक|चुटकुला|हँसाओ'),
+      (9, r'\\b(miss you|missing you|long distance|durutto|miss korchi|mone pore|yaad aati|yaad aa rahi|tumhari yaad)\\b|মিস করছি|মনে পড়ে|দূরত্বের সম্পর্ক|দূরে থাকি|याद आती|याद आ रही|लॉन्ग डिस्टेंस'),
+      (6, r'\\b(cute baby talk|baby talk|cute talk|sweet baby|lori|adorer kotha|lullaby)\\b|বেবি টক|আদুরে কথা|লোরি|ঘুমপাড়ানি|लोरी|क्यूट बेबी|प्यारी बातें'),
+      (0, r'\\b(girlfriend|girl friend|gf|premika|priyojon|girlfriend wali)\\b|গার্লফ্রেন্ড|প্রেমিকা|প্রিয়তমা|প্রিয়তমা|गर्लफ्रेंड|प्रेमिका'),
+      (3, r'\\b(romantic partner|romantic relationship|romance|romantic|love story|prem kahani|romantic baat)\\b|রোমান্টিক পার্টনার|রোমান্টিক সম্পর্ক|প্রেমের গল্প|रोमांटिक पार्टनर|रोमांटिक रिश्ता|प्यार की कहानी')
     ]
     for target, pattern in rules:
         if re.search(pattern, raw, re.I):
@@ -1039,22 +1116,39 @@ def ai_category_qa_answer(category_id, text, language):
     key = norm(text)
     target = _category_redirect_target(text)
     if target is not None and target != category_id:
-        target_names = _load_ai_category_file(target).get('category_names', {})
+        target_data = _load_ai_category_file(target)
+        target_names = target_data.get('category_names', {})
         cat_name = str(target_names.get(language, AI_COMPANION_CATEGORIES[target][language])).strip()
-        picks = []
-        for idx in range(target * 20, target * 20 + 3):
-            picks.append(_AI_FIRST_NAMES[language][idx] + ' ' + _AI_SURNAMES[language][target])
-        if language == 'bn':
-            return f'এই বিষয়টি {cat_name} ক্যাটাগরির সঙ্গে বেশি মানানসই। চাইলে {", ".join(picks)}-এর সঙ্গে ওই ক্যাটাগরিতে কথা বলতে পারো। 😊'
-        if language == 'hi':
-            return f'यह विषय {cat_name} श्रेणी से ज़्यादा जुड़ा है। चाहो तो {", ".join(picks)} से उस श्रेणी में बात कर सकते हो। 😊'
-        return f'This topic fits the {cat_name} category better. You can chat with {", ".join(picks)} in that category. 😊'
+        # These are the actual 20 generated character profiles assigned to this category.
+        selected = random.sample(range(target * 20, target * 20 + 20), 5)
+        picks = [_AI_FIRST_NAMES[language][idx] + ' ' + _AI_SURNAMES[language][target] for idx in selected]
+        suggestions = {
+          'bn': [
+            f'তোমার প্রশ্নটা {cat_name} ক্যাটাগরির সঙ্গে বেশি মানানসই। চাইলে {", ".join(picks)}-এর কাছে যেতে পারো। 😊',
+            f'এই বিষয়টা {cat_name} ক্যাটাগরিতে ভালোভাবে আলোচনা করা যাবে। সেখানে {", ".join(picks)}-এর সঙ্গে কথা বলে দেখো। 💗',
+            f'মনে হচ্ছে {cat_name} ক্যাটাগরির চরিত্ররা তোমাকে ভালোভাবে সাহায্য করতে পারবে—{", ".join(picks)}-এর সঙ্গে কথা বলতে পারো। 🌷',
+            f'এই প্রশ্নের জন্য {cat_name} বেশি উপযুক্ত। ওই ক্যাটাগরিতে {", ".join(picks)} তোমার সঙ্গে কথা বলতে প্রস্তুত। 😊'
+          ],
+          'hi': [
+            f'तुम्हारा सवाल {cat_name} श्रेणी से ज़्यादा जुड़ा है। चाहो तो {", ".join(picks)} से बात कर सकते हो। 😊',
+            f'इस विषय पर {cat_name} श्रेणी में बेहतर बातचीत होगी। वहाँ {", ".join(picks)} से मिलकर देखो। 💗',
+            f'लगता है {cat_name} के किरदार तुम्हारी बात बेहतर समझ पाएँगे—{", ".join(picks)} से बात कर सकते हो। 🌷',
+            f'इस सवाल के लिए {cat_name} ज़्यादा सही है। उस श्रेणी में {", ".join(picks)} तुम्हारे लिए हैं। 😊'
+          ],
+          'en': [
+            f'Your question fits the {cat_name} category better. You could talk with {", ".join(picks)} there. 😊',
+            f'This topic belongs more naturally in {cat_name}. Try chatting with {", ".join(picks)}. 💗',
+            f'The characters in {cat_name} may understand this better—{", ".join(picks)} are there to chat. 🌷',
+            f'{cat_name} is a better match for this question. You can visit {", ".join(picks)} in that category. 😊'
+          ]
+        }
+        return random.choice(suggestions[language])
     entries = data.get('qa', {}).get(language, [])
     for entry in entries:
         if not isinstance(entry, dict):
             continue
         candidates = [entry.get('question', '')] + list(entry.get('aliases', []))
-        if any(norm(candidate) == key for candidate in candidates if candidate):
+        if any(_qa_question_matches(text, candidate) for candidate in candidates if candidate):
             answer = str(entry.get('answer', '')).strip()
             if answer and _reply_matches_language(answer, language):
                 return answer

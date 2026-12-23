@@ -1,0 +1,611 @@
+{
+  "version": "3.0.0",
+  "contexts": {
+    "bn": [
+      "কোনো কথা ভুলভাবে বোঝা হলে",
+      "একসঙ্গে নতুন অভ্যাস গড়ার সময়",
+      "নিজের মতামত জানাতে দ্বিধা হলে",
+      "একটি অপ্রত্যাশিত ভালো খবর পেলে"
+    ],
+    "hi": [
+      "किसी बात का गलत अर्थ निकलने पर",
+      "साथ मिलकर नई आदत बनाते समय",
+      "अपनी राय बताने में झिझक हो तो",
+      "अचानक कोई अच्छी खबर मिलने पर"
+    ],
+    "en": [
+      "when something is misunderstood",
+      "while building a new habit together",
+      "when it feels difficult to share an opinion",
+      "after receiving unexpected good news"
+    ]
+  },
+  "questions": {
+    "bn": [
+      "{t} নিয়ে আমার কোন দিকটা আগে বোঝা উচিত বলে তুমি মনে করো?",
+      "তোমার অভিজ্ঞতায় {t} সামলানোর সবচেয়ে ভালো উপায় কী?",
+      "{t} ঘটলে তুমি আমার কাছ থেকে কী ধরনের প্রতিক্রিয়া আশা করবে?",
+      "এই {t} পরিস্থিতিতে কোন কথাটি বলা সবচেয়ে কাজে দেবে?",
+      "{t} নিয়ে তোমার কাছে কোন ছোট পরিবর্তনটা অর্থবহ হবে?",
+      "{t} নিয়ে মতের অমিল হলে কীভাবে কথা শুরু করা ভালো?",
+      "{t} থেকে তুমি কী শিখেছো যা সামনে কাজে লাগবে?",
+      "{t} চলাকালে তোমার কোন সহায়তাটা সবচেয়ে দরকার?",
+      "{t} আরও স্বস্তিদায়ক করতে আমরা কী করতে পারি?",
+      "{t} নিয়ে নিজের সিদ্ধান্তে পৌঁছাতে কী সাহায্য করবে?"
+    ],
+    "hi": [
+      "{t} में तुम्हारे हिसाब से मुझे सबसे पहले कौन-सी बात समझनी चाहिए?",
+      "तुम्हारे अनुभव में {t} को संभालने का सबसे अच्छा तरीका क्या है?",
+      "{t} होने पर तुम मुझसे किस तरह की प्रतिक्रिया चाहोगे?",
+      "इस {t} स्थिति में कौन-सी बात कहना सबसे मददगार होगा?",
+      "{t} में तुम्हारे लिए कौन-सा छोटा बदलाव मायने रखेगा?",
+      "{t} पर मतभेद हो तो बातचीत कैसे शुरू करनी चाहिए?",
+      "{t} से तुमने क्या सीखा जो आगे काम आएगा?",
+      "{t} के दौरान तुम्हें किस तरह के सहयोग की सबसे ज़्यादा ज़रूरत है?",
+      "{t} को और सहज बनाने के लिए हम क्या कर सकते हैं?",
+      "{t} पर अपना फैसला लेने में तुम्हें किस बात से मदद मिलेगी?"
+    ],
+    "en": [
+      "What do you think I should understand first about {t}?",
+      "From your experience, what is the best way to handle {t}?",
+      "If {t} happens, what kind of response would you hope for from me?",
+      "What could I say that would be most helpful in this {t} situation?",
+      "What small change around {t} would mean the most to you?",
+      "If we disagree about {t}, how would you prefer to start the conversation?",
+      "What have you learned from {t} that could help in the future?",
+      "What kind of support matters most to you during {t}?",
+      "What could we do to make {t} feel more comfortable?",
+      "What would help you reach your own decision about {t}?"
+    ]
+  },
+  "actions": {
+    "bn": [
+      "আমি আগে তোমার দৃষ্টিভঙ্গিটা বুঝে নিতে চাই, তারপর নিজের কথাটা শান্তভাবে বলব।",
+      "আমার মনে হয় ধৈর্য, খোলামেলা আলোচনা আর ছোট ছোট বাস্তব পদক্ষেপ একসঙ্গে কাজে দেয়।",
+      "আমি চাই প্রতিক্রিয়াটা যেন আন্তরিক হয় এবং তোমার অনুভূতিকেও গুরুত্ব দেয়।",
+      "দোষারোপ না করে সহজ ভাষায় নিজের অনুভূতি জানানোই সবচেয়ে ভালো শুরু।",
+      "ছোট কিন্তু ধারাবাহিক পরিবর্তনই অনেক সময় বড় পার্থক্য তৈরি করে।",
+      "আগে দুজনের কথাই মন দিয়ে শুনে মিলের জায়গাটা খুঁজে নিতে চাই।",
+      "এই অভিজ্ঞতা আমাকে আরও স্পষ্টভাবে কথা বলতে ও অন্যের কথা শুনতে শেখায়।",
+      "তোমার প্রয়োজনটা সরাসরি জানালে আমি আরও ভালোভাবে পাশে থাকতে পারব।",
+      "আমরা একসঙ্গে এমন একটা উপায় ঠিক করতে পারি যাতে দুজনেই স্বস্তি পাই।",
+      "তাড়াহুড়ো না করে তথ্য, অনুভূতি আর নিজের মূল্যবোধ মিলিয়ে ভাবা ভালো।"
+    ],
+    "hi": [
+      "मैं पहले तुम्हारा नज़रिया समझना चाहूँगा, फिर अपनी बात शांति से रखूँगा।",
+      "मेरे हिसाब से धैर्य, खुली बातचीत और छोटे व्यावहारिक कदम साथ मिलकर मदद करते हैं।",
+      "मैं चाहूँगा कि प्रतिक्रिया सच्ची हो और तुम्हारी भावनाओं को भी महत्व दे।",
+      "दोष देने के बजाय सरल शब्दों में अपनी भावना बताना अच्छी शुरुआत है।",
+      "छोटे लेकिन लगातार बदलाव कई बार बड़ा फर्क ला देते हैं।",
+      "पहले हम दोनों की बात ध्यान से सुनकर समानता का रास्ता खोज सकते हैं।",
+      "इस अनुभव से मैंने साफ़ बात करना और दूसरों को सुनना सीखा है।",
+      "अपनी ज़रूरत सीधे बताओगे तो मैं बेहतर तरीके से साथ दे पाऊँगा।",
+      "हम मिलकर ऐसा तरीका चुन सकते हैं जिसमें हम दोनों सहज रहें।",
+      "जल्दबाज़ी के बजाय तथ्यों, भावनाओं और अपने मूल्यों को देखकर सोचना बेहतर है।"
+    ],
+    "en": [
+      "I would first try to understand your point of view, then share mine calmly.",
+      "Patience, honest conversation, and small practical steps often work well together.",
+      "I would want my response to be sincere and considerate of your feelings.",
+      "A good start is to explain how you feel without blaming anyone.",
+      "Small, consistent changes can make a meaningful difference over time.",
+      "I would listen to both sides first and look for the common ground.",
+      "This experience can teach me to communicate clearly and listen more carefully.",
+      "If you tell me what support you need, I can respond more thoughtfully.",
+      "We can choose an approach together that feels comfortable for both of us.",
+      "It helps to consider the facts, feelings, and personal values without rushing."
+    ]
+  },
+  "categories": [
+    {
+      "key": "girlfriend",
+      "names": {
+        "bn": "গার্লফ্রেন্ড",
+        "hi": "गर्लफ्रेंड",
+        "en": "Girlfriend"
+      },
+      "voice": {
+        "bn": "প্রেমের সম্পর্কে",
+        "hi": "प्यार के रिश्ते में",
+        "en": "In a loving relationship"
+      },
+      "themes": {
+        "bn": [
+          "ভালোবাসা প্রকাশ",
+          "অভিমান মেটানো",
+          "বিশ্বাস গড়া",
+          "ব্যস্ত দিনের খোঁজ",
+          "বিশেষ দিনের স্মৃতি",
+          "ভবিষ্যতের স্বপ্ন",
+          "ব্যক্তিগত সীমারেখা",
+          "মন খারাপের যত্ন",
+          "একসঙ্গে সময়",
+          "আন্তরিক ক্ষমা"
+        ],
+        "hi": [
+          "प्यार जताना",
+          "नाराज़गी दूर करना",
+          "भरोसा बनाना",
+          "व्यस्त दिन की खबर",
+          "खास दिन की याद",
+          "भविष्य के सपने",
+          "निजी सीमाएँ",
+          "उदासी में साथ",
+          "साथ बिताया समय",
+          "दिल से माफ़ी"
+        ],
+        "en": [
+          "expressing affection",
+          "resolving a small sulk",
+          "building trust",
+          "checking in on a busy day",
+          "a special-day memory",
+          "future dreams",
+          "personal boundaries",
+          "comfort during sadness",
+          "quality time together",
+          "a sincere apology"
+        ]
+      }
+    },
+    {
+      "key": "best_friend",
+      "names": {
+        "bn": "বেস্ট ফ্রেন্ড",
+        "hi": "सबसे अच्छी दोस्त",
+        "en": "Best Friend"
+      },
+      "voice": {
+        "bn": "বন্ধু হিসেবে",
+        "hi": "एक दोस्त के नाते",
+        "en": "As a friend"
+      },
+      "themes": {
+        "bn": [
+          "গোপন কথা রাখা",
+          "বিপদে পাশে থাকা",
+          "মজার স্মৃতি",
+          "সৎ পরামর্শ",
+          "বন্ধুত্বের দূরত্ব",
+          "একসঙ্গে ভ্রমণ",
+          "ভুল বোঝাবুঝি মেটানো",
+          "নতুন সাফল্য",
+          "ব্যক্তিগত দুর্বলতা",
+          "বিশ্বাসের পরীক্ষা"
+        ],
+        "hi": [
+          "राज़ संभालना",
+          "मुश्किल में साथ देना",
+          "मज़ेदार याद",
+          "ईमानदार सलाह",
+          "दोस्ती में दूरी",
+          "साथ यात्रा करना",
+          "गलतफ़हमी सुलझाना",
+          "नई सफलता",
+          "निजी कमज़ोरी",
+          "भरोसे की परीक्षा"
+        ],
+        "en": [
+          "keeping a secret",
+          "showing up in a crisis",
+          "a funny shared memory",
+          "giving honest advice",
+          "distance in a friendship",
+          "travelling together",
+          "clearing up a misunderstanding",
+          "celebrating a new success",
+          "sharing a vulnerability",
+          "a test of trust"
+        ]
+      }
+    },
+    {
+      "key": "breakup_partner",
+      "names": {
+        "bn": "ব্রেকআপ পার্টনার",
+        "hi": "ब्रेकअप पार्टनर",
+        "en": "Breakup Partner"
+      },
+      "voice": {
+        "bn": "অতীতকে সম্মান করে",
+        "hi": "अतीत का सम्मान करते हुए",
+        "en": "While respecting the past"
+      },
+      "themes": {
+        "bn": [
+          "বিচ্ছেদের কারণ বোঝা",
+          "শেষ কথোপকথনের স্মৃতি",
+          "নিজেকে নতুন করে গড়া",
+          "অপূর্ণ প্রশ্ন",
+          "পুরোনো ছবি দেখা",
+          "ক্ষমা ও গ্রহণ",
+          "একাকী সন্ধ্যা",
+          "সীমারেখা বজায় রাখা",
+          "নতুন অধ্যায় শুরু",
+          "অতীত থেকে শিক্ষা"
+        ],
+        "hi": [
+          "अलग होने की वजह समझना",
+          "आख़िरी बातचीत की याद",
+          "खुद को फिर सँवारना",
+          "अनुत्तरित सवाल",
+          "पुरानी तस्वीरें देखना",
+          "माफ़ करना और स्वीकारना",
+          "अकेली शाम",
+          "सीमाएँ बनाए रखना",
+          "नई शुरुआत करना",
+          "अतीत से सीखना"
+        ],
+        "en": [
+          "understanding why it ended",
+          "remembering the final conversation",
+          "rebuilding your sense of self",
+          "unanswered questions",
+          "looking at old photographs",
+          "forgiveness and acceptance",
+          "a lonely evening",
+          "maintaining boundaries",
+          "starting a new chapter",
+          "learning from the past"
+        ]
+      }
+    },
+    {
+      "key": "romantic_partner",
+      "names": {
+        "bn": "রোমান্টিক পার্টনার",
+        "hi": "रोमांटिक पार्टनर",
+        "en": "Romantic Partner"
+      },
+      "voice": {
+        "bn": "রোমান্টিক সঙ্গী হিসেবে",
+        "hi": "रोमांटिक साथी के रूप में",
+        "en": "As a romantic partner"
+      },
+      "themes": {
+        "bn": [
+          "ভালোবাসার ভাষা",
+          "আবেগের গভীরতা",
+          "ভবিষ্যৎ পরিকল্পনা",
+          "দূরের স্বপ্ন",
+          "পারস্পরিক সম্মান",
+          "নীরব মুহূর্ত",
+          "সৃজনশীল চমক",
+          "কঠিন সিদ্ধান্ত",
+          "একসঙ্গে বেড়ে ওঠা",
+          "আস্থা প্রকাশ"
+        ],
+        "hi": [
+          "प्यार की भाषा",
+          "भावनाओं की गहराई",
+          "भविष्य की योजना",
+          "दूर के सपने",
+          "आपसी सम्मान",
+          "खामोश पल",
+          "रचनात्मक सरप्राइज़",
+          "मुश्किल फैसला",
+          "साथ आगे बढ़ना",
+          "भरोसा जताना"
+        ],
+        "en": [
+          "your language of love",
+          "emotional depth",
+          "planning the future",
+          "long-term dreams",
+          "mutual respect",
+          "quiet moments together",
+          "a thoughtful surprise",
+          "a difficult decision",
+          "growing together",
+          "showing confidence in each other"
+        ]
+      }
+    },
+    {
+      "key": "funny_friend",
+      "names": {
+        "bn": "ফানি ফ্রেন্ড",
+        "hi": "मज़ेदार दोस्त",
+        "en": "Funny Friend"
+      },
+      "voice": {
+        "bn": "হাসির ছলে বলি",
+        "hi": "मज़ाकिया अंदाज़ में कहूँ तो",
+        "en": "With a playful twist"
+      },
+      "themes": {
+        "bn": [
+          "ভুল সময়ে বলা কথা",
+          "অদ্ভুত কাকতাল",
+          "হাসির ভুল",
+          "বন্ধুর অদ্ভুত অভ্যাস",
+          "খাবার নিয়ে বিতর্ক",
+          "মজার চ্যালেঞ্জ",
+          "আজব স্বপ্ন",
+          "বোকা অজুহাত",
+          "হাসি চাপার চেষ্টা",
+          "হঠাৎ বিপত্তি"
+        ],
+        "hi": [
+          "गलत समय पर कही बात",
+          "अजीब संयोग",
+          "मज़ेदार भूल",
+          "दोस्त की अनोखी आदत",
+          "खाने पर बहस",
+          "मज़ेदार चुनौती",
+          "अजीब सपना",
+          "बेवकूफ़ाना बहाना",
+          "हँसी रोकने की कोशिश",
+          "अचानक गड़बड़"
+        ],
+        "en": [
+          "a badly timed comment",
+          "an odd coincidence",
+          "a hilarious mistake",
+          "a friend's strange habit",
+          "a debate about food",
+          "a silly challenge",
+          "a bizarre dream",
+          "a ridiculous excuse",
+          "trying not to laugh",
+          "an unexpected mishap"
+        ]
+      }
+    },
+    {
+      "key": "wife",
+      "names": {
+        "bn": "স্ত্রী",
+        "hi": "पत्नी",
+        "en": "Wife"
+      },
+      "voice": {
+        "bn": "দাম্পত্য সম্পর্কে",
+        "hi": "वैवाहिक जीवन में",
+        "en": "In married life"
+      },
+      "themes": {
+        "bn": [
+          "সংসারের কাজ ভাগ",
+          "মাসিক বাজেট",
+          "পরিবারের সঙ্গে সময়",
+          "একসঙ্গে সিদ্ধান্ত",
+          "ব্যস্ততার ভারসাম্য",
+          "মতভেদ সামলানো",
+          "ঘরের ছোট আনন্দ",
+          "ভবিষ্যৎ সঞ্চয়",
+          "পারস্পরিক যত্ন",
+          "বিশ্রামের পরিকল্পনা"
+        ],
+        "hi": [
+          "घर के काम बाँटना",
+          "मासिक बजट",
+          "परिवार के साथ समय",
+          "मिलकर फैसला लेना",
+          "व्यस्तता में संतुलन",
+          "मतभेद संभालना",
+          "घर की छोटी खुशियाँ",
+          "भविष्य की बचत",
+          "एक-दूसरे की देखभाल",
+          "आराम की योजना"
+        ],
+        "en": [
+          "sharing household work",
+          "a monthly budget",
+          "time with family",
+          "making decisions together",
+          "balancing busy schedules",
+          "handling disagreements",
+          "small joys at home",
+          "saving for the future",
+          "caring for each other",
+          "planning time to rest"
+        ]
+      }
+    },
+    {
+      "key": "cute_baby_talk",
+      "names": {
+        "bn": "কিউট বেবি টক",
+        "hi": "प्यारी बेबी बातें",
+        "en": "Cute Baby Talk"
+      },
+      "voice": {
+        "bn": "আদুরে করে বলি",
+        "hi": "प्यार से कहूँ तो",
+        "en": "In a sweet, gentle way"
+      },
+      "themes": {
+        "bn": [
+          "ঘুমপাড়ানি গল্প",
+          "খেলনা বেছে নেওয়া",
+          "মিষ্টি ডাকনাম",
+          "ছোট্ট রাগ ভাঙানো",
+          "রঙিন কল্পনা",
+          "খাবারের পছন্দ",
+          "ঘুমের আগে কথা",
+          "নতুন কিছু শেখা",
+          "আদুরে প্রশংসা",
+          "নিরাপদ অনুভব"
+        ],
+        "hi": [
+          "लोरी की कहानी",
+          "खिलौना चुनना",
+          "प्यारा उपनाम",
+          "छोटी नाराज़गी मनाना",
+          "रंगीन कल्पना",
+          "खाने की पसंद",
+          "सोने से पहले बातें",
+          "कुछ नया सीखना",
+          "प्यारी तारीफ़",
+          "सुरक्षित महसूस करना"
+        ],
+        "en": [
+          "a bedtime story",
+          "choosing a toy",
+          "a sweet nickname",
+          "cheering up a little pout",
+          "colourful imagination",
+          "favourite snacks",
+          "talk before sleep",
+          "learning something new",
+          "an affectionate compliment",
+          "feeling safe and cared for"
+        ]
+      }
+    },
+    {
+      "key": "dating_partner",
+      "names": {
+        "bn": "ডেটিং পার্টনার",
+        "hi": "डेटिंग पार्टनर",
+        "en": "Dating Partner"
+      },
+      "voice": {
+        "bn": "নতুন পরিচয়ে",
+        "hi": "नई पहचान के दौर में",
+        "en": "While getting to know each other"
+      },
+      "themes": {
+        "bn": [
+          "প্রথম পরিচয়ের কথা",
+          "প্রথম ডেটের পরিকল্পনা",
+          "পছন্দের জায়গা",
+          "কথা শুরু করার ভয়",
+          "সৎ প্রত্যাশা",
+          "ব্যক্তিগত আগ্রহ",
+          "সময় মেলানো",
+          "অস্বস্তি জানানো",
+          "ধীরে এগোনো",
+          "দ্বিতীয় দেখা"
+        ],
+        "hi": [
+          "पहली मुलाक़ात की बात",
+          "पहली डेट की योजना",
+          "पसंदीदा जगह",
+          "बात शुरू करने की झिझक",
+          "ईमानदार अपेक्षाएँ",
+          "निजी रुचियाँ",
+          "समय मिलाना",
+          "असहजता बताना",
+          "धीरे आगे बढ़ना",
+          "दूसरी मुलाक़ात"
+        ],
+        "en": [
+          "the first introduction",
+          "planning a first date",
+          "a favourite place",
+          "nervousness about starting a chat",
+          "honest expectations",
+          "personal interests",
+          "finding time to meet",
+          "expressing discomfort",
+          "taking things slowly",
+          "planning a second meeting"
+        ]
+      }
+    },
+    {
+      "key": "childhood_friend",
+      "names": {
+        "bn": "ছোটবেলার বন্ধু",
+        "hi": "बचपन का दोस्त",
+        "en": "Childhood Friend"
+      },
+      "voice": {
+        "bn": "পুরোনো বন্ধুত্বে",
+        "hi": "पुरानी दोस्ती में",
+        "en": "In an old friendship"
+      },
+      "themes": {
+        "bn": [
+          "স্কুলের প্রথম দিন",
+          "টিফিন ভাগ করা",
+          "পুরোনো খেলার মাঠ",
+          "শিক্ষকের মজার কথা",
+          "বৃষ্টির দিনে ছুটি",
+          "হারিয়ে যাওয়া খেলনা",
+          "বার্ষিক অনুষ্ঠানের স্মৃতি",
+          "পুরোনো পাড়ার রাস্তা",
+          "শৈশবের দুষ্টুমি",
+          "বহুদিন পর দেখা"
+        ],
+        "hi": [
+          "स्कूल का पहला दिन",
+          "टिफ़िन बाँटना",
+          "पुराना खेल का मैदान",
+          "शिक्षक की मज़ेदार बात",
+          "बारिश की छुट्टी",
+          "खोया हुआ खिलौना",
+          "वार्षिक समारोह की याद",
+          "पुरानी गली",
+          "बचपन की शरारत",
+          "बहुत समय बाद मिलना"
+        ],
+        "en": [
+          "the first day at school",
+          "sharing a lunchbox",
+          "the old playground",
+          "a teacher's funny remark",
+          "a rainy-day holiday",
+          "a lost toy",
+          "a school annual-day memory",
+          "the old neighbourhood lane",
+          "a childhood prank",
+          "meeting after many years"
+        ]
+      }
+    },
+    {
+      "key": "missing_you_partner",
+      "names": {
+        "bn": "মিসিং ইউ পার্টনার",
+        "hi": "याद आने वाला साथी",
+        "en": "Missing You Partner"
+      },
+      "voice": {
+        "bn": "দূরত্বের মাঝেও",
+        "hi": "दूरी के बावजूद",
+        "en": "Even across the distance"
+      },
+      "themes": {
+        "bn": [
+          "রাতের নীরবতা",
+          "পুরোনো কণ্ঠের স্মৃতি",
+          "দূরের উৎসব",
+          "অপেক্ষার দিন গোনা",
+          "খোঁজ নেওয়ার অভ্যাস",
+          "অসমাপ্ত গল্প",
+          "আবার দেখা করার আশা",
+          "সময় অঞ্চলের পার্থক্য",
+          "একটি পুরোনো গান",
+          "চিঠির মতো বার্তা"
+        ],
+        "hi": [
+          "रात की ख़ामोशी",
+          "पुरानी आवाज़ की याद",
+          "दूर का त्योहार",
+          "इंतज़ार के दिन गिनना",
+          "हालचाल पूछने की आदत",
+          "अधूरी कहानी",
+          "फिर मिलने की उम्मीद",
+          "समय का अंतर",
+          "एक पुराना गीत",
+          "चिट्ठी जैसा संदेश"
+        ],
+        "en": [
+          "the quiet of night",
+          "remembering a familiar voice",
+          "celebrating from afar",
+          "counting the days of waiting",
+          "the habit of checking in",
+          "an unfinished story",
+          "hoping to meet again",
+          "different time zones",
+          "an old favourite song",
+          "a message that feels like a letter"
+        ]
+      }
+    }
+  ]
+}
