@@ -1170,7 +1170,7 @@ _CATEGORY_CHARACTER_VOICES = {
  ]
 }
 
-@lru_cache(maxsize=6)
+@lru_cache(maxsize=10)
 def _category_qa_search_index(category_id, language):
     """Build a compact, cached lookup index for one category and language."""
     if not isinstance(category_id, int) or not 0 <= category_id < 10 or language not in ('bn', 'hi', 'en'):
@@ -1196,7 +1196,7 @@ def _category_qa_search_index(category_id, language):
                     answer = f"{cat['voice'][language]} {action} {bridge}, {followup}"
                     roman = _indic_to_roman(question)
                     idx = len(entries)
-                    entries.append((question, roman, answer))
+                    entries.append((roman, answer))
                     exact[norm(question)] = idx
                     exact[norm(roman)] = idx
                     for token in set(re.findall(r'[a-z0-9]{3,}', norm(roman))):
@@ -1219,7 +1219,7 @@ def _find_category_qa_entry(category_id, language, text):
     roman_query = norm(_indic_to_roman(query)) if has_indic else query
     idx = exact.get(query, exact.get(roman_query))
     if idx is not None:
-        return entries[idx][2]
+        return entries[idx][1]
     stop = {'the','and','you','your','are','for','with','what','when','where','how','can','could','would','this','that','from','into'}
     tokens = {t for t in re.findall(r'[a-z0-9]{3,}', roman_query) if t not in stop}
     if not tokens:
@@ -1236,8 +1236,8 @@ def _find_category_qa_entry(category_id, language, text):
     minimum = 2 if len(tokens) >= 2 else 1
     candidates = sorted(((score, candidate_id) for candidate_id, score in scores.items() if score >= minimum), reverse=True)
     for _, candidate_id in candidates[:250]:
-        question, roman, answer = entries[candidate_id]
-        if _qa_question_matches(text, question) or _qa_question_matches(roman_query, roman):
+        roman, answer = entries[candidate_id]
+        if _qa_question_matches(roman_query, roman):
             return answer
     return None
 
