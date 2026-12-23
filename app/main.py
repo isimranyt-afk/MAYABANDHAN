@@ -1115,7 +1115,7 @@ def _load_ai_category_file(category_id):
             counts = {lang: len(qa[lang]) for lang in qa}
             if any(count != 15400 for count in counts.values()):
                 return {}
-            return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': bank['version'], 'qa_count_per_language': 15000, 'qa_counts': counts, 'qa': qa}
+            return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': bank['version'], 'qa_count_per_language': 15400, 'qa_counts': counts, 'qa': qa}
         except Exception as exc:
             print('[CATEGORY_QA_V3] load failed:', type(exc).__name__)
             return {}
@@ -1220,6 +1220,27 @@ def _category_qa_search_index(category_id, language):
                     for token in set(re.findall(r'[a-z0-9]{3,}', norm(roman))):
                         if token not in {'the','and','you','your','are','for','with','what','when','where','how','can','could','would','this','that','from','into'}:
                             postings.setdefault(token, []).append(idx)
+        addon_path = BASE / 'category_qa_v4_addon.json'
+        if addon_path.is_file():
+            addon = json.loads(addon_path.read_text(encoding='utf-8'))
+            themes = cat['themes'][language]
+            contexts = bank['contexts'][language]
+            q_templates = addon['question_templates'][language]
+            a_templates = addon['answer_templates'][language]
+            for extra_id in range(400):
+                theme = themes[extra_id % len(themes)]
+                context = contexts[(extra_id // len(themes)) % len(contexts)]
+                topic = f"{theme} — {context}"
+                question = q_templates[extra_id // 20].replace('{t}', topic)
+                answer = a_templates[extra_id % len(a_templates)]
+                roman = _indic_to_roman(question)
+                idx = len(entries)
+                entries.append((roman, answer))
+                exact[norm(question)] = idx
+                exact[norm(roman)] = idx
+                for token in set(re.findall(r'[a-z0-9]{3,}', norm(roman))):
+                    if token not in {'the','and','you','your','are','for','with','what','when','where','how','can','could','would','this','that','from','into'}:
+                        postings.setdefault(token, []).append(idx)
         if len(entries) != 15400:
             return {}, (), {}
         return exact, tuple(entries), {token: tuple(ids) for token, ids in postings.items()}
