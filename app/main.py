@@ -1160,6 +1160,9 @@ def _load_ai_category_file(category_id):
             if any(count != 21400 for count in counts.values()):
                 return {}
             return {'category_id': category_id, 'category_key': cat['key'], 'category_names': cat['names'], 'status': 'active', 'qa_version': v6.get('version', v5.get('version', addon.get('version', bank['version']))), 'qa_count_per_language': 21400, 'qa_counts': counts, 'qa': qa}
+        except Exception as exc:
+            print('[CATEGORY_QA_V3] load failed:', type(exc).__name__)
+            return {}
     # Keep v2 as a read-only compatibility fallback if the v3 file is absent.
     v2_path = BASE / 'category_qa_v2_seed.json'
     if v2_path.is_file():
