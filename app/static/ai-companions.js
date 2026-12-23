@@ -449,7 +449,12 @@ async function clearCurrentChat(){if(!activeGirl)return;const id=activeGirl.id;l
 function chatMenuText(key){const l=lang();return ({menu:{bn:'মেনু',hi:'मेन्यू',en:'Menu'},clear:{bn:'চ্যাট ক্লিয়ার করো',hi:'चैट साफ़ करें',en:'Clear chat'},confirm:{bn:'এই চ্যাটের সব মেসেজ মুছে ফেলবে?',hi:'क्या आप इस चैट के सभी संदेश हटाना चाहते हैं?',en:'Delete all messages in this chat?'},deleteOne:{bn:'এই মেসেজটি মুছে ফেলবে?',hi:'क्या यह संदेश हटाना है?',en:'Delete this message?'},ok:{bn:'ওকে',hi:'ठीक है',en:'OK'}})[key][l];}
 function installChatMessageDelete(){const box=$('#aiChatMessages');if(!box||box.dataset.deleteBound)return;box.dataset.deleteBound='1';let timer=null,target=null;const cancel=()=>{clearTimeout(timer);timer=null;target=null;};box.addEventListener('pointerdown',e=>{const item=e.target.closest('.ai-message[data-chat-message-id]');if(!item)return;target=item;timer=setTimeout(()=>{const id=target?.dataset.chatMessageId;if(id&&confirm(chatMenuText('deleteOne')))deleteChatMessage(id);cancel();},650);});['pointerup','pointerleave','pointercancel','scroll'].forEach(ev=>box.addEventListener(ev,cancel));box.addEventListener('contextmenu',e=>{const item=e.target.closest('.ai-message[data-chat-message-id]');if(!item)return;e.preventDefault();if(confirm(chatMenuText('deleteOne')))deleteChatMessage(item.dataset.chatMessageId);});}
 
-function showTyping(){return message('bot typing',tr('typing'));}
+function showTyping(){
+ const box=document.createElement('div');box.className='ai-message bot typing ai-typing-with-avatar';
+ const avatar=document.createElement('span');avatar.className='ai-avatar tone-'+(activeGirl?.tone||0)+' ai-typing-avatar';avatar.textContent=activeGirl?.avatar||'👩🏻';avatar.setAttribute('aria-hidden','true');
+ const label=document.createElement('span');label.className='ai-typing-label';label.textContent=tr('typing');
+ box.append(avatar,label);$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;
+}
 function profileCardMessage(profile){
  const box=document.createElement('button');box.type='button';box.className='ai-message user ai-shared-profile-card';box.style.display='flex';box.style.alignItems='center';box.style.gap='10px';box.style.padding='10px 14px';box.style.width='100%';box.style.textAlign='left';box.style.cursor='pointer';box.setAttribute('aria-label',lang()==='bn'?'শেয়ার করা প্রোফাইল দেখুন':lang()==='hi'?'शेयर की गई प्रोफ़ाइल देखें':'View shared profile');box.onclick=()=>{if(Number.isInteger(profile.cat)&&Number.isInteger(profile.i))openProfile(person(profile.cat,profile.i));};
  const avatar=document.createElement('span');avatar.className='ai-avatar tone-'+(profile.tone||0);avatar.textContent=profile.avatar||'👩🏻';avatar.dataset.statusCat=String(profile.cat);avatar.dataset.statusIndex=String(profile.i);if(Number.isInteger(profile.cat)&&Number.isInteger(profile.i))addStoryRing(avatar,person(profile.cat,profile.i));
@@ -489,9 +494,9 @@ async function deliverText(text,fromQueue=false){
  busy=true;$('#aiChatSend').disabled=true;$('#aiChatInput').disabled=true;
  try{
   const remembered=rememberedProfileAnswer(activeGirl,text);
-  if(remembered){await new Promise(resolve=>setTimeout(resolve,1100));clearTyping();if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl))message('bot',remembered);if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}
+  if(remembered){clearTyping();if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl))message('bot',remembered);if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}
   const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
-  await new Promise(resolve=>setTimeout(resolve,1600));clearTyping();
+  clearTyping();
   const reply=String(r.reply||tr('fail'));
   if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl)){
    message('bot',reply);
@@ -500,7 +505,7 @@ async function deliverText(text,fromQueue=false){
   if(fromQueue){markCompanionUnread(targetId);updatePresence();}
   return true;
  }catch(err){
-  await new Promise(resolve=>setTimeout(resolve,900));clearTyping();
+  clearTyping();
   if(activeGirl&&activeGirl.id===targetId)message('bot',tr('fail'));
   console.warn('AI companion reply failed:',err);return false;
  }finally{clearTyping();busy=false;$('#aiChatSend').disabled=false;$('#aiChatInput').disabled=false;}
