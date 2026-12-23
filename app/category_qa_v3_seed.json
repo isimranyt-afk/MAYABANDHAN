@@ -9,7 +9,19 @@
       "একটি কঠিন সিদ্ধান্ত নেওয়ার আগে",
       "দিনের শেষে একে অপরের খোঁজ নেওয়ার সময়",
       "কোনো পরিকল্পনা বদলে গেলে",
-      "নতুন কিছু শুরু করার সাহস পেতে"
+      "নতুন কিছু শুরু করার সাহস পেতে",
+      "একসঙ্গে কোনো নতুন লক্ষ্য ঠিক করার সময়",
+      "কেউ নিজের ভুল স্বীকার করলে",
+      "পরস্পরের সাফল্য উদযাপন করতে",
+      "একটি অচেনা অভিজ্ঞতার মুখোমুখি হলে",
+      "মনোযোগ দিয়ে কারও কথা শোনার সময়",
+      "ছোট কোনো প্রতিশ্রুতি পূরণ করতে",
+      "কোনো বিশেষ মুহূর্ত ধরে রাখতে",
+      "ভবিষ্যৎ নিয়ে বাস্তব পরিকল্পনা করতে",
+      "একটি আনন্দের খবর ভাগ করে নিতে",
+      "কঠিন সময়ে ধৈর্য ধরে থাকতে",
+      "নিজেদের পছন্দের মধ্যে মিল খুঁজতে",
+      "দিনের ছোট আনন্দগুলো ভাগ করে নিতে"
     ],
     "hi": [
       "किसी बात का गलत अर्थ निकलने पर",
@@ -19,7 +31,19 @@
       "कोई कठिन फैसला लेने से पहले",
       "दिन के अंत में एक-दूसरे का हाल पूछते समय",
       "जब कोई योजना बदल जाए",
-      "कुछ नया शुरू करने का हौसला पाने के लिए"
+      "कुछ नया शुरू करने का हौसला पाने के लिए",
+      "मिलकर कोई नया लक्ष्य तय करते समय",
+      "जब कोई अपनी गलती स्वीकार करे",
+      "एक-दूसरे की सफलता का जश्न मनाते हुए",
+      "किसी अनजान अनुभव का सामना करते समय",
+      "किसी की बात ध्यान से सुनते हुए",
+      "छोटा-सा वादा पूरा करते समय",
+      "किसी खास पल को सँजोते हुए",
+      "भविष्य के लिए व्यावहारिक योजना बनाते समय",
+      "खुशखबरी एक-दूसरे से बाँटते हुए",
+      "मुश्किल समय में धैर्य बनाए रखते हुए",
+      "अपनी पसंद में समानता खोजते हुए",
+      "दिन की छोटी खुशियाँ साझा करते हुए"
     ],
     "en": [
       "when something is misunderstood",
@@ -29,7 +53,19 @@
       "before making a difficult decision",
       "when checking in with each other at the end of the day",
       "when a plan suddenly changes",
-      "to find the courage to begin something new"
+      "to find the courage to begin something new",
+      "while setting a new goal together",
+      "when someone admits a mistake",
+      "while celebrating each other's success",
+      "when facing an unfamiliar experience",
+      "while listening carefully to someone",
+      "when following through on a small promise",
+      "while preserving a special moment",
+      "when making practical plans for the future",
+      "when sharing a piece of good news",
+      "while staying patient through a difficult time",
+      "when finding common ground in your preferences",
+      "while sharing the small joys of the day"
     ]
   },
   "questions": {
@@ -147,7 +183,7 @@
           "হাত ধরে হাঁটা",
           "ছোট্ট ভালোবাসার চিঠি",
           "একসঙ্গে রান্নার সন্ধ্যা",
-          "বিশেষ দিনের স্মৃতি"
+          "একটি বিশেষ দিনের নতুন স্মৃতি"
         ],
         "hi": [
           "प्यार जताना",
@@ -174,7 +210,7 @@
           "हाथ पकड़कर चलना",
           "प्यार भरा छोटा पत्र",
           "साथ में खाना बनाने की शाम",
-          "खास दिन की याद"
+          "किसी खास दिन की नई याद"
         ],
         "en": [
           "expressing affection",
@@ -242,7 +278,7 @@
           "বন্ধুর পাশে নীরবে থাকা",
           "একসঙ্গে নতুন দক্ষতা শেখা",
           "বন্ধুর স্বপ্নে উৎসাহ",
-          "ভুল বোঝাবুঝি মেটানো",
+          "ভুল বোঝাবুঝির পর বন্ধুত্ব আরও দৃঢ় করা",
           "বন্ধুত্বের বার্ষিকী"
         ],
         "hi": [
@@ -296,7 +332,7 @@
           "quietly being there for a friend",
           "learning a new skill together",
           "encouraging a friend's dream",
-          "clearing up a misunderstanding",
+          "strengthening a friendship after a misunderstanding",
           "celebrating a friendship anniversary"
         ]
       }
@@ -913,9 +949,9 @@
           "হারানো যোগাযোগ খোঁজা",
           "স্কুলের সাংস্কৃতিক অনুষ্ঠান",
           "টিফিন ভাগ করে খাওয়া",
-          "শিক্ষকের মজার কথা",
+          "শৈশবের শিক্ষণীয় গল্প",
           "প্রথম পুরস্কারের আনন্দ",
-          "পুরোনো খেলার মাঠ"
+          "পুরোনো খেলার দিনের পরিকল্পনা"
         ],
         "hi": [
           "स्कूल का पहला दिन",
@@ -940,9 +976,9 @@
           "खोया संपर्क ढूँढना",
           "स्कूल का सांस्कृतिक कार्यक्रम",
           "टिफ़िन बाँटकर खाना",
-          "शिक्षक की मज़ेदार बात",
+          "बचपन की सीख देने वाली कहानी",
           "पहले पुरस्कार की खुशी",
-          "पुराना खेल का मैदान"
+          "पुराने खेल के दिनों की योजना"
         ],
         "en": [
           "the first day at school",
@@ -967,7 +1003,7 @@
           "finding a lost connection",
           "a school cultural programme",
           "sharing lunch at school",
-          "a teacher's funny remark",
+          "a lesson learned from childhood",
           "the joy of a first award",
           "an old playground"
         ]
