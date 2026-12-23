@@ -14,4 +14,4 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt pytest
       - run: python -m py_compile app/main.py
-      - run: pytest -q tests/test_category_qa_v3.py
+      - run: PYTHONPATH=. pytest -q tests/test_category_qa_v3.py
