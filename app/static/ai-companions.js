@@ -39,7 +39,7 @@ const words={
 let activeCat=0,activeGirl=null,session='',busy=false,pendingTexts=[],heldReplies=[],presenceTimer=null,shareMode=false,shareSelected=new Set(),handledSharedProfile=false;const renderedShareMessages=new Set(),shareRenderChains=new Map();
 const lang=()=>{const selected=document.querySelector('#language')?.value||localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(selected)?selected:'bn';};
 const tr=k=>words[lang()][k];
-function person(cat,i){const l=lang(),n=first[l][cat*20+i],surname=surnameRoots[l][cat]+' '+surnameSuffixes[l][i],portrait=((cat*20+i)*37+13)%100;return {id:20+cat*20+i,name:n+' '+surname,cat,i,title:cats[cat][l],avatar:'👩🏻',avatarUrl:'https://randomuser.me/api/portraits/women/'+portrait+'.jpg',tone:(cat*7+i*3)%12};}
+function person(cat,i){const l=lang(),n=first[l][cat*20+i],globalIndex=cat*20+i,surname=surnameRoots[l][globalIndex%10]+' '+surnameSuffixes[l][Math.floor(globalIndex/10)],portrait=(globalIndex*37+13)%100;return {id:20+globalIndex,name:n+' '+surname,cat,i,title:cats[cat][l],avatar:'👩🏻',avatarUrl:'https://randomuser.me/api/portraits/women/'+portrait+'.jpg',tone:(cat*7+i*3)%12};}
 function setPersonAvatar(el,p){if(!el||!p)return;el.replaceChildren();const img=document.createElement('img');img.className='ai-person-avatar-img';img.src=p.avatarUrl||person(p.cat,p.i).avatarUrl;img.alt=p.name||'';img.loading='eager';img.decoding='async';img.referrerPolicy='no-referrer';img.fetchPriority='high';img.onerror=()=>{img.remove();el.textContent=p.avatar||'👩🏻';};el.append(img);}
 
 const chatWallpaperMotifs=[
