@@ -990,51 +990,49 @@ window.addEventListener('beforeinstallprompt',e=>{
  const gate=$('#installGateButton');if(gate){gate.disabled=false;gate.setAttribute('aria-disabled','false')}
 });
 window.addEventListener('appinstalled',()=>{
- installPrompt=null;localStorage.setItem('maya_pwa_installed','yes');
- const installedCopy={
-  bn:['ইনস্টল সম্পূর্ণ হয়েছে ✓','MAYABANDHAN ইনস্টল হয়েছে। হোম স্ক্রিন থেকে অ্যাপটি খুলুন।'],
-  hi:['इंस्टॉल पूरा हुआ ✓','MAYABANDHAN इंस्टॉल हो गया है। इसे होम स्क्रीन से खोलें।'],
-  en:['Installation complete ✓','MAYABANDHAN is installed. Open it from your home screen.'],
-  ta:['நிறுவல் முடிந்தது ✓','MAYABANDHAN நிறுவப்பட்டது. முகப்புத் திரையில் இருந்து செயலியைத் திறக்கவும்.'],
-  te:['ఇన్‌స్టాలేషన్ పూర్తయింది ✓','MAYABANDHAN ఇన్‌స్టాల్ అయింది. హోమ్ స్క్రీన్ నుండి యాప్‌ను తెరవండి.'],
-  mr:['इन्स्टॉल पूर्ण झाले ✓','MAYABANDHAN इन्स्टॉल झाले आहे. होम स्क्रीनवरून अॅप उघडा.'],
-  gu:['ઇન્સ્ટોલ પૂર્ણ થયું ✓','MAYABANDHAN ઇન્સ્ટોલ થઈ ગયું છે. હોમ સ્ક્રીન પરથી એપ ખોલો.'],
-  kn:['ಸ್ಥಾಪನೆ ಪೂರ್ಣಗೊಂಡಿದೆ ✓','MAYABANDHAN ಸ್ಥಾಪಿಸಲಾಗಿದೆ. ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ನಿಂದ ಆ್ಯಪ್ ತೆರೆಯಿರಿ.'],
-  ml:['ഇൻസ്റ്റാളേഷൻ പൂർത്തിയായി ✓','MAYABANDHAN ഇൻസ്റ്റാൾ ചെയ്തു. ഹോം സ്ക്രീനിൽ നിന്ന് ആപ്പ് തുറക്കുക.'],
-  pa:['ਇੰਸਟਾਲ ਪੂਰਾ ਹੋਇਆ ✓','MAYABANDHAN ਇੰਸਟਾਲ ਹੋ ਗਿਆ ਹੈ। ਹੋਮ ਸਕ੍ਰੀਨ ਤੋਂ ਐਪ ਖੋਲ੍ਹੋ।'],
-  ur:['انسٹال مکمل ہو گیا ✓','MAYABANDHAN انسٹال ہو گیا ہے۔ ہوم اسکرین سے ایپ کھولیں۔'],
-  or:['ଇନଷ୍ଟଲ୍ ସମ୍ପୂର୍ଣ୍ଣ ହେଲା ✓','MAYABANDHAN ଇନଷ୍ଟଲ୍ ହୋଇଛି। ହୋମ୍ ସ୍କ୍ରିନ୍‌ରୁ ଆପ୍ ଖୋଲନ୍ତୁ।'],
-  as:['ইনষ্টল সম্পূৰ্ণ হ’ল ✓','MAYABANDHAN ইনষ্টল হৈছে। হোম স্ক্ৰীণৰ পৰা এপটো খোলক।']
- };
- const done=installedCopy[language]||installedCopy.bn;
- const b=$('#installGateButton');if(b){b.disabled=true;b.textContent=done[0]}
- const hint=$('#installGateHint');if(hint)hint.textContent=done[1];
+ installPrompt=null;localStorage.setItem('maya_pwa_installed','yes');window.mayaGateInstallConfirmed=true;
 });
 async function promptMayaInstall(){
- const button=$('#installGateButton');
- try{
-  if(installPrompt){
-   const promptEvent=installPrompt;installPrompt=null;
-   await promptEvent.prompt();
-   const choice=await promptEvent.userChoice;
-   if(choice&&choice.outcome==='accepted'){
-    const hint=$('#installGateHint');if(hint)hint.textContent=language==='bn'?'ইনস্টলেশন শুরু হয়েছে। সম্পূর্ণ হলে হোম স্ক্রিনে MAYABANDHAN পাবেন।':language==='hi'?'इंस्टॉलेशन शुरू हो गया है। पूरा होने पर होम स्क्रीन पर MAYABANDHAN मिलेगा।':'Installation started. MAYABANDHAN will appear on your home screen when complete.';
-   }else{
-    const hint=$('#installGateHint');if(hint)hint.textContent=language==='bn'?'ইনস্টল বাতিল হয়েছে। আবার ইনস্টল বাটনে চাপুন।':language==='hi'?'इंस्टॉलेशन रद्द हुआ। फिर से इंस्टॉल बटन दबाएँ।':'Installation was dismissed. Tap Install again when ready.';
-   }
-   return;
-  }
- }catch(err){console.warn('PWA install prompt failed:',err)}
- const ua=navigator.userAgent||'';
- const ios=/iphone|ipad|ipod/i.test(ua);
- const android=/android/i.test(ua);
- const message=ios
-  ?(language==='bn'?'Safari-এর Share বোতাম চাপুন, তারপর “Add to Home Screen” বেছে নিন।':language==='hi'?'Safari में Share दबाएँ, फिर “Add to Home Screen” चुनें।':'In Safari, tap Share, then choose “Add to Home Screen”.')
+ const button=$('#installGateButton'),hint=$('#installGateHint');
+ if(!button||button.dataset.counting==='yes')return;
+ const originalLabel=(words[language]||words.en).install||'Install app';
+ button.dataset.counting='yes';button.disabled=true;window.mayaGateInstallConfirmed=false;
+ if(hint){hint.style.visibility='hidden';hint.textContent=''}
+ let accepted=false,manualMessage='';
+ const ua=navigator.userAgent||'',ios=/iphone|ipad|ipod/i.test(ua),android=/android/i.test(ua);
+ manualMessage=ios
+  ?(language==='bn'?'Safari-এর Share বোতাম চাপুন, তারপর “Add to Home Screen” বেছে নিন।':language==='hi'?'Safari में Share दबाएँ, फिर “Add to Home Screen” चुनें.':'In Safari, tap Share, then choose “Add to Home Screen”.')
   :android
    ?(language==='bn'?'Chrome-এর ⋮ মেনু খুলে “অ্যাপ ইনস্টল করুন” বা “হোম স্ক্রিনে যোগ করুন” চাপুন।':language==='hi'?'Chrome के ⋮ मेनू में “Install app” या “Add to Home screen” चुनें।':'Open Chrome ⋮ and choose “Install app” or “Add to Home screen”.')
-   :(language==='bn'?'ব্রাউজারের ঠিকানা বারের Install আইকন অথবা মেনু থেকে Install MAYABANDHAN বেছে নিন।':language==='hi'?'ब्राउज़र के एड्रेस बार में Install आइकन या मेनू से MAYABANDHAN इंस्टॉल करें।':'Use the browser address-bar Install icon or browser menu to install MAYABANDHAN.');
- const hint=$('#installGateHint');if(hint)hint.textContent=message;
- toast(message);
+   :(language==='bn'?'ব্রাউজারের Install আইকন অথবা মেনু থেকে MAYABANDHAN ইনস্টল করুন।':language==='hi'?'ब्राउज़र के Install आइकन या मेनू से MAYABANDHAN इंस्टॉल करें।':'Use the browser Install icon or menu to install MAYABANDHAN.');
+ let choicePromise=null;
+ if(installPrompt){
+  const promptEvent=installPrompt;installPrompt=null;
+  try{await promptEvent.prompt();choicePromise=promptEvent.userChoice.then(choice=>{accepted=!!choice&&choice.outcome==='accepted'}).catch(()=>{});}
+  catch(err){console.warn('PWA install prompt failed:',err)}
+ }
+ for(let remaining=10;remaining>=1;remaining--){
+  const label=language==='bn'?'ডাউনলোড হচ্ছে… ':language==='hi'?'डाउनलोड हो रहा है… ':'Downloading… ';
+  button.textContent=label+remaining+'s';
+  await new Promise(resolve=>setTimeout(resolve,1000));
+ }
+ if(choicePromise)await choicePromise;
+ accepted=accepted||window.mayaGateInstallConfirmed===true;
+ const success={
+  bn:'ইনস্টল সফল হয়েছে ✓',hi:'इंस्टॉल सफल हुआ ✓',en:'Installation successful ✓',
+  ta:'நிறுவல் வெற்றிகரமாக முடிந்தது ✓',te:'ఇన్‌స్టాలేషన్ విజయవంతమైంది ✓',mr:'इन्स्टॉल यशस्वी झाले ✓',
+  gu:'ઇન્સ્ટોલ સફળ થયું ✓',kn:'ಸ್ಥಾಪನೆ ಯಶಸ್ವಿಯಾಗಿದೆ ✓',ml:'ഇൻസ്റ്റാളേഷൻ വിജയിച്ചു ✓',
+  pa:'ਇੰਸਟਾਲ ਸਫਲ ਹੋਇਆ ✓',ur:'انسٹال کامیاب ہو گیا ✓',or:'ଇନଷ୍ଟଲ୍ ସଫଳ ହେଲା ✓',as:'ইনষ্টল সফল হ’ল ✓'
+ };
+ const completed=accepted?success[language]||success.en:(language==='bn'?'১০ সেকেন্ডের প্রক্রিয়া শেষ ✓':language==='hi'?'10 सेकंड की प्रक्रिया पूरी ✓':'10-second process complete ✓');
+ button.textContent=completed;button.disabled=true;
+ if(hint){
+  hint.textContent=accepted
+   ?(language==='bn'?'MAYABANDHAN ইনস্টল হয়েছে। হোম স্ক্রিন থেকে অ্যাপটি খুলুন।':language==='hi'?'MAYABANDHAN इंस्टॉल हो गया है। इसे होम स्क्रीन से खोलें।':'MAYABANDHAN is installed. Open it from your home screen.')
+   :manualMessage;
+  hint.style.visibility='visible';
+ }
+ button.dataset.counting='no';
 }
 async function shareMayaApp(){
  const url=location.origin;
