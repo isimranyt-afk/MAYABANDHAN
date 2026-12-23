@@ -29,16 +29,7 @@ def configure_data_dir():
     DB=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'maya.db'
     DB.parent.mkdir(parents=True,exist_ok=True)
     init_db()
-    # Preserve every user's chat history and live messages across restarts.
-    # Only disposable answer-learning caches are rebuilt at startup.
-    con=sqlite3.connect(DB)
-    for table in ('unknown','answer_cache','qa','romantic_qa',
-                  'multilingual_qa','multilingual_qa_rotation','learned_match',
-                  'qa_features','qa_feature_df','admin_drafts'):
-        if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
-            con.execute(f'DELETE FROM "{table}"')
-    con.commit()
-    con.close()
+    # Startup must be non-destructive: never clear user data or imported datasets.
 
 def norm(s):
     s=unicodedata.normalize('NFC',str(s or '').lower())
@@ -108,15 +99,8 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS qa_features (feature TEXT NOT NULL, qa_key TEXT NOT NULL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_qa_features_feature ON qa_features(feature)')
     con.execute('CREATE TABLE IF NOT EXISTS qa_feature_df (feature TEXT PRIMARY KEY, n INTEGER NOT NULL)')
-    # Permanently clear only the removed sample-character knowledge and saved Q&A.
-    for table in ('qa','romantic_qa','multilingual_qa','multilingual_qa_rotation',
-                  'answer_cache','learned_match','qa_features','qa_feature_df','admin_drafts'):
-        con.execute(f'DELETE FROM "{table}"')
-    # Legacy imported Q&A/profile caches are cleared when present; translation caches stay intact.
-    for table in ('legacy_profile_translations','legacy_ai_cache',
-                  'legacy_smart_q','legacy_smart_t','legacy_smart_df'):
-        if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
-            con.execute(f'DELETE FROM "{table}"')
+    # Schema initialization is additive. Existing QA, imported legacy datasets,
+    # user accounts, and conversation history must survive restarts and deploys.
     con.commit()
     con.close()
 init_db()
