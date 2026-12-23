@@ -1,0 +1,15 @@
+{
+  "category_id": 2,
+  "category_key": "breakup_partner",
+  "category_names": {
+    "bn": "ব্রেকআপ পার্টনার",
+    "hi": "ब्रेकअप पार्टनर",
+    "en": "Breakup Partner"
+  },
+  "status": "coming_soon",
+  "qa": {
+    "bn": [],
+    "hi": [],
+    "en": []
+  }
+}
