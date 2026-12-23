@@ -966,7 +966,7 @@ except Exception as exc:
 def _reply_matches_language(value, language):
     value = str(value or '')
     has_bn = bool(re.search(r'[\u0980-\u09ff]', value))
-    has_hi = bool(re.search(r'[\u0900-\u097f]', value))
+    has_hi = any('\u0900' <= char <= '\u097f' and char not in '\u0964\u0965' for char in value)
     has_latin = bool(re.search(r'[A-Za-z]', value))
     latin_words = re.findall(r'[A-Za-z]{2,}', value)
     # Permit the standard abbreviation AI, but reject foreign-language
