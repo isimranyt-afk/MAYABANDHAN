@@ -128,7 +128,7 @@ function renderLiveUsers(users){
   const row=document.createElement('div');row.className='live-user-row'+(user.is_official?' live-user-official':'');
   const avatar=liveText('span','live-user-avatar'+(user.has_status?' has-character-status':''),'');
   if(user.is_official){const logo=document.createElement('img');logo.src=liveAvatarFor(user.id);logo.alt='Love Is Everything';avatar.appendChild(logo)}else avatar.textContent=liveAvatarFor(user.id);
-  if(user.has_status){avatar.title='প্রোফাইল ও স্ট্যাটাস দেখতে চাপ দিন';avatar.addEventListener('click',e=>{e.stopPropagation();openLiveUserProfile(user)})}
+  if(user.has_status){avatar.title='প্রোফাইল ও স্ট্যাটাস দেখতে চাপ দিন';avatar.addEventListener('click',e=>{e.stopPropagation();openUserStories(user.id,user.name)})}
   const details=liveText('button','live-user-details','');details.type='button';
   const nameLine=liveText('span','live-user-name-line','');nameLine.appendChild(liveText('b','',user.name));nameLine.appendChild(liveText('i',user.is_official?'live-verified-badge':'live-normal-check','✓'));details.appendChild(nameLine);
   details.appendChild(liveText('small',user.is_official?'is-online':user.online?'is-online':'',user.is_official?liveUiText('official'):user.online?liveUiText('online'):liveUiText('offline')));
