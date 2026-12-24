@@ -846,6 +846,6 @@ html>#liveUsersModal{z-index:2147483643!important}
 /* Profile account actions: keep logout beside permanent deletion. */
 .user-profile-account-actions{display:flex;align-items:stretch;justify-content:center;gap:10px;width:100%;margin-top:12px}
 .user-profile-account-actions .privacy-delete{flex:1;min-width:0;margin:0;padding:11px 9px;border-radius:10px;font:inherit;font-size:12px;font-weight:700;line-height:1.25}
-.user-profile-account-actions .user-account-logout{border:1px solid #ffffff35;background:linear-gradient(135deg,#49345f,#30213f);color:#f5e8ff}
+.user-profile-account-actions .user-account-logout{border:1px solid #55e69a;background:linear-gradient(135deg,#22c96b,#087d43);color:#fff;box-shadow:0 5px 16px #12b85d40}
 .user-profile-account-actions .user-account-cancel{border:1px solid #ff657a;background:linear-gradient(135deg,#e94358,#a91636);color:#fff;box-shadow:0 5px 16px #e3264a35}
 @media(max-width:360px){.user-profile-account-actions{gap:7px}.user-profile-account-actions .privacy-delete{font-size:11px;padding:10px 6px}}
