@@ -399,14 +399,14 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
 /* Persistent wallpaper watermark: stays visible over every selected chat wallpaper. */
 .messages{position:relative}
-.messages::after{content:"Powered by Tedarimran";position:sticky;bottom:5px;align-self:center;display:block;flex:0 0 auto;margin-top:auto;padding:5px 11px;border:1px solid #ffffff28;border-radius:999px;background:rgba(24,14,35,.62);color:#f3d5e8;font:600 10px/1.2 Arial,Helvetica,sans-serif;letter-spacing:.2px;text-shadow:0 1px 4px #0008;pointer-events:none;z-index:1}
+.messages::after{content:"Powered by Trader Imran";position:sticky;bottom:5px;align-self:center;display:block;flex:0 0 auto;margin-top:auto;padding:5px 11px;border:1px solid #ffffff28;border-radius:999px;background:rgba(24,14,35,.62);color:#f3d5e8;font:600 10px/1.2 Arial,Helvetica,sans-serif;letter-spacing:.2px;text-shadow:0 1px 4px #0008;pointer-events:none;z-index:1}
 
 /* Quiet, compact credit at the bottom of the character profile. */
 .profile-powered{margin:18px 0 4px;text-align:center;color:#bca9c9;font:500 10px/1.3 Arial,Helvetica,sans-serif;letter-spacing:.2px}
 .profile-powered strong{color:#ffb8dc;font-weight:800}
 
 /* Large centred Tedarimran watermark over every chat wallpaper. */
-.messages::after{content:"Powered by Tedarimran";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,620px);display:block;text-align:center;padding:0;border:0;border-radius:0;background:transparent;color:rgba(255,220,239,.78);font:800 clamp(6.25px,1.75vw,11px)/1.25 Arial,Helvetica,sans-serif;letter-spacing:.4px;text-shadow:0 3px 18px #000b,-1px -1px 0 #321b35,1px 1px 0 #321b35;pointer-events:none;z-index:0}
+.messages::after{content:"Powered by Trader Imran";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,620px);display:block;text-align:center;padding:0;border:0;border-radius:0;background:transparent;color:rgba(255,220,239,.78);font:800 clamp(6.25px,1.75vw,11px)/1.25 Arial,Helvetica,sans-serif;letter-spacing:.4px;text-shadow:0 3px 18px #000b,-1px -1px 0 #321b35,1px 1px 0 #321b35;pointer-events:none;z-index:0}
 /* Hide only the global top banner while the login/register screen is visible. */
 body:has(#authView:not(.hidden)) .shell > .top{display:none!important}
 
@@ -791,3 +791,6 @@ html:has(#installGate:not(.hidden))>#liveUsersButton,html:has(#launchSplash:not(
 
 /* Consistent English-only Tedarimran credit beneath all chat composers. */
 .ai-chat-powered,.live-chat-powered{display:block;width:100%;box-sizing:border-box;padding:7px 10px calc(8px + env(safe-area-inset-bottom));text-align:center;color:#f3d5e8;font:700 10px/1.25 Arial,Helvetica,sans-serif;letter-spacing:.25px;background:rgba(24,14,35,.88);border-top:1px solid #ffffff18;}
+
+/* Live chat controls: favorite and friend action are available only inside a conversation. */
+.live-chat-head{display:flex;align-items:center;gap:7px}.live-chat-favorite,.live-chat-add-friend{flex:0 0 36px;width:36px;height:36px;display:grid;place-items:center;border:1px solid #ffffff28;border-radius:50%;background:#ffffff12;color:#ffd34e;font-size:23px;line-height:1}.live-chat-add-friend{color:#f4c9e3;font-size:22px}.live-chat-add-friend.sent{background:#218b55!important;border-color:#55dfaa!important;color:#fff!important;font-size:19px}.live-chat-add-friend:disabled{opacity:1}
