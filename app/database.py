@@ -255,10 +255,13 @@ def init_postgres():
             "WHERE table_schema='public' AND table_name = ANY(%s)",
             (list(REQUIRED_TABLES),),
         ).fetchall()
-    found = {r[0] for r in rows}
-    missing = sorted(set(REQUIRED_TABLES) - found)
-    if missing:
-        raise RuntimeError("Neon schema is missing required tables: " + ", ".join(missing))
+        found = {r[0] for r in rows}
+        missing = sorted(set(REQUIRED_TABLES) - found)
+        if missing:
+            raise RuntimeError("Neon schema is missing required tables: " + ", ".join(missing))
+        # Additive runtime migrations for columns introduced after the initial Neon schema.
+        # Existing message rows are preserved; PostgreSQL fills the new receipt field with NULL.
+        conn.execute("ALTER TABLE app_live_messages ADD COLUMN IF NOT EXISTS delivered_at DOUBLE PRECISION")
 
 
 def create_backup_file(sqlite_path):
