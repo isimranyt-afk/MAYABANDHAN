@@ -4190,10 +4190,6 @@ def delete_account(user_id:str,request:Request):
     account=c.execute('SELECT email,phone FROM auth_accounts WHERE user_id=?',(user_id,)).fetchone()
     if account:
         for identity in (account['email'],account['phone']):
-            if identity: c.execute('DELETE FROM auth_attempts WHERE identity=?',(identity,))
-    account=c.execute('SELECT email,phone FROM auth_accounts WHERE user_id=?',(user_id,)).fetchone()
-    if account:
-        for identity in (account['email'],account['phone']):
             if identity:
                 c.execute('DELETE FROM auth_attempts WHERE identity=?',(identity,))
     c.execute('DELETE FROM auth_remember_tokens WHERE user_id=?',(user_id,))
