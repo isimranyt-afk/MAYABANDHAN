@@ -1599,7 +1599,8 @@ async function bootAuth(){
   try{await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store'})}catch(e){}
   localStorage.removeItem('maya_uid');
   localStorage.removeItem('maya_remember_token');
-  localStorage.removeItem('maya_recovery_device_token');
+  // Keep this device's recovery credential across browser/PWA launches and logout.
+  // It is required to recover the same account after the session cookie is cleared.
  }
  // Do not hold the login screen for an artificial delay; check the session immediately.
  let session=null,sessionChecked=false;
