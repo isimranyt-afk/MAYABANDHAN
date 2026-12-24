@@ -1,41 +1,39 @@
-# MAYABANDHAN migration audit — 2026-12-23
+# MAYABANDHAN migration audit — 2026-12-24
 
-## Current repository and deployment state
-- GitHub repository: `isimranyt-afk/MAYABANDHAN`, default branch `main`.
-- Production Render service remains on the Free plan. No production deployment was triggered by this migration work.
-- A safety branch, `backup-live-2026-12-23`, preserves the live source commit before migration fixes.
-- A draft pull request contains a non-destructive startup fix: https://github.com/isimranyt-afk/MAYABANDHAN/pull/10
+## Current repository and production state
+- Repository: `isimranyt-afk/MAYABANDHAN`; production branch: `main`.
+- Render service: `srv-dcjag0egekts7399vro0`, configured with the Free plan and Docker runtime. Production remains on the existing deployed commit `70bcac59d39f3905b43cee5c956667aefb7181ad`; no migration deploy was triggered during this work.
+- Safety branch: `backup-live-2026-12-23`.
+- PR #10 (non-destructive startup/schema fix) and PR #12 (Hindi-script activity replies) are merged. PR #11 remains an older open PR based on the safety branch and is not the production source.
+- Working branch for the PostgreSQL migration: `feature/neon-postgres-runtime-2026-12-24`.
 
-## Critical startup data-loss fix
-The previous application startup path called `DELETE` against user-submitted unknown questions, QA tables, answer caches, and legacy import tables. This made schema initialization destructive and could erase imported datasets after a restart. The safety branch removes those startup-time deletes. Schema initialization is now additive in that branch. This fix has not been merged or deployed to production.
+## Runtime database status — important
+- The live application still uses SQLite directly. `app/main.py` calls `sqlite3.connect`, uses SQLite SQL/metadata constructs, has 22 `INSERT OR REPLACE` statements, 12 `INSERT OR IGNORE` statements, SQLite backup code, and multiple `lastrowid` dependencies.
+- Render has a `DATABASE_URL` environment variable, but this alone does not switch the runtime to PostgreSQL.
+- Render Free has no persistent disk. The current SQLite file is not durable across restarts/redeploys.
+- Do not deploy a partial adapter or simply change the database URL. A correct port must cover SQL dialect and conflict behavior, row/cursor semantics, generated IDs, schema initialization, backup/restore, and integration tests.
+- The Render service has no configured health-check path. Recent logs show successful startup and successful responses for the home page, session, announcement, registration, profile, and live-chat endpoints. These logs do not prove PostgreSQL persistence.
+- The service metadata reports `plan=free`; its separate `buildPlan=starter` field is inconsistent. Do not apply `render.yaml`, which configures paid Starter resources and a persistent disk, without explicit approval.
 
-## Legacy archive and import status
-The repository contains `scripts/import_legacy_data.py`, which can import the following archive files when they are actually available:
-- `trans_multi.json`
-- `profile_tr.json`
-- `ai_cache.json`
-- `i18n_cache.json`
-- `smart.db`
+## Neon schema preparation
+- Neon project: `old-pine-21436164`; production branch: `br-summer-credit-bimd8fqd`; database: `neondb`.
+- The production Neon database now contains the 27 required `app_*` tables for the current runtime model, including the core account, message, profile-state, QA/cache, admin, and feature-index tables.
+- PostgreSQL identity/sequence defaults are present for generated-ID tables. The missing runtime indexes, including the partial unique story-like index, were added.
+- Read-only inspection found zero rows in the checked user/account/message tables and zero rows in `app_qa` at the time of inspection. The Neon database has not yet been connected to the running application.
+- The schema uses `app_*` table names while the application SQL uses unprefixed names. The mapping must be implemented consistently in the adapter or schema before runtime cutover.
+- Schema preparation is not the same as runtime migration; do not report the app as migrated.
 
-A previous audit recorded counts from an archive that was available during earlier work. The source archive is not currently present in the GitHub repository or deployed Render container, so those datasets cannot be imported now. Historical row counts are not evidence that production currently contains those records. Telegram tokens, Telegram user IDs, pin state, and Telegram logs remain excluded.
-
-## Database and durability status
-- The application runtime currently uses SQLite directly (`sqlite3.connect` and SQLite-specific SQL).
-- A Neon PostgreSQL project/schema exists, but the application has not been migrated to use PostgreSQL. The Neon tables previously inspected contained no user or message records.
-- The Render Free service has no persistent disk. Its local SQLite file is therefore not a reliable durable store across restarts/redeploys.
-- `render.yaml` currently describes a paid Starter service and persistent disk. Applying it would violate the user's Free-plan requirement; do not apply it without explicit billing approval.
-- A safe PostgreSQL migration requires a tested database adapter/schema migration, data migration plan, and production verification. Merely setting `DATABASE_URL` does not migrate the SQLite runtime.
+## Legacy archive and content restoration
+The historical archive files are not present in the current repository or deployed Render container. The import script expects `trans_multi.json`, `profile_tr.json`, `ai_cache.json`, `i18n_cache.json`, and `smart.db`. Historical archive row counts are not proof those records exist in the current production database. Full A–Z legacy content restoration cannot be claimed without the source archive/database. Telegram tokens, user IDs, pin state, and logs remain excluded.
 
 ## Authentication and product features
 The codebase includes email-or-mobile registration/password login, signed HttpOnly sessions, protected user routes, login throttling, logout, and account deletion. Email/SMS OTP delivery and password-reset delivery are not configured. The PWA is installable through supported mobile browsers; a signed APK is not part of this deployment.
 
-## Latest known CI result (before the startup fix)
-The latest recorded CI run on the live commit reported 37 passed and 14 failed. Failures included health response shape, character profile matching, duplicate routes, admin bootstrap, QA cache refresh, and category QA index/routing. No claim of a passing full test suite is made for the startup-fix branch until a new Actions run completes.
+## Verification and remaining work
+1. Implement a complete SQLite-to-PostgreSQL runtime layer and schema mapping; preserve SQLite behavior where needed and cover generated IDs and transaction semantics.
+2. Add integration tests against a disposable Neon branch (or local PostgreSQL) for startup, registration/login, chat history, live messaging, stories, admin operations, QA lookup/import, cache writes, and backup/export.
+3. Reconcile the older open PR #11 so it cannot be confused with the merged production fix.
+4. Obtain the original legacy archive/database before claiming full content restoration.
+5. Run all CI checks, deploy only after passing, then verify live health and persistence with a rollback path.
 
-## Required remaining work
-1. Obtain the original legacy archive/database again before claiming A–Z content restoration.
-2. Port the runtime from SQLite to Neon PostgreSQL with schema compatibility and migration tests, or obtain approval for a persistent disk (not currently permitted because the user requires Free).
-3. Fix the 14 known CI failures and verify the full test suite.
-4. Deploy only after tests pass, then verify health, login, chat history persistence, and rollback readiness.
-
-**Status: not complete.** The startup data-loss fix is isolated on a draft PR; legacy dataset restoration, PostgreSQL integration, CI repair, and durable production verification remain outstanding.
+**Status: migration not complete.** Production remains on the previously deployed version; Neon schema preparation is complete for the current known tables, but the runtime adapter, integration tests, legacy archive restoration, and final production cutover are outstanding.
