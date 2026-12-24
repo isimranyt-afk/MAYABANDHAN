@@ -3570,7 +3570,7 @@ def get_public_friend_list(user_id:str,request:Request):
     rows=c.execute("""SELECT f.friend_id AS id,
       COALESCE(u.name,CASE WHEN f.friend_id=? THEN 'MAYABANDHAN' ELSE 'বন্ধু' END) AS name
       FROM friends f LEFT JOIN users u ON u.id=f.friend_id
-      WHERE f.user_id=? ORDER BY name COLLATE NOCASE""",(OFFICIAL_LIVE_ID,user_id)).fetchall()
+      WHERE f.user_id=? ORDER BY name""",(OFFICIAL_LIVE_ID,user_id)).fetchall()
     c.close()
     return {'user':{'id':owner['id'],'name':owner['name'] or 'বন্ধু'},'friends':[dict(r) for r in rows],'can_manage':me==user_id}
 
@@ -3630,8 +3630,8 @@ def live_users(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     now=time.time()
-    c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=?",(now,now-1800))
     c=db()
+    c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=?",(now,now-1800))
     me_row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
     requested_language=request.query_params.get('language','en')
     _ensure_official_welcome(c,me,me_row['name'] if me_row else 'বন্ধু',requested_language)
@@ -3657,7 +3657,7 @@ def live_users(request:Request):
     for fr in c.execute('SELECT user_id,friend_id FROM friends').fetchall(): friend_map.setdefault(fr['user_id'],[]).append(fr['friend_id'])
     c.commit();c.close()
     people=[{'id':r['id'],'public_uid':public_uids.get(r['id']),'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'is_request_pending':bool(r['is_request_pending']),'unread_count':int(r['unread_count'] or 0),'last_message_at':r['last_message_at'],'is_official':False,'friend_ids':friend_map.get(r['id'],[]),'friend_count':len(friend_map.get(r['id'],[]))} for r in rows]
-official={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','online':True,'has_status':official_story,'is_friend':official_friend,'is_favorite':official_favorite,'is_request_pending':False,'unread_count':int(official_unread or 0),'last_message_at':official_last,'is_official':True,'friend_ids':friend_map.get(OFFICIAL_LIVE_ID,[]),'friend_count':len(friend_map.get(OFFICIAL_LIVE_ID,[]))}
+    official={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','online':True,'has_status':official_story,'is_friend':official_friend,'is_favorite':official_favorite,'is_request_pending':False,'unread_count':int(official_unread or 0),'last_message_at':official_last,'is_official':True,'friend_ids':friend_map.get(OFFICIAL_LIVE_ID,[]),'friend_count':len(friend_map.get(OFFICIAL_LIVE_ID,[]))}
     people.append(official)
     people.sort(key=lambda u:(u.get('last_message_at') is not None,u.get('last_message_at') or 0),reverse=True)
     return {'users':people}
