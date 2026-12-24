@@ -45,15 +45,16 @@ body.admin-open #panel{min-height:100svh}
 </head>
 <body>
 <main>
-<section id="login"><img class="admin-logo" src="/static/love-logo.webp" alt="Love Is Everything"><div class="admin-brand"><img src="/static/love-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
+<section id="login"><div class="admin-brand"><img src="/static/love-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
 <input id="email" type="email" autocomplete="username" value="imranzara100@gmail.com" aria-label="Admin email">
 <input id="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" aria-label="Admin password">
 <button id="loginBtn" type="button">লগইন</button>
 <button id="showSetup" type="button">পাসওয়ার্ড তৈরি করুন</button>
 <p id="loginMsg" aria-live="polite"></p>
 </section>
-<section id="setup" class="hidden"><img class="admin-logo" src="/static/love-logo.webp" alt="Love Is Everything"><div class="admin-brand"><img src="/static/love-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
-<h2 style="margin:0 0 18px;text-align:center">পাসওয়ার্ড তৈরি করুন</h2>\n<input id="setupEmail" type="email" value="imranzara100@gmail.com" aria-label="Admin email" readonly>
+<section id="setup" class="hidden"><div class="admin-brand"><img src="/static/love-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
+<h2 style="margin:0 0 18px;text-align:center">পাসওয়ার্ড তৈরি করুন</h2>
+<input id="setupEmail" type="email" value="imranzara100@gmail.com" aria-label="Admin email" readonly>
 <button id="sendOtp" type="button">ইমেইলে OTP পাঠান</button>
 <div id="otpStep" class="hidden">
 <input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="৬ সংখ্যার OTP">
