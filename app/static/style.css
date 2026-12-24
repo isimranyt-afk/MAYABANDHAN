@@ -794,3 +794,21 @@ html:has(#installGate:not(.hidden))>#liveUsersButton,html:has(#launchSplash:not(
 
 /* Live chat controls: favorite and friend action are available only inside a conversation. */
 .live-chat-head{display:flex;align-items:center;gap:7px}.live-chat-favorite,.live-chat-add-friend{flex:0 0 36px;width:36px;height:36px;display:grid;place-items:center;border:1px solid #ffffff28;border-radius:50%;background:#ffffff12;color:#ffd34e;font-size:23px;line-height:1}.live-chat-add-friend{color:#f4c9e3;font-size:22px}.live-chat-add-friend.sent{background:#218b55!important;border-color:#55dfaa!important;color:#fff!important;font-size:19px}.live-chat-add-friend:disabled{opacity:1}
+
+/* Public friend clusters and public friend-list dialog */
+.live-friend-cluster{position:relative;flex:0 0 30px;width:30px;height:30px;min-width:30px;padding:0;border:0;border-radius:50%;background:transparent;overflow:hidden;cursor:pointer}
+.live-friend-cluster-avatar{position:absolute;left:calc(var(--friend-index)*6px);top:calc(var(--friend-index)*2px);z-index:calc(5 - var(--friend-index));width:22px;height:22px;border:1.5px solid #fff;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#684c75;color:#fff;font-size:12px;line-height:1}
+.live-friend-cluster-avatar img,.public-friend-avatar img{width:100%;height:100%;object-fit:cover}
+.live-friend-cluster-more{position:absolute;right:0;bottom:0;z-index:8;padding:1px 3px;border-radius:8px;background:#24162f;color:#fff;font-size:8px;font-weight:800}
+.public-friend-modal{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:18px;background:#080510d9;backdrop-filter:blur(5px)}
+.public-friend-modal.hidden{display:none!important}
+.public-friend-card{position:relative;width:min(100%,360px);max-height:min(80dvh,620px);overflow:auto;padding:50px 16px 18px;border:1px solid #f3b9da66;border-radius:22px;background:linear-gradient(145deg,#342044,#21152f);color:#fff;box-shadow:0 18px 60px #0009}
+.public-friend-close{position:absolute;right:10px;top:10px;width:36px;height:36px;border:1px solid #ffffff55;border-radius:50%;background:#ffffff20;color:#fff;font-size:25px}
+.public-friend-title{margin:0 0 14px;text-align:center;color:#ffd0e8;font-size:20px}
+.public-friend-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid #ffffff17}
+.public-friend-avatar{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#684c75;color:#fff}
+.public-friend-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.public-friend-remove{padding:6px 12px;border:1px solid #ffb5c5;border-radius:999px;background:#a83258;color:#fff;font-weight:700}
+.public-friend-remove:disabled{opacity:.5}
+.public-friend-empty,.public-friend-loading{text-align:center;color:#f3cde0;padding:18px 0}
+.live-user-profile-card .uid[hidden]{display:none!important}
