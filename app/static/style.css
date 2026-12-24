@@ -788,3 +788,6 @@ html:has(#installGate:not(.hidden))>#liveUsersButton,html:has(#launchSplash:not(
 
 .live-user-add-friend.request-pending{color:#55dfaa;border-color:#55dfaa;background:rgba(36,190,132,.12)}.live-user-add-friend.request-pending span{font-size:21px;font-weight:900;line-height:1}
 .auth-otp-fab{width:auto;max-width:calc(100vw - 24px);white-space:nowrap;touch-action:none}
+
+/* Consistent English-only Tedarimran credit beneath all chat composers. */
+.ai-chat-powered,.live-chat-powered{display:block;width:100%;box-sizing:border-box;padding:7px 10px calc(8px + env(safe-area-inset-bottom));text-align:center;color:#f3d5e8;font:700 10px/1.25 Arial,Helvetica,sans-serif;letter-spacing:.25px;background:rgba(24,14,35,.88);border-top:1px solid #ffffff18;}
