@@ -761,9 +761,7 @@ html:has(#installGate:not(.hidden))>#liveUsersButton,html:has(#launchSplash:not(
 .user-profile-panel.avatar-mode .user-avatar-edit{position:absolute!important;right:calc(50% - 58px)!important;bottom:0!important;width:36px!important;height:36px!important;z-index:90!important}
 .user-profile-panel.avatar-mode #userAvatarChoices{padding:8px 10px 12px!important;max-height:calc(100dvh - env(safe-area-inset-top) - 13vh - 145px)!important}
 
-/* OTP install-style alert: red circular button, blue blinking arrival dot. */
-.auth-otp-fab{width:62px!important;height:62px!important;min-height:62px!important;padding:0!important;justify-content:center!important;border:2px solid #ffb0b0!important;border-radius:50%!important;background:linear-gradient(145deg,#ff3030,#b90018)!important;color:#fff!important;font:900 14px/1 Arial,sans-serif!important;letter-spacing:.5px;box-shadow:0 7px 24px #0008,0 0 18px #ff303066!important}
-.auth-otp-fab.otp-ready{background:linear-gradient(145deg,#ff3030,#b90018)!important}
+/* OTP arrival indicator: keep the blue blinking dot; button shape is defined above. */
 .auth-otp-dot{position:absolute;right:2px;top:2px;width:12px;height:12px;background:#168cff!important;border:2px solid #fff;box-shadow:0 0 0 0 #168cffaa,0 0 12px #168cff!important;animation:mayaOtpTwinkle .85s ease-in-out infinite}
 @keyframes mayaOtpTwinkle{0%,100%{opacity:1;transform:scale(1);box-shadow:0 0 0 0 #168cff66,0 0 12px #168cff}50%{opacity:.45;transform:scale(.78);box-shadow:0 0 0 7px #168cff00,0 0 18px #168cff}}
 /* Live Chat header and avatar action chooser. */
