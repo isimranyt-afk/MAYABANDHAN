@@ -408,9 +408,9 @@ function profileDetails(p){
  return {labels,cat,phone:'4848'+String(10000000+p.id).slice(-8),address,about:(aboutLines[dataLang]||aboutLines.en)[p.cat]+' '+extra+' '+(personalNotes[dataLang]||personalNotes.en)[p.i],like,dislike};
 }
 
-const aiLanguageLoads=new Set();
+const aiLanguageLoads=new Set(),aiLanguageFailures=new Map();
 async function loadAiLanguage(){
- const target=lang();if(['bn','hi','en'].includes(target)||!localStorage.getItem('maya_uid')||aiLanguageLoads.has(target))return;
+ const target=lang();if(['bn','hi','en'].includes(target)||!localStorage.getItem('maya_uid')||aiLanguageLoads.has(target)||(Date.now()-(aiLanguageFailures.get(target)||0)<30000))return;
  aiLanguageLoads.add(target);
  const cacheKey='maya_ai_companions_i18n_v1_'+target;
  const wordKeys=Object.keys(words.en),profileKeys=Object.keys(profileWords.en);
@@ -436,8 +436,8 @@ async function loadAiLanguage(){
    const payload=await response.json();if(!response.ok||!Array.isArray(payload.translations)||payload.translations.length!==batch.length)throw new Error(payload.detail||'Translation failed');
    translated.push(...payload.translations.map(v=>String(v||'')));
   }
-  if(applyAll(translated)){try{localStorage.setItem(cacheKey,JSON.stringify(translated))}catch(e){}if(lang()===target){render();if(activeGirl&&!$('#aiProfilePane')?.classList.contains('hidden'))openProfile(activeGirl)}}
- }catch(e){console.warn('AI companion language translation failed:',e)}
+  if(applyAll(translated)){aiLanguageFailures.delete(target);try{localStorage.setItem(cacheKey,JSON.stringify(translated))}catch(e){}if(lang()===target){render();if(activeGirl&&!$('#aiProfilePane')?.classList.contains('hidden'))openProfile(activeGirl)}}
+ }catch(e){aiLanguageFailures.set(target,Date.now());console.warn('AI companion language translation failed:',e)}
  finally{aiLanguageLoads.delete(target)}
 }
 function shareUiText(){const l=lang();if(l==='bn')return storyShareDraft?{choose:'এই স্টোরিটি যাদের চ্যাটে পাঠাবে, সর্বোচ্চ ৫ জনকে বেছে নাও',count:n=>'নির্বাচিত '+n+'/৫',cancel:'ফিরে যাও',share:'চ্যাটে পাঠাও',limit:'একসঙ্গে সর্বোচ্চ ৫ জনের চ্যাটে পাঠানো যাবে।',title:'স্টোরি শেয়ার'}:{choose:'এই প্রোফাইলটি যাদের চ্যাটে পাঠাবে, সর্বোচ্চ ৫ জনকে বেছে নাও',count:n=>'নির্বাচিত '+n+'/৫',cancel:'ফিরে যাও',share:'চ্যাটে পাঠাও',limit:'একসঙ্গে সর্বোচ্চ ৫ জনের চ্যাটে পাঠানো যাবে।',title:'প্রোফাইল শেয়ার'};if(l==='hi')return storyShareDraft?{choose:'यह स्टोरी जिनकी चैट में भेजनी है, ऐसे अधिकतम 5 लोगों को चुनें',count:n=>'चुने गए '+n+'/5',cancel:'वापस जाएँ',share:'चैट में भेजें',limit:'एक बार में अधिकतम 5 चैट में भेज सकते हैं।',title:'स्टोरी शेयर'}:{choose:'यह प्रोफ़ाइल जिनकी चैट में भेजनी है, ऐसे अधिकतम 5 लोगों को चुनें',count:n=>'चुने गए '+n+'/5',cancel:'वापस जाएँ',share:'चैट में भेजें',limit:'एक बार में अधिकतम 5 चैट में भेज सकते हैं।',title:'प्रोफ़ाइल शेयर'};const w=words[l]||words.en;return {choose:storyShareDraft?w.shareStoryChoose:w.shareProfileChoose,count:n=>w.shareCount.replace('{n}',n),cancel:w.shareCancel,share:w.shareSend,limit:w.shareLimit,title:storyShareDraft?w.shareStoryTitle:w.shareProfileTitle};}
