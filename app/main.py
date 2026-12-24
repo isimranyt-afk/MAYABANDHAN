@@ -4411,6 +4411,10 @@ def delete_account(user_id:str,request:Request):
     c.execute('DELETE FROM live_presence WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM user_statuses WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM messages WHERE user_id=?',(user_id,))
+    c.execute("""CREATE TABLE IF NOT EXISTS auth_registration_otps(
+        identifier TEXT PRIMARY KEY, name TEXT NOT NULL, password_hash TEXT NOT NULL,
+        language TEXT NOT NULL DEFAULT 'bn', otp_hash TEXT NOT NULL,
+        expires REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created REAL NOT NULL)""")
     account=c.execute('SELECT email,phone FROM auth_accounts WHERE user_id=?',(user_id,)).fetchone()
     if account:
         # A permanent deletion releases the identifier and clears its registration
