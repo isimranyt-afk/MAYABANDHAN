@@ -147,12 +147,15 @@ function renderLiveMessage(message){
   }
  }
  if(!row)row=liveText('div','live-message'+(message.sender_id===uid?' mine':''),message.content);
- box.appendChild(row);box.scrollTop=box.scrollHeight;
+ row.dataset.messageId=String(message.id);
+ const meta=liveText('span','live-message-meta',new Date(Number(message.created||Date.now()/1000)*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
+ if(message.sender_id===uid){const ticks=liveText('span','live-message-ticks'+(message.read_at?' read':''),message.read_at?'✓✓':'✓');ticks.setAttribute('aria-label',message.read_at?'Seen':'Sent');meta.appendChild(ticks)}
+ row.appendChild(meta);box.appendChild(row);box.scrollTop=box.scrollHeight;
 }
 async function pollLiveMessages(){
  if(!liveOtherUser||$('#liveUsersModal').classList.contains('hidden'))return;
  try{const data=await api('/api/live/messages/'+encodeURIComponent(liveOtherUser.id)+'?after='+liveLastMessageId);
-  data.messages.forEach(m=>{renderLiveMessage(m);liveLastMessageId=Math.max(liveLastMessageId,m.id)});
+  data.messages.forEach(m=>{renderLiveMessage(m);liveLastMessageId=Math.max(liveLastMessageId,m.id)});(data.receipts||[]).forEach(receipt=>{const row=$('#liveChatMessages [data-message-id="'+receipt.id+'"]');const ticks=row?.querySelector('.live-message-ticks');if(ticks&&receipt.read_at){ticks.classList.add('read');ticks.textContent='✓✓';ticks.setAttribute('aria-label','Seen')}});
  }catch(e){console.warn('Live chat refresh failed',e)}
 }
 function updateLiveUnreadBadge(){const badge=$('#liveUnreadBadge');if(!badge)return;const show=liveUnreadTotal>liveBadgeDismissed&&$('#liveUsersModal').classList.contains('hidden');badge.classList.toggle('hidden',!show);badge.textContent=liveUnreadTotal>9?'9+':String(liveUnreadTotal)}
@@ -295,8 +298,15 @@ function speakReply(text,button){
  const female=matching.find(v=>/female|woman|zira|samantha|heera|priya|veena/i.test(v.name||''));if(female)utterance.voice=female;else if(matching.length)utterance.voice=matching[0];
  button.dataset.playing='yes';button.textContent='■';utterance.onend=utterance.onerror=()=>{button.dataset.playing='no';button.textContent='▶'};window.speechSynthesis.speak(utterance);
 }
-function bubble(role,text){
- const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.textContent=text;
+function messageTime(value){const date=value?new Date(Number(value)*1000):new Date();return date.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function addMessageMeta(node,created,role='assistant',read=false){
+ const meta=document.createElement('span');meta.className='message-meta';meta.appendChild(Object.assign(document.createElement('time'),{dateTime:new Date(Number(created||Date.now()/1000)*1000).toISOString(),textContent:messageTime(created||Date.now()/1000)}));
+ if(role==='user'){const ticks=document.createElement('span');ticks.className='message-ticks'+(read?' read':'');ticks.textContent=read?'✓✓':'✓';ticks.setAttribute('aria-label',read?'Seen':'Sent');meta.appendChild(ticks)}
+ node.appendChild(meta);return meta
+}
+function markChatMessagesRead(){document.querySelectorAll('#messages .bubble.user .message-ticks').forEach(t=>{t.classList.add('read');t.textContent='✓✓';t.setAttribute('aria-label','Seen')})}
+function bubble(role,text,created=null,read=false){
+ const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'bot');d.appendChild(document.createTextNode(String(text??'')));addMessageMeta(d,created||Date.now()/1000,role,read);
  $('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight;return d
 }
 function renderChatEvent(event){
@@ -310,6 +320,7 @@ function renderChatEvent(event){
    const body=document.createElement('div');body.textContent=String(event.content||meta.label||'');card.appendChild(body);
    if(meta.attachment_url){const link=document.createElement('a');link.href=String(meta.attachment_url);link.target='_blank';link.rel='noopener noreferrer';link.textContent=String(meta.file_name||'Open attachment');card.appendChild(link)}
   }
+  addMessageMeta(card,event.created||Date.now()/1000,event.role||'assistant',false);
   $('#messages').append(card);$('#messages').scrollTop=$('#messages').scrollHeight;return card;
  }
  async function saveChatEvent(eventType,content='',metadata={},role='user'){
@@ -318,13 +329,13 @@ function renderChatEvent(event){
   renderChatEvent({role,content_type:eventType,content,metadata});return result;
  }
  window.mayaSaveChatEvent=saveChatEvent;
- function bubblePhoto(id,index=0){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));if(id>=10){d.classList.add('boy-avatar');const img=document.createElement('img');img.className='boy-avatar-art';img.alt=charName(id);img.src=boyAvatarSvg(id);d.append(img)}else{d.classList.add('girl-avatar');const img=document.createElement('img');img.className='girl-avatar-art';img.alt=charName(id);img.src=girlAvatarSvg(id);d.append(img)}$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
+ function bubblePhoto(id,index=0,created=null){const d=document.createElement('div');d.className='photo-bubble';d.setAttribute('role','img');d.setAttribute('aria-label',charName(id));if(id>=10){d.classList.add('boy-avatar');const img=document.createElement('img');img.className='boy-avatar-art';img.alt=charName(id);img.src=boyAvatarSvg(id);d.append(img)}else{d.classList.add('girl-avatar');const img=document.createElement('img');img.className='girl-avatar-art';img.alt=charName(id);img.src=girlAvatarSvg(id);d.append(img)}addMessageMeta(d,created||Date.now()/1000);$('#messages').append(d);$('#messages').scrollTop=$('#messages').scrollHeight}
 async function openChat(c){
  document.body.classList.add('chat-open');
  active=c;chatSessionId=(window.crypto?.randomUUID?crypto.randomUUID():('maya-'+Date.now()+'-'+Math.random().toString(36).slice(2)));
  $('#activeName').textContent=charName(c.id);$('#activeAvatar').dataset.statusCharacter=String(c.id);setCharacterAvatar($('#activeAvatar'),c.id);updateCharacterStatusRings();$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');
  $('#homeView').classList.add('hidden');$('#mayaHomeUpdateLine')?.classList.add('hidden');$('#chatView').classList.remove('hidden');$('#messages').innerHTML='';applyWallpaper();
- try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{if(m.content_type&&m.content_type!=='text')renderChatEvent(m);else{bubble(m.role,m.content);if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index)}});else bubble('assistant',({bn:'হ্যালো! আজ কোথায় আছো? কী করছো? 😊',hi:'हैलो! आज कहाँ हो और क्या कर रहे हो? 😊',en:'Hello! Where are you today, and what are you up to? 😊',ta:'வணக்கம்! இன்று எங்கே இருக்கிறீர்கள்? என்ன செய்கிறீர்கள்? 😊',te:'హలో! ఈరోజు ఎక్కడ ఉన్నారు? ఏమి చేస్తున్నారు? 😊',mr:'नमस्कार! आज कुठे आहात? काय करत आहात? 😊',gu:'નમસ્તે! આજે ક્યાં છો? શું કરી રહ્યા છો? 😊',kn:'ನಮಸ್ಕಾರ! ಇಂದು ಎಲ್ಲಿದ್ದೀರಿ? ಏನು ಮಾಡುತ್ತಿದ್ದೀರಿ? 😊',ml:'നമസ്കാരം! ഇന്ന് എവിടെയാണ്? എന്താണ് ചെയ്യുന്നത്? 😊',pa:'ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਅੱਜ ਕਿੱਥੇ ਹੋ? ਕੀ ਕਰ ਰਹੇ ਹੋ? 😊',ur:'السلام علیکم! آج کہاں ہیں؟ کیا کر رہے ہیں؟ 😊',or:'ନମସ୍କାର! ଆଜି କେଉଁଠି ଅଛନ୍ତି? କ’ଣ କରୁଛନ୍ତି? 😊',as:'নমস্কাৰ! আজি ক’ত আছা? কি কৰি আছা? 😊'})[language]||'Hello! What are you up to today? 😊')}
+ try{const h=await api('/api/history/'+encodeURIComponent(uid)+'/'+c.id);if(h.length)h.forEach(m=>{if(m.content_type&&m.content_type!=='text')renderChatEvent(m);else{bubble(m.role,m.content,m.created,m.role==='user'&&false);if(m.role==='assistant')markChatMessagesRead();if(Number.isInteger(m.image_index))bubblePhoto(m.image_character??c.id,m.image_index,m.created)}});else bubble('assistant',({bn:'হ্যালো! আজ কোথায় আছো? কী করছো? 😊',hi:'हैलो! आज कहाँ हो और क्या कर रहे हो? 😊',en:'Hello! Where are you today, and what are you up to? 😊',ta:'வணக்கம்! இன்று எங்கே இருக்கிறீர்கள்? என்ன செய்கிறீர்கள்? 😊',te:'హలో! ఈరోజు ఎక్కడ ఉన్నారు? ఏమి చేస్తున్నారు? 😊',mr:'नमस्कार! आज कुठे आहात? काय करत आहात? 😊',gu:'નમસ્તે! આજે ક્યાં છો? શું કરી રહ્યા છો? 😊',kn:'ನಮಸ್ಕಾರ! ಇಂದು ಎಲ್ಲಿದ್ದೀರಿ? ಏನು ಮಾಡುತ್ತಿದ್ದೀರಿ? 😊',ml:'നമസ്കാരം! ഇന്ന് എവിടെയാണ്? എന്താണ് ചെയ്യുന്നത്? 😊',pa:'ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਅੱਜ ਕਿੱਥੇ ਹੋ? ਕੀ ਕਰ ਰਹੇ ਹੋ? 😊',ur:'السلام علیکم! آج کہاں ہیں؟ کیا کر رہے ہیں؟ 😊',or:'ନମସ୍କାର! ଆଜି କେଉଁଠି ଅଛନ୍ତି? କ’ଣ କରୁଛନ୍ତି? 😊',as:'নমস্কাৰ! আজি ক’ত আছা? কি কৰি আছা? 😊'})[language]||'Hello! What are you up to today? 😊')}
  catch(e){bubble('assistant',tr('empty'));toast(e.message)}
  startProactiveConversation();
 }
@@ -708,7 +719,7 @@ async function sendChatText(text){
  const dots=document.createElement('span');dots.className='typing-dots';dots.textContent='…';
  typing.append(avatar,label,dots);$('#messages').append(typing);$('#messages').scrollTop=$('#messages').scrollHeight;
  busy=true;$('#send').disabled=true;$('#voiceHold').disabled=true;
- try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,session_id:chatSessionId,text})});typing.remove();bubble('assistant',r.reply);if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
+ try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:active.id,language,session_id:chatSessionId,text})});typing.remove();bubble('assistant',r.reply);markChatMessagesRead();if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
  catch(err){typing.remove();bubble('assistant',tr('failed'));toast(err.message)}
  finally{busy=false;$('#send').disabled=false;$('#voiceHold').disabled=false}
 }
