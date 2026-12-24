@@ -142,7 +142,7 @@ function renderLiveUsers(users){
   const actions=liveText('span','live-user-actions','');
   if(!user.is_official){
    const add=liveText('button','live-user-add-friend','');add.type='button';add.title='ফ্রেন্ড রিকোয়েস্ট পাঠান';add.setAttribute('aria-label','ফ্রেন্ড যোগ করুন');const sentKey='maya_friend_request_sent_'+user.id;const wasSent=localStorage.getItem(sentKey)==='1'&&!user.is_friend;if(wasSent){add.disabled=true;add.classList.add('request-sent');add.textContent=words[language]?.friendRequestSent||'✓ Request sent';add.title=add.textContent}add.innerHTML=wasSent?'✓':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4ZM5 20a6 6 0 0 1 12 0M19 8v6m-3-3h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';add.onclick=async e=>{e.stopPropagation();const value=user.public_uid||'';if(!value){toast('UID পাওয়া যায়নি');return}try{const r=await api('/api/friends/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiver_uid:value})});add.disabled=true;add.classList.add('request-sent');add.textContent=r.status==='accepted'?'✓':(words[language]?.friendRequestSent||'✓ Request sent');add.title=r.status==='accepted'?'তোমরা এখন বন্ধু':add.textContent;add.setAttribute('aria-label',add.title);if(r.status!=='accepted')localStorage.setItem(sentKey,'1');toast(add.title);}catch(err){toast(err.message)}};
-   actions.append(profile,add);
+   actions.append(add);
   }
   row.append(avatar,details,actions,liveText('span','live-user-arrow','›'));row.addEventListener('click',()=>openLiveChat(user));box.appendChild(row);
  });
