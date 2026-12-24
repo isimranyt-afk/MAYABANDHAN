@@ -308,8 +308,34 @@ async function pollLiveMessages(){
 }
 function updateLiveUnreadBadge(){const badge=$('#liveUnreadBadge');if(!badge)return;const show=liveUnreadTotal>liveBadgeDismissed&&$('#liveUsersModal').classList.contains('hidden');badge.classList.toggle('hidden',!show);badge.textContent=liveUnreadTotal>9?'9+':String(liveUnreadTotal)}
 async function refreshLiveUnread(){if(!uid)return;try{const data=await api('/api/live/unread');liveUnreadTotal=Number(data.unread_count||0);if(liveUnreadTotal<liveBadgeDismissed)liveBadgeDismissed=liveUnreadTotal;updateLiveUnreadBadge()}catch(e){}}
-function startLiveUnreadPolling(){clearInterval(liveUnreadTimer);refreshLiveUnread();liveUnreadTimer=setInterval(refreshLiveUnread,4000)}
-function startLivePolling(){clearInterval(livePollTimer);refreshLiveUsers();livePollTimer=setInterval(()=>{refreshLiveUsers();if(liveOtherUser)pollLiveMessages()},4000)}
+function stopLiveUnreadPolling(){if(liveUnreadTimer){clearInterval(liveUnreadTimer);liveUnreadTimer=null}}
+function startLiveUnreadPolling(){
+ stopLiveUnreadPolling();
+ if(!uid)return;
+ const poll=()=>{if(document.visibilityState==='visible')refreshLiveUnread()};
+ if(document.visibilityState==='visible'){poll();liveUnreadTimer=setInterval(poll,12000)}
+ if(!window.__mayaLiveUnreadVisibilityBound){
+  window.__mayaLiveUnreadVisibilityBound=true;
+  document.addEventListener('visibilitychange',()=>{
+   stopLiveUnreadPolling();
+   if(document.visibilityState==='visible'&&uid){
+    refreshLiveUnread();
+    liveUnreadTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshLiveUnread()},12000);
+    if(!$('#liveUsersModal')?.classList.contains('hidden')){
+     if(liveOtherUser)pollLiveMessages();else refreshLiveUsers();
+    }
+   }
+  });
+ }
+}
+function startLivePolling(){
+ clearInterval(livePollTimer);refreshLiveUsers();let directoryTick=0;
+ livePollTimer=setInterval(()=>{
+  if(document.visibilityState!=='visible')return;
+  if(liveOtherUser)pollLiveMessages();
+  else if(++directoryTick%2===0)refreshLiveUsers();
+ },4000);
+}
 function enableLiveButtonDrag(){
  const button=$('#liveUsersButton');if(!button||button.dataset.dragReady)return;button.dataset.dragReady='1';
  let startX=0,startY=0,originX=0,originY=0,moved=false,pointerId=null;
