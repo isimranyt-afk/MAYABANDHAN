@@ -42,3 +42,8 @@ The codebase includes email-or-mobile registration/password login, signed HttpOn
 5. Run all CI checks, deploy only after passing, then verify live health and persistence with a rollback path.
 
 **Status: migration not complete.** Production remains on the previously deployed version; Neon schema preparation is complete for the current known tables, but the runtime adapter, integration tests, legacy archive restoration, and final production cutover are outstanding.
+
+
+## Follow-up verification — 2026-12-24 afternoon
+- Rechecked Neon column metadata for the multilingual rotation path and core tables. `app_multilingual_qa.id` is a generated identity column; `app_multilingual_qa_rotation.last_rowid` remains the persisted rotation cursor. The app source still selects SQLite `rowid`, so the PostgreSQL runtime port must change that query to use the explicit `id` while retaining deterministic ordering and rotation semantics.
+- Confirmed the old PR #11 duplicated the Hindi-script fix already merged in PR #12 and closed the stale PR. No production branch, deployment, user data, or database rows were changed.
