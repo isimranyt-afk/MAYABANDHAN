@@ -1229,7 +1229,6 @@ $('#authForm').addEventListener('submit',async e=>{
    $('#authOtpLabelWrap').classList.remove('hidden');$('#authOtpFab').classList.remove('hidden');$('#authOtpDot').classList.add('hidden');
    $('#authOtpLabel').textContent=authOtpText('label');$('#authOtpFabText').textContent=authOtpText('fab');$('#authOtpPopupTitle').textContent=authOtpText('title');
    const popupHint=$('#authOtpPopupHint');if(popupHint)popupHint.textContent=authOtpText('wait');
-   $('#authOtpSubmit');
    $('#authSubmit').textContent=authOtpText('continue');
    const delay=5000+Math.floor(Math.random()*3001);
    authOtpRevealTimer=setTimeout(()=>{if(authRegistrationOtpReady){$('#authOtpValue').textContent=authRegistrationOtpValue;$('#authOtpDot').classList.remove('hidden');const hint=$('#authOtpPopupHint');if(hint)hint.textContent=authOtpText('ready')}authOtpRevealTimer=null},delay);
