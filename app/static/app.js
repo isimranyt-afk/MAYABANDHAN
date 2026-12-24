@@ -117,7 +117,7 @@ function nextUserStory(){if(userStoryIndex+1<userStoryItems.length){userStoryInd
 function previousUserStory(){if(userStoryIndex>0){userStoryIndex--;renderUserStory()}}
 async function deleteCurrentUserStory(){if(userStoryOwner?.id!==uid||!userStoryItems[userStoryIndex])return;const item=userStoryItems[userStoryIndex];if(!confirm(language==='bn'?'এই স্ট্যাটাসটি মুছে ফেলবে?':language==='hi'?'क्या यह स्टेटस हटाना है?':'Delete this story?'))return;try{await api('/api/live/status/item/'+item.id,{method:'DELETE'});userStoryItems.splice(userStoryIndex,1);if(!userStoryItems.length)closeUserStories();else{userStoryIndex=Math.min(userStoryIndex,userStoryItems.length-1);renderUserStory()}await refreshMyStories();refreshLiveUsers()}catch(e){toast(e.message)}}
 function closeUserStories(){clearTimeout(userStoryTimer);userStoryTimer=null;if(userStoryViewer)userStoryViewer.classList.add('hidden');userStoryItems=[];userStoryOwner=null;userStoryIndex=0}
-function liveAvatarFor(id){if(id==='maya_official_love_everything')return '/static/love-logo.webp';let hash=0;for(const ch of String(id))hash=(hash*31+ch.charCodeAt(0))>>>0;return USER_AVATARS[hash%USER_AVATARS.length]||'👤'}
+function liveAvatarFor(id){if(id==='maya_official_love_everything')return '/static/maya-logo.svg';let hash=0;for(const ch of String(id))hash=(hash*31+ch.charCodeAt(0))>>>0;return USER_AVATARS[hash%USER_AVATARS.length]||'👤'}
 async function refreshLiveUsers(){
  const box=$('#liveUsersList');if(!box||$('#liveUsersModal').classList.contains('hidden'))return;
  try{const data=await api('/api/live/users?language='+encodeURIComponent(language));window.liveCachedUsers=data.users;renderLiveUsers(data.users)}
@@ -130,7 +130,7 @@ function renderLiveUsers(users){
  visible.forEach(user=>{
   const row=document.createElement('div');row.className='live-user-row'+(user.is_official?' live-user-official':'');
   const avatar=liveText('span','live-user-avatar'+(user.has_status?' has-character-status':''),'');
-  if(user.is_official){const logo=document.createElement('img');logo.src=liveAvatarFor(user.id);logo.alt='Love Is Everything';avatar.appendChild(logo)}else avatar.textContent=liveAvatarFor(user.id);
+  if(user.is_official){const logo=document.createElement('img');logo.src=liveAvatarFor(user.id);logo.alt='MAYABANDHAN';avatar.appendChild(logo)}else avatar.textContent=liveAvatarFor(user.id);
   avatar.title=liveUiText('profile');avatar.style.cursor='pointer';avatar.addEventListener('click',e=>{e.stopPropagation();openLiveUserActions(user)})
   const details=liveText('button','live-user-details','');details.type='button';
   const nameLine=liveText('span','live-user-name-line','');nameLine.appendChild(liveText('b','',user.name));nameLine.appendChild(liveText('i',user.is_official?'live-verified-badge':'live-normal-check','✓'));details.appendChild(nameLine);
