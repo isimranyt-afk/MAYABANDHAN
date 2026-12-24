@@ -3557,13 +3557,21 @@ def reject_friend_request(request_id:int,request:Request):
     c=db();cur=c.execute("UPDATE friend_requests SET status='rejected',responded=? WHERE id=? AND receiver_id=? AND status='pending'",(time.time(),request_id,me));c.commit();c.close()
     if not cur.rowcount: raise HTTPException(404,'ফ্রেন্ড রিকোয়েস্ট পাওয়া যায়নি')
     return {'ok':True,'status':'rejected'}
+@app.post('/api/live/official-friend')
+def add_official_live_friend(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    now=time.time();c=db()
+    c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(me,OFFICIAL_LIVE_ID,now))
+    c.commit();c.close();return {'ok':True,'status':'accepted'}
+
 @app.post('/api/live/favorite')
 def toggle_live_favorite(x:FavoriteUserToggle,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     if x.other_user_id==me: raise HTTPException(400,'নিজেকে স্টার করা যাবে না')
     c=db();target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.other_user_id,)).fetchone()
-    if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    if x.other_user_id!=OFFICIAL_LIVE_ID and not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     exists=c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,x.other_user_id)).fetchone()
     if exists: c.execute('DELETE FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,x.other_user_id));active=False
     else: c.execute('INSERT INTO live_favorites(user_id,other_user_id,created) VALUES(?,?,?)',(me,x.other_user_id,time.time()));active=True
@@ -3613,7 +3621,7 @@ def live_users(request:Request):
     public_uids=_public_uid_map(c)
     c.commit();c.close()
     people=[{'id':r['id'],'public_uid':public_uids.get(r['id']),'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'is_request_pending':bool(r['is_request_pending']),'unread_count':int(r['unread_count'] or 0),'last_message_at':r['last_message_at'],'is_official':False} for r in rows]
-    official={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','online':True,'has_status':official_story,'unread_count':int(official_unread or 0),'last_message_at':official_last,'is_official':True}
+    official={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','online':True,'has_status':official_story,'is_friend':bool(c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,OFFICIAL_LIVE_ID)).fetchone()),'is_favorite':bool(c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,OFFICIAL_LIVE_ID)).fetchone()),'is_request_pending':False,'unread_count':int(official_unread or 0),'last_message_at':official_last,'is_official':True}
     people.append(official)
     people.sort(key=lambda u:(u.get('last_message_at') is not None,u.get('last_message_at') or 0),reverse=True)
     return {'users':people}
