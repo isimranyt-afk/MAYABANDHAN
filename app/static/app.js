@@ -246,9 +246,10 @@ async function init(){
   chars=await api('/api/characters');chars=chars.sort((a,b)=>a.id-b.id);
   $('#homeView').classList.remove('hidden');
   await api('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,name:displayName,character_id:chars[0]?.id??0})});
-  await loadUserProfile();
   startLiveUnreadPolling();
-  await refreshAdultMode();
+  // Profile and mode are independent after setup; fetch them together to avoid
+  // serial database round trips while keeping the same startup behavior.
+  await Promise.all([loadUserProfile(),refreshAdultMode()]);
   if(!['bn','hi','en'].includes(language))await loadLanguageSpecificContent().catch(e=>console.warn('Selected-language profile/status translation unavailable:',e));
   renderCards();
   window.mountMayaAICompanions?.();
@@ -1382,8 +1383,6 @@ async function bootAuth(){
  if(gate){gate.style.display='none';gate.classList.add('hidden');}
  if(shell)shell.style.display='';
  const splash=$('#launchSplash');
- const splashStartedAt=Date.now();
- const holdLaunchSplash=async()=>{const remaining=3000-(Date.now()-splashStartedAt);if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));};
  splash?.classList.remove('hidden');
  // A PWA install marker distinguishes a continuing installation from a fresh install.
  // Browser cookies can outlive removal of the installed PWA, so never trust a cookie
@@ -1405,14 +1404,14 @@ async function bootAuth(){
  if(session?.authenticated&&session.user_id&&!String(session.user_id).startsWith('guest_')){
   uid=session.user_id;localStorage.maya_uid=uid;if(session.remember_token)localStorage.setItem('maya_remember_token',session.remember_token);if(session.recovery_device_token)localStorage.setItem('maya_recovery_device_token',session.recovery_device_token);displayName=session.name||displayName;
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
-  await holdLaunchSplash();splash?.classList.add('hidden');await init();return;
+  splash?.classList.add('hidden');await init();return;
  }
  if(!sessionChecked&&localStorage.maya_uid){
   $('#authView').classList.add('hidden');$('#homeView').classList.add('hidden');$('#logoutBtn').classList.add('hidden');
-  await holdLaunchSplash();splash?.classList.add('hidden');toast(language==='bn'?'ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। লগইন সেশন আবার যাচাই করা হচ্ছে…':language==='hi'?'इंटरनेट कनेक्शन उपलब्ध नहीं है। लॉगिन सत्र फिर से जाँचा जा रहा है…':'No internet connection. Checking the login session again…');
+  splash?.classList.add('hidden');toast(language==='bn'?'ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। লগইন সেশন আবার যাচাই করা হচ্ছে…':language==='hi'?'इंटरनेट कनेक्शन उपलब्ध नहीं है। लॉगिन सत्र फिर से जाँचा जा रहा है…':'No internet connection. Checking the login session again…');
   setTimeout(()=>bootAuth(),5000);return;
  }
- await holdLaunchSplash();splash?.classList.add('hidden');
+ splash?.classList.add('hidden');
  const savedIdentifier=localStorage.getItem('maya_last_login_identifier');if(savedIdentifier&&!$('#authIdentifier').value)$('#authIdentifier').value=savedIdentifier;
  setAuthMode('login');applyAuthLanguage();
  $('#authView').classList.remove('hidden');
