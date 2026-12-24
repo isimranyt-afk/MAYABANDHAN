@@ -857,3 +857,6 @@ html>#liveUsersModal{z-index:2147483643!important}
 #forgotPasswordView #forgotOtpFabText{display:inline!important;white-space:nowrap!important}
 #forgotPasswordView #forgotOtpDot.forgot-otp-dot{position:relative!important;display:inline-block!important;flex:0 0 12px!important;width:12px!important;height:12px!important;border:2px solid #fff!important;border-radius:50%!important;background:#168cff!important;box-shadow:0 0 0 0 #168cffaa,0 0 12px #168cff!important;animation:mayaOtpTwinkle .85s ease-in-out infinite!important}
 #forgotPasswordView #forgotOtpDot.forgot-otp-dot.hidden{display:none!important}
+
+/* Keep the English brand credit at the bottom of the first Live directory page. */
+.live-users-powered{flex:0 0 auto;margin-top:auto;padding:12px 10px calc(14px + env(safe-area-inset-bottom));text-align:center;border-top:1px solid #ffffff18;color:#cdbbd7;font:700 12px/1.3 Arial,Helvetica,sans-serif;letter-spacing:.3px}.live-users-powered strong{color:#ff9dcc;font-weight:900}#liveUsersModal:has(#liveChatPane:not(.hidden)) .live-users-powered{display:none}
