@@ -30,6 +30,7 @@ The historical archive files are not present in the current repository or deploy
 The codebase includes email-or-mobile registration/password login, signed HttpOnly sessions, protected user routes, login throttling, logout, and account deletion. Email/SMS OTP delivery and password-reset delivery are not configured. The PWA is installable through supported mobile browsers; a signed APK is not part of this deployment.
 
 ## Verification and remaining work
+- The deployed production commit `70bcac59d39f3905b43cee5c956667aefb7181ad` has a successful GitHub Actions CI run: 51 tests passed (3 deprecation warnings). The App checks and Category Q&A v3 checks also completed successfully. This verifies the current SQLite-backed build, not a PostgreSQL migration.
 1. Implement a complete SQLite-to-PostgreSQL runtime layer and schema mapping; preserve SQLite behavior where needed and cover generated IDs and transaction semantics.
 2. Add integration tests against a disposable Neon branch (or local PostgreSQL) for startup, registration/login, chat history, live messaging, stories, admin operations, QA lookup/import, cache writes, and backup/export.
 3. Reconcile the older open PR #11 so it cannot be confused with the merged production fix.
