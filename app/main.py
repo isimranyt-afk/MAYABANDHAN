@@ -3601,15 +3601,14 @@ def remove_friend(friend_id:str,request:Request):
 def add_official_live_friend(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    now=time.time();c=db()
-    c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(me,OFFICIAL_LIVE_ID,now))
-    c.commit();c.close();return {'ok':True,'status':'accepted'}
+    raise HTTPException(403,'MAYABANDHAN অফিসিয়াল অ্যাকাউন্টে ফ্রেন্ড অপশন নেই')
 
 @app.post('/api/live/favorite')
 def toggle_live_favorite(x:FavoriteUserToggle,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     if x.other_user_id==me: raise HTTPException(400,'নিজেকে স্টার করা যাবে না')
+    if x.other_user_id==OFFICIAL_LIVE_ID: raise HTTPException(403,'MAYABANDHAN অফিসিয়াল অ্যাকাউন্টে ফেভারিট অপশন নেই')
     c=db();target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.other_user_id,)).fetchone()
     if x.other_user_id!=OFFICIAL_LIVE_ID and not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     exists=c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,x.other_user_id)).fetchone()
@@ -3640,6 +3639,9 @@ def live_users(request:Request):
     if not me: raise HTTPException(401,'লগইন করুন')
     now=time.time()
     c=db()
+    # The official MAYABANDHAN account is a chat-only account, never a friend or favorite.
+    c.execute('DELETE FROM friends WHERE user_id=? OR friend_id=?',(OFFICIAL_LIVE_ID,OFFICIAL_LIVE_ID))
+    c.execute('DELETE FROM live_favorites WHERE user_id=? OR other_user_id=?',(OFFICIAL_LIVE_ID,OFFICIAL_LIVE_ID))
     c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=?",(now,now-1800))
     me_row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
     requested_language=request.query_params.get('language','en')
@@ -3660,13 +3662,13 @@ def live_users(request:Request):
     official_last=c.execute('SELECT max(created) FROM live_messages WHERE sender_id=? AND receiver_id=?',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
     official_story=bool(c.execute('SELECT 1 FROM user_statuses WHERE user_id=? AND expires>? LIMIT 1',(OFFICIAL_LIVE_ID,now)).fetchone())
     public_uids=_public_uid_map(c)
-    official_friend=bool(c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,OFFICIAL_LIVE_ID)).fetchone())
-    official_favorite=bool(c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,OFFICIAL_LIVE_ID)).fetchone())
+    official_friend=False
+    official_favorite=False
     friend_map={}
     for fr in c.execute('SELECT user_id,friend_id FROM friends').fetchall(): friend_map.setdefault(fr['user_id'],[]).append(fr['friend_id'])
     c.commit();c.close()
     people=[{'id':r['id'],'public_uid':public_uids.get(r['id']),'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'is_request_pending':bool(r['is_request_pending']),'unread_count':int(r['unread_count'] or 0),'last_message_at':r['last_message_at'],'is_official':False,'friend_ids':friend_map.get(r['id'],[]),'friend_count':len(friend_map.get(r['id'],[]))} for r in rows]
-    official={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','online':True,'has_status':official_story,'is_friend':official_friend,'is_favorite':official_favorite,'is_request_pending':False,'unread_count':int(official_unread or 0),'last_message_at':official_last,'is_official':True,'friend_ids':friend_map.get(OFFICIAL_LIVE_ID,[]),'friend_count':len(friend_map.get(OFFICIAL_LIVE_ID,[]))}
+    official={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','online':True,'has_status':official_story,'is_friend':False,'is_favorite':False,'is_request_pending':False,'unread_count':int(official_unread or 0),'last_message_at':official_last,'is_official':True,'friend_ids':[],'friend_count':0}
     people.append(official)
     people.sort(key=lambda u:(u.get('last_message_at') is not None,u.get('last_message_at') or 0),reverse=True)
     return {'users':people,'me':{'id':me,'name':(me_row['name'] if me_row else '') or 'বন্ধু','friend_ids':friend_map.get(me,[]),'friend_count':len(friend_map.get(me,[]))}}
