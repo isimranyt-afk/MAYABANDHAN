@@ -135,7 +135,7 @@ function renderLiveUsers(users){
   if(user.has_status)details.appendChild(liveText('small','live-story-label','স্ট্যাটাস আছে • প্রোফাইলে দেখুন'));
   if(user.is_friend)details.appendChild(liveText('small','live-friend-label','বন্ধু'));
   if(Number(user.unread_count||0)>0)details.appendChild(liveText('i','live-unread-badge live-user-unread',Number(user.unread_count)>9?'9+':String(user.unread_count)));
-  details.onclick=()=>openLiveChat(user);
+  details.onclick=e=>{e.stopPropagation();openLiveChat(user)};
   const actions=liveText('span','live-user-actions','');
   if(!user.is_official){
    const profile=liveText('button','live-user-profile-btn','ⓘ');profile.type='button';profile.title='প্রোফাইল দেখুন';profile.onclick=e=>{e.stopPropagation();openLiveUserProfile(user)};
@@ -161,7 +161,7 @@ function renderLiveMessage(message){
  const box=$('#liveChatMessages');let row;
  if(String(message.content||'').startsWith('MAYA_FRIEND_REQUEST:')){
   let request;try{request=JSON.parse(message.content.slice('MAYA_FRIEND_REQUEST:'.length))}catch{request={}};
-  row=liveText('div','live-message friend-request-card','');
+  row=liveText('div','live-message friend-request-card','');row.dataset.requestId=String(request.request_id||'');
   row.appendChild(liveText('b','',message.sender_id===uid?'ফ্রেন্ড রিকোয়েস্ট পাঠানো হয়েছে':'🤝 '+(request.sender_name||'একজন ইউজার')+' তোমাকে ফ্রেন্ড রিকোয়েস্ট পাঠিয়েছে'));
   if(request.status==='accepted')row.appendChild(liveText('p','friend-request-state','✓ তোমরা এখন বন্ধু'));
   else if(request.status==='rejected')row.appendChild(liveText('p','friend-request-state','রিকোয়েস্ট গ্রহণ করা হয়নি'));
@@ -188,7 +188,7 @@ function renderLiveMessage(message){
 async function pollLiveMessages(){
  if(!liveOtherUser||$('#liveUsersModal').classList.contains('hidden'))return;
  try{const data=await api('/api/live/messages/'+encodeURIComponent(liveOtherUser.id)+'?after='+liveLastMessageId);
-  data.messages.forEach(m=>{renderLiveMessage(m);liveLastMessageId=Math.max(liveLastMessageId,m.id)});(data.receipts||[]).forEach(receipt=>{const row=$('#liveChatMessages [data-message-id="'+receipt.id+'"]');const ticks=row?.querySelector('.live-message-ticks');if(ticks&&receipt.read_at){ticks.classList.add('read');ticks.textContent='✓✓';ticks.setAttribute('aria-label','Seen')}});
+  data.messages.forEach(m=>{renderLiveMessage(m);liveLastMessageId=Math.max(liveLastMessageId,m.id)});(data.receipts||[]).forEach(receipt=>{const row=$('#liveChatMessages [data-message-id="'+receipt.id+'"]');const ticks=row?.querySelector('.live-message-ticks');if(ticks&&receipt.read_at){ticks.classList.add('read');ticks.textContent='✓✓';ticks.setAttribute('aria-label','Seen')}});(data.friend_requests||[]).forEach(req=>{const card=$('#liveChatMessages [data-request-id="'+req.id+'"]');if(!card)return;card.querySelector('.friend-request-actions')?.remove();let state=card.querySelector('.friend-request-state');if(!state){state=liveText('p','friend-request-state','');card.appendChild(state)}state.textContent=req.status==='accepted'?'✓ তোমরা এখন বন্ধু':req.status==='rejected'?'রিকোয়েস্ট গ্রহণ করা হয়নি':'অপেক্ষায় আছে'});
  }catch(e){console.warn('Live chat refresh failed',e)}
 }
 function updateLiveUnreadBadge(){const badge=$('#liveUnreadBadge');if(!badge)return;const show=liveUnreadTotal>liveBadgeDismissed&&$('#liveUsersModal').classList.contains('hidden');badge.classList.toggle('hidden',!show);badge.textContent=liveUnreadTotal>9?'9+':String(liveUnreadTotal)}
