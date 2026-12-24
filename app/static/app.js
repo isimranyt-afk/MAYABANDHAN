@@ -139,15 +139,15 @@ function renderLiveUsers(users){
   const actions=liveText('span','live-user-actions','');
   if(!user.is_official){
    const profile=liveText('button','live-user-profile-btn','ⓘ');profile.type='button';profile.title='প্রোফাইল দেখুন';profile.onclick=e=>{e.stopPropagation();openLiveUserProfile(user)};
-   const star=liveText('button','live-user-star'+(user.is_favorite?' active':''),user.is_favorite?'★':'☆');star.type='button';star.title='উপরে রাখুন';star.onclick=async e=>{e.stopPropagation();try{const r=await api('/api/live/favorite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({other_user_id:user.id})});user.is_favorite=r.favorite;star.classList.toggle('active',r.favorite);star.textContent=r.favorite?'★':'☆';refreshLiveUsers()}catch(err){toast(err.message)}};
-   actions.append(profile,star);
+   const add=liveText('button','live-user-add-friend','');add.type='button';add.title='ফ্রেন্ড রিকোয়েস্ট পাঠান';add.setAttribute('aria-label','ফ্রেন্ড যোগ করুন');add.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4ZM5 20a6 6 0 0 1 12 0M19 8v6m-3-3h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';add.onclick=async e=>{e.stopPropagation();const value=user.public_uid||'';if(!value){toast('UID পাওয়া যায়নি');return}try{const r=await api('/api/friends/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiver_uid:value})});toast(r.status==='accepted'?'তোমরা এখন বন্ধু':'ফ্রেন্ড রিকোয়েস্ট পাঠানো হয়েছে');refreshLiveUsers()}catch(err){toast(err.message)}};
+   actions.append(profile,add);
   }
   row.append(avatar,details,actions,liveText('span','live-user-arrow','›'));row.addEventListener('click',()=>openLiveChat(user));box.appendChild(row);
  });
 }
 function openLiveUserProfile(user){
  api('/api/live/profile/'+encodeURIComponent(user.id)).then(data=>{
-  const modal=$('#liveUserProfileModal');$('#liveUserProfileName').textContent=data.user.name;$('#liveUserProfileUid').textContent=data.user.public_uid;
+  const modal=$('#liveUserProfileModal');$('#liveUserProfileName').textContent=data.user.name;$('#liveUserProfileUid').textContent=data.user.public_uid||'—';
   $('#liveUserProfileStatusCount').textContent=data.statuses.length?'স্ট্যাটাস আছে':'কোনো সক্রিয় স্ট্যাটাস নেই';
   const view=$('#liveUserProfileViewStatus');view.disabled=!data.statuses.length;view.onclick=()=>openUserStories(user.id,data.user.name);
   $('#liveUserProfileOpenChat').onclick=()=>{modal.classList.add('hidden');openLiveChat(user)};modal.classList.remove('hidden');
@@ -212,7 +212,7 @@ function enableLiveButtonDrag(){
 enableLiveButtonDrag();window.addEventListener('resize',()=>{const b=$('#liveUsersButton');if(!b)return;const r=b.getBoundingClientRect();const x=Math.max(0,Math.min(innerWidth-b.offsetWidth,r.left)),y=Math.max(0,Math.min(innerHeight-b.offsetHeight,r.top));b.style.setProperty('left',x+'px','important');b.style.setProperty('top',y+'px','important');b.style.setProperty('right','auto','important');b.style.setProperty('bottom','auto','important')});
 window.liveFriendsOnly=false;
 $('#liveUsersButton').onclick=()=>{liveBadgeDismissed=liveUnreadTotal;updateLiveUnreadBadge();$('#liveUsersModal').classList.remove('hidden');$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');$('#liveUserProfileModal').classList.add('hidden');liveOtherUser=null;window.liveFriendsOnly=false;$('#liveFriendsToggle')?.classList.remove('active');startLivePolling()};
-$('#liveAddFriend')?.addEventListener('click',async()=>{const value=prompt('যার সঙ্গে বন্ধু হতে চাও তার User ID / UID লিখুন');if(!value)return;try{const result=await api('/api/friends/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiver_uid:value.trim()})});toast(result.status==='accepted'?'তোমরা এখন বন্ধু':'ফ্রেন্ড রিকোয়েস্ট পাঠানো হয়েছে');refreshLiveUsers()}catch(e){toast(e.message)}});
+$('#liveAddFriend')?.addEventListener('click',async()=>{const value=prompt('যার সঙ্গে বন্ধু হতে চাও তার ৬ সংখ্যার UID লিখুন');if(!value)return;try{const result=await api('/api/friends/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiver_uid:value.trim()})});toast(result.status==='accepted'?'তোমরা এখন বন্ধু':'ফ্রেন্ড রিকোয়েস্ট পাঠানো হয়েছে');refreshLiveUsers()}catch(e){toast(e.message)}});
 $('#liveFriendsToggle')?.addEventListener('click',()=>{window.liveFriendsOnly=!window.liveFriendsOnly;$('#liveFriendsToggle').classList.toggle('active',window.liveFriendsOnly);renderLiveUsers(window.liveCachedUsers||[])});
 $('#liveUserProfileClose')?.addEventListener('click',()=>$('#liveUserProfileModal').classList.add('hidden'));
 $('#liveUserProfileModal')?.addEventListener('click',e=>{if(e.target.id==='liveUserProfileModal')e.currentTarget.classList.add('hidden')});
@@ -245,7 +245,7 @@ async function loadUserProfile(){
  const name=$('#userProfileName'),phone=$('#userProfilePhone');
  if(name)name.textContent=displayName;
  if(phone)phone.textContent=profile.phone||profile.email||'—';
- const uidField=$('#userProfileUid');if(uidField)uidField.textContent=profile.public_uid||profile.user_id||uid;
+ const uidField=$('#userProfileUid');if(uidField)uidField.textContent=profile.public_uid||'—';
  renderUserAvatar();
 }
 
