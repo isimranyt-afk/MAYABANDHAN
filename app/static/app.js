@@ -142,10 +142,12 @@ function renderLiveUsers(users){
   if(Number(user.unread_count||0)>0)details.appendChild(liveText('i','live-unread-badge live-user-unread',Number(user.unread_count)>9?'9+':String(user.unread_count)));
   details.onclick=e=>{e.stopPropagation();openLiveChat(user)};
   const actions=liveText('span','live-user-actions','');
-  if(!user.is_official){if(user.is_friend){const pair=liveText('span','live-friend-pair','');pair.title=language==='bn'?'তোমরা বন্ধু':language==='hi'?'आप दोस्त हैं':'You are friends';pair.append(liveText('span','',liveAvatarFor(uid)),liveText('span','',liveAvatarFor(user.id)));actions.append(pair)}else{
+  // Friend-list rows stay clean: no Star/favorite or Add Friend controls here.
+  // Add Friend (+) is available only in ALL, never in FRIEND or FAVORITE.
+  if(selected==='all'&&!user.is_official&&!user.is_friend){
    const add=liveText('button','live-user-add-friend','');add.type='button';add.title='ফ্রেন্ড রিকোয়েস্ট পাঠান';add.setAttribute('aria-label','ফ্রেন্ড যোগ করুন');add.title=language==='bn'?'ফ্রেন্ড রিকোয়েস্ট পাঠান':language==='hi'?'फ्रेंड रिक्वेस्ट भेजें':'Send friend request';add.setAttribute('aria-label',language==='bn'?'ফ্রেন্ড যোগ করুন':language==='hi'?'दोस्त जोड़ें':'Add friend');add.innerHTML=user.is_request_pending?'<span aria-hidden="true">✓</span>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4ZM5 20a6 6 0 0 1 12 0M19 8v6m-3-3h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';add.classList.toggle('request-pending',!!user.is_request_pending);add.title=user.is_request_pending?(language==='bn'?'রিকোয়েস্ট পাঠানো হয়েছে':language==='hi'?'अनुरोध भेजा गया':'Request sent'):add.title;add.onclick=async e=>{e.stopPropagation();if(user.is_request_pending)return;const value=user.public_uid||'';if(!value){toast(language==='bn'?'UID পাওয়া যায়নি':language==='hi'?'UID नहीं मिला':'UID not found');return}try{const r=await api('/api/friends/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiver_uid:value})});if(r.status==='pending'){user.is_request_pending=true;renderLiveUsers(window.liveCachedUsers||[])}toast(r.status==='accepted'?(language==='bn'?'তোমরা এখন বন্ধু':language==='hi'?'अब आप दोस्त हैं':'You are now friends'):(language==='bn'?'ফ্রেন্ড রিকোয়েস্ট পাঠানো হয়েছে':language==='hi'?'फ्रेंड रिक्वेस्ट भेजा गया':'Friend request sent'));}catch(err){toast(err.message)}};
    actions.append(add);
-  }}
+  }
   row.append(avatar,details,actions,liveText('span','live-user-arrow','›'));row.addEventListener('click',()=>openLiveChat(user));box.appendChild(row);
  });
 }
