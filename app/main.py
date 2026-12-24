@@ -3522,6 +3522,7 @@ def create_friend_request(x:FriendRequestCreate,request:Request):
     if c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,target_id)).fetchone(): c.close();raise HTTPException(409,'তোমরা ইতিমধ্যেই বন্ধু')
     reverse=c.execute("SELECT id FROM friend_requests WHERE sender_id=? AND receiver_id=? AND status='pending'",(target_id,me)).fetchone()
     now=time.time()
+    c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=?",(now,now-1800))
     if reverse:
         c.execute("UPDATE friend_requests SET status='accepted',responded=? WHERE id=?",(now,reverse['id']))
         c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(me,target_id,now))
@@ -3557,6 +3558,36 @@ def reject_friend_request(request_id:int,request:Request):
     c=db();cur=c.execute("UPDATE friend_requests SET status='rejected',responded=? WHERE id=? AND receiver_id=? AND status='pending'",(time.time(),request_id,me));c.commit();c.close()
     if not cur.rowcount: raise HTTPException(404,'ফ্রেন্ড রিকোয়েস্ট পাওয়া যায়নি')
     return {'ok':True,'status':'rejected'}
+
+@app.get('/api/friends/list/{user_id}')
+def get_public_friend_list(user_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db()
+    owner=c.execute('SELECT id,name FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(user_id,)).fetchone()
+    if not owner:
+        c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    rows=c.execute("""SELECT f.friend_id AS id,
+      COALESCE(u.name,CASE WHEN f.friend_id=? THEN 'MAYABANDHAN' ELSE 'বন্ধু' END) AS name
+      FROM friends f LEFT JOIN users u ON u.id=f.friend_id
+      WHERE f.user_id=? ORDER BY name COLLATE NOCASE""",(OFFICIAL_LIVE_ID,user_id)).fetchall()
+    c.close()
+    return {'user':{'id':owner['id'],'name':owner['name'] or 'বন্ধু'},'friends':[dict(r) for r in rows],'can_manage':me==user_id}
+
+@app.delete('/api/friends/{friend_id}')
+def remove_friend(friend_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    if friend_id==me: raise HTTPException(400,'নিজেকে বন্ধু তালিকা থেকে সরানো যাবে না')
+    c=db()
+    exists=c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,friend_id)).fetchone()
+    if not exists:
+        c.close();raise HTTPException(404,'বন্ধুত্ব পাওয়া যায়নি')
+    c.execute('DELETE FROM friends WHERE user_id=? AND friend_id=?',(me,friend_id))
+    c.execute('DELETE FROM friends WHERE user_id=? AND friend_id=?',(friend_id,me))
+    c.commit();c.close()
+    return {'ok':True,'status':'removed'}
+
 @app.post('/api/live/official-friend')
 def add_official_live_friend(request:Request):
     me=_auth_session(request)
@@ -3599,6 +3630,7 @@ def live_users(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     now=time.time()
+    c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=?",(now,now-1800))
     c=db()
     me_row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
     requested_language=request.query_params.get('language','en')
@@ -3609,12 +3641,12 @@ def live_users(request:Request):
       EXISTS(SELECT 1 FROM user_statuses s WHERE s.user_id=u.id AND s.expires>?) AS has_status,
       EXISTS(SELECT 1 FROM friends f WHERE f.user_id=? AND f.friend_id=u.id) AS is_friend,
       EXISTS(SELECT 1 FROM live_favorites f WHERE f.user_id=? AND f.other_user_id=u.id) AS is_favorite,
-      EXISTS(SELECT 1 FROM friend_requests fr WHERE fr.sender_id=? AND fr.receiver_id=u.id AND fr.status='pending') AS is_request_pending,
+      EXISTS(SELECT 1 FROM friend_requests fr WHERE fr.sender_id=? AND fr.receiver_id=u.id AND fr.status='pending' AND fr.created>?) AS is_request_pending,
       (SELECT count(*) FROM live_messages m WHERE m.sender_id=u.id AND m.receiver_id=? AND m.read_at IS NULL) AS unread_count,
       (SELECT max(m.created) FROM live_messages m WHERE (m.sender_id=u.id AND m.receiver_id=?) OR (m.sender_id=? AND m.receiver_id=u.id)) AS last_message_at
       FROM users u JOIN auth_accounts a ON a.user_id=u.id
       LEFT JOIN live_presence p ON p.user_id=u.id
-      WHERE u.id<>? ORDER BY last_message_at DESC NULLS LAST, is_favorite DESC, is_friend DESC, CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,me,me,me,me,me,me,now-90)).fetchall()
+      WHERE u.id<>? ORDER BY last_message_at DESC NULLS LAST, is_favorite DESC, is_friend DESC, CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,me,me,now-1800,me,me,me,me,now-90)).fetchall()
     official_unread=c.execute('SELECT count(*) FROM live_messages WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
     official_last=c.execute('SELECT max(created) FROM live_messages WHERE sender_id=? AND receiver_id=?',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
     official_story=bool(c.execute('SELECT 1 FROM user_statuses WHERE user_id=? AND expires>? LIMIT 1',(OFFICIAL_LIVE_ID,now)).fetchone())
@@ -3650,6 +3682,7 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
         other=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(other_user_id,)).fetchone()
         if not other: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     now=time.time()
+    c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=?",(now,now-1800))
     if other_user_id!=OFFICIAL_LIVE_ID:
         presence=c.execute('SELECT last_seen FROM live_presence WHERE user_id=?',(other_user_id,)).fetchone()
         if presence and presence['last_seen']>now-90:c.execute('UPDATE live_messages SET delivered_at=COALESCE(delivered_at,?) WHERE sender_id=? AND receiver_id=? AND delivered_at IS NULL',(now,me,other_user_id))
