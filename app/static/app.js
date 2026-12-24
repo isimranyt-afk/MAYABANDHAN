@@ -1403,7 +1403,7 @@ function setAuthMode(mode){
  $('#authName').required=reg;
  $('#authPassword').minLength=reg?8:1;
  $('#authPassword').autocomplete=reg?'new-password':'current-password';
- const authCopy=authLocales[language]||authLocales.bn;
+ const authCopy=authLocales[authPageLanguage]||authLocales.bn;
  $('#authSubmit').textContent=reg?authOtpText(authRegistrationOtpReady?'continue':'send'):authCopy.login;
  $('#authLoginTab').classList.toggle('selected',!reg);
  $('#authRegisterTab').classList.toggle('selected',reg);
