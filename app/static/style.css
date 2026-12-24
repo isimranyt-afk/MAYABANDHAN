@@ -677,3 +677,35 @@ body:has(#installGate:not(.hidden)) #liveUsersButton,body:has(#launchSplash:not(
 .user-profile-close{position:absolute!important;top:7px!important;left:8px!important;right:auto!important;width:38px!important;height:38px!important;border:1px solid #ffffff70!important;border-radius:50%!important;background:#ffffff20!important;color:#fff!important;font-size:32px!important;font-weight:800!important;line-height:1!important;z-index:50!important;box-shadow:0 2px 10px #0007}
 
 .live-profile-about{margin:10px 0;padding:10px 12px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff0c;text-align:left}.live-profile-about b{color:#f7c7e2;font-size:12px}.live-profile-about p{margin:6px 0 0;color:#fff;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Smaller, lower profile with dedicated status and avatar pickers */
+.user-profile-modal{align-items:center!important;padding:5vh 12px 2vh!important}
+.user-profile-panel{width:min(100%,340px)!important;max-height:78dvh!important;min-height:0!important;gap:4px!important;padding:34px 12px 12px!important;transform:translateY(3vh)}
+.user-profile-heading{font-size:14px!important;margin-bottom:1px!important}
+.user-profile-avatar-wrap{margin:0 auto!important;gap:3px!important}
+.user-profile-photo-preview{width:68px!important;height:68px!important;font-size:32px!important}
+.user-profile-name-row{margin:0 0 2px!important}
+.user-profile-name{font-size:13px!important}
+.user-profile-field{padding:4px 8px!important;min-height:0!important}
+.user-profile-field small{font-size:8px!important}
+.user-profile-field strong{font-size:10px!important}
+.user-profile-about{padding:6px 8px!important}
+.user-profile-about-head{font-size:11px!important;margin-bottom:3px!important}
+#userAboutInput{min-height:42px!important;font-size:10px!important}
+#userAboutText{font-size:10px!important;line-height:1.35!important}
+.user-story-section{margin:1px 0!important;padding:6px 8px!important}
+.user-story-title{font-size:10px!important;margin-bottom:4px!important}
+.user-add-status{width:100%;min-height:40px;display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid #f3b9da66;border-radius:12px;background:linear-gradient(110deg,#e85d9c,#a94acb);color:#fff;font-size:12px;font-weight:850;box-shadow:0 5px 16px #0004}
+.user-add-status-icon{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#ffffff28;font-size:22px;line-height:1}
+.user-status-composer{position:absolute;inset:0;z-index:70;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:48px 16px 18px;border-radius:22px;background:linear-gradient(145deg,#342044,#170e25);box-sizing:border-box}
+.user-status-composer.hidden{display:none!important}
+.user-status-composer h3{margin:0;text-align:center;color:#ffd0e8;font-size:17px}
+.user-status-composer textarea{width:100%;min-height:150px;box-sizing:border-box;resize:vertical;border:1px solid #ffffff30;border-radius:14px;background:#100a1b;color:#fff;padding:14px;font:inherit;font-size:14px}
+.user-status-composer #userStoryPost{min-height:42px;width:100%;border:0;border-radius:12px;background:linear-gradient(110deg,#e85d9c,#a94acb);color:#fff;font-weight:850}
+.user-status-close{position:absolute;top:9px;right:9px;width:38px;height:38px;border:1px solid #ffffff70;border-radius:50%;background:#ffffff20;color:#fff;font-size:29px;line-height:1}
+.user-profile-panel.avatar-mode> :not(.user-profile-avatar-wrap):not(#userAvatarChoices){display:none!important}
+.user-profile-panel.avatar-mode .user-profile-avatar-wrap{position:absolute;top:8px;left:8px;right:8px;justify-content:flex-end;z-index:80}
+.user-profile-panel.avatar-mode .user-profile-photo-preview{display:none!important}
+.user-profile-panel.avatar-mode .user-avatar-edit{width:38px!important;height:38px!important;font-size:28px!important;z-index:90}
+.user-profile-panel.avatar-mode #userAvatarChoices{position:relative;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:100%;max-height:65dvh;overflow:auto;margin:0;padding:56px 12px 14px;box-sizing:border-box;border:0;border-radius:16px;background:#160d27}
+.user-profile-panel.avatar-mode #userAvatarChoices .user-avatar-choice{width:100%;aspect-ratio:1;border-radius:14px;font-size:clamp(25px,8vw,42px);background:#ffffff12;border:1px solid #ffffff22}
