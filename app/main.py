@@ -3118,8 +3118,8 @@ def setup(x:Setup,request:Request):
 async def chat(x:Chat,request:Request):
     chat_started=time.perf_counter()
     require_user(request,x.user_id)
-    if x.language not in ('bn','hi','en'):
-        raise HTTPException(400,'Only Bengali, Hindi, and English are currently supported')
+    if x.language not in ('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as'):
+        raise HTTPException(400,'Unsupported language')
     user_db=db(); u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
     if not u:
         user_db.close()
