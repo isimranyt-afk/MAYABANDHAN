@@ -1344,6 +1344,21 @@ const installButton=$('#installApp');if(installButton)installButton.addEventList
 const installGateButton=$('#installGateButton');if(installGateButton)installGateButton.addEventListener('click',promptMayaInstall);
 
 
+const existingAccountMessages={
+ bn:'এই নম্বর/ইমেইলে ইতিমধ্যেই অ্যাকাউন্ট আছে। লগইন করুন।',
+ hi:'इस नंबर/ईमेल से पहले से अकाउंट मौजूद है। लॉगिन करें।',
+ en:'An account already exists with this number/email. Please log in.',
+ ta:'இந்த மொபைல் எண்/மின்னஞ்சலுக்கு ஏற்கனவே கணக்கு உள்ளது. உள்நுழையவும்.',
+ te:'ఈ మొబైల్ నంబర్/ఇమెయిల్‌తో ఇప్పటికే ఖాతా ఉంది. లాగిన్ చేయండి.',
+ mr:'या मोबाईल नंबर/ईमेलसाठी खाते आधीपासून आहे. लॉगिन करा.',
+ gu:'આ મોબાઇલ નંબર/ઈમેઇલ સાથે પહેલેથી એકાઉન્ટ છે. લૉગિન કરો.',
+ kn:'ಈ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ/ಇಮೇಲ್‌ಗೆ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ಲಾಗಿನ್ ಮಾಡಿ.',
+ ml:'ഈ മൊബൈൽ നമ്പർ/ഇമെയിലിന് ഇതിനകം അക്കൗണ്ട് ഉണ്ട്. ലോഗിൻ ചെയ്യുക.',
+ pa:'ਇਸ ਮੋਬਾਈਲ ਨੰਬਰ/ਈਮੇਲ ਨਾਲ ਪਹਿਲਾਂ ਹੀ ਖਾਤਾ ਹੈ। ਲੌਗਇਨ ਕਰੋ।',
+ ur:'اس موبائل نمبر/ای میل پر پہلے سے اکاؤنٹ موجود ہے۔ لاگ اِن کریں۔',
+ or:'ଏହି ମୋବାଇଲ୍ ନମ୍ବର/ଇମେଲ୍‌ରେ ପୂର୍ବରୁ ଆକାଉଣ୍ଟ ଅଛି। ଲଗଇନ୍ କରନ୍ତୁ।',
+ as:'এই ম’বাইল নম্বৰ/ইমেইলত ইতিমধ্যে একাউণ্ট আছে। লগইন কৰক।'
+};
 const authLocales={
  bn:{create:'অ্যাকাউন্ট তৈরি করুন',tag:'তোমার গল্পের ছোট্ট পৃথিবী',hint:'মোবাইল নম্বর অথবা ইমেইল দিয়ে অ্যাকাউন্ট তৈরি করুন বা লগইন করুন।',login:'লগইন',register:'নতুন অ্যাকাউন্ট',name:'নাম',identifier:'মোবাইল নম্বর / ইমেইল',password:'পাসওয়ার্ড',note:'একই পাসওয়ার্ড দিয়ে মোবাইল নম্বর অথবা ইমেইল ব্যবহার করে লগইন করা যাবে।',wait:'একটু অপেক্ষা করো…',error:'লগইন করা যাচ্ছে না। আবার চেষ্টা করো।',tagline:'একটি ছোট্ট জগৎ, অনেকটা ভালোবাসা।',lang:'ভাষা'},
  hi:{create:'अकाउंट बनाएँ',tag:'आपकी बातचीत की छोटी-सी दुनिया',hint:'मोबाइल नंबर या ईमेल से अकाउंट बनाएँ या लॉगिन करें।',login:'लॉगिन',register:'नया अकाउंट',name:'नाम',identifier:'मोबाइल नंबर / ईमेल',password:'पासवर्ड',note:'उसी पासवर्ड से मोबाइल नंबर या ईमेल द्वारा लॉगिन किया जा सकता है।',wait:'कृपया प्रतीक्षा करें…',error:'लॉगिन नहीं हो पाया। फिर कोशिश करें।',tagline:'एक छोटी-सी दुनिया, ढेर सारा अपनापन।',lang:'भाषा'},
@@ -1464,7 +1479,7 @@ $('#authForm').addEventListener('submit',async e=>{
   $('#authOtpPopup').classList.add('hidden');resetAuthRegistrationOtp();
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
   await init();
- }catch(err){const msg=String(err.message||'');$('#authError').textContent=localizedRequestError(msg)||msg||(authLocales[language]||authLocales.bn).error}
+ }catch(err){const msg=String(err.message||'');const duplicate=authMode==='register'&&/(already|exist|registered|duplicate|আগে থেকেই|ইতিমধ্যে|पहले से|ஏற்கனவே|ఇప్పటికే)/i.test(msg);if(duplicate){const notice=existingAccountMessages[authPageLanguage]||existingAccountMessages.en;setAuthMode('login');$('#authError').textContent=notice;$('#authIdentifier').value=identifier;$('#authPassword').focus()}else $('#authError').textContent=localizedRequestError(msg)||msg||(authLocales[authPageLanguage]||authLocales.bn).error}
  finally{submit.disabled=false;if(authMode==='register')submit.textContent=authOtpText(authRegistrationOtpReady?'continue':'send');else setAuthMode(authMode)}
 });
 
