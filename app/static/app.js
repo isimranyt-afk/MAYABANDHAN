@@ -1141,7 +1141,7 @@ async function bootAuth(){
  const gate=$('#installGate');
  const shell=$('.shell');
  if(!mayaIsStandalone){
-  if(gate)gate.style.display='flex';
+  if(gate){gate.style.display='flex';gate.classList.remove('hidden');}
   if(shell)shell.style.display='none';
   const supportedGateLanguages=['bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as'];
   const savedGateLanguage=localStorage.getItem('maya_gate_language')||localStorage.getItem('maya_language')||'bn';
@@ -1163,7 +1163,7 @@ async function bootAuth(){
   }
   return;
  }
- if(gate)gate.style.display='none';
+ if(gate){gate.style.display='none';gate.classList.add('hidden');}
  if(shell)shell.style.display='';
  const splash=$('#launchSplash');
  splash?.classList.remove('hidden');
