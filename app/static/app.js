@@ -177,7 +177,7 @@ function renderLiveMessage(message){
   else if(message.receiver_id===uid){
    const actions=liveText('div','friend-request-actions','');
    const accept=liveText('button','',w.friendAccept||'Accept');accept.type='button';accept.onclick=async()=>{try{await api('/api/friends/requests/'+request.request_id+'/accept',{method:'POST'});row.appendChild(liveText('p','friend-request-state',w.friendNowFriends||'✓ তোমরা এখন বন্ধু'));actions.remove();refreshLiveUsers()}catch(e){toast(e.message)}};
-   const reject=liveText('button','',w.friendReject||'Reject');reject.type='button';reject.onclick=async()=>{try{await api('/api/friends/requests/'+request.request_id+'/reject',{method:'POST'});actions.remove();row.appendChild(liveText('p','friend-request-state',w.friendRequestDeclined||'রিকোয়েস্ট গ্রহণ করা হয়নি'))}catch(e){toast(e.message)}};
+   const reject=liveText('button','',language==='bn'?'বাতিল':language==='hi'?'रद्द करें':'Cancel');reject.type='button';reject.onclick=async()=>{try{await api('/api/friends/requests/'+request.request_id+'/reject',{method:'POST'});actions.remove();row.appendChild(liveText('p','friend-request-state',w.friendRequestDeclined||'রিকোয়েস্ট গ্রহণ করা হয়নি'))}catch(e){toast(e.message)}};
    actions.append(accept,reject);row.appendChild(actions);
   }else row.appendChild(liveText('p','friend-request-state',w.friendRequestWaiting||'অপেক্ষায় আছে'));
  }else if(String(message.content||'').startsWith('MAYA_STORY_REF:')){
