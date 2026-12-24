@@ -203,7 +203,7 @@ async function pollLiveMessages(){
 function updateLiveUnreadBadge(){const badge=$('#liveUnreadBadge');if(!badge)return;const show=liveUnreadTotal>liveBadgeDismissed&&$('#liveUsersModal').classList.contains('hidden');badge.classList.toggle('hidden',!show);badge.textContent=liveUnreadTotal>9?'9+':String(liveUnreadTotal)}
 async function refreshLiveUnread(){if(!uid)return;try{const data=await api('/api/live/unread');liveUnreadTotal=Number(data.unread_count||0);if(liveUnreadTotal<liveBadgeDismissed)liveBadgeDismissed=liveUnreadTotal;updateLiveUnreadBadge()}catch(e){}}
 function startLiveUnreadPolling(){clearInterval(liveUnreadTimer);refreshLiveUnread();liveUnreadTimer=setInterval(refreshLiveUnread,4000)}
-function startLivePolling(){clearInterval(livePollTimer);refreshLiveUsers();livePollTimer=setInterval(()=>{refreshLiveUsers();refreshLiveUnread();if(liveOtherUser)pollLiveMessages()},2000)}
+function startLivePolling(){clearInterval(livePollTimer);refreshLiveUsers();livePollTimer=setInterval(()=>{refreshLiveUsers();refreshLiveUnread();if(liveOtherUser)pollLiveMessages()},4000)}
 function enableLiveButtonDrag(){
  const button=$('#liveUsersButton');if(!button||button.dataset.dragReady)return;button.dataset.dragReady='1';
  let startX=0,startY=0,originX=0,originY=0,moved=false,pointerId=null;
