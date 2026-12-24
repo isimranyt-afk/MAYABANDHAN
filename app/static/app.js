@@ -1190,7 +1190,7 @@ $('#authForm').addEventListener('submit',async e=>{
   saveMayaLoginRecord(identifier,authMode);uid=result.user_id;localStorage.maya_uid=uid;if(result.remember_token)localStorage.setItem('maya_remember_token',result.remember_token);if(result.recovery_device_token)localStorage.setItem('maya_recovery_device_token',result.recovery_device_token);displayName=result.name||friendFallback();localStorage.maya_name=displayName;
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
   await init();
- }catch(err){const msg=String(err.message||'');const wrong=/(ভুল\\s*পাসওয়ার্ড|পাসওয়ার্ড.{0,12}ভুল|wrong\\s*password|incorrect\\s*password|invalid\\s*password|गलत\\s*पासवर्ड|पासवर्ड.{0,12}गलत)/i.test(msg);const texts={bn:'ভুল পাসওয়ার্ড। আবার চেষ্টা করুন।',hi:'गलत पासवर्ड। फिर से कोशिश करें।',en:'Wrong password. Please try again.'};$('#authError').textContent=wrong?(texts[language]||texts.en):(msg||(authLocales[language]||authLocales.bn).error)}
+ }catch(err){const msg=String(err.message||'');const wrong=/(ভুল\s*পাসওয়ার্ড|পাসওয়ার্ড.{0,12}ভুল|wrong\s*password|incorrect\s*password|invalid\s*password|गलत\s*पासवर्ड|पासवर्ड.{0,12}गलत)/i.test(msg);const texts={bn:'ভুল পাসওয়ার্ড। আবার চেষ্টা করুন।',hi:'गलत पासवर्ड। फिर से कोशिश करें।',en:'Wrong password. Please try again.'};$('#authError').textContent=wrong?(texts[language]||texts.en):(msg||(authLocales[language]||authLocales.bn).error)}
  finally{submit.disabled=false;setAuthMode(authMode)}
 });
 
