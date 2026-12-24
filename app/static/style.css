@@ -713,3 +713,11 @@ body:has(#installGate:not(.hidden)) #liveUsersButton,body:has(#launchSplash:not(
 /* Keep the Live launcher reachable above character-chat and other in-app views. */
 #liveUsersButton{z-index:99990!important;pointer-events:auto!important}
 #liveUsersModal{z-index:100000!important}
+
+/* Keep the global Live launcher above every in-app view, including full-screen category/chat overlays. */
+body>#liveUsersButton{position:fixed!important;z-index:2147483647!important;pointer-events:auto!important}
+body>#liveUsersModal{position:fixed!important;z-index:2147483646!important}
+.user-profile-modal.about-edit-open{align-items:center!important;padding:10vh 12px 4vh!important;overflow-y:auto}
+.user-profile-modal.about-edit-open .user-profile-panel{width:min(100%,320px)!important;max-height:74dvh!important;overflow-y:auto!important;transform:translateY(4vh)!important;padding:26px 12px 12px!important}
+.user-profile-modal.about-edit-open .user-profile-close{top:6px!important;left:7px!important;width:32px!important;height:32px!important;font-size:27px!important}
+.user-profile-modal.about-edit-open #userAboutInput{min-height:58px!important}
