@@ -46,7 +46,7 @@ body.admin-open #panel{min-height:100svh}
 <body>
 <main>
 <section id="login"><div class="admin-brand"><img src="/static/love-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
-<input id="email" type="email" autocomplete="username" value="imranzara100@gmail.com" aria-label="Admin email">
+<input id="email" type="email" autocomplete="username" value="" placeholder="Admin email" aria-label="Admin email">
 <input id="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" aria-label="Admin password">
 <button id="loginBtn" type="button">লগইন</button>
 <button id="showSetup" type="button">পাসওয়ার্ড তৈরি করুন</button>
@@ -54,7 +54,7 @@ body.admin-open #panel{min-height:100svh}
 </section>
 <section id="setup" class="hidden"><div class="admin-brand"><img src="/static/love-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
 <h2 style="margin:0 0 18px;text-align:center">পাসওয়ার্ড তৈরি করুন</h2>
-<input id="setupEmail" type="email" value="imranzara100@gmail.com" aria-label="Admin email" readonly>
+<input id="setupEmail" type="email" value="" placeholder="Admin email" aria-label="Admin email" readonly>
 <button id="sendOtp" type="button">ইমেইলে OTP পাঠান</button>
 <div id="otpStep" class="hidden">
 <input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="৬ সংখ্যার OTP">
@@ -109,7 +109,7 @@ async function loadPanel(){
   try{const s=await req('/api/admin/stats');$('qaCount').textContent=s.qa_records??0;$('userCount').textContent=s.users??0;$('unknownCount').textContent=s.unknown??0}
   catch(e){$('singleStatus').textContent=e.message}
 }
-async function start(){try{const cfg=await req('/api/admin/config');if(cfg.email){$('email').value=cfg.email;$('setupEmail').value=cfg.email}}catch(e){}try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel()}}catch(e){}}
+async function start(){$('loginBtn').disabled=true;$('sendOtp').disabled=true;try{const cfg=await req('/api/admin/config');if(cfg.email){$('email').value=cfg.email;$('setupEmail').value=cfg.email}const configured=!!cfg.password_configured;$('loginBtn').disabled=!configured;$('showSetup').textContent=configured?'পাসওয়ার্ড রিসেট করুন':'প্রথমে অ্যাডমিন পাসওয়ার্ড তৈরি করুন';$('loginMsg').textContent=configured?'অ্যাডমিন ইমেইল যাচাই হয়েছে। পাসওয়ার্ড দিয়ে লগইন করুন।':'এখনও অ্যাডমিন পাসওয়ার্ড সেট করা নেই। প্রথমে OTP যাচাই করে পাসওয়ার্ড তৈরি করুন।';$('sendOtp').disabled=false}catch(e){$('loginMsg').textContent='অ্যাডমিন সেটিংস লোড হয়নি: '+e.message}try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel()}}catch(e){}}
 $('singleQaForm').addEventListener('submit',async e=>{
   e.preventDefault();const status=$('singleStatus');status.textContent='সেভ হচ্ছে…';
   try{const j=await req('/api/admin/answers',{method:'POST',body:JSON.stringify({question:$('singleQuestion').value,answer:$('singleAnswer').value})});status.textContent='সফল! প্রশ্ন–উত্তর যোগ হয়েছে। এই প্রশ্নের মোট উত্তর: '+j.answers_for_question;$('singleQuestion').value='';$('singleAnswer').value='';await loadPanel()}
@@ -124,7 +124,7 @@ $('bulkQaSubmit').onclick=async()=>{
 };
 $('adminLogout').onclick=async()=>{try{await req('/api/admin/logout',{method:'POST'});location.reload()}catch(e){alert(e.message)}};
 
-$('loginBtn').onclick=async()=>{try{await req('/api/admin/login',{method:'POST',body:JSON.stringify({email:$('email').value,password:$('password').value})});$('password').value='';$('loginMsg').textContent='';await start()}catch(e){$('loginMsg').textContent=e.message}};
+$('loginBtn').onclick=async()=>{if($('loginBtn').disabled){$('loginMsg').textContent='প্রথমে ইমেইলে OTP নিয়ে অ্যাডমিন পাসওয়ার্ড তৈরি করুন।';return}const button=$('loginBtn');button.disabled=true;try{await req('/api/admin/login',{method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});$('password').value='';$('loginMsg').textContent='';await start()}catch(e){$('loginMsg').textContent=e.message}finally{button.disabled=false}};
 $('showSetup').onclick=()=>{$('login').classList.add('hidden');$('setup').classList.remove('hidden');$('setupEmail').value=$('email').value;$('setupMsg').textContent=''};
 $('backLogin').onclick=()=>{$('setup').classList.add('hidden');$('login').classList.remove('hidden');$('loginMsg').textContent=''};
 $('sendOtp').onclick=async()=>{try{await req('/api/admin/request-otp',{method:'POST',body:JSON.stringify({email:$('setupEmail').value})});$('otpStep').classList.remove('hidden');$('setupMsg').textContent='ইমেইলে OTP পাঠানো হয়েছে।'}catch(e){$('setupMsg').textContent=e.message}};
