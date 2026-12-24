@@ -3536,7 +3536,7 @@ def live_users(request:Request):
     official_unread=c.execute('SELECT count(*) FROM live_messages WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
     c.commit();c.close()
     official={'id':OFFICIAL_LIVE_ID,'name':'Love Is Everything','online':True,'has_status':False,'unread_count':int(official_unread or 0),'is_official':True}
-    return {'users':[official]+[{'id':r['id'],'public_uid':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'unread_count':int(r['unread_count'] or 0),'is_official':False} for r in rows]
+    return {'users':[official]+[{'id':r['id'],'public_uid':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'unread_count':int(r['unread_count'] or 0),'is_official':False} for r in rows]}
 
 @app.get('/api/live/unread')
 def live_unread_count(request:Request):
