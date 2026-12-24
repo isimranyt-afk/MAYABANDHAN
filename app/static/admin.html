@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin Login</title>
+<title>MAYABANDHAN Admin</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;color:#fff;font:16px system-ui,'Noto Sans Bengali',sans-serif}
@@ -41,32 +41,34 @@ body.admin-open #panel{min-height:100svh}
 #panel .qa-stat strong{display:block;font-size:24px}
 @media(max-width:520px){#panel .qa-card{padding:15px}#panel .qa-actions button{width:100%}}
 @media(max-width:480px){main{width:min(100% - 28px,410px)}#login,#setup{border-radius:22px}}
-</style>
+ .admin-brand{display:flex;flex-direction:column;align-items:center;gap:5px;margin:0 auto 20px;text-align:center;color:#fff}.admin-brand img{width:82px;height:82px;object-fit:contain;border-radius:50%;padding:5px;background:radial-gradient(circle,#fff8,#ffb4e455 58%,transparent 72%);filter:brightness(1.28) saturate(1.32) drop-shadow(0 0 10px #ff9ddd) drop-shadow(0 0 22px #c28cff);box-shadow:0 0 0 1px #ffffff55,0 0 28px #f58bdc88}.admin-brand span{font-size:18px;font-weight:900;letter-spacing:2px;background:linear-gradient(90deg,#fff,#ffb8e5,#c9baff);background-clip:text;-webkit-background-clip:text;color:transparent}.admin-brand small{font-size:9px;letter-spacing:3px;color:#d7c8ff}.admin-panel-brand{padding-top:20px}.admin-brand img{animation:adminGlow 3s ease-in-out infinite alternate}@keyframes adminGlow{to{filter:brightness(1.48) saturate(1.5) drop-shadow(0 0 15px #ff9ddd) drop-shadow(0 0 30px #c28cff)}}\n</style>
 </head>
 <body>
 <main>
-<section id="login">
+<section id="login"><div class="admin-brand"><img src="/static/love-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
 <input id="email" type="email" autocomplete="username" value="imranzara100@gmail.com" aria-label="Admin email">
 <input id="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" aria-label="Admin password">
 <button id="loginBtn" type="button">লগইন</button>
 <button id="showSetup" type="button">পাসওয়ার্ড তৈরি করুন</button>
 <p id="loginMsg" aria-live="polite"></p>
 </section>
-<section id="setup" class="hidden">
-<h2 style="margin:0 0 18px;text-align:center">পাসওয়ার্ড তৈরি করুন</h2>\n<input id="setupEmail" type="email" value="imranzara100@gmail.com" aria-label="Admin email" readonly>
+<section id="setup" class="hidden"><div class="admin-brand"><img src="/static/love-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
+<h2 style="margin:0 0 18px;text-align:center">পাসওয়ার্ড তৈরি করুন</h2>
+<input id="setupEmail" type="email" value="imranzara100@gmail.com" aria-label="Admin email" readonly>
 <button id="sendOtp" type="button">ইমেইলে OTP পাঠান</button>
 <div id="otpStep" class="hidden">
 <input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="৬ সংখ্যার OTP">
 <button id="verifyOtp" type="button">OTP যাচাই করুন</button>
 </div>
 <div id="passwordStep" class="hidden">
-<input id="newPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)">
+<input id="newPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)"><input id="confirmPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="নতুন পাসওয়ার্ড আবার লিখুন">
+
 <button id="savePassword" type="button">পাসওয়ার্ড সেভ করুন</button>
 </div>
 <button id="backLogin" type="button">লগইনে ফিরে যান</button>
 <p id="setupMsg" aria-live="polite"></p>
 </section>
-<section id="panel" class="hidden" aria-label="Admin panel">
+<section id="panel" class="hidden" aria-label="Admin panel"><div class="admin-brand admin-panel-brand"><img src="/static/love-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
 <div class="qa-wrap">
   <header class="qa-actions" style="align-items:center;justify-content:space-between">
     <div><h1>অ্যাডমিন প্যানেল</h1><p class="qa-muted">প্রশ্ন–উত্তর যোগ করুন। সেভ হলে চরিত্ররা উত্তর দিতে পারবে।</p></div>
@@ -107,7 +109,7 @@ async function loadPanel(){
   try{const s=await req('/api/admin/stats');$('qaCount').textContent=s.qa_records??0;$('userCount').textContent=s.users??0;$('unknownCount').textContent=s.unknown??0}
   catch(e){$('singleStatus').textContent=e.message}
 }
-async function start(){try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel()}}catch(e){}}
+async function start(){try{const cfg=await req('/api/admin/config');if(cfg.email){$('email').value=cfg.email;$('setupEmail').value=cfg.email}}catch(e){}try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel()}}catch(e){}}
 $('singleQaForm').addEventListener('submit',async e=>{
   e.preventDefault();const status=$('singleStatus');status.textContent='সেভ হচ্ছে…';
   try{const j=await req('/api/admin/answers',{method:'POST',body:JSON.stringify({question:$('singleQuestion').value,answer:$('singleAnswer').value})});status.textContent='সফল! প্রশ্ন–উত্তর যোগ হয়েছে। এই প্রশ্নের মোট উত্তর: '+j.answers_for_question;$('singleQuestion').value='';$('singleAnswer').value='';await loadPanel()}

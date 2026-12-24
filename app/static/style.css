@@ -713,3 +713,15 @@ body:has(#installGate:not(.hidden)) #liveUsersButton,body:has(#launchSplash:not(
 /* Keep the Live launcher reachable above character-chat and other in-app views. */
 #liveUsersButton{z-index:99990!important;pointer-events:auto!important}
 #liveUsersModal{z-index:100000!important}
+
+/* Keep the global Live launcher above every in-app view, including full-screen category/chat overlays. */
+html>#liveUsersButton{position:fixed!important;z-index:2147483647!important;pointer-events:auto!important}
+html>#liveUsersModal{position:fixed!important;z-index:2147483646!important}
+.user-profile-modal.about-edit-open{align-items:center!important;padding:10vh 12px 4vh!important;overflow-y:auto}
+.user-profile-modal.about-edit-open .user-profile-panel{width:min(100%,320px)!important;max-height:74dvh!important;overflow-y:auto!important;transform:translateY(4vh)!important;padding:26px 12px 12px!important}
+.user-profile-modal.about-edit-open .user-profile-close{top:6px!important;left:7px!important;width:32px!important;height:32px!important;font-size:27px!important}
+.user-profile-modal.about-edit-open #userAboutInput{min-height:58px!important}
+
+html>#liveUsersButton{position:fixed!important;z-index:2147483647!important;pointer-events:auto!important}html>#liveUsersModal{position:fixed!important;z-index:2147483646!important}
+.maya-delete-confirm-overlay{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:18px;background:#080510e8;backdrop-filter:blur(9px)}.maya-delete-confirm-card{width:min(100%,360px);box-sizing:border-box;padding:24px 20px;border:1px solid #ff9abf88;border-radius:22px;background:linear-gradient(145deg,#392044,#1d122c);box-shadow:0 22px 70px #000b;color:#fff;text-align:center}.maya-delete-confirm-card h2{margin:0 0 12px;color:#ffd0e8;font-size:20px}.maya-delete-confirm-card p{margin:0 0 20px;color:#f4e8f2;font-size:14px;line-height:1.65}.maya-delete-confirm-actions{display:flex;gap:10px}.maya-delete-confirm-actions button{flex:1;min-width:0;padding:12px 10px;border:0;border-radius:12px;font:inherit;font-weight:800}.maya-delete-cancel{background:#ffffff18;color:#fff}.maya-delete-next{background:linear-gradient(110deg,#ff8fbd,#ff4f77);color:#271326}
+.user-profile-modal.about-edit-open{align-items:flex-start!important;padding:calc(env(safe-area-inset-top) + 18vh) 12px 8vh!important;overflow-y:auto}.user-profile-modal.about-edit-open .user-profile-panel{width:min(100%,292px)!important;max-height:66dvh!important;overflow-y:auto!important;transform:translateY(5vh)!important;padding:24px 12px 12px!important}.user-profile-modal.about-edit-open .user-profile-close{top:5px!important;left:6px!important;width:30px!important;height:30px!important;font-size:25px!important}.user-profile-modal.about-edit-open #userAboutInput{min-height:54px!important}
