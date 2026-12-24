@@ -3612,6 +3612,7 @@ def live_unread_count(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     c=db()
+    c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,time.time()))
     count=c.execute('SELECT count(*) FROM live_messages WHERE receiver_id=? AND read_at IS NULL',(me,)).fetchone()[0]
     c.close()
     return {'unread_count':int(count or 0)}
