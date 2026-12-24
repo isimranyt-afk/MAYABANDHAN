@@ -793,19 +793,40 @@ if(chatHeader){
 }
 function goHome(){stopProactiveConversation();document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');syncMayaUpdateLine();active=null;chatSessionId=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
+let chatSendQueue=[],chatQueueRunning=false;
 async function sendChatText(text){
- if(busy||!active||!text)return;
- const requestCharacter=active.id,requestSession=chatSessionId,requestEpoch=characterChatEpoch;
+ if(!active||!text)return;
+ const item={text,character:active.id,session:chatSessionId,epoch:characterChatEpoch,language};
  const input=$('#messageInput');input.value='';bubble('user',text);
- const typing=document.createElement('div');typing.className='bubble bot typing';typing.setAttribute('role','status');typing.setAttribute('aria-live','polite');
- const avatar=document.createElement('img');avatar.className='typing-avatar';avatar.alt=charName(active.id);avatar.src=active.id>=10?boyAvatarSvg(active.id):girlAvatarSvg(active.id);
- const label=document.createElement('span');label.className='typing-label';label.textContent=typingText();
- const dots=document.createElement('span');dots.className='typing-dots';dots.textContent='…';
- typing.append(avatar,label,dots);$('#messages').append(typing);$('#messages').scrollTop=$('#messages').scrollHeight;
- busy=true;$('#send').disabled=true;$('#voiceHold').disabled=true;
- try{const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:requestCharacter,language,session_id:requestSession,text})});typing.remove();if(requestEpoch===characterChatEpoch&&active?.id===requestCharacter&&chatSessionId===requestSession){bubble('assistant',r.reply);markChatMessagesRead();if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}}
- catch(err){typing.remove();if(requestEpoch===characterChatEpoch&&active?.id===requestCharacter){bubble('assistant',tr('failed'));toast(err.message)}}
- finally{busy=false;$('#send').disabled=false;$('#voiceHold').disabled=false}
+ chatSendQueue.push(item);
+ if(chatQueueRunning)return;
+ chatQueueRunning=true;
+ $('#send').disabled=false;
+ $('#voiceHold').disabled=true;
+ try{
+  while(chatSendQueue.length){
+   const current=chatSendQueue.shift();
+   const typing=document.createElement('div');typing.className='bubble bot typing';typing.setAttribute('role','status');typing.setAttribute('aria-live','polite');
+   const avatar=document.createElement('img');avatar.className='typing-avatar';avatar.alt=charName(current.character);avatar.src=current.character>=10?boyAvatarSvg(current.character):girlAvatarSvg(current.character);
+   const label=document.createElement('span');label.className='typing-label';label.textContent=typingText();
+   const dots=document.createElement('span');dots.className='typing-dots';dots.textContent='…';
+   typing.append(avatar,label,dots);
+   if(current.epoch===characterChatEpoch&&active?.id===current.character)$('#messages').append(typing);
+   try{
+    const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:current.character,language:current.language,session_id:current.session,text:current.text})});
+    typing.remove();
+    if(current.epoch===characterChatEpoch&&active?.id===current.character&&chatSessionId===current.session){bubble('assistant',r.reply);markChatMessagesRead();if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
+   }catch(err){
+    typing.remove();
+    if(current.epoch===characterChatEpoch&&active?.id===current.character){bubble('assistant',tr('failed'));toast(err.message)}
+   }
+  }
+ }finally{
+  chatQueueRunning=false;
+  $('#send').disabled=false;
+  $('#voiceHold').disabled=false;
+  if(chatSendQueue.length)sendChatText(chatSendQueue.shift().text);
+ }
 }
 let proactiveTimer=null,proactiveBusy=false;
 function stopProactiveConversation(){if(proactiveTimer){clearInterval(proactiveTimer);proactiveTimer=null}proactiveBusy=false}
