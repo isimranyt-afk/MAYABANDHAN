@@ -3894,8 +3894,14 @@ def admin_add_answer(x:AdminAnswer,request:Request,x_admin_key:Optional[str]=Hea
     require_admin(request,x_admin_key)
     key=norm(x.question)
     c=db()
-    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,x.answer.strip()))
+    if not key:
+        c.close(); raise HTTPException(400,'প্রশ্নটি লিখুন')
+    answer=x.answer.strip()
+    c.execute('INSERT INTO qa(key,answer) VALUES(?,?)',(key,answer))
     c.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,key))
+    for feature in _smart_features(key):
+        c.execute('INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)',(feature,key))
+        c.execute('INSERT INTO qa_feature_df(feature,n) VALUES(?,1) ON CONFLICT(feature) DO UPDATE SET n=n+1',(feature,))
     c.commit()
     count=c.execute('SELECT count(*) FROM qa WHERE key=?',(key,)).fetchone()[0]
     c.close()

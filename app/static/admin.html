@@ -26,6 +26,20 @@ p{font-size:14px;line-height:1.55;margin:12px 2px;color:#dce4ff}
 #panel{width:100%;min-height:100svh}
 body.admin-open main{width:100%;max-width:none;min-height:100svh;padding:0;margin:0;display:block}
 body.admin-open #panel{min-height:100svh}
+#panel .qa-wrap{width:min(100% - 28px,900px);margin:0 auto;padding:28px 0 56px}
+#panel .qa-card{padding:20px;margin:16px 0;border:1px solid rgba(255,255,255,.18);border-radius:20px;background:rgba(255,255,255,.08);box-shadow:0 14px 40px rgba(0,0,0,.2)}
+#panel h1,#panel h2{margin:0 0 12px}
+#panel label{display:block;font-weight:650;margin:14px 0 7px}
+#panel textarea,#panel input{width:100%;font:inherit;color:#fff;background:rgba(5,10,30,.55);border:1px solid rgba(220,230,255,.25);border-radius:12px;padding:13px;outline:none}
+#panel textarea{min-height:120px;resize:vertical}
+#panel .qa-actions{display:flex;gap:10px;flex-wrap:wrap}
+#panel .qa-actions button{width:auto;min-width:150px}
+#panel .qa-muted{color:#dce4ff;opacity:.85}
+#panel .qa-status{min-height:24px;white-space:pre-wrap;color:#aaf3dc}
+#panel .qa-stats{display:flex;gap:10px;flex-wrap:wrap}
+#panel .qa-stat{flex:1;min-width:110px;padding:13px;border-radius:13px;background:rgba(255,255,255,.08)}
+#panel .qa-stat strong{display:block;font-size:24px}
+@media(max-width:520px){#panel .qa-card{padding:15px}#panel .qa-actions button{width:100%}}
 @media(max-width:480px){main{width:min(100% - 28px,410px)}#login,#setup{border-radius:22px}}
 </style>
 </head>
@@ -52,13 +66,62 @@ body.admin-open #panel{min-height:100svh}
 <button id="backLogin" type="button">লগইনে ফিরে যান</button>
 <p id="setupMsg" aria-live="polite"></p>
 </section>
-<section id="panel" class="hidden" aria-label="Admin panel"></section>
+<section id="panel" class="hidden" aria-label="Admin panel">
+<div class="qa-wrap">
+  <header class="qa-actions" style="align-items:center;justify-content:space-between">
+    <div><h1>অ্যাডমিন প্যানেল</h1><p class="qa-muted">প্রশ্ন–উত্তর যোগ করুন। সেভ হলে চরিত্ররা উত্তর দিতে পারবে।</p></div>
+    <button id="adminLogout" type="button">লগআউট</button>
+  </header>
+  <div class="qa-stats" id="qaStats">
+    <div class="qa-stat">মোট প্রশ্ন–উত্তর<strong id="qaCount">—</strong></div>
+    <div class="qa-stat">ইউজার<strong id="userCount">—</strong></div>
+    <div class="qa-stat">অজানা প্রশ্ন<strong id="unknownCount">—</strong></div>
+  </div>
+  <section class="qa-card">
+    <h2>একটি প্রশ্ন ও উত্তর যোগ করুন</h2>
+    <form id="singleQaForm">
+      <label for="singleQuestion">প্রশ্ন</label>
+      <textarea id="singleQuestion" maxlength="1000" required placeholder="যেমন: তোমার নাম কী?"></textarea>
+      <label for="singleAnswer">উত্তর</label>
+      <textarea id="singleAnswer" maxlength="4000" required placeholder="চরিত্রটি যে উত্তর দেবে…"></textarea>
+      <div class="qa-actions"><button type="submit">প্রশ্ন–উত্তর সেভ করুন</button></div>
+      <p class="qa-status" id="singleStatus" aria-live="polite"></p>
+    </form>
+  </section>
+  <section class="qa-card">
+    <h2>একসাথে অনেক প্রশ্ন–উত্তর যোগ করুন</h2>
+    <p class="qa-muted">প্রতিটি প্রশ্নের আগে নম্বর ও “ইউজার:” লিখুন, পরের লাইনে “উত্তর:” লিখুন। Q||A ফরম্যাটও চলবে। একই প্রশ্নে একাধিক উত্তর যোগ করা যাবে।</p>
+    <label for="bulkQaText">লাইন বাই লাইন ডেটা পেস্ট করুন</label>
+    <textarea id="bulkQaText" style="min-height:220px" placeholder="1. ইউজার: তোমার নাম কী?&#10;উত্তর: আমার নাম মায়া।&#10;2. ইউজার: তুমি কেমন আছো?&#10;উত্তর: আমি ভালো আছি।&#10;&#10;অথবা:&#10;তোমার নাম কী? || আমার নাম মায়া।"></textarea>
+    <div class="qa-actions"><button id="bulkQaSubmit" type="button">সব প্রশ্ন–উত্তর যোগ করুন</button></div>
+    <p class="qa-status" id="bulkStatus" aria-live="polite"></p>
+  </section>
+</div>
+</section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 let verifiedToken='';
 async function req(url,opts={}){const r=await fetch(url,{...opts,credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{})}});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'অনুরোধ সফল হয়নি');return j}
-async function start(){try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open')}}catch(e){}}
+async function loadPanel(){
+  try{const s=await req('/api/admin/stats');$('qaCount').textContent=s.qa_records??0;$('userCount').textContent=s.users??0;$('unknownCount').textContent=s.unknown??0}
+  catch(e){$('singleStatus').textContent=e.message}
+}
+async function start(){try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel()}}catch(e){}}
+$('singleQaForm').addEventListener('submit',async e=>{
+  e.preventDefault();const status=$('singleStatus');status.textContent='সেভ হচ্ছে…';
+  try{const j=await req('/api/admin/answers',{method:'POST',body:JSON.stringify({question:$('singleQuestion').value,answer:$('singleAnswer').value})});status.textContent='সফল! প্রশ্ন–উত্তর যোগ হয়েছে। এই প্রশ্নের মোট উত্তর: '+j.answers_for_question;$('singleQuestion').value='';$('singleAnswer').value='';await loadPanel()}
+  catch(err){status.textContent=err.message}
+});
+$('bulkQaSubmit').onclick=async()=>{
+  const status=$('bulkStatus'),raw=$('bulkQaText').value;if(!raw.trim()){status.textContent='আগে প্রশ্ন–উত্তরের ডেটা পেস্ট করুন।';return}
+  status.textContent='ডেটা যাচাই করে সেভ হচ্ছে…';$('bulkQaSubmit').disabled=true;
+  try{const j=await req('/api/admin/import',{method:'POST',body:JSON.stringify({text:raw})});status.textContent='সম্পন্ন! মোট শনাক্ত: '+j.parsed+' | নতুন যোগ: '+j.added+' | আগে থেকেই ছিল: '+j.duplicates;$('bulkQaText').value='';await loadPanel()}
+  catch(err){status.textContent=err.message}
+  finally{$('bulkQaSubmit').disabled=false}
+};
+$('adminLogout').onclick=async()=>{try{await req('/api/admin/logout',{method:'POST'});location.reload()}catch(e){alert(e.message)}};
+
 $('loginBtn').onclick=async()=>{try{await req('/api/admin/login',{method:'POST',body:JSON.stringify({email:$('email').value,password:$('password').value})});$('password').value='';$('loginMsg').textContent='';await start()}catch(e){$('loginMsg').textContent=e.message}};
 $('showSetup').onclick=()=>{$('login').classList.add('hidden');$('setup').classList.remove('hidden');$('setupEmail').value=$('email').value;$('setupMsg').textContent=''};
 $('backLogin').onclick=()=>{$('setup').classList.add('hidden');$('login').classList.remove('hidden');$('loginMsg').textContent=''};
