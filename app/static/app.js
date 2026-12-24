@@ -1168,27 +1168,29 @@ function applyAuthLanguage(){
 }
 $('#authLanguage')?.addEventListener('change',e=>{const selected=e.target.value;if(!authLocales[selected])return;language=selected;localStorage.maya_language=language;closeComingSoon();applyAuthLanguage()});
 const authOtpUi={
- bn:{send:'Send OTP',continue:'Continue',label:'OTP এখানে দিন',fab:'এখানে OTP আসবে',title:'আপনার OTP',wait:'অপেক্ষা করুন…',missing:'OTP আসার পর এখানে লিখুন'},
- hi:{send:'OTP भेजें',continue:'जारी रखें',label:'यहाँ OTP दर्ज करें',fab:'OTP यहाँ आएगा',title:'आपका OTP',wait:'कृपया प्रतीक्षा करें…',missing:'OTP आने के बाद यहाँ दर्ज करें'},
- en:{send:'Send OTP',continue:'Continue',label:'Enter OTP here',fab:'OTP will appear here',title:'Your OTP',wait:'Please wait…',missing:'Enter the OTP here when it arrives'},
- ta:{send:'OTP அனுப்பு',continue:'தொடரவும்',label:'OTP-ஐ இங்கே உள்ளிடவும்',fab:'OTP இங்கே வரும்',title:'உங்கள் OTP',wait:'காத்திருக்கவும்…',missing:'OTP வந்ததும் இங்கே உள்ளிடவும்'},
- te:{send:'OTP పంపండి',continue:'కొనసాగించండి',label:'OTP ఇక్కడ నమోదు చేయండి',fab:'OTP ఇక్కడ వస్తుంది',title:'మీ OTP',wait:'దయచేసి వేచి ఉండండి…',missing:'OTP వచ్చిన తర్వాత ఇక్కడ నమోదు చేయండి'},
- mr:{send:'OTP पाठवा',continue:'पुढे जा',label:'OTP येथे टाका',fab:'OTP येथे येईल',title:'तुमचा OTP',wait:'कृपया थांबा…',missing:'OTP आल्यावर येथे टाका'},
- gu:{send:'OTP મોકલો',continue:'ચાલુ રાખો',label:'OTP અહીં દાખલ કરો',fab:'OTP અહીં આવશે',title:'તમારો OTP',wait:'કૃપા કરીને રાહ જુઓ…',missing:'OTP આવ્યા પછી અહીં દાખલ કરો'},
- kn:{send:'OTP ಕಳುಹಿಸಿ',continue:'ಮುಂದುವರಿಸಿ',label:'OTP ಅನ್ನು ಇಲ್ಲಿ ನಮೂದಿಸಿ',fab:'OTP ಇಲ್ಲಿ ಬರುತ್ತದೆ',title:'ನಿಮ್ಮ OTP',wait:'ದಯವಿಟ್ಟು ಕಾಯಿರಿ…',missing:'OTP ಬಂದ ನಂತರ ಇಲ್ಲಿ ನಮೂದಿಸಿ'},
- ml:{send:'OTP അയയ്ക്കുക',continue:'തുടരുക',label:'OTP ഇവിടെ നൽകുക',fab:'OTP ഇവിടെ വരും',title:'നിങ്ങളുടെ OTP',wait:'ദയവായി കാത്തിരിക്കുക…',missing:'OTP വന്ന ശേഷം ഇവിടെ നൽകുക'},
- pa:{send:'OTP ਭੇਜੋ',continue:'ਜਾਰੀ ਰੱਖੋ',label:'OTP ਇੱਥੇ ਦਰਜ ਕਰੋ',fab:'OTP ਇੱਥੇ ਆਵੇਗਾ',title:'ਤੁਹਾਡਾ OTP',wait:'ਕਿਰਪਾ ਕਰਕੇ ਉਡੀਕ ਕਰੋ…',missing:'OTP ਆਉਣ ਤੋਂ ਬਾਅਦ ਇੱਥੇ ਦਰਜ ਕਰੋ'},
- ur:{send:'OTP بھیجیں',continue:'جاری رکھیں',label:'OTP یہاں درج کریں',fab:'OTP یہاں آئے گا',title:'آپ کا OTP',wait:'براہِ کرم انتظار کریں…',missing:'OTP آنے کے بعد یہاں درج کریں'},
- or:{send:'OTP ପଠାନ୍ତୁ',continue:'ଜାରି ରଖନ୍ତୁ',label:'OTP ଏଠାରେ ଦିଅନ୍ତୁ',fab:'OTP ଏଠାକୁ ଆସିବ',title:'ଆପଣଙ୍କ OTP',wait:'ଦୟାକରି ଅପେକ୍ଷା କରନ୍ତୁ…',missing:'OTP ଆସିବା ପରେ ଏଠାରେ ଦିଅନ୍ତୁ'},
- as:{send:'OTP পঠিয়াওক',continue:'আগবাঢ়ক',label:'OTP ইয়াত দিয়ক',fab:'OTP ইয়ালৈ আহিব',title:'আপোনাৰ OTP',wait:'অনুগ্ৰহ কৰি অপেক্ষা কৰক…',missing:'OTP অহাৰ পিছত ইয়াত দিয়ক'}
+ bn:{send:'Send OTP',continue:'Continue',label:'OTP এখানে দিন',fab:'এখানে OTP আসবে',title:'আপনার OTP',wait:'অপেক্ষা করুন…',ready:'OTP এসে গেছে। বাটনে চাপ দিয়ে দেখুন।',changed:'নাম, নম্বর বা পাসওয়ার্ড বদলেছে। আবার Send OTP চাপুন।',missing:'OTP আসার পর এখানে লিখুন'},
+ hi:{send:'OTP भेजें',continue:'जारी रखें',label:'यहाँ OTP दर्ज करें',fab:'OTP यहाँ आएगा',title:'आपका OTP',wait:'कृपया प्रतीक्षा करें…',ready:'OTP आ गया है। बटन दबाकर देखें।',changed:'नाम, नंबर या पासवर्ड बदल गया। फिर से OTP भेजें।',missing:'OTP आने के बाद यहाँ दर्ज करें'},
+ en:{send:'Send OTP',continue:'Continue',label:'Enter OTP here',fab:'OTP will appear here',title:'Your OTP',wait:'Please wait…',ready:'Your OTP is ready. Tap the button to view it.',changed:'Your name, number, or password changed. Send a new OTP.',missing:'Enter the OTP here when it arrives'},
+ ta:{send:'OTP அனுப்பு',continue:'தொடரவும்',label:'OTP-ஐ இங்கே உள்ளிடவும்',fab:'OTP இங்கே வரும்',title:'உங்கள் OTP',wait:'காத்திருக்கவும்…',ready:'OTP வந்துவிட்டது. பொத்தானைத் தட்டவும்.',changed:'பெயர், எண் அல்லது கடவுச்சொல் மாறியது. மீண்டும் OTP அனுப்பவும்.',missing:'OTP வந்ததும் இங்கே உள்ளிடவும்'},
+ te:{send:'OTP పంపండి',continue:'కొనసాగించండి',label:'OTP ఇక్కడ నమోదు చేయండి',fab:'OTP ఇక్కడ వస్తుంది',title:'మీ OTP',wait:'దయచేసి వేచి ఉండండి…',ready:'OTP వచ్చింది. బటన్‌ను నొక్కి చూడండి.',changed:'పేరు, నంబర్ లేదా పాస్‌వర్డ్ మారింది. మళ్లీ OTP పంపండి.',missing:'OTP వచ్చిన తర్వాత ఇక్కడ నమోదు చేయండి'},
+ mr:{send:'OTP पाठवा',continue:'पुढे जा',label:'OTP येथे टाका',fab:'OTP येथे येईल',title:'तुमचा OTP',wait:'कृपया थांबा…',ready:'OTP आला आहे. बटण दाबून पाहा.',changed:'नाव, क्रमांक किंवा पासवर्ड बदलला. पुन्हा OTP पाठवा.',missing:'OTP आल्यावर येथे टाका'},
+ gu:{send:'OTP મોકલો',continue:'ચાલુ રાખો',label:'OTP અહીં દાખલ કરો',fab:'OTP અહીં આવશે',title:'તમારો OTP',wait:'કૃપા કરીને રાહ જુઓ…',ready:'OTP આવી ગયો છે. બટન દબાવી જુઓ.',changed:'નામ, નંબર અથવા પાસવર્ડ બદલાયો. ફરી OTP મોકલો.',missing:'OTP આવ્યા પછી અહીં દાખલ કરો'},
+ kn:{send:'OTP ಕಳುಹಿಸಿ',continue:'ಮುಂದುವರಿಸಿ',label:'OTP ಅನ್ನು ಇಲ್ಲಿ ನಮೂದಿಸಿ',fab:'OTP ಇಲ್ಲಿ ಬರುತ್ತದೆ',title:'ನಿಮ್ಮ OTP',wait:'ದಯವಿಟ್ಟು ಕಾಯಿರಿ…',ready:'OTP ಬಂದಿದೆ. ಬಟನ್ ಒತ್ತಿ ನೋಡಿ.',changed:'ಹೆಸರು, ಸಂಖ್ಯೆ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಗಿದೆ. ಮತ್ತೆ OTP ಕಳುಹಿಸಿ.',missing:'OTP ಬಂದ ನಂತರ ಇಲ್ಲಿ ನಮೂದಿಸಿ'},
+ ml:{send:'OTP അയയ്ക്കുക',continue:'തുടരുക',label:'OTP ഇവിടെ നൽകുക',fab:'OTP ഇവിടെ വരും',title:'നിങ്ങളുടെ OTP',wait:'ദയവായി കാത്തിരിക്കുക…',ready:'OTP എത്തി. ബട്ടൺ അമർത്തി നോക്കൂ.',changed:'പേര്, നമ്പർ അല്ലെങ്കിൽ പാസ്‌വേഡ് മാറി. വീണ്ടും OTP അയയ്ക്കുക.',missing:'OTP വന്ന ശേഷം ഇവിടെ നൽകുക'},
+ pa:{send:'OTP ਭੇਜੋ',continue:'ਜਾਰੀ ਰੱਖੋ',label:'OTP ਇੱਥੇ ਦਰਜ ਕਰੋ',fab:'OTP ਇੱਥੇ ਆਵੇਗਾ',title:'ਤੁਹਾਡਾ OTP',wait:'ਕਿਰਪਾ ਕਰਕੇ ਉਡੀਕ ਕਰੋ…',ready:'OTP ਆ ਗਿਆ ਹੈ। ਬਟਨ ਦਬਾ ਕੇ ਵੇਖੋ।',changed:'ਨਾਮ, ਨੰਬਰ ਜਾਂ ਪਾਸਵਰਡ ਬਦਲ ਗਿਆ। ਮੁੜ OTP ਭੇਜੋ।',missing:'OTP ਆਉਣ ਤੋਂ ਬਾਅਦ ਇੱਥੇ ਦਰਜ ਕਰੋ'},
+ ur:{send:'OTP بھیجیں',continue:'جاری رکھیں',label:'OTP یہاں درج کریں',fab:'OTP یہاں آئے گا',title:'آپ کا OTP',wait:'براہِ کرم انتظار کریں…',ready:'OTP آ گیا ہے۔ بٹن دبا کر دیکھیں۔',changed:'نام، نمبر یا پاس ورڈ بدل گیا۔ دوبارہ OTP بھیجیں۔',missing:'OTP آنے کے بعد یہاں درج کریں'},
+ or:{send:'OTP ପଠାନ୍ତୁ',continue:'ଜାରି ରଖନ୍ତୁ',label:'OTP ଏଠାରେ ଦିଅନ୍ତୁ',fab:'OTP ଏଠାକୁ ଆସିବ',title:'ଆପଣଙ୍କ OTP',wait:'ଦୟାକରି ଅପେକ୍ଷା କରନ୍ତୁ…',ready:'OTP ଆସିଗଲା। ବଟନ୍ ଦବାଇ ଦେଖନ୍ତୁ।',changed:'ନାମ, ନମ୍ବର କିମ୍ବା ପାସୱାର୍ଡ ବଦଳିଛି। ପୁଣି OTP ପଠାନ୍ତୁ।',missing:'OTP ଆସିବା ପରେ ଏଠାରେ ଦିଅନ୍ତୁ'},
+ as:{send:'OTP পঠিয়াওক',continue:'আগবাঢ়ক',label:'OTP ইয়াত দিয়ক',fab:'OTP ইয়ালৈ আহিব',title:'আপোনাৰ OTP',wait:'অনুগ্ৰহ কৰি অপেক্ষা কৰক…',ready:'OTP আহি গৈছে। বুটামত টিপি চাওক।',changed:'নাম, নম্বৰ বা পাছৱৰ্ড সলনি হৈছে। পুনৰ OTP পঠিয়াওক।',missing:'OTP অহাৰ পিছত ইয়াত দিয়ক'}
 };
-let authRegistrationOtpReady=false,authRegistrationOtpValue='',authOtpRevealTimer=null;
+let authRegistrationOtpReady=false,authRegistrationOtpValue='',authOtpRevealTimer=null,authRegistrationOtpSnapshot='';
 function authOtpText(key){return (authOtpUi[language]||authOtpUi.en)[key]||authOtpUi.en[key]}
 function resetAuthRegistrationOtp(){
  if(authOtpRevealTimer){clearTimeout(authOtpRevealTimer);authOtpRevealTimer=null}
- authRegistrationOtpReady=false;authRegistrationOtpValue='';
+ authRegistrationOtpReady=false;authRegistrationOtpValue='';authRegistrationOtpSnapshot='';
  $('#authOtpLabelWrap')?.classList.add('hidden');$('#authOtpFab')?.classList.add('hidden');$('#authOtpPopup')?.classList.add('hidden');$('#authOtpDot')?.classList.add('hidden');
  if($('#authOtp'))$('#authOtp').value='';
+ const shown=$('#authOtpValue');if(shown)shown.textContent='••••';
+ const hint=$('#authOtpPopupHint');if(hint)hint.textContent=authOtpText('wait');
 }
 function setAuthMode(mode){
  authMode=mode;
@@ -1202,13 +1204,16 @@ function setAuthMode(mode){
  $('#authLoginTab').classList.toggle('selected',!reg);
  $('#authRegisterTab').classList.toggle('selected',reg);
  if(!reg)resetAuthRegistrationOtp();
- else if($('#authOtpLabel'))$('#authOtpLabel').textContent=authOtpText('label');
+ else{
+  $('#authOtpFab')?.classList.remove('hidden');
+  if($('#authOtpLabel'))$('#authOtpLabel').textContent=authOtpText('label');
+ }
  if($('#authOtpFabText'))$('#authOtpFabText').textContent=authOtpText('fab');
  if($('#authOtpPopupTitle'))$('#authOtpPopupTitle').textContent=authOtpText('title');
 }
 $('#authLoginTab').onclick=()=>{setAuthMode('login');$('#authError').textContent=''};
 $('#authRegisterTab').onclick=()=>{setAuthMode('register');$('#authError').textContent=''};
-$('#authOtpFab')?.addEventListener('click',e=>{e.stopPropagation();$('#authOtpPopup').classList.remove('hidden');$('#authOtpDot').classList.add('hidden')});
+$('#authOtpFab')?.addEventListener('click',e=>{e.stopPropagation();const hint=$('#authOtpPopupHint');if(hint)hint.textContent=authRegistrationOtpReady?authOtpText('wait'):authOtpText('send');$('#authOtpPopup').classList.remove('hidden');$('#authOtpDot').classList.add('hidden')});
 $('#authOtpPopup')?.addEventListener('click',e=>{if(e.target===$('#authOtpPopup'))$('#authOtpPopup').classList.add('hidden')});
 $('#authForm').addEventListener('submit',async e=>{
  e.preventDefault();
@@ -1220,15 +1225,20 @@ $('#authForm').addEventListener('submit',async e=>{
   if(authMode==='register'&&!authRegistrationOtpReady){
    result=await api('/api/auth/register/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier,password,name:$('#authName').value.trim(),language})});
    authRegistrationOtpValue=result.otp;authRegistrationOtpReady=true;
-   $('#authOtpLabelWrap').classList.remove('hidden');$('#authOtpFab').classList.remove('hidden');$('#authOtpDot').classList.remove('hidden');
+   authRegistrationOtpSnapshot=JSON.stringify({identifier,password,name:$('#authName').value.trim(),language});
+   $('#authOtpLabelWrap').classList.remove('hidden');$('#authOtpFab').classList.remove('hidden');$('#authOtpDot').classList.add('hidden');
    $('#authOtpLabel').textContent=authOtpText('label');$('#authOtpFabText').textContent=authOtpText('fab');$('#authOtpPopupTitle').textContent=authOtpText('title');
+   const popupHint=$('#authOtpPopupHint');if(popupHint)popupHint.textContent=authOtpText('wait');
+   $('#authOtpSubmit');
    $('#authSubmit').textContent=authOtpText('continue');
    const delay=5000+Math.floor(Math.random()*3001);
-   authOtpRevealTimer=setTimeout(()=>{if(authRegistrationOtpReady){$('#authOtpValue').textContent=authRegistrationOtpValue;$('#authOtpFab').classList.remove('hidden')}authOtpRevealTimer=null},delay);
+   authOtpRevealTimer=setTimeout(()=>{if(authRegistrationOtpReady){$('#authOtpValue').textContent=authRegistrationOtpValue;$('#authOtpDot').classList.remove('hidden');const hint=$('#authOtpPopupHint');if(hint)hint.textContent=authOtpText('ready')}authOtpRevealTimer=null},delay);
    $('#authError').textContent='';
    return;
   }
   if(authMode==='register'){
+   const snapshot=JSON.stringify({identifier,password,name:$('#authName').value.trim(),language});
+   if(snapshot!==authRegistrationOtpSnapshot){resetAuthRegistrationOtp();setAuthMode('register');throw Error(authOtpText('changed'))}
    const otp=$('#authOtp').value.trim();
    if(!/^\d{4}$/.test(otp))throw Error(authOtpText('missing'));
    result=await api('/api/auth/register/verify-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier,otp})});
