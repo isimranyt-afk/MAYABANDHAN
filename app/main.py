@@ -68,6 +68,11 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS auth_attempts (identity TEXT NOT NULL, attempted REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_presence (user_id TEXT PRIMARY KEY, last_seen REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL)')
+    con.execute('CREATE TABLE IF NOT EXISTS friend_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT "pending", created REAL NOT NULL, responded REAL, UNIQUE(sender_id,receiver_id))')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_friend_requests_receiver ON friend_requests(receiver_id,status,id)')
+    con.execute('CREATE TABLE IF NOT EXISTS friends (user_id TEXT NOT NULL, friend_id TEXT NOT NULL, created REAL NOT NULL, PRIMARY KEY(user_id,friend_id))')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_friends_friend ON friends(friend_id,user_id)')
+    con.execute('CREATE TABLE IF NOT EXISTS live_favorites (user_id TEXT NOT NULL, other_user_id TEXT NOT NULL, created REAL NOT NULL, PRIMARY KEY(user_id,other_user_id))')
     con.execute('CREATE TABLE IF NOT EXISTS user_statuses (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, content TEXT NOT NULL, icon TEXT NOT NULL DEFAULT \'💗\', theme INTEGER NOT NULL DEFAULT 0, created REAL NOT NULL, expires REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS story_interactions (id INTEGER PRIMARY KEY AUTOINCREMENT, status_id INTEGER NOT NULL, actor_id TEXT NOT NULL, kind TEXT NOT NULL, content TEXT NOT NULL DEFAULT "", created REAL NOT NULL)')
     con.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_story_likes_unique ON story_interactions(status_id,actor_id) WHERE kind="like"')
@@ -3435,6 +3440,80 @@ class UserStatusCreate(BaseModel):
 class StoryCommentCreate(BaseModel):
     content:str=Field(min_length=1,max_length=500)
 
+
+class FriendRequestCreate(BaseModel):
+    receiver_uid:str=Field(min_length=8,max_length=100)
+class FavoriteUserToggle(BaseModel):
+    other_user_id:str=Field(min_length=8,max_length=100)
+def _friend_request_message(request_id,sender_name,status='pending'):
+    return 'MAYA_FRIEND_REQUEST:'+json.dumps({'request_id':request_id,'sender_name':sender_name,'status':status},ensure_ascii=False,separators=(',',':'))
+@app.post('/api/friends/request')
+def create_friend_request(x:FriendRequestCreate,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    target_id=x.receiver_uid.strip()
+    if target_id==me: raise HTTPException(400,'নিজেকে ফ্রেন্ড রিকোয়েস্ট পাঠানো যাবে না')
+    c=db();target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(target_id,)).fetchone()
+    if not target: c.close();raise HTTPException(404,'এই UID-তে কোনো ইউজার পাওয়া যায়নি')
+    if c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,target_id)).fetchone(): c.close();raise HTTPException(409,'তোমরা ইতিমধ্যেই বন্ধু')
+    reverse=c.execute("SELECT id FROM friend_requests WHERE sender_id=? AND receiver_id=? AND status='pending'",(target_id,me)).fetchone()
+    now=time.time()
+    if reverse:
+        c.execute("UPDATE friend_requests SET status='accepted',responded=? WHERE id=?",(now,reverse['id']))
+        c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(me,target_id,now))
+        c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(target_id,me,now))
+        c.commit();c.close();return {'ok':True,'status':'accepted'}
+    existing=c.execute('SELECT id,status FROM friend_requests WHERE sender_id=? AND receiver_id=?',(me,target_id)).fetchone()
+    if existing and existing['status']=='pending': c.close();return {'ok':True,'status':'pending','request_id':existing['id']}
+    if existing:
+        c.execute("UPDATE friend_requests SET status='pending',created=?,responded=NULL WHERE id=?",(now,existing['id']));request_id=existing['id']
+    else:
+        cur=c.execute("INSERT INTO friend_requests(sender_id,receiver_id,status,created) VALUES(?,?,'pending',?)",(me,target_id,now));request_id=cur.lastrowid
+    sender=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+    c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,target_id,_friend_request_message(request_id,(sender['name'] if sender else '') or 'বন্ধু'),now))
+    c.commit();c.close();return {'ok':True,'status':'pending','request_id':request_id}
+@app.post('/api/friends/requests/{request_id}/accept')
+def accept_friend_request(request_id:int,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    now=time.time();c=db();row=c.execute('SELECT sender_id,receiver_id,status FROM friend_requests WHERE id=?',(request_id,)).fetchone()
+    if not row or row['receiver_id']!=me: c.close();raise HTTPException(404,'ফ্রেন্ড রিকোয়েস্ট পাওয়া যায়নি')
+    if row['status']=='pending':
+        c.execute("UPDATE friend_requests SET status='accepted',responded=? WHERE id=?",(now,request_id))
+        c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(me,row['sender_id'],now))
+        c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(row['sender_id'],me,now))
+        c.execute("UPDATE live_messages SET content=? WHERE sender_id=? AND receiver_id=? AND content LIKE ?",(_friend_request_message(request_id,'বন্ধু','accepted'),row['sender_id'],me,'MAYA_FRIEND_REQUEST:%'))
+    c.commit();c.close();return {'ok':True,'status':'accepted'}
+@app.post('/api/friends/requests/{request_id}/reject')
+def reject_friend_request(request_id:int,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db();cur=c.execute("UPDATE friend_requests SET status='rejected',responded=? WHERE id=? AND receiver_id=? AND status='pending'",(time.time(),request_id,me));c.commit();c.close()
+    if not cur.rowcount: raise HTTPException(404,'ফ্রেন্ড রিকোয়েস্ট পাওয়া যায়নি')
+    return {'ok':True,'status':'rejected'}
+@app.post('/api/live/favorite')
+def toggle_live_favorite(x:FavoriteUserToggle,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    if x.other_user_id==me: raise HTTPException(400,'নিজেকে স্টার করা যাবে না')
+    c=db();target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.other_user_id,)).fetchone()
+    if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    exists=c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,x.other_user_id)).fetchone()
+    if exists: c.execute('DELETE FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,x.other_user_id));active=False
+    else: c.execute('INSERT INTO live_favorites(user_id,other_user_id,created) VALUES(?,?,?)',(me,x.other_user_id,time.time()));active=True
+    c.commit();c.close();return {'ok':True,'favorite':active}
+@app.get('/api/live/profile/{user_id}')
+def get_live_profile(user_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    if user_id==me: raise HTTPException(400,'নিজের প্রোফাইল আলাদা করে খুলতে হবে')
+    c=db();row=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone()
+    if not row: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    now=time.time();statuses=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC',(user_id,now)).fetchall()
+    friend=bool(c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,user_id)).fetchone())
+    favorite=bool(c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,user_id)).fetchone())
+    c.close();return {'user':{'id':row['id'],'public_uid':row['id'],'name':row['name'] or 'বন্ধু','is_friend':friend,'is_favorite':favorite},'statuses':[dict(s) for s in statuses]}
+
 @app.get('/api/live/users')
 def live_users(request:Request):
     me=_auth_session(request)
@@ -3448,14 +3527,16 @@ def live_users(request:Request):
     c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,now))
     rows=c.execute("""SELECT u.id,u.name,p.last_seen,
       EXISTS(SELECT 1 FROM user_statuses s WHERE s.user_id=u.id AND s.expires>?) AS has_status,
+      EXISTS(SELECT 1 FROM friends f WHERE f.user_id=? AND f.friend_id=u.id) AS is_friend,
+      EXISTS(SELECT 1 FROM live_favorites f WHERE f.user_id=? AND f.other_user_id=u.id) AS is_favorite,
       (SELECT count(*) FROM live_messages m WHERE m.sender_id=u.id AND m.receiver_id=? AND m.read_at IS NULL) AS unread_count
       FROM users u JOIN auth_accounts a ON a.user_id=u.id
       LEFT JOIN live_presence p ON p.user_id=u.id
-      WHERE u.id<>? ORDER BY CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,me,now-90)).fetchall()
+      WHERE u.id<>? ORDER BY is_favorite DESC, is_friend DESC, CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,me,me,me,now-90)).fetchall()
     official_unread=c.execute('SELECT count(*) FROM live_messages WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
     c.commit();c.close()
     official={'id':OFFICIAL_LIVE_ID,'name':'Love Is Everything','online':True,'has_status':False,'unread_count':int(official_unread or 0),'is_official':True}
-    return {'users':[official]+[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'unread_count':int(r['unread_count'] or 0),'is_official':False} for r in rows]}
+    return {'users':[official]+[{'id':r['id'],'public_uid':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'unread_count':int(r['unread_count'] or 0),'is_official':False} for r in rows]
 
 @app.get('/api/live/unread')
 def live_unread_count(request:Request):
@@ -3482,8 +3563,9 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
       ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after))).fetchall()
     c.execute('UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(time.time(),other_user_id,me))
     receipts=c.execute('SELECT id,read_at FROM live_messages WHERE sender_id=? AND receiver_id=? AND read_at IS NOT NULL ORDER BY id DESC LIMIT 200',(me,other_user_id)).fetchall()
+    friend_requests=c.execute('SELECT id,status FROM friend_requests WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)',(me,other_user_id,other_user_id,me)).fetchall()
     c.commit();c.close()
-    return {'user':{'id':other['id'],'name':other['name'] or 'বন্ধু'},'messages':[dict(r) for r in rows],'receipts':[dict(r) for r in receipts]}
+    return {'user':{'id':other['id'],'name':other['name'] or 'বন্ধু'},'messages':[dict(r) for r in rows],'receipts':[dict(r) for r in receipts],'friend_requests':[dict(r) for r in friend_requests]}
 
 @app.post('/api/live/messages')
 def send_live_message(x:LiveMessageCreate,request:Request):
@@ -3603,7 +3685,7 @@ def get_profile(user_id:str,request:Request):
     if not row: raise HTTPException(404,'Profile not found')
     folder,key=_profile_avatar_path(user_id)
     avatar=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
-    return {'name':row['name'] or 'বন্ধু','phone':row['phone'] or '', 'email':row['email'] or '', 'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
+    return {'name':row['name'] or 'বন্ধু','user_id':user_id,'public_uid':user_id,'phone':row['phone'] or '', 'email':row['email'] or '', 'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
 
 @app.get('/api/profile/{user_id}/avatar')
 def get_profile_avatar(user_id:str,request:Request):
