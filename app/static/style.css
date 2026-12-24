@@ -617,3 +617,27 @@ body:has(#installGate:not(.hidden)) #liveUsersButton,body:has(#launchSplash:not(
 .live-message-meta{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:4px;font:500 10px/1.2 Manrope,sans-serif;color:#d8cddd;opacity:.85}
 
 .photo-bubble{position:relative}
+
+.live-users-fab{width:66px!important;height:54px!important;border-radius:999px!important;gap:0!important;padding:0 12px!important}
+.live-users-fab>span{display:none!important}
+.live-users-fab>small{display:block!important;font-size:14px!important;font-weight:950!important;letter-spacing:.35px;line-height:1!important;text-shadow:0 1px 4px #600}
+.live-users-head .live-head-actions{display:flex;align-items:center;gap:7px}
+.live-users-head .live-head-actions button{width:34px;height:34px;display:grid;place-items:center;border:1px solid #f3b9da66;border-radius:50%;background:#ffffff14;color:#fff;font-size:18px;font-weight:900;cursor:pointer}
+.live-users-head .live-head-actions button.active{background:#d94e91;color:#fff}
+.live-user-row{display:flex;align-items:center;gap:9px}
+.live-user-details{flex:1;min-width:0;padding:0;border:0;background:transparent;color:#fff;text-align:left;cursor:pointer}
+.live-user-details small{display:block}.live-user-actions{display:flex;align-items:center;gap:5px}
+.live-user-profile-btn,.live-user-star{width:30px;height:30px;display:grid;place-items:center;border:1px solid #ffffff22;border-radius:50%;background:#ffffff12;color:#fff;font-size:16px;cursor:pointer}
+.live-user-star{font-size:20px;color:#e7d5a5}.live-user-star.active{color:#ffd34e;text-shadow:0 0 9px #ffd34e88;background:#ffd34e1c}
+.live-friend-label{color:#7be6a4!important;font-weight:800}
+.friend-request-card{border:1px solid #f3b9da66;background:linear-gradient(145deg,#49304f,#30213d)}
+.friend-request-card>b{display:block;margin-bottom:7px;color:#ffe1f0}.friend-request-state{margin:7px 0 0;color:#a6f2c1;font-size:12px}
+.friend-request-actions{display:flex;gap:8px;margin-top:10px}.friend-request-actions button{min-width:76px;padding:7px 12px;border:0;border-radius:999px;background:#36b66d;color:#fff;font-weight:800}.friend-request-actions button+button{background:#ffffff20;color:#f4d9eb}
+.live-user-profile-modal{position:absolute;inset:0;z-index:12;display:grid;place-items:center;padding:18px;background:#080510d9;backdrop-filter:blur(5px)}.live-user-profile-modal.hidden{display:none!important}
+.live-user-profile-card{position:relative;width:min(100%,340px);padding:24px 20px 20px;border:1px solid #f3b9da66;border-radius:22px;background:linear-gradient(145deg,#342044,#21152f);color:#fff;text-align:center;box-shadow:0 18px 60px #0009}
+.live-user-profile-card h3{margin:8px 0 14px;color:#ffd0e8;font-size:20px}.live-user-profile-card .uid{padding:10px;border-radius:10px;background:#ffffff0c;color:#f5d5e8;font-size:12px;overflow-wrap:anywhere}
+.live-user-profile-card button{min-height:38px;margin:8px 4px 0;padding:8px 13px;border:1px solid #ffc0df70;border-radius:999px;background:linear-gradient(135deg,#e85d9c,#a94acb);color:#fff;font-weight:800}.live-user-profile-card button:disabled{opacity:.45}
+.user-profile-panel{width:min(100%,390px);max-height:min(88dvh,760px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:26px 20px 20px;text-align:left}
+.user-profile-heading{text-align:center;font-size:20px;letter-spacing:.2px}.user-profile-name-row{justify-content:center}
+.user-profile-field{border:1px solid #ffffff12;background:linear-gradient(120deg,#ffffff0d,#ffffff05)}
+.user-profile-panel .user-profile-avatar-wrap{margin-bottom:6px}.user-profile-panel .user-story-section{margin:4px 0}.user-profile-panel .user-account-cancel{margin-top:3px}
