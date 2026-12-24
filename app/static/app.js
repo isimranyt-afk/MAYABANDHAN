@@ -202,7 +202,7 @@ async function pollLiveMessages(){
  try{const data=await api('/api/live/messages/'+encodeURIComponent(target)+'?after='+liveLastMessageId);
   if(epoch!==liveChatEpoch||liveOtherUser?.id!==target)return;
   data.messages.forEach(m=>{renderLiveMessage(m);liveLastMessageId=Math.max(liveLastMessageId,m.id)});(data.receipts||[]).forEach(receipt=>{const row=$('#liveChatMessages [data-message-id="'+receipt.id+'"]');const ticks=row?.querySelector('.live-message-ticks');if(ticks){if(receipt.read_at){ticks.classList.remove('delivered');ticks.classList.add('read');ticks.textContent='✓✓';ticks.setAttribute('aria-label','Seen')}else if(receipt.delivered_at){ticks.classList.add('delivered');ticks.textContent='✓✓';ticks.setAttribute('aria-label','Delivered')}}});(data.friend_requests||[]).forEach(req=>{const card=$('#liveChatMessages [data-request-id="'+req.id+'"]');if(!card)return;card.querySelector('.friend-request-actions')?.remove();let state=card.querySelector('.friend-request-state');if(!state){state=liveText('p','friend-request-state','');card.appendChild(state)}const w=words[language]||words.en;state.textContent=req.status==='accepted'?(w.friendNowFriends||'✓ তোমরা এখন বন্ধু'):req.status==='rejected'?(w.friendRequestDeclined||'রিকোয়েস্ট গ্রহণ করা হয়নি'):(w.friendRequestWaiting||'অপেক্ষায় আছে')});
- }catch(e){console.warn('Live chat refresh failed',e)}finally{liveMessagesFetchBusy=false}
+ }catch(e){console.warn('Live chat refresh failed',e)}finally{liveMessagesFetchBusy=false;if(liveOtherUser&&epoch!==liveChatEpoch)setTimeout(pollLiveMessages,0)}
 }
 function updateLiveUnreadBadge(){const badge=$('#liveUnreadBadge');if(!badge)return;const show=liveUnreadTotal>liveBadgeDismissed&&$('#liveUsersModal').classList.contains('hidden');badge.classList.toggle('hidden',!show);badge.textContent=liveUnreadTotal>9?'9+':String(liveUnreadTotal)}
 async function refreshLiveUnread(){if(!uid)return;try{const data=await api('/api/live/unread');liveUnreadTotal=Number(data.unread_count||0);if(liveUnreadTotal<liveBadgeDismissed)liveBadgeDismissed=liveUnreadTotal;updateLiveUnreadBadge()}catch(e){}}
@@ -800,7 +800,7 @@ async function sendChatText(text){
  const input=$('#messageInput');input.value='';bubble('user',text);
  chatSendQueue.push(item);
  if(chatQueueRunning)return;
- chatQueueRunning=true;
+ chatQueueRunning=true;busy=true;
  $('#send').disabled=false;
  $('#voiceHold').disabled=true;
  try{
@@ -822,7 +822,7 @@ async function sendChatText(text){
    }
   }
  }finally{
-  chatQueueRunning=false;
+  chatQueueRunning=false;busy=false;
   $('#send').disabled=false;
   $('#voiceHold').disabled=false;
   if(chatSendQueue.length)sendChatText(chatSendQueue.shift().text);
