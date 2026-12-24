@@ -144,8 +144,7 @@ def _rewrite_sql(sql: str, params):
     sql = re.sub(r"(?i)\bu\.name\s+COLLATE\s+NOCASE\b", "lower(u.name)", sql)
     sql = _replace_identifiers(sql)
     sql = _replace_qmarks(sql)
-    # PostgreSQL needs a stable explicit ID in place of SQLite's implicit rowid.
-    sql = re.sub(r"(?i)\browid\b", "id", sql) if "multilingual_qa" in sql else sql
+    # Keep the SQL alias "rowid" so the existing answer-rotation code remains compatible.
     insert = re.match(r"(?is)^\s*INSERT\s+INTO\s+(app_[a-z0-9_]+)", sql)
     if insert:
         original = next((k for k, v in TABLES.items() if v == insert.group(1)), None)
