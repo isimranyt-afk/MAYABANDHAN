@@ -3910,10 +3910,17 @@ def admin_create_password(x:AdminCreatePassword):
     if not row or not row['verified_token_hash'] or row['verified_until']<time.time() or not hmac.compare_digest(row['verified_token_hash'],_admin_otp_hash(x.token)):
         c.close(); raise HTTPException(403,'ইমেইল যাচাই করুন, তারপর নতুন পাসওয়ার্ড দিন')
     hashed=_hash_admin_password(x.new_password)
-    auth=db()
-    auth.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET password_hash=excluded.password_hash,updated=excluded.updated',(hashed,time.time()))
-    auth.commit(); auth.close()
-    c.execute('DELETE FROM admin_email_otp WHERE id=1'); c.commit(); c.close()
+    try:
+        # Save the new credential and consume the verified OTP in one database
+        # transaction so a successful response always means the password persisted.
+        c.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET password_hash=excluded.password_hash,updated=excluded.updated',(hashed,time.time()))
+        c.execute('DELETE FROM admin_email_otp WHERE id=1')
+        c.commit()
+    except Exception:
+        c.rollback()
+        c.close()
+        raise
+    c.close()
     return {'ok':True,'message':'নতুন পাসওয়ার্ড তৈরি হয়েছে। এখন লগইন করুন'}
 
 @app.post('/api/admin/login')
@@ -4171,13 +4178,22 @@ def reject_unknown(item_id:int,request:Request,x_admin_key:Optional[str]=Header(
 def delete_account(user_id:str,request:Request):
     require_user(request,user_id)
     c=db()
+    # Remove every user-owned record and both sides of social/live relationships.
+    c.execute('DELETE FROM live_messages WHERE sender_id=? OR receiver_id=?',(user_id,user_id))
+    c.execute('DELETE FROM friend_requests WHERE sender_id=? OR receiver_id=?',(user_id,user_id))
+    c.execute('DELETE FROM friends WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM live_favorites WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM live_presence WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM user_statuses WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM messages WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM auth_remember_tokens WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM auth_recovery_devices WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM auth_password_resets WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM auth_accounts WHERE user_id=?',(user_id,))
-    c.execute('DELETE FROM users WHERE id=?',(user_id,))
     c.execute('DELETE FROM photo_state WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM unknown WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM reminder_state WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM users WHERE id=?',(user_id,))
     c.commit(); c.close()
     return {'ok':True,'deleted':True}
 
