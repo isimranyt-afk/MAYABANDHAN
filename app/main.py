@@ -4749,7 +4749,7 @@ async def chat_multilingual(x:Chat,request:Request):
         answer='আমরা বন্ধুর মতোই কথা বলব 😊 অন্য কিছু নিয়ে গল্প করি?'
         provider='Safety'
     else:
-        uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}[x.language]).strip(); answer=None; provider=None
+        uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}.get(x.language,'friend')).strip(); answer=None; provider=None
         local=None
         # Offline conversational context: short acknowledgements inherit the last topic,
         # and ordinary statements receive a natural follow-up question.
