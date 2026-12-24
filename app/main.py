@@ -3520,9 +3520,9 @@ def create_friend_request(x:FriendRequestCreate,request:Request):
     target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(target_id,)).fetchone()
     if not target: c.close();raise HTTPException(404,'এই UID-তে কোনো ইউজার পাওয়া যায়নি')
     if c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,target_id)).fetchone(): c.close();raise HTTPException(409,'তোমরা ইতিমধ্যেই বন্ধু')
-    reverse=c.execute("SELECT id FROM friend_requests WHERE sender_id=? AND receiver_id=? AND status='pending'",(target_id,me)).fetchone()
     now=time.time()
     c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=?",(now,now-1800))
+    reverse=c.execute("SELECT id FROM friend_requests WHERE sender_id=? AND receiver_id=? AND status='pending' AND created>?",(target_id,me,now-1800)).fetchone()
     if reverse:
         c.execute("UPDATE friend_requests SET status='accepted',responded=? WHERE id=?",(now,reverse['id']))
         c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(me,target_id,now))
