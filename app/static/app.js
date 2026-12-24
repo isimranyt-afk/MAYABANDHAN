@@ -1494,7 +1494,49 @@ $('#forgotOtpPopupCard')?.addEventListener('pointerup',()=>{fpPopupDrag=null});
 $('#forgotOtpForm')?.addEventListener('submit',async e=>{e.preventDefault();const btn=$('#forgotVerifyButton');btn.disabled=true;btn.textContent=fpText('wait');try{await api('/api/auth/forgot/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier:$('#forgotPhone').value.trim(),otp:$('#forgotOtp').value.trim()})});fpStatus(fpText('verifyRight'),true);$('#forgotPasswordForm').classList.remove('hidden');$('#forgotOtpPopup').classList.add('hidden')}catch(err){fpStatus(fpText('wrongOtp'))}finally{btn.disabled=false;btn.textContent=fpText('verify')}});
 $('#forgotPasswordForm')?.addEventListener('submit',async e=>{e.preventDefault();const password=$('#forgotNewPassword').value,confirm=$('#forgotConfirmPassword').value;if(password.length<8){fpStatus(fpText('min'));return}if(password!==confirm){fpStatus(fpText('mismatch'));return}const btn=$('#forgotPasswordOk');btn.disabled=true;btn.textContent=fpText('wait');try{await api('/api/auth/forgot/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier:$('#forgotPhone').value.trim(),password,confirm_password:confirm})});fpStatus(fpText('changed'),true);const completedIdentifier=$('#forgotPhone').value.trim();setTimeout(()=>{closeForgotPassword();$('#authIdentifier').value=completedIdentifier;$('#authPassword').value=''},1400)}catch(err){fpStatus(err.message||fpText('mismatch'))}finally{btn.disabled=false;btn.textContent=fpText('ok')}});
 
+const logoutConfirmLocales={
+ bn:{cancel:'বাতিল',ok:'ওকে'},
+ hi:{cancel:'रद्द करें',ok:'ठीक है'},
+ en:{cancel:'Cancel',ok:'OK'},
+ ta:{cancel:'ரத்து',ok:'சரி'},
+ te:{cancel:'రద్దు',ok:'సరే'},
+ mr:{cancel:'रद्द करा',ok:'ठीक आहे'},
+ gu:{cancel:'રદ કરો',ok:'બરાબર'},
+ kn:{cancel:'ರದ್ದುಮಾಡಿ',ok:'ಸರಿ'},
+ ml:{cancel:'റദ്ദാക്കുക',ok:'ശരി'},
+ pa:{cancel:'ਰੱਦ ਕਰੋ',ok:'ਠੀਕ ਹੈ'},
+ ur:{cancel:'منسوخ کریں',ok:'ٹھیک ہے'},
+ or:{cancel:'ବାତିଲ୍',ok:'ଠିକ୍ ଅଛି'},
+ as:{cancel:'বাতিল',ok:'ঠিক আছে'}
+};
+function confirmLogout(){
+ return new Promise(resolve=>{
+  const labels=logoutConfirmLocales[language]||logoutConfirmLocales.en;
+  const overlay=document.createElement('div');
+  overlay.className='maya-delete-confirm-overlay';
+  overlay.setAttribute('role','dialog');
+  overlay.setAttribute('aria-modal','true');
+  const card=document.createElement('section');
+  card.className='maya-delete-confirm-card';
+  const actions=document.createElement('div');
+  actions.className='maya-delete-confirm-actions';
+  const finish=value=>{document.removeEventListener('keydown',onKey);overlay.remove();resolve(value)};
+  const cancel=document.createElement('button');
+  cancel.type='button';cancel.className='maya-delete-cancel';cancel.textContent=labels.cancel;
+  cancel.onclick=()=>finish(false);
+  const ok=document.createElement('button');
+  ok.type='button';ok.className='maya-delete-next';ok.textContent=labels.ok;
+  ok.onclick=()=>finish(true);
+  actions.append(cancel,ok);card.append(actions);overlay.append(card);
+  overlay.addEventListener('click',e=>{if(e.target===overlay)finish(false)});
+  const onKey=e=>{if(e.key==='Escape')finish(false)};
+  document.addEventListener('keydown',onKey);
+  document.body.append(overlay);
+ });
+}
 $('#logoutBtn').onclick=async()=>{
+ if(!(await confirmLogout()))return;
+ const button=$('#logoutBtn');if(button)button.disabled=true;
  try{await api('/api/auth/logout',{method:'POST'})}catch(e){}
  localStorage.removeItem('maya_uid');localStorage.removeItem('maya_remember_token');localStorage.removeItem('maya_recovery_device_token');location.reload();
 };
