@@ -3118,8 +3118,14 @@ def setup(x:Setup,request:Request):
 async def chat(x:Chat,request:Request):
     chat_started=time.perf_counter()
     require_user(request,x.user_id)
-    if x.language not in ('bn','hi','en'):
-        raise HTTPException(400,'Only Bengali, Hindi, and English are currently supported')
+    supported_languages=('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as')
+    if x.language not in supported_languages:
+        raise HTTPException(400,'Unsupported language')
+    if x.language in supported_languages[3:]:
+        multilingual_result=await chat_multilingual(x,request)
+        remaining=5.0-(time.perf_counter()-chat_started)
+        if remaining>0: await asyncio.sleep(remaining)
+        return multilingual_result
     user_db=db(); u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
     if not u:
         user_db.close()
@@ -3170,7 +3176,7 @@ async def chat(x:Chat,request:Request):
         answer={'bn':'আমরা বন্ধুর মতোই কথা বলব 😊 অন্য কিছু নিয়ে গল্প করি?','hi':'हम दोस्त की तरह ही बात करेंगे 😊 किसी और विषय पर बातें करें?','en':'We’ll keep things friendly 😊 Shall we chat about something else?'}[x.language]
         provider='Safety'
     else:
-        uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}[x.language]).strip(); answer=None; provider=None
+        uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}.get(x.language,'friend')).strip(); answer=None; provider=None
         local=None
         category_suggestion=None
         if 20 <= cid < 220:
@@ -4695,8 +4701,7 @@ def setup(x:Setup,request:Request):
     c.commit(); c.close()
     return {'ok':True,'character_id':x.character_id}
 
-@app.post('/api/chat')
-async def chat(x:Chat,request:Request):
+async def chat_multilingual(x:Chat,request:Request):
     require_user(request,x.user_id)
     user_db=db(); u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
     if not u:
