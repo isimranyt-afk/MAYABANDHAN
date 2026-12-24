@@ -47,3 +47,24 @@ The codebase includes email-or-mobile registration/password login, signed HttpOn
 ## Follow-up verification — 2026-12-24 afternoon
 - Rechecked Neon column metadata for the multilingual rotation path and core tables. `app_multilingual_qa.id` is a generated identity column; `app_multilingual_qa_rotation.last_rowid` remains the persisted rotation cursor. The app source still selects SQLite `rowid`, so the PostgreSQL runtime port must change that query to use the explicit `id` while retaining deterministic ordering and rotation semantics.
 - Confirmed the old PR #11 duplicated the Hindi-script fix already merged in PR #12 and closed the stale PR. No production branch, deployment, user data, or database rows were changed.
+
+
+## Runtime SQL inventory — deeper source scan (2026-12-24)
+A complete scan of the current 5,578-line `app/main.py` (465,187 characters) confirmed the following exact compatibility surface:
+- 10 direct `sqlite3.connect` call sites; one `sqlite3.Row` configuration.
+- 22 `INSERT OR REPLACE` statements and 12 `INSERT OR IGNORE` statements.
+- 3 cursor `lastrowid` reads and 1 `SELECT last_insert_rowid()` in the event/message flow.
+- 14 references to SQLite `rowid`, including the multilingual QA rotation query.
+- 2 `PRAGMA` references, one `COLLATE NOCASE` ordering clause, and 3 SQLite `source.backup(target)` backup implementations.
+- 3 dynamic `sqlite_master` table-existence checks used by legacy translation/profile fallback.
+- The SQL inventory includes 416 source lines containing SQL/metadata statements. The application has multiple distinct transaction and commit/close patterns; a thin placeholder converter is not enough.
+- This scan was performed against the migration feature branch, not production. No application runtime code or production configuration was changed in this pass.
+
+### Required implementation boundaries
+1. Introduce a backend-aware connection/cursor abstraction only after explicitly specifying row mapping, parameter binding, autocommit/transaction lifetime, error handling, and generated-ID retrieval.
+2. Port schema initialization and additive column checks to PostgreSQL catalog queries/migrations; do not execute SQLite DDL on Neon.
+3. Rewrite every `INSERT OR REPLACE` by table-specific conflict keys. In particular, replacement semantics must not accidentally delete referenced user rows or reset unrelated columns.
+4. Rewrite `INSERT OR IGNORE` according to each table's actual unique constraints; for tables without a matching unique key, preserve ordinary insert behavior rather than silently suppressing rows.
+5. Replace `rowid` rotation with explicit stable identity ordering, and replace all four generated-ID retrieval paths with `RETURNING id`.
+6. Replace SQLite catalog introspection and all three backup implementations with PostgreSQL-safe equivalents; test export/restore separately.
+7. Run the complete test suite against SQLite (regression) and a disposable Neon/PostgreSQL database (runtime integration) before any production cutover.
