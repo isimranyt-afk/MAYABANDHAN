@@ -518,7 +518,8 @@ def auth_logout(response:Response):
 
 
 def _auth_forgot_device_for_identifier(request,identifier):
-    device_uid=_auth_recovery_device_uid(request)
+    # A valid active session/remember token is also proof that this device previously accessed the account.
+    device_uid=_auth_recovery_device_uid(request) or _auth_session(request)
     if not device_uid: raise HTTPException(403,'এই ডিভাইসে আগে অ্যাকাউন্টে লগইন করা হয়নি')
     kind,ident=_auth_identifier(identifier)
     col='email' if kind=='email' else 'phone'
