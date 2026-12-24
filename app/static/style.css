@@ -838,3 +838,6 @@ html>#liveUsersModal{z-index:2147483643!important}
 #friendCancelDialog .friend-cancel-ok{background:linear-gradient(110deg,#ff8fbd,#e84d83)!important;color:#2b1423!important;box-shadow:0 5px 14px #e84d8340!important}
 #friendCancelDialog .friend-cancel-back{background:#ffffff18!important;border:1px solid #ffffff35!important;color:#fff!important}
 #friendCancelDialog .friend-cancel-actions button:disabled{opacity:.6!important;cursor:wait!important}
+
+/* Hide the extra MAYABANDHAN Story label beneath user story text. */
+#userStoryBrand{display:none!important}
