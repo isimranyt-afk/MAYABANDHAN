@@ -515,8 +515,8 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
 .user-story-viewer .status-viewer-head{gap:9px}
 .user-story-viewer .status-artwork{touch-action:pan-y}
 
-/* The Live control belongs only to the authenticated home view, never the login screen. */
-.shell:has(#authView:not(.hidden)) #liveUsersButton,#homeView.hidden #liveUsersButton{display:none!important}
+/* Keep Live hidden during launch/login; show it on every authenticated app screen after Home. */
+.shell:has(#launchSplash:not(.hidden)) #liveUsersButton,.shell:has(#authView:not(.hidden)) #liveUsersButton{display:none!important}
 
 /* Forgot Password flow — isolated from existing app screens. */
 .forgot-link{display:block;margin:13px auto 0;padding:5px 10px;border:0;background:transparent;color:#ffb8dc;font:inherit;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -564,22 +564,22 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
  #homeView{border-radius:14px;background-position:center 34%;background-attachment:scroll}
 }
 
-/* Minimal homepage: retain header/profile and move Live control to the top */
+/* Minimal homepage: retain header/profile; keep the Live control fixed across all app views. */
 #homeView .home-options{display:block!important}
 #homeView .home-options>.hero{display:block!important}
 #homeView .home-options>#aiCompanionsHome{display:block!important}
 #homeView .home-options>#characters,
 #homeView .home-options>#privacyNote,
 #homeView .home-options>#deleteAccount{display:none!important}
-#homeView .live-users-fab{
+.live-users-fab{
  position:fixed!important;
  top:calc(env(safe-area-inset-top) + 92px)!important;
  bottom:auto!important;
  right:14px!important;
- z-index:120!important;
+ z-index:2147483647!important;
 }
 @media(max-width:620px){
- #homeView .live-users-fab{
+ .live-users-fab{
   top:calc(env(safe-area-inset-top) + 88px)!important;
   right:12px!important;
  }
