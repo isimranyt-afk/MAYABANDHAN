@@ -3563,8 +3563,9 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
       ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after))).fetchall()
     c.execute('UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(time.time(),other_user_id,me))
     receipts=c.execute('SELECT id,read_at FROM live_messages WHERE sender_id=? AND receiver_id=? AND read_at IS NOT NULL ORDER BY id DESC LIMIT 200',(me,other_user_id)).fetchall()
+    friend_requests=c.execute('SELECT id,status FROM friend_requests WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)',(me,other_user_id,other_user_id,me)).fetchall()
     c.commit();c.close()
-    return {'user':{'id':other['id'],'name':other['name'] or 'বন্ধু'},'messages':[dict(r) for r in rows],'receipts':[dict(r) for r in receipts]}
+    return {'user':{'id':other['id'],'name':other['name'] or 'বন্ধু'},'messages':[dict(r) for r in rows],'receipts':[dict(r) for r in receipts],'friend_requests':[dict(r) for r in friend_requests]}
 
 @app.post('/api/live/messages')
 def send_live_message(x:LiveMessageCreate,request:Request):
