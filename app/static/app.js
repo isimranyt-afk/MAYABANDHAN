@@ -1479,7 +1479,7 @@ $('#authForm').addEventListener('submit',async e=>{
   $('#authOtpPopup').classList.add('hidden');resetAuthRegistrationOtp();
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
   await init();
- }catch(err){const msg=String(err.message||'');const duplicate=authMode==='register'&&/(already|exist|registered|duplicate|আগে থেকেই|ইতিমধ্যে|पहले से|ஏற்கனவே|ఇప్పటికే)/i.test(msg);if(duplicate){const notice=existingAccountMessages[authPageLanguage]||existingAccountMessages.en;setAuthMode('login');$('#authError').textContent=notice;$('#authIdentifier').value=identifier;$('#authPassword').focus()}else $('#authError').textContent=localizedRequestError(msg)||msg||(authLocales[authPageLanguage]||authLocales.bn).error}
+ }catch(err){const msg=String(err.message||'');const duplicate=authMode==='register'&&/(already|exist|registered|duplicate|আগে থেকেই|ইতিমধ্যে|पहले से|ஏற்கனவே|ఇప్పటికే)/i.test(msg);if(duplicate){const notice=existingAccountMessages[authPageLanguage]||existingAccountMessages.en;setAuthMode('login');$('#authError').textContent=notice;$('#authIdentifier').value=identifier;$('#authPassword').focus()}else $('#authError').textContent=msg||localizedRequestError('')||(authLocales[authPageLanguage]||authLocales.bn).error}
  finally{submit.disabled=false;if(authMode==='register')submit.textContent=authOtpText(authRegistrationOtpReady?'continue':'send');else setAuthMode(authMode)}
 });
 
@@ -1496,7 +1496,7 @@ function openForgotPassword(){$('#authCard').classList.add('hidden');$('#forgotP
 function closeForgotPassword(){$('#forgotPasswordView').classList.add('hidden');$('#authCard').classList.remove('hidden');fpReset();setAuthMode('login')}
 $('#forgotPasswordLink')?.addEventListener('click',openForgotPassword);
 $('#forgotCancel')?.addEventListener('click',closeForgotPassword);
-$('#forgotPhoneForm')?.addEventListener('submit',async e=>{e.preventDefault();const identifier=$('#forgotPhone').value.trim(),btn=$('#forgotPhoneOk');btn.disabled=true;btn.textContent=fpText('wait');try{const result=await api('/api/auth/forgot/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier})});$('#forgotOtpForm').classList.remove('hidden');if(fpRevealTimer)clearTimeout(fpRevealTimer);fpRevealTimer=setTimeout(()=>{if(!$('#forgotPasswordView').classList.contains('hidden')){$('#forgotOtpValue').textContent='••••';$('#forgotOtpFabText').textContent=result.otp;$('#forgotOtp').value=result.otp;$('#forgotOtpFab').classList.remove('hidden');$('#forgotOtpDot').classList.remove('hidden');playOtpNotification();fpStatus(fpText('send'),true)}fpRevealTimer=null},7000)}catch(err){fpStatus(fpText('wrongNumber'))}finally{btn.disabled=false;btn.textContent=fpText('ok')}});
+$('#forgotPhoneForm')?.addEventListener('submit',async e=>{e.preventDefault();const identifier=$('#forgotPhone').value.trim(),btn=$('#forgotPhoneOk');btn.disabled=true;btn.textContent=fpText('wait');try{const result=await api('/api/auth/forgot/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier})});$('#forgotOtpForm').classList.remove('hidden');if(fpRevealTimer)clearTimeout(fpRevealTimer);fpRevealTimer=setTimeout(()=>{if(!$('#forgotPasswordView').classList.contains('hidden')){$('#forgotOtpValue').textContent='••••';$('#forgotOtpFabText').textContent=result.otp;$('#forgotOtp').value=result.otp;$('#forgotOtpFab').classList.remove('hidden');$('#forgotOtpDot').classList.remove('hidden');playOtpNotification();fpStatus(fpText('send'),true)}fpRevealTimer=null},7000)}catch(err){fpStatus(err.message||fpText('wrongNumber'))}finally{btn.disabled=false;btn.textContent=fpText('ok')}});
 let fpPointer=null,fpDragged=false,fpSuppressClick=false;const fpFab=$('#forgotOtpFab');
 fpFab?.addEventListener('pointerdown',e=>{fpPointer={x:e.clientX,y:e.clientY,left:fpFab.getBoundingClientRect().left,top:fpFab.getBoundingClientRect().top};fpDragged=false;fpFab.setPointerCapture(e.pointerId)});
 fpFab?.addEventListener('pointermove',e=>{if(!fpPointer)return;const dx=e.clientX-fpPointer.x,dy=e.clientY-fpPointer.y;if(Math.abs(dx)>5||Math.abs(dy)>5)fpDragged=true;if(fpDragged){fpFab.style.left=Math.max(4,Math.min(innerWidth-fpFab.offsetWidth-4,fpPointer.left+dx))+'px';fpFab.style.top=Math.max(4,Math.min(innerHeight-fpFab.offsetHeight-4,fpPointer.top+dy))+'px';fpFab.style.right='auto';fpFab.style.bottom='auto'}});
@@ -1554,7 +1554,7 @@ $('#logoutBtn').onclick=async()=>{
  if(!(await confirmLogout()))return;
  const button=$('#logoutBtn');if(button)button.disabled=true;
  try{await api('/api/auth/logout',{method:'POST'})}catch(e){}
- localStorage.removeItem('maya_uid');localStorage.removeItem('maya_remember_token');localStorage.removeItem('maya_recovery_device_token');location.reload();
+ localStorage.removeItem('maya_uid');localStorage.removeItem('maya_remember_token');location.reload();
 };
 async function bootAuth(){
  // Chrome shows the multilingual install page; the installed PWA opens the 4 PM app.
