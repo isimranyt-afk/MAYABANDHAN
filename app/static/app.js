@@ -1319,6 +1319,7 @@ async function bootAuth(){
    gateLanguage.addEventListener('change',()=>{
     const selected=gateLanguage.value;
     if(!supportedGateLanguages.includes(selected))return;
+    if(!['bn','hi','en'].includes(selected)){showComingSoon(selected,'gate');gateLanguage.value=language;return}
     language=selected;
     localStorage.setItem('maya_gate_language',selected);
     document.documentElement.lang=selected;
