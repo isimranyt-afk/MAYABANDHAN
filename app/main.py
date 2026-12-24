@@ -3118,8 +3118,14 @@ def setup(x:Setup,request:Request):
 async def chat(x:Chat,request:Request):
     chat_started=time.perf_counter()
     require_user(request,x.user_id)
-    if x.language not in ('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as'):
+    supported_languages=('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as')
+    if x.language not in supported_languages:
         raise HTTPException(400,'Unsupported language')
+    if x.language in supported_languages[3:]:
+        multilingual_result=await chat_multilingual(x,request)
+        remaining=5.0-(time.perf_counter()-chat_started)
+        if remaining>0: await asyncio.sleep(remaining)
+        return multilingual_result
     user_db=db(); u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
     if not u:
         user_db.close()
