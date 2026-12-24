@@ -61,6 +61,8 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS qa (key TEXT NOT NULL, answer TEXT NOT NULL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_qa_key ON qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT, mode TEXT, character_id INTEGER, adult INTEGER DEFAULT 0, created REAL)')
+    user_cols=[r[1] for r in con.execute('PRAGMA table_info(users)').fetchall()]
+    if 'about' not in user_cols: con.execute("ALTER TABLE users ADD COLUMN about TEXT NOT NULL DEFAULT ''")
     con.execute('CREATE TABLE IF NOT EXISTS auth_accounts (user_id TEXT PRIMARY KEY, email TEXT UNIQUE, phone TEXT UNIQUE, password_hash TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_remember_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_recovery_devices (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created REAL NOT NULL)')
@@ -3516,7 +3518,7 @@ def get_live_profile(user_id:str,request:Request):
     now=time.time();statuses=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC',(user_id,now)).fetchall()
     friend=bool(c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,user_id)).fetchone())
     favorite=bool(c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,user_id)).fetchone())
-    c.close();return {'user':{'id':row['id'],'public_uid':_public_uid_map(c).get(row['id']),'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'is_friend':friend,'is_favorite':favorite},'statuses':[dict(s) for s in statuses]}
+    public_uid=_public_uid_map(c).get(row['id']);c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'is_friend':friend,'is_favorite':favorite},'statuses':[dict(s) for s in statuses]}
 
 @app.get('/api/live/users')
 def live_users(request:Request):
