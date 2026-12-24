@@ -3327,14 +3327,8 @@ async def proactive_chat(x:ProactiveChat,request:Request):
     require_user(request,x.user_id)
     # Companion chats only reply to explicit user messages; no unsolicited follow-ups.
     return {'message':None}
-    supported_languages=('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as')
-    if x.language not in supported_languages:
-        raise HTTPException(400,'Unsupported language')
-    if x.language in supported_languages[3:]:
-        multilingual_result=await chat_multilingual(x,request)
-        remaining=5.0-(time.perf_counter()-chat_started)
-        if remaining>0: await asyncio.sleep(remaining)
-        return multilingual_result
+    if x.language not in ('bn','hi','en'):
+        raise HTTPException(400,'Only Bengali, Hindi, and English are currently supported')
     c=db()
     rows=c.execute('SELECT role,content,created,session_id FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 12',(x.user_id,x.character_id)).fetchall()
     if not rows:
