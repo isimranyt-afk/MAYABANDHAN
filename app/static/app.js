@@ -1393,7 +1393,7 @@ function resetAuthRegistrationOtp(){
  authRegistrationOtpReady=false;authRegistrationOtpValue='';authRegistrationOtpSnapshot='';$('#authOtpFab')?.classList.remove('otp-ready');
  $('#authOtpLabelWrap')?.classList.add('hidden');$('#authOtpFab')?.classList.add('hidden');$('#authOtpPopup')?.classList.add('hidden');$('#authOtpDot')?.classList.add('hidden');
  if($('#authOtp'))$('#authOtp').value='';
- const shown=$('#authOtpValue');if(shown)shown.textContent='••••';
+ const shown=$('#authOtpValue');if(shown)shown.textContent='••••';if($('#authOtpFabText'))$('#authOtpFabText').textContent=authOtpText('fab');
  const hint=$('#authOtpPopupHint');if(hint)hint.textContent=authOtpText('wait');
 }
 function setAuthMode(mode){
@@ -1429,7 +1429,7 @@ $('#authRegisterTab').onclick=()=>{setAuthMode('register');$('#authError').textC
  b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
  b.addEventListener('click',e=>{if(b.dataset.dragged==='1'){e.preventDefault();e.stopImmediatePropagation();b.dataset.dragged='0'}},true);
 })();
-$('#authOtpFab')?.addEventListener('click',e=>{e.stopPropagation();const hint=$('#authOtpPopupHint');if(hint)hint.textContent=authRegistrationOtpReady?authOtpText('wait'):authOtpText('send');$('#authOtpPopup').classList.remove('hidden');$('#authOtpDot').classList.add('hidden')});
+// OTP is displayed directly on the floating button; no popup click is needed.
 $('#authOtpPopup')?.addEventListener('click',e=>{if(e.target===$('#authOtpPopup'))$('#authOtpPopup').classList.add('hidden')});
 $('#authForm').addEventListener('submit',async e=>{
  e.preventDefault();
@@ -1447,7 +1447,7 @@ $('#authForm').addEventListener('submit',async e=>{
    const popupHint=$('#authOtpPopupHint');if(popupHint)popupHint.textContent=authOtpText('wait');
    $('#authSubmit').textContent=authOtpText('continue');
    const delay=5000+Math.floor(Math.random()*3001);
-   authOtpRevealTimer=setTimeout(()=>{if(authRegistrationOtpReady){$('#authOtpValue').textContent=authRegistrationOtpValue;$('#authOtpDot').classList.remove('hidden');$('#authOtpFab').classList.add('otp-ready');playOtpNotification();const hint=$('#authOtpPopupHint');if(hint)hint.textContent=authOtpText('ready')}authOtpRevealTimer=null},delay);
+   authOtpRevealTimer=setTimeout(()=>{if(authRegistrationOtpReady){$('#authOtpFabText').textContent=authRegistrationOtpValue;$('#authOtp').value=authRegistrationOtpValue;$('#authOtpValue').textContent='••••';$('#authOtpPopup')?.classList.add('hidden');$('#authOtpDot').classList.remove('hidden');$('#authOtpFab').classList.add('otp-ready');playOtpNotification()}authOtpRevealTimer=null},delay);
    $('#authError').textContent='';
    return;
   }
