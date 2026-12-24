@@ -3669,7 +3669,7 @@ def live_users(request:Request):
     official={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','online':True,'has_status':official_story,'is_friend':official_friend,'is_favorite':official_favorite,'is_request_pending':False,'unread_count':int(official_unread or 0),'last_message_at':official_last,'is_official':True,'friend_ids':friend_map.get(OFFICIAL_LIVE_ID,[]),'friend_count':len(friend_map.get(OFFICIAL_LIVE_ID,[]))}
     people.append(official)
     people.sort(key=lambda u:(u.get('last_message_at') is not None,u.get('last_message_at') or 0),reverse=True)
-    return {'users':people}
+    return {'users':people,'me':{'id':me,'name':(me_row['name'] if me_row else '') or 'বন্ধু','friend_ids':friend_map.get(me,[]),'friend_count':len(friend_map.get(me,[]))}}
 
 @app.get('/api/live/unread')
 def live_unread_count(request:Request):
