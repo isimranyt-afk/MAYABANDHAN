@@ -185,14 +185,39 @@ function makeFriendCluster(user){
 }
 function openFriendCancelDialog(friend){
  let modal=$('#friendCancelDialog');
- if(!modal){modal=document.createElement('div');modal.id='friendCancelDialog';modal.className='public-friend-modal friend-cancel-modal hidden';const card=document.createElement('section');card.className='public-friend-card friend-cancel-card';const title=liveText('h3','public-friend-title','');const message=liveText('p','public-friend-empty','');const buttons=liveText('div','friend-cancel-actions','');const ok=liveText('button','friend-cancel-ok','OK');ok.type='button';const cancel=liveText('button','friend-cancel-back','Cancel');cancel.type='button';buttons.append(ok,cancel);card.append(title,message,buttons);modal.appendChild(card);modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.add('hidden')});document.body.appendChild(modal)}
+ const returnToFriends=()=>{
+  modal?.classList.add('hidden');
+  window.liveDirectoryTab='friend';
+  $('#liveChatPane')?.classList.add('hidden');
+  $('#liveUsersList')?.classList.remove('hidden');
+  document.querySelector('.live-directory-tabs')?.classList.remove('hidden');
+  $('#liveUserProfileModal')?.classList.add('hidden');
+  document.querySelectorAll('[data-live-tab]').forEach(b=>b.classList.toggle('active',b.dataset.liveTab==='friend'));
+  renderLiveUsers(window.liveCachedUsers||[]);
+ };
+ if(!modal){
+  modal=document.createElement('div');modal.id='friendCancelDialog';modal.className='public-friend-modal friend-cancel-modal hidden';
+  const card=document.createElement('section');card.className='public-friend-card friend-cancel-card';
+  const title=liveText('h3','public-friend-title',''),message=liveText('p','public-friend-empty',''),buttons=liveText('div','friend-cancel-actions','');
+  const ok=liveText('button','friend-cancel-ok','OK'),cancel=liveText('button','friend-cancel-back','Cancel');
+  ok.type='button';cancel.type='button';buttons.append(ok,cancel);card.append(title,message,buttons);modal.appendChild(card);
+  modal.addEventListener('click',e=>{if(e.target===modal)returnToFriends()});
+  document.documentElement.appendChild(modal);
+ }
  const title=modal.querySelector('.public-friend-title'),message=modal.querySelector('.public-friend-empty'),ok=modal.querySelector('.friend-cancel-ok'),cancel=modal.querySelector('.friend-cancel-back');
- title.textContent=friend.name;
- message.textContent=liveL('deleteQuestion');
- ok.textContent=liveL('ok');cancel.textContent=liveL('cancel');
+ title.textContent=friend.name;message.textContent=liveL('deleteQuestion');ok.textContent=liveL('ok');cancel.textContent=liveL('cancel');
  ok.disabled=false;cancel.disabled=false;
- cancel.onclick=()=>modal.classList.add('hidden');
- ok.onclick=async()=>{ok.disabled=true;cancel.disabled=true;try{await api('/api/friends/'+encodeURIComponent(friend.id),{method:'DELETE'});modal.classList.add('hidden');const cached=(window.liveCachedUsers||[]).find(x=>x.id===friend.id);if(cached){cached.is_friend=false;cached.friend_ids=(cached.friend_ids||[]).filter(id=>id!==window.liveCurrentUser?.id);cached.friend_count=cached.friend_ids.length}if(window.liveCurrentUser){window.liveCurrentUser.friend_ids=(window.liveCurrentUser.friend_ids||[]).filter(id=>id!==friend.id);window.liveCurrentUser.friend_count=window.liveCurrentUser.friend_ids.length}await refreshLiveUsers();toast(liveL('deleted'))}catch(e){ok.disabled=false;cancel.disabled=false;toast(e.message)}};
+ cancel.onclick=returnToFriends;
+ ok.onclick=async()=>{
+  ok.disabled=true;cancel.disabled=true;
+  try{
+   await api('/api/friends/'+encodeURIComponent(friend.id),{method:'DELETE'});
+   const cached=(window.liveCachedUsers||[]).find(x=>x.id===friend.id);
+   if(cached){cached.is_friend=false;cached.friend_ids=(cached.friend_ids||[]).filter(id=>id!==window.liveCurrentUser?.id);cached.friend_count=cached.friend_ids.length}
+   if(window.liveCurrentUser){window.liveCurrentUser.friend_ids=(window.liveCurrentUser.friend_ids||[]).filter(id=>id!==friend.id);window.liveCurrentUser.friend_count=window.liveCurrentUser.friend_ids.length}
+   await refreshLiveUsers();returnToFriends();toast(liveL('deleted'));
+  }catch(e){ok.disabled=false;cancel.disabled=false;toast(e.message)}
+ };
  modal.classList.remove('hidden');
 }
 function renderLiveUsers(users){
