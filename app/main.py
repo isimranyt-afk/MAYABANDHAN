@@ -3452,11 +3452,11 @@ def create_friend_request(x:FriendRequestCreate,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     target_uid=x.receiver_uid.strip()
-    uid_map=_public_uid_map(db())
+    c=db();uid_map=_public_uid_map(c)
     target_id=next((user_id for user_id,value in uid_map.items() if value==target_uid),None)
-    if not target_id: raise HTTPException(404,'এই UID-তে কোনো ইউজার পাওয়া যায়নি')
-    if target_id==me: raise HTTPException(400,'নিজেকে ফ্রেন্ড রিকোয়েস্ট পাঠানো যাবে না')
-    c=db();target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(target_id,)).fetchone()
+    if not target_id: c.close();raise HTTPException(404,'এই UID-তে কোনো ইউজার পাওয়া যায়নি')
+    if target_id==me: c.close();raise HTTPException(400,'নিজেকে ফ্রেন্ড রিকোয়েস্ট পাঠানো যাবে না')
+    target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(target_id,)).fetchone()
     if not target: c.close();raise HTTPException(404,'এই UID-তে কোনো ইউজার পাওয়া যায়নি')
     if c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,target_id)).fetchone(): c.close();raise HTTPException(409,'তোমরা ইতিমধ্যেই বন্ধু')
     reverse=c.execute("SELECT id FROM friend_requests WHERE sender_id=? AND receiver_id=? AND status='pending'",(target_id,me)).fetchone()
@@ -3537,9 +3537,10 @@ def live_users(request:Request):
       LEFT JOIN live_presence p ON p.user_id=u.id
       WHERE u.id<>? ORDER BY is_favorite DESC, is_friend DESC, CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,me,me,me,now-90)).fetchall()
     official_unread=c.execute('SELECT count(*) FROM live_messages WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
+    public_uids=_public_uid_map(c)
     c.commit();c.close()
     official={'id':OFFICIAL_LIVE_ID,'name':'Love Is Everything','online':True,'has_status':False,'unread_count':int(official_unread or 0),'is_official':True}
-    return {'users':[official]+[{'id':r['id'],'public_uid':_public_uid_map(c).get(r['id']),'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'unread_count':int(r['unread_count'] or 0),'is_official':False} for r in rows]}
+    return {'users':[official]+[{'id':r['id'],'public_uid':public_uids.get(r['id']),'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'unread_count':int(r['unread_count'] or 0),'is_official':False} for r in rows]}
 
 @app.get('/api/live/unread')
 def live_unread_count(request:Request):
