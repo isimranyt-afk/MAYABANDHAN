@@ -19,7 +19,7 @@
 - Neon project: `old-pine-21436164`; production branch: `br-summer-credit-bimd8fqd`; database: `neondb`.
 - The production Neon database now contains the 27 required `app_*` tables for the current runtime model, including the core account, message, profile-state, QA/cache, admin, and feature-index tables.
 - PostgreSQL identity/sequence defaults are present for generated-ID tables. The missing runtime indexes, including the partial unique story-like index, were added.
-- Read-only inspection found zero rows in the checked user/account/message tables and zero rows in `app_qa` at the time of inspection. The Neon database has not yet been connected to the running application.
+- Read-only inspection found zero rows in the checked user/account/message tables and zero rows in `app_qa` at the time of inspection. A rollback-only schema probe successfully inserted representative rows into user/auth, message, live-message, status/story, unknown/admin-draft, announcement, QA, multilingual-QA, and answer-cache tables; the transaction was rolled back. Generated IDs and the story-like partial unique index were present. The Neon database has not yet been connected to the running application.
 - The schema uses `app_*` table names while the application SQL uses unprefixed names. The mapping must be implemented consistently in the adapter or schema before runtime cutover.
 - Schema preparation is not the same as runtime migration; do not report the app as migrated.
 
