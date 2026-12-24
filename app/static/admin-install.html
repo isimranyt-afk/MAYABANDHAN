@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10152e">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="/static/admin-manifest.json">
+<link rel="icon" href="/static/maya-logo.svg" type="image/svg+xml">
+<title>Maya Bandhan Admin — Install</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:system-ui,'Noto Sans Bengali',sans-serif;color:#fff}
+body{min-height:100svh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 15% 15%,#245c65 0,transparent 34%),radial-gradient(ellipse at 85% 12%,#553078 0,transparent 38%),linear-gradient(145deg,#080d22,#151334 55%,#090d21)}
+.card{width:min(100%,460px);padding:30px 24px;border:1px solid #ffffff30;border-radius:26px;background:#ffffff12;box-shadow:0 24px 80px #0008;text-align:center;backdrop-filter:blur(18px)}
+img{width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 0 22px #e7a4db77)}
+.kicker{margin:14px 0 5px;font-size:11px;letter-spacing:3px;color:#a9f1e5;font-weight:800}
+h1{margin:8px 0;font-size:clamp(25px,7vw,34px)}p{color:#e0e5f7;line-height:1.75;font-size:14px}
+button,a{display:block;width:100%;margin-top:14px;padding:15px 18px;border-radius:14px;font:inherit;font-weight:800;text-decoration:none}
+#install{border:0;background:linear-gradient(110deg,#8cf3df,#a9baff 55%,#e2b5ff);color:#10152e}
+#install:disabled{opacity:.6}
+a{border:1px solid #ffffff3d;color:#fff;background:#ffffff0d}
+#hint{font-size:12px;color:#c9d4e9;min-height:36px;margin-top:14px}
+</style>
+</head>
+<body>
+<main class="card">
+<img src="/static/maya-logo.svg" alt="Maya Bandhan">
+<div class="kicker">PRIVATE ADMIN ACCESS</div>
+<h1>Maya Bandhan Admin</h1>
+<p>অ্যাডমিন অ্যাপটি আলাদাভাবে ইনস্টল করুন। সাধারণ Maya Bandhan অ্যাপের ইনস্টল বা সেটিংস এতে পরিবর্তন হবে না।</p>
+<button id="install" type="button">অ্যাডমিন অ্যাপ ইনস্টল করুন</button>
+<a href="/static/admin.html">অ্যাডমিন প্যানেল খুলুন</a>
+<p id="hint" role="status">Chrome-এ ইনস্টল অপশন প্রস্তুত হচ্ছে…</p>
+</main>
+<script>
+let installPrompt=null;
+const installButton=document.getElementById('install');
+const hint=document.getElementById('hint');
+const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+if(isStandalone()){installButton.disabled=true;installButton.textContent='অ্যাপ ইনস্টল করা আছে';hint.textContent='ইনস্টল করা অ্যাডমিন অ্যাপ থেকেই খুলতে পারবেন।';}
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault();installPrompt=event;installButton.disabled=false;
+ hint.textContent='ইনস্টল করার জন্য বাটনে চাপ দিন।';
+});
+window.addEventListener('appinstalled',()=>{
+ installPrompt=null;installButton.disabled=true;installButton.textContent='অ্যাপ ইনস্টল করা হয়েছে';
+ hint.textContent='Maya Bandhan Admin আপনার অ্যাপে যোগ হয়েছে।';
+});
+installButton.addEventListener('click',async()=>{
+ if(installPrompt){
+  installPrompt.prompt();const choice=await installPrompt.userChoice;
+  hint.textContent=choice.outcome==='accepted'?'ইনস্টল প্রক্রিয়া শুরু হয়েছে।':'ইনস্টল বাতিল হয়েছে।';
+  installPrompt=null;return;
+ }
+ if(isStandalone()){hint.textContent='অ্যাডমিন অ্যাপ ইতিমধ্যে ইনস্টল করা আছে।';return;}
+ hint.textContent='Chrome-এর ⋮ মেনু খুলে “Install app” বা “Add to Home screen” নির্বাচন করুন।';
+});
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('/static/admin-sw.js',{scope:'/static/'}).then(()=>{
+  if(!installPrompt&&!isStandalone())hint.textContent='Chrome-এর ⋮ মেনু থেকে “Install app” নির্বাচন করুন।';
+ }).catch(()=>{hint.textContent='ইনস্টল প্রস্তুত করতে সমস্যা হয়েছে। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।';});
+}else{hint.textContent='এই ব্রাউজারে PWA ইনস্টল সমর্থিত নয়। Chrome ব্যবহার করুন।';}
+</script>
+</body>
+</html>
