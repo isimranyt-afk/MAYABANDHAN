@@ -3597,15 +3597,22 @@ def live_users(request:Request):
       EXISTS(SELECT 1 FROM user_statuses s WHERE s.user_id=u.id AND s.expires>?) AS has_status,
       EXISTS(SELECT 1 FROM friends f WHERE f.user_id=? AND f.friend_id=u.id) AS is_friend,
       EXISTS(SELECT 1 FROM live_favorites f WHERE f.user_id=? AND f.other_user_id=u.id) AS is_favorite,
-      (SELECT count(*) FROM live_messages m WHERE m.sender_id=u.id AND m.receiver_id=? AND m.read_at IS NULL) AS unread_count
+      EXISTS(SELECT 1 FROM friend_requests fr WHERE fr.sender_id=? AND fr.receiver_id=u.id AND fr.status='pending') AS is_request_pending,
+      (SELECT count(*) FROM live_messages m WHERE m.sender_id=u.id AND m.receiver_id=? AND m.read_at IS NULL) AS unread_count,
+      (SELECT max(m.created) FROM live_messages m WHERE (m.sender_id=u.id AND m.receiver_id=?) OR (m.sender_id=? AND m.receiver_id=u.id)) AS last_message_at
       FROM users u JOIN auth_accounts a ON a.user_id=u.id
       LEFT JOIN live_presence p ON p.user_id=u.id
-      WHERE u.id<>? ORDER BY is_favorite DESC, is_friend DESC, CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,me,me,me,now-90)).fetchall()
+      WHERE u.id<>? ORDER BY last_message_at DESC NULLS LAST, is_favorite DESC, is_friend DESC, CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,me,me,me,me,me,me,now-90)).fetchall()
     official_unread=c.execute('SELECT count(*) FROM live_messages WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
+    official_last=c.execute('SELECT max(created) FROM live_messages WHERE sender_id=? AND receiver_id=?',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
+    official_story=bool(c.execute('SELECT 1 FROM user_statuses WHERE user_id=? AND expires>? LIMIT 1',(OFFICIAL_LIVE_ID,now)).fetchone())
     public_uids=_public_uid_map(c)
     c.commit();c.close()
-    official={'id':OFFICIAL_LIVE_ID,'name':'Love Is Everything','online':True,'has_status':False,'unread_count':int(official_unread or 0),'is_official':True}
-    return {'users':[official]+[{'id':r['id'],'public_uid':public_uids.get(r['id']),'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'unread_count':int(r['unread_count'] or 0),'is_official':False} for r in rows]}
+    people=[{'id':r['id'],'public_uid':public_uids.get(r['id']),'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'is_request_pending':bool(r['is_request_pending']),'unread_count':int(r['unread_count'] or 0),'last_message_at':r['last_message_at'],'is_official':False} for r in rows]
+    official={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','online':True,'has_status':official_story,'unread_count':int(official_unread or 0),'last_message_at':official_last,'is_official':True}
+    people.append(official)
+    people.sort(key=lambda u:(u.get('last_message_at') is not None,u.get('last_message_at') or 0),reverse=True)
+    return {'users':people}
 
 @app.get('/api/live/unread')
 def live_unread_count(request:Request):
@@ -3624,7 +3631,7 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
     if other_user_id==me: raise HTTPException(400,'নিজের সঙ্গে চ্যাট করা যাবে না')
     c=db()
     if other_user_id==OFFICIAL_LIVE_ID:
-        other={'id':OFFICIAL_LIVE_ID,'name':'Love Is Everything'}
+        other={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN'}
     else:
         other=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(other_user_id,)).fetchone()
         if not other: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
@@ -3665,9 +3672,12 @@ def get_live_status(user_id:str,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     c=db()
-    target=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone()
-    if not target:
-        c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    if user_id==OFFICIAL_LIVE_ID:
+        target={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN'}
+    else:
+        target=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone()
+        if not target:
+            c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     now=time.time()
     rows=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC LIMIT 20',(user_id,now)).fetchall()
     c.close()
@@ -4062,6 +4072,36 @@ def admin_change_password(x:AdminPasswordChange,request:Request,response:Respons
     c=db(); c.execute('INSERT INTO admin_auth(id,password_hash,updated) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET password_hash=excluded.password_hash,updated=excluded.updated',(hashed,time.time())); c.commit(); c.close()
     response.delete_cookie('maya_admin_session',path='/api/admin',secure=True,httponly=True,samesite='strict')
     return {'ok':True,'message':'পাসওয়ার্ড পরিবর্তন হয়েছে। নতুন পাসওয়ার্ড দিয়ে আবার লগইন করুন'}
+
+class AdminBroadcast(BaseModel):
+    message:str=Field(min_length=1,max_length=2000)
+
+@app.post('/api/admin/broadcast')
+def admin_broadcast(x:AdminBroadcast,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    message=' '.join(x.message.split()).strip()
+    if not message: raise HTTPException(400,'মেসেজ লিখুন')
+    now=time.time();c=db()
+    recipients=c.execute('SELECT user_id FROM auth_accounts').fetchall()
+    for recipient in recipients:
+        c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(OFFICIAL_LIVE_ID,recipient['user_id'],message,now))
+    c.commit();c.close()
+    return {'ok':True,'sent':len(recipients)}
+
+@app.post('/api/admin/story')
+def admin_publish_story(x:UserStatusCreate,request:Request,x_admin_key:Optional[str]=Header(default=None)):
+    require_admin(request,x_admin_key)
+    content=' '.join(x.content.split()).strip()
+    if not content: raise HTTPException(400,'স্টোরির লেখা লিখুন')
+    now=time.time();c=db()
+    c.execute('DELETE FROM user_statuses WHERE user_id=? AND expires<=?',(OFFICIAL_LIVE_ID,now))
+    count=c.execute('SELECT count(*) FROM user_statuses WHERE user_id=? AND expires>?',(OFFICIAL_LIVE_ID,now)).fetchone()[0]
+    if count>=20:
+        c.close();raise HTTPException(409,'সর্বোচ্চ ২০টি সক্রিয় স্টোরি রাখা যাবে')
+    cur=c.execute('INSERT INTO user_statuses(user_id,content,icon,theme,created,expires) VALUES(?,?,?,?,?,?)',(OFFICIAL_LIVE_ID,content,x.icon,x.theme,now,now+86400))
+    row=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE id=?',(cur.lastrowid,)).fetchone()
+    c.commit();c.close()
+    return {'ok':True,'story':dict(row)}
 
 @app.get('/api/announcement')
 def get_announcement():
