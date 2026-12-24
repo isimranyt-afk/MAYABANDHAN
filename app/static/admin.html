@@ -13,7 +13,7 @@ body:before{opacity:.42;background-image:radial-gradient(2px 2px at 12% 22%,#fff
 body:after{background:radial-gradient(ellipse at center,transparent 35%,rgba(2,5,18,.45) 100%)}
 main{width:min(100% - 32px,410px);margin:0 auto;min-height:100svh;display:grid;place-items:center;padding:28px 0}
 #login,#setup{width:100%;padding:clamp(24px,6vw,34px);border:1px solid rgba(255,255,255,.20);border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.055));box-shadow:0 24px 80px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.18);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
-input,button{display:block;width:100%;font:inherit;padding:15px 16px;margin:13px 0;border-radius:13px}
+ .admin-logo{display:block;width:104px;height:104px;object-fit:contain;margin:0 auto 18px;filter:brightness(1.28) saturate(1.3) drop-shadow(0 0 12px rgba(255,117,183,.8)) drop-shadow(0 0 28px rgba(147,112,255,.55))}input,button{display:block;width:100%;font:inherit;padding:15px 16px;margin:13px 0;border-radius:13px}
 input{color:#fff;background:rgba(5,10,30,.46);border:1px solid rgba(220,230,255,.25);outline:none;transition:border-color .2s,box-shadow .2s}
 input::placeholder{color:rgba(235,240,255,.62)}
 input:focus{border-color:#78e5df;box-shadow:0 0 0 3px rgba(91,224,213,.14)}
@@ -45,14 +45,14 @@ body.admin-open #panel{min-height:100svh}
 </head>
 <body>
 <main>
-<section id="login"><div class="admin-brand"><img src="/static/love-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
+<section id="login"><img class="admin-logo" src="/static/love-logo.webp" alt="Love Is Everything"><div class="admin-brand"><img src="/static/love-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
 <input id="email" type="email" autocomplete="username" value="imranzara100@gmail.com" aria-label="Admin email">
 <input id="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" aria-label="Admin password">
 <button id="loginBtn" type="button">লগইন</button>
 <button id="showSetup" type="button">পাসওয়ার্ড তৈরি করুন</button>
 <p id="loginMsg" aria-live="polite"></p>
 </section>
-<section id="setup" class="hidden"><div class="admin-brand"><img src="/static/love-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
+<section id="setup" class="hidden"><img class="admin-logo" src="/static/love-logo.webp" alt="Love Is Everything"><div class="admin-brand"><img src="/static/love-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
 <h2 style="margin:0 0 18px;text-align:center">পাসওয়ার্ড তৈরি করুন</h2>\n<input id="setupEmail" type="email" value="imranzara100@gmail.com" aria-label="Admin email" readonly>
 <button id="sendOtp" type="button">ইমেইলে OTP পাঠান</button>
 <div id="otpStep" class="hidden">
@@ -60,7 +60,7 @@ body.admin-open #panel{min-height:100svh}
 <button id="verifyOtp" type="button">OTP যাচাই করুন</button>
 </div>
 <div id="passwordStep" class="hidden">
-<input id="newPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)">
+<input id="newPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)"><input id="confirmPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="নতুন পাসওয়ার্ড আবার লিখুন">
 <input id="confirmPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="নতুন পাসওয়ার্ড আবার লিখুন">
 <button id="savePassword" type="button">পাসওয়ার্ড সেভ করুন</button>
 </div>
@@ -108,7 +108,7 @@ async function loadPanel(){
   try{const s=await req('/api/admin/stats');$('qaCount').textContent=s.qa_records??0;$('userCount').textContent=s.users??0;$('unknownCount').textContent=s.unknown??0}
   catch(e){$('singleStatus').textContent=e.message}
 }
-async function start(){try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel()}}catch(e){}}
+async function start(){try{const cfg=await req('/api/admin/config');if(cfg.email){$('email').value=cfg.email;$('setupEmail').value=cfg.email}}catch(e){}try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel()}}catch(e){}}
 $('singleQaForm').addEventListener('submit',async e=>{
   e.preventDefault();const status=$('singleStatus');status.textContent='সেভ হচ্ছে…';
   try{const j=await req('/api/admin/answers',{method:'POST',body:JSON.stringify({question:$('singleQuestion').value,answer:$('singleAnswer').value})});status.textContent='সফল! প্রশ্ন–উত্তর যোগ হয়েছে। এই প্রশ্নের মোট উত্তর: '+j.answers_for_question;$('singleQuestion').value='';$('singleAnswer').value='';await loadPanel()}
