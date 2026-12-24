@@ -1,0 +1,298 @@
+"""SQLite-compatible PostgreSQL runtime for MAYABANDHAN.
+
+The SQLite backend remains the default for local development and image seeding.
+When DATABASE_URL is present, application queries are routed to Neon PostgreSQL.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+TABLES = {
+    "qa": "app_qa",
+    "users": "app_users",
+    "auth_accounts": "app_auth_accounts",
+    "auth_remember_tokens": "app_auth_remember_tokens",
+    "auth_recovery_devices": "app_auth_recovery_devices",
+    "auth_password_resets": "app_auth_password_resets",
+    "auth_attempts": "app_auth_attempts",
+    "live_presence": "app_live_presence",
+    "live_messages": "app_live_messages",
+    "user_statuses": "app_user_statuses",
+    "story_interactions": "app_story_interactions",
+    "messages": "app_messages",
+    "photo_state": "app_photo_state",
+    "unknown": "app_unknown",
+    "answer_cache": "app_answer_cache",
+    "romantic_qa": "app_romantic_qa",
+    "multilingual_qa": "app_multilingual_qa",
+    "multilingual_qa_rotation": "app_multilingual_qa_rotation",
+    "dataset_migrations": "app_dataset_migrations",
+    "reminder_state": "app_reminder_state",
+    "input_translation_cache": "app_input_translation_cache",
+    "learned_match": "app_learned_match",
+    "admin_auth": "app_admin_auth",
+    "admin_drafts": "app_admin_drafts",
+    "announcements": "app_announcements",
+    "qa_features": "app_qa_features",
+    "qa_feature_df": "app_qa_feature_df",
+}
+CONFLICT_KEYS = {
+    "dataset_migrations": ("name",),
+    "auth_password_resets": ("user_id",),
+    "learned_match": ("question",),
+    "answer_cache": ("character_id", "language", "question"),
+    "input_translation_cache": ("question",),
+}
+GENERATED_ID_TABLES = {
+    "live_messages", "user_statuses", "story_interactions",
+    "messages", "unknown", "admin_drafts", "announcements",
+}
+REQUIRED_TABLES = tuple(TABLES.values())
+
+
+def postgres_enabled() -> bool:
+    return bool(os.getenv("DATABASE_URL", "").strip())
+
+
+def _replace_qmarks(sql: str) -> str:
+    out, quote, i = [], None, 0
+    while i < len(sql):
+        ch = sql[i]
+        if quote:
+            out.append(ch)
+            if ch == quote:
+                if i + 1 < len(sql) and sql[i + 1] == quote:
+                    out.append(sql[i + 1]); i += 1
+                else:
+                    quote = None
+        elif ch in ("'", '"'):
+            quote = ch; out.append(ch)
+        elif ch == "?":
+            out.append("%s")
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _replace_identifiers(sql: str) -> str:
+    out, quote, i = [], None, 0
+    names = sorted(TABLES, key=len, reverse=True)
+    while i < len(sql):
+        ch = sql[i]
+        if quote:
+            out.append(ch)
+            if ch == quote:
+                if i + 1 < len(sql) and sql[i + 1] == quote:
+                    out.append(sql[i + 1]); i += 1
+                else:
+                    quote = None
+            i += 1
+            continue
+        if ch in ("'", '"'):
+            quote = ch; out.append(ch); i += 1; continue
+        match = None
+        if ch.isalpha() or ch == "_":
+            j = i + 1
+            while j < len(sql) and (sql[j].isalnum() or sql[j] == "_"):
+                j += 1
+            token = sql[i:j]
+            match = TABLES.get(token, token)
+            out.append(match); i = j
+        else:
+            out.append(ch); i += 1
+    return "".join(out)
+
+
+def _rewrite_replace(sql: str) -> str:
+    m = re.match(
+        r"(?is)^\s*INSERT\s+OR\s+REPLACE\s+INTO\s+([a-z_][a-z0-9_]*)\s*\(([^)]*)\)(.*)$",
+        sql,
+    )
+    if not m:
+        return sql
+    table, columns, tail = m.groups()
+    keys = CONFLICT_KEYS.get(table)
+    if not keys:
+        raise ValueError(f"Missing PostgreSQL conflict-key definition for {table}")
+    cols = [c.strip().strip('"') for c in columns.split(",")]
+    updates = [c for c in cols if c not in keys]
+    if not updates:
+        action = "DO NOTHING"
+    else:
+        action = "DO UPDATE SET " + ", ".join(f"{c}=EXCLUDED.{c}" for c in updates)
+    return f"INSERT INTO {table} ({columns}){tail} ON CONFLICT ({', '.join(keys)}) {action}"
+
+
+def _rewrite_sql(sql: str, params):
+    # Legacy translation/profile archives are optional and are not part of Neon.
+    if "sqlite_master" in sql.lower():
+        return None, params
+    sql = _rewrite_replace(sql)
+    sql = re.sub(r"(?i)\bINSERT\s+OR\s+IGNORE\s+INTO\b", "INSERT INTO", sql)
+    sql = re.sub(
+        r"(?is)SELECT\s+rowid\s*,\s*answer\s+FROM\s+multilingual_qa\s+WHERE\s+language=\?\s+AND\s+key=\?\s+GROUP\s+BY\s+answer\s+ORDER\s+BY\s+rowid",
+        "SELECT MIN(id) AS rowid, answer FROM multilingual_qa WHERE language=? AND key=? GROUP BY answer ORDER BY MIN(id)",
+        sql,
+    )
+    sql = re.sub(r"(?i)\bu\.name\s+COLLATE\s+NOCASE\b", "lower(u.name)", sql)
+    sql = _replace_identifiers(sql)
+    sql = _replace_qmarks(sql)
+    # PostgreSQL needs a stable explicit ID in place of SQLite's implicit rowid.
+    sql = re.sub(r"(?i)\browid\b", "id", sql) if "multilingual_qa" in sql else sql
+    insert = re.match(r"(?is)^\s*INSERT\s+INTO\s+(app_[a-z0-9_]+)", sql)
+    if insert:
+        original = next((k for k, v in TABLES.items() if v == insert.group(1)), None)
+        if original in GENERATED_ID_TABLES and not re.search(r"\bRETURNING\b", sql, re.I):
+            sql = sql.rstrip().rstrip(";") + " RETURNING id"
+    return sql, params
+
+
+class HybridRow(dict):
+    """A row supporting both sqlite3.Row-style integer and mapping access."""
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            try:
+                return list(self.values())[key]
+            except IndexError:
+                raise IndexError(key)
+        return super().__getitem__(key)
+
+
+class _Cursor:
+    def __init__(self, raw, connection, buffered=None):
+        self.raw = raw
+        self.connection = connection
+        self.buffered = buffered
+        self.lastrowid = connection.last_insert_id
+
+    @property
+    def rowcount(self):
+        return self.raw.rowcount if self.raw is not None else (1 if self.buffered else 0)
+
+    def _row(self, row):
+        if row is None:
+            return None
+        names = [d.name for d in self.raw.description]
+        return HybridRow(zip(names, row))
+
+    def fetchone(self):
+        if self.buffered is not None:
+            row, self.buffered = self.buffered, None
+            return row
+        row = self.raw.fetchone() if self.raw is not None else None
+        return self._row(row)
+
+    def fetchall(self):
+        rows = []
+        if self.buffered is not None:
+            rows.append(self.buffered); self.buffered = None
+        if self.raw is not None:
+            rows.extend(self._row(r) for r in self.raw.fetchall())
+        return rows
+
+    def close(self):
+        if self.raw is not None:
+            self.raw.close()
+
+
+class _Connection:
+    def __init__(self, raw):
+        self.raw = raw
+        self.last_insert_id = None
+
+    def execute(self, sql, params=()):
+        if re.match(r"(?is)^\s*SELECT\s+last_insert_rowid\s*\(\s*\)", sql):
+            return _Cursor(None, self, HybridRow((("last_insert_rowid()", self.last_insert_id),)))
+        rewritten, values = _rewrite_sql(sql, params or ())
+        if rewritten is None:
+            return _Cursor(None, self)
+        cur = self.raw.execute(rewritten, values)
+        buffered = None
+        if re.search(r"\bRETURNING\s+id\s*$", rewritten, re.I):
+            rawrow = cur.fetchone()
+            if rawrow is not None:
+                self.last_insert_id = rawrow[0]
+                names = [d.name for d in cur.description]
+                buffered = HybridRow(zip(names, rawrow))
+        return _Cursor(cur, self, buffered)
+
+    def commit(self):
+        self.raw.commit()
+
+    def rollback(self):
+        self.raw.rollback()
+
+    def close(self):
+        self.raw.close()
+
+
+def connect(sqlite_path):
+    if not postgres_enabled():
+        import sqlite3
+        c = sqlite3.connect(sqlite_path)
+        c.row_factory = sqlite3.Row
+        return c
+    import psycopg
+    raw = psycopg.connect(os.environ["DATABASE_URL"], row_factory=None)
+    return _Connection(raw)
+
+
+def init_postgres():
+    """Fail fast if the prepared Neon schema is incomplete; never auto-create tables."""
+    import psycopg
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        rows = conn.execute(
+            "SELECT table_name FROM information_schema.tables "
+            "WHERE table_schema='public' AND table_name = ANY(%s)",
+            (list(REQUIRED_TABLES),),
+        ).fetchall()
+    found = {r[0] for r in rows}
+    missing = sorted(set(REQUIRED_TABLES) - found)
+    if missing:
+        raise RuntimeError("Neon schema is missing required tables: " + ", ".join(missing))
+
+
+def create_backup_file(sqlite_path):
+    """Create a native SQLite backup locally or a portable JSON ZIP from PostgreSQL."""
+    if not postgres_enabled():
+        import sqlite3
+        fd, path = tempfile.mkstemp(prefix="maya-backup-", suffix=".sqlite3")
+        os.close(fd)
+        source = sqlite3.connect(sqlite_path)
+        target = sqlite3.connect(path)
+        try:
+            source.backup(target)
+        finally:
+            source.close(); target.close()
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        return path, "application/vnd.sqlite3", f"mayabandhan-backup-{stamp}.sqlite3"
+
+    import psycopg
+    fd, path = tempfile.mkstemp(prefix="maya-backup-", suffix=".zip")
+    os.close(fd)
+    try:
+        with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+                manifest = {"format": "mayabandhan-postgres-json-v1", "tables": {}}
+                for table in REQUIRED_TABLES:
+                    rows = conn.execute(f'SELECT * FROM "{table}"').fetchall()
+                    cols = [d.name for d in conn.execute(f'SELECT * FROM "{table}" LIMIT 0').description]
+                    data = [dict(zip(cols, row)) for row in rows]
+                    manifest["tables"][table] = len(data)
+                    archive.writestr(f"{table}.json", json.dumps(data, ensure_ascii=False, default=str))
+                archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        return path, "application/zip", f"mayabandhan-postgres-backup-{stamp}.zip"
+    except Exception:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+        raise
