@@ -587,20 +587,21 @@ def skeleton(text):
         out+=re.sub(r"[aeiouyw]","",word)
     return re.sub(r"(.)\1+",r"\1",out)
 
-def qa_answer(text):
+def qa_answer(text, connection=None):
     """Fast offline lookup: exact/learned keys first, then indexed semantic candidates."""
     key=norm(text)
     if not key: return None
     import difflib
-    con=db()
+    own_connection=connection is None
+    con=connection or db()
     learned=con.execute('SELECT qa_key FROM learned_match WHERE question=?',(key,)).fetchone()
     if learned:
         row=con.execute('SELECT answer FROM qa WHERE key=? ORDER BY RANDOM() LIMIT 1',(learned['qa_key'],)).fetchone()
         if row:
-            con.close(); return row['answer']
+            if own_connection: con.close(); return row['answer']
     row=con.execute('SELECT answer FROM qa WHERE key=? ORDER BY RANDOM() LIMIT 1',(key,)).fetchone()
     if row:
-        con.close(); return row['answer']
+        if own_connection: con.close(); return row['answer']
     # Do not scan every saved question with SequenceMatcher on every unknown turn.
     # The feature index narrows the search to at most 60 candidates.
     features=list(_smart_features(key))[:24]
@@ -626,32 +627,34 @@ def qa_answer(text):
                     con.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,best[1]))
                     row=con.execute('SELECT answer FROM qa WHERE key=? ORDER BY RANDOM() LIMIT 1',(best[1],)).fetchone()
                     if row:
-                        con.commit(); con.close(); return row['answer']
-    con.close()
+                        con.commit(); if own_connection: con.close(); return row['answer']
+    if own_connection: con.close()
     return None
 
-def multilingual_qa_answer(text, language):
+def multilingual_qa_answer(text, language, connection=None):
     """Indexed exact lookup and answer rotation; no full-table fuzzy scan."""
     key=norm(text)
     if not key or language not in ('bn','hi','en'): return None
-    con=db()
+    own_connection=connection is None
+    con=connection or db()
     rows=con.execute('SELECT rowid,answer FROM multilingual_qa WHERE language=? AND key=? GROUP BY answer ORDER BY rowid',(language,key)).fetchall()
     if not rows:
-        con.close()
+        if own_connection: con.close()
         return None
     state=con.execute('SELECT last_rowid FROM multilingual_qa_rotation WHERE language=? AND key=?',(language,key)).fetchone()
     last=state['last_rowid'] if state else 0
     chosen=next((row for row in rows if row['rowid']>last),rows[0])
     con.execute('INSERT INTO multilingual_qa_rotation(language,key,last_rowid) VALUES(?,?,?) ON CONFLICT(language,key) DO UPDATE SET last_rowid=excluded.last_rowid',(language,key,chosen['rowid']))
-    con.commit(); con.close()
+    con.commit(); if own_connection: con.close()
     return chosen['answer']
 
-def romantic_answer(text):
+def romantic_answer(text, connection=None):
     key=norm(text)
     if not key: return None
-    con=db()
+    own_connection=connection is None
+    con=connection or db()
     row=con.execute('SELECT answer FROM romantic_qa WHERE key=? ORDER BY RANDOM() LIMIT 1',(key,)).fetchone()
-    con.close()
+    if own_connection: con.close()
     return row['answer'] if row else None
 
 AI_COMPANION_CATEGORIES = [
@@ -1968,11 +1971,12 @@ def profile_reply(text, cid, adult=False, language='bn'):
 
 _LEGACY_TRANSLATION_CACHE={"count":-1,"index":{}}
 
-def _legacy_translation_index():
-    c=db()
+def _legacy_translation_index(connection=None):
+    own_connection=connection is None
+    c=connection or db()
     exists=c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_translations'").fetchone()
     if not exists:
-        c.close(); return {}
+        if own_connection: c.close(); return {}
     count=c.execute("SELECT count(*) FROM legacy_translations").fetchone()[0]
     if count!=_LEGACY_TRANSLATION_CACHE["count"]:
         index={}
@@ -1988,11 +1992,11 @@ def _legacy_translation_index():
                 continue
         _LEGACY_TRANSLATION_CACHE["count"]=count
         _LEGACY_TRANSLATION_CACHE["index"]=index
-    c.close()
+    if own_connection: c.close()
     return _LEGACY_TRANSLATION_CACHE["index"]
 
-def _legacy_question(text):
-    hit=_legacy_translation_index().get(norm(text))
+def _legacy_question(text, connection=None):
+    hit=_legacy_translation_index(connection).get(norm(text))
     return hit[0] if hit else None
 
 def _legacy_answer(text,language):
@@ -3204,7 +3208,7 @@ async def chat(x:Chat,request:Request):
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 120',(x.user_id,cid)).fetchall()
     cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
-    user_db.commit(); user_db.close()
+    user_db.commit(); user_db.close(); answer_db=db()
     if re.search(r'(suicide|kill myself|want to die|morte chai|bachte icche kore na|atmohotta|আত্মহত্যা|মরে যেতে চাই|বাঁচতে ইচ্ছে করে না|जीने का मन नहीं|आत्महत्या)',text,re.I):
         answer={
             'bn':'তোমার কথা শুনে খারাপ লাগছে। এখনই কাছের বিশ্বস্ত কাউকে পাশে ডাকো। ভারতে Tele-MANAS 14416 নম্বরে কথা বলতে পারো; তাৎক্ষণিক বিপদে 112 বা নিকটস্থ হাসপাতালে যোগাযোগ করো। আমি শুনছি।',
@@ -3223,7 +3227,7 @@ async def chat(x:Chat,request:Request):
         }[x.language]
         provider='Safety'
     elif re.search(r"(?:\b(?:i am|i'm|ami|amar boyos|amar age)\D{0,4}(?:1[0-7]|[7-9])\s*(?:bochor|bosor|years?|yrs|yo)\b|(?:আমার বয়স|আমার বয়স|আমি)\D{0,4}(?:১[০-৭]|[০-৯]|1[0-7]|[7-9])\s*(?:বছর|years?)|\b(?:i am|i'm)\s+(?:1[0-7]|[7-9])\b|(?:मेरी उम्र|मैं)\D{0,4}(?:1[0-7]|[7-9])\s*(?:साल|वर्ष))",text,re.I):
-        user_db=db(); user_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,)); user_db.commit(); user_db.close()
+        user_db=db(); user_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,)); user_db.commit(); user_db.close(); answer_db=db()
         answer={'bn':'বুঝেছি। তাহলে আমরা শুধু বন্ধুর মতো নিরাপদ ও সম্মানজনকভাবে গল্প করব 😊','hi':'समझ गई। तो हम सिर्फ़ दोस्त की तरह सुरक्षित और सम्मानजनक बातें करेंगे 😊','en':'Understood. We’ll keep our conversation safe and respectful, just like friends 😊'}[x.language]
         provider='Safety'
     elif (not bool(u['adult'])) and re.search(r'(love|kiss|chum|hug|romance|girlfriend|boyfriend|প্রেম|ভালোবাস|চুমু|রোমান্টিক|प्यार|चुम्बन|रोमांस)',text,re.I):
@@ -3278,14 +3282,14 @@ async def chat(x:Chat,request:Request):
                 break
         if saved_name and not local and not answer:
             uname=' '.join(saved_name.split())[:50]
-            c=db(); c.execute('UPDATE users SET name=? WHERE id=?',(uname,x.user_id)); c.commit(); c.close()
+            answer_db.execute('UPDATE users SET name=? WHERE id=?',(uname,x.user_id)); answer_db.commit()
             local={'bn':f'ঠিক আছে {uname}, নামটা মনে রাখলাম 😊','hi':f'ठीक है {uname}, तुम्हारा नाम याद रख लिया 😊','en':f'Okay {uname}, I’ll remember your name 😊'}[x.language]
         elif not local and not answer and re.search(r'(আমার নাম|amar nam|my name|what is my name|who am i|আমাকে কী নামে ডাকবে|আমাকে কি নামে ডাকবে)',text,re.I):
             local={'bn':f'তোমার নাম {uname} 😊 মনে রেখেছি।','hi':f'तुम्हारा नाम {uname} है 😊 मुझे याद है।','en':f'Your name is {uname} 😊 I remember.'}[x.language]
         elif not local and not answer:
             # Normalize English, Hindi and Romanized text to Bengali for the original matchers.
             match_text=text
-            legacy_question=_legacy_question(text) if x.language in ('hi','en') else None
+            legacy_question=_legacy_question(text, answer_db) if x.language in ('hi','en') else None
             if legacy_question:
                 match_text=legacy_question
             elif input_cached and input_cached['translation']:
@@ -3298,12 +3302,12 @@ async def chat(x:Chat,request:Request):
             else:
                 profile_local=profile_reply(match_text,cid,True,x.language) if bool(u['adult']) else profile_reply(match_text,cid,False,x.language)
                 if english_question:
-                    english_qa_hit=multilingual_qa_answer(text,x.language)
-                    local=english_qa_hit or profile_local or qa_answer(match_text)
+                    english_qa_hit=multilingual_qa_answer(text,x.language,answer_db)
+                    local=english_qa_hit or profile_local or qa_answer(match_text,answer_db)
                 else:
-                    saved_local=multilingual_qa_answer(text,x.language)
-                    if not saved_local and norm(match_text)!=key: saved_local=multilingual_qa_answer(match_text,x.language)
-                    local=saved_local or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
+                    saved_local=multilingual_qa_answer(text,x.language,answer_db)
+                    if not saved_local and norm(match_text)!=key: saved_local=multilingual_qa_answer(match_text,x.language,answer_db)
+                    local=saved_local or (romantic_answer(match_text,answer_db) if bool(u['adult']) else None) or profile_local or qa_answer(match_text,answer_db)
         if local and not answer:
             answer=local; provider='Original bot knowledge'
         # AI companion IDs 20–219 use their own category-aware offline persona.
@@ -3345,7 +3349,7 @@ async def chat(x:Chat,request:Request):
         provider = 'Romantic fallback'
     # Answers and fallback lines are stored in the selected language already.
     # Do not call external translators; this avoids slow timeouts and translator errors.
-    out=db()
+    out=answer_db
     image_index=None
     if photo_requested and provider!='Safety':
         state=out.execute('SELECT next_index FROM photo_state WHERE user_id=? AND character_id=?',(x.user_id,cid)).fetchone()
