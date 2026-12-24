@@ -779,3 +779,5 @@ html:has(#installGate:not(.hidden))>#liveUsersButton,html:has(#launchSplash:not(
 .live-user-action-close{position:absolute;top:7px;right:8px;width:34px;height:34px;border:1px solid #ffffff55;border-radius:50%;background:#ffffff18;color:#fff;font-size:24px}
 .live-user-add-friend.request-sent{background:#218b55!important;color:#fff!important;font-size:15px;font-weight:950}
 .live-user-profile-btn{display:none!important}
+
+.live-user-add-friend.request-sent{width:auto!important;min-width:34px;padding:0 8px!important;border-radius:18px!important;font-size:10px!important;white-space:nowrap}
