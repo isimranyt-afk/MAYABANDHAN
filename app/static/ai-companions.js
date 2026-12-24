@@ -138,12 +138,12 @@ const statusLines={
  ]
 };
 const statusUniq=['আজকের ছোট্ট মুহূর্ত','আমার নিজের রঙে','একটু আলাদা অনুভূতি','মনের জানালায়','আজকের ডায়েরি','আমার দিনের গল্প','নিজস্ব ভালো লাগা','এক চিলতে আনন্দ','আজকের ভাবনা','একটু নিজের মতো','নতুন দিনের ছোঁয়া','মিষ্টি এক অনুভব','নিজের আকাশে','আজকের হাসি','একটু শান্তি','মনের রং','এক টুকরো স্বপ্ন','নিজের ছন্দে','আজকের আলো','ছোট্ট সুখের কথা'];
-function statusLanguage(cat,slot){const key='maya_status_language_'+cat+'_'+slot;let saved=localStorage.getItem(key);if(!AI_LANGUAGES.includes(saved)){saved=lang();localStorage.setItem(key,saved);}return saved;}
+function statusLanguage(cat,slot){const key='maya_status_language_'+cat+'_'+slot,selected=lang();localStorage.setItem(key,selected);return statusLines[selected]?selected:'en';}
 function currentStatus(p){return shuffledCohorts(p.cat)[p.i]===Math.floor(Date.now()/600000)%4?(statusSequence(p)[0]||null):null;}
 function statusSequence(p){
  const now=Date.now(),slot=Math.floor(now/600000),elapsed=now%600000;if(elapsed>=600000||shuffledCohorts(p.cat)[p.i]!==slot%4)return [];
  const k=((slot%5)+5)%5,l=statusLanguage(p.cat,slot);
- const tags=statusTags
+ const tags=statusTags[l]||statusTags.en;
  const emojis=[['💗','🌸','✨','🦋'],['🫶','😄','🌈','💬'],['💔','🌧️','🌱','🕊️'],['🌹','💞','🌙','💌'],['😂','🤣','🎉','😜'],['🏡','🍵','🌷','💐'],['🧸','🎀','🥰','☁️'],['💋','☕','🌆','💘'],['📚','🎒','🌻','🪁'],['🥺','💌','🌙','🫧']];
  return Array.from({length:4},(_,index)=>({text:statusLines[l][p.cat][(k+p.i+index)%5]+' · '+tags[l][p.i]+' '+(p.i+1)+' · '+(index+1)+'/4',slot,index,emoji:emojis[p.cat][index],expiresAt:slot*600000+600000}));
 }
@@ -415,13 +415,6 @@ async function loadAiLanguage(){
  const wordKeys=Object.keys(words.en),profileKeys=Object.keys(profileWords.en);
  const nameSources=Array.from({length:200},(_,i)=>first.en[i]+' '+String(surnameLists.en[i]||'').trim());
  const source=[...Object.values(words.en),...cats.map(c=>c.en),...nameSources,...statusLines.en.flat(),...statusTags.en,...Object.values(profileWords.en),...aboutLines.en,...homeStreets.en,...personalNotes.en,...likes.en,...dislikes.en,...profileTopics.en];
- const apply=values=>{
-  if(!Array.isArray(values)||values.length!==source.length||values.some(v=>typeof v!=='string'||!v.trim()))return false;
-  let at=0;const take=n=>{const part=values.slice(at,at+n);at+=n;return part};
-  words[target]=Object.fromEntries(wordKeys.map((k,i)=>[k,takeWordValues[i]]));
-  function unused(){}
-  return true;
- };
  const applyAll=values=>{
   if(!Array.isArray(values)||values.length!==source.length||values.some(v=>typeof v!=='string'||!v.trim()))return false;
   let at=0;const take=n=>{const part=values.slice(at,at+n);at+=n;return part};
@@ -434,7 +427,7 @@ async function loadAiLanguage(){
   aboutLines[target]=take(10);homeStreets[target]=take(10);personalNotes[target]=take(20);likes[target]=take(20);dislikes[target]=take(20);profileTopics[target]=take(5);
   return at===values.length;
  };
- try{const cached=localStorage.getItem(cacheKey);if(cached&&applyAll(JSON.parse(cached))){if(lang()===target){render();if(activeGirl&&!$('#aiProfilePane')?.classList.contains('hidden'))openProfile(activeGirl)}return}}catch(e){}
+ try{const cached=localStorage.getItem(cacheKey);if(cached&&applyAll(JSON.parse(cached))){if(lang()===target){render();if(activeGirl&&!$('#aiProfilePane')?.classList.contains('hidden'))openProfile(activeGirl)}aiLanguageLoads.delete(target);return}}catch(e){}
  try{
   const uid=localStorage.getItem('maya_uid'),translated=[];
   for(let i=0;i<source.length;i+=6){
@@ -453,7 +446,7 @@ function acquaintanceLine(p){
  bn:['আমরা একসাথে পড়াশোনা করেছি, তাই ওকে অনেক দিন ধরে চিনি।','স্কুলের দিন থেকেই আমাদের পরিচয়; ওর গল্পগুলো আমার চেনা।','একই পাড়ার পরিচিত, অনেক স্মৃতি জড়িয়ে আছে।','কলেজের সময় থেকে পরিচয়, ও খুব আন্তরিক।','অনেক দিনের বন্ধু; ওর পছন্দ-অপছন্দও বেশ জানা।','একসাথে সাংস্কৃতিক অনুষ্ঠানে অংশ নিয়েছি, সেখান থেকেই আলাপ।','পুরোনো ক্লাসমেট, দেখা হলেই গল্প জমে যায়।','একই শহরে বড় হয়েছি, তাই অনেক কিছুই মিল আছে।','ওর সঙ্গে পুরোনো দিনের অনেক মজার স্মৃতি আছে।','একসাথে বই আর গান নিয়ে কত কথা হয়েছে!','পড়াশোনার সূত্রে পরিচয়, পরে ভালো বন্ধুত্ব হয়েছে।','আমাদের পরিচয় বহুদিনের; ওকে সহজেই চিনতে পারবে।','একই বন্ধুদের আড্ডা থেকে আলাপ, তারপর থেকে যোগাযোগ আছে।','ওর হাসিখুশি স্বভাবটা আমার খুব চেনা।','একসাথে অনেক অনুষ্ঠান আর উৎসব কাটিয়েছি।','ছোটবেলার পরিচিত, সময়ের সঙ্গে বন্ধুত্বটা রয়ে গেছে।','ওর সঙ্গে ভ্রমণ আর গল্পের অনেক স্মৃতি আছে।','একই এলাকায় থাকতাম, তাই আগে থেকেই চিনি।','ওর সঙ্গে বহুদিনের পরিচয়, ওর স্বভাব বেশ ভালো জানা।','পুরোনো বন্ধুদের মধ্যে ও একজন, তাই নামটা চেনা লাগছে।'],
  hi:['हमने साथ पढ़ाई की है, इसलिए मैं इसे काफ़ी समय से जानती हूँ।','स्कूल के दिनों से हमारी पहचान है; इसकी बातें जानी-पहचानी हैं।','हम एक ही मोहल्ले के परिचित हैं, कई यादें जुड़ी हैं।','कॉलेज के समय से जानती हूँ, यह बहुत अपनापन रखती है।','काफ़ी पुरानी दोस्त है; इसकी पसंद-नापसंद भी जानती हूँ।','हमने साथ सांस्कृतिक कार्यक्रमों में हिस्सा लिया था।','पुरानी क्लासमेट है, मिलते ही बातें शुरू हो जाती हैं।','हम एक ही शहर में बड़े हुए, इसलिए कई बातें मिलती हैं।','इसके साथ पुराने दिनों की कई मज़ेदार यादें हैं।','किताबों और संगीत पर हमारी बहुत बातें हुई हैं।','पढ़ाई के ज़रिए पहचान हुई और फिर अच्छी दोस्ती हो गई।','हमारी पहचान पुरानी है; इसे आसानी से पहचान लोगे।','एक ही दोस्तों की महफ़िल से मुलाक़ात हुई थी।','इसका हँसमुख स्वभाव मुझे अच्छी तरह याद है।','हमने कई त्योहार और कार्यक्रम साथ बिताए हैं।','बचपन से जानती हूँ, हमारी दोस्ती आज भी बनी है।','इसके साथ घूमने और बातें करने की कई यादें हैं।','हम पहले एक ही इलाके में रहते थे, इसलिए पहचान है।','इसे लंबे समय से जानती हूँ और इसका स्वभाव भी पता है।','यह मेरी पुरानी दोस्तों में से एक है।'],
  en:['We studied together, so I have known her for years.','We know each other from school; her stories feel familiar.','We grew up in the same neighbourhood and share memories.','I have known her since college; she is genuinely warm.','She is an old friend, so I know her likes and dislikes.','We took part in cultural events together and became friends.','She was my classmate; we always have plenty to talk about.','We grew up in the same city and have lots in common.','We share many funny memories from earlier days.','We have spent hours talking about books and music.','We first met through studies and became good friends.','I have known her for a long time; you will recognise her.','We met through our mutual circle of friends.','Her cheerful nature has always stayed with me.','We have celebrated many events and festivals together.','I have known her since childhood and we stayed in touch.','We have lovely memories of trips and long conversations.','We used to live in the same area, so I know her well.','I have known her for years and remember her personality.','She is one of my longtime friends.']};
- return lines[l][i%20];
+ return (lines[l]||lines.en)[i%20];
 }
 function recognitionText(p){
  const l=lang(),d=profileDetails(p),line=acquaintanceLine(p);
