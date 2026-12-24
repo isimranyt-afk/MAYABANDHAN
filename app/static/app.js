@@ -150,7 +150,7 @@ function openLiveUserProfile(user){
   const modal=$('#liveUserProfileModal');$('#liveUserProfileName').textContent=data.user.name;$('#liveUserProfileUid').textContent=data.user.public_uid||'—';
   $('#liveUserProfileStatusCount').textContent=data.statuses.length?'স্ট্যাটাস আছে':'কোনো সক্রিয় স্ট্যাটাস নেই';
   const about=$('#liveUserProfileAbout');if(about){about.textContent=data.user.about||'এখনো About লেখা হয়নি';}
-  const view=$('#liveUserProfileViewStatus');view.disabled=!data.statuses.length;view.onclick=()=>openUserStories(user.id,data.user.name);
+  const view=$('#liveUserProfileViewStatus');if(view)view.remove();
   $('#liveUserProfileOpenChat').onclick=()=>{modal.classList.add('hidden');openLiveChat(user)};modal.classList.remove('hidden');
  }).catch(e=>toast(e.message));
 }
@@ -244,7 +244,7 @@ async function loadUserProfile(){
  const profile=await api('/api/profile/'+encodeURIComponent(uid));
  displayName=profile.name||displayName;localStorage.maya_name=displayName;
  const name=$('#userProfileName'),phone=$('#userProfilePhone');
- const aboutInput=$('#userAboutInput'),aboutText=$('#userAboutText');if(aboutInput)aboutInput.value=profile.about||'';if(aboutText){aboutText.textContent=profile.about||'এখনো About লেখা হয়নি';aboutText.classList.remove('hidden')}
+ const aboutInput=$('#userAboutInput'),aboutText=$('#userAboutText');if(aboutInput){aboutInput.value=profile.about||'';aboutInput.classList.add('hidden')}if(aboutText){aboutText.textContent=profile.about||'এখনো About লেখা হয়নি';aboutText.classList.remove('hidden')}$('#userAboutSave')?.classList.add('hidden')
  if(name)name.textContent=displayName;
  if(phone)phone.textContent=profile.phone||profile.email||'—';
  const uidField=$('#userProfileUid');if(uidField)uidField.textContent=profile.public_uid||'—';
@@ -962,7 +962,7 @@ function openUserProfile(){$('#userProfileModal').classList.remove('hidden');$('
 $('#userAboutEdit').onclick=()=>{$('#userAboutInput').classList.remove('hidden');$('#userAboutSave').classList.remove('hidden');$('#userAboutText').classList.add('hidden');$('#userAboutInput').focus()};
 $('#userAboutSave').onclick=async()=>{const about=$('#userAboutInput').value.trim();try{await api('/api/profile/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:displayName,about})});$('#userAboutText').textContent=about||'এখনো About লেখা হয়নি';$('#userAboutText').classList.remove('hidden');$('#userAboutInput').classList.add('hidden');$('#userAboutSave').classList.add('hidden');toast('About আপডেট হয়েছে')}catch(e){toast(e.message)}};
 $('#userProfilePhotoPreview').onclick=()=>openUserStories(uid,displayName);
-$('#userProfileAvatar').onclick=()=>openUserStories(uid,displayName);
+
 
 $('#userProfileNameEdit').onclick=async()=>{const label=language==='bn'?'নতুন নাম লিখো':language==='hi'?'नया नाम लिखें':'Enter a new name';const next=window.prompt(label,displayName);if(next===null)return;const name=next.trim();if(!name){toast(language==='bn'?'নাম খালি রাখা যাবে না':language==='hi'?'नाम खाली नहीं हो सकता':'Name cannot be empty');return}try{const data=await api('/api/profile/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});displayName=data.name;localStorage.maya_name=displayName;await loadUserProfile();toast(language==='bn'?'নাম বদলে গেছে':language==='hi'?'नाम बदल गया':'Name updated')}catch(e){toast(e.message)}};
 async function refreshMyStories(){try{const data=await api('/api/live/status/'+encodeURIComponent(uid));const count=$('#userStoryCount');if(count)count.textContent=String(data.statuses.length)+'/20';const open=$('#userStoryOpen');if(open)open.disabled=!data.statuses.length;const has=!!data.statuses.length;['#userProfileAvatar','#userProfilePhotoPreview'].forEach(sel=>$(sel)?.classList.toggle('has-character-status',has))}catch(e){console.warn('Could not load own stories',e)}}
