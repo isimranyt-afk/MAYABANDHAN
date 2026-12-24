@@ -3477,12 +3477,13 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
     else:
         other=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(other_user_id,)).fetchone()
         if not other: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
-    rows=c.execute("""SELECT id,sender_id,receiver_id,content,created FROM live_messages
+    rows=c.execute("""SELECT id,sender_id,receiver_id,content,created,read_at FROM live_messages
       WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>?
       ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after))).fetchall()
     c.execute('UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(time.time(),other_user_id,me))
+    receipts=c.execute('SELECT id,read_at FROM live_messages WHERE sender_id=? AND receiver_id=? AND read_at IS NOT NULL ORDER BY id DESC LIMIT 200',(me,other_user_id)).fetchall()
     c.commit();c.close()
-    return {'user':{'id':other['id'],'name':other['name'] or 'বন্ধু'},'messages':[dict(r) for r in rows]}
+    return {'user':{'id':other['id'],'name':other['name'] or 'বন্ধু'},'messages':[dict(r) for r in rows],'receipts':[dict(r) for r in receipts]}
 
 @app.post('/api/live/messages')
 def send_live_message(x:LiveMessageCreate,request:Request):
@@ -3496,7 +3497,7 @@ def send_live_message(x:LiveMessageCreate,request:Request):
         target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
         if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,content,time.time()))
-    row=c.execute('SELECT id,sender_id,receiver_id,content,created FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
+    row=c.execute('SELECT id,sender_id,receiver_id,content,created,read_at FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
     c.commit();c.close()
     return {'message':dict(row)}
 
