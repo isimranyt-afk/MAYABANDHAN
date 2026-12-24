@@ -4,7 +4,7 @@
 - Repository: `isimranyt-afk/MAYABANDHAN`; production branch: `main`.
 - Render service: `srv-dcjag0egekts7399vro0`, configured with the Free plan and Docker runtime. Production remains on the existing deployed commit `70bcac59d39f3905b43cee5c956667aefb7181ad`; no migration deploy was triggered during this work.
 - Safety branch: `backup-live-2026-12-23`.
-- PR #10 (non-destructive startup/schema fix) and PR #12 (Hindi-script activity replies) are merged. PR #11 remains an older open PR based on the safety branch and is not the production source.
+- PR #10 (non-destructive startup/schema fix) and PR #12 (Hindi-script activity replies) are merged. The stale duplicate PR #11 is closed, not merged.
 - Working branch for the PostgreSQL migration: `feature/neon-postgres-runtime-2026-12-24`.
 
 ## Runtime database status — important
@@ -37,9 +37,8 @@ The codebase includes email-or-mobile registration/password login, signed HttpOn
 - The deployed production commit `70bcac59d39f3905b43cee5c956667aefb7181ad` has a successful GitHub Actions CI run: 51 tests passed (3 deprecation warnings). The App checks and Category Q&A v3 checks also completed successfully. This verifies the current SQLite-backed build, not a PostgreSQL migration.
 1. Implement a complete SQLite-to-PostgreSQL runtime layer and schema mapping; preserve SQLite behavior where needed and cover generated IDs and transaction semantics.
 2. Add integration tests against a disposable Neon branch (or local PostgreSQL) for startup, registration/login, chat history, live messaging, stories, admin operations, QA lookup/import, cache writes, and backup/export.
-3. Reconcile the older open PR #11 so it cannot be confused with the merged production fix.
-4. Obtain the original legacy archive/database before claiming full content restoration.
-5. Run all CI checks, deploy only after passing, then verify live health and persistence with a rollback path.
+3. Obtain the original legacy archive/database before claiming full content restoration.
+4. Run all CI checks, deploy only after passing, then verify live health and persistence with a rollback path.
 
 **Status: migration not complete.** Production remains on the previously deployed version; Neon schema preparation is complete for the current known tables, but the runtime adapter, integration tests, legacy archive restoration, and final production cutover are outstanding.
 
@@ -51,11 +50,11 @@ The codebase includes email-or-mobile registration/password login, signed HttpOn
 
 ## Runtime SQL inventory — deeper source scan (2026-12-24)
 A complete scan of the current 5,578-line `app/main.py` (465,187 characters) confirmed the following exact compatibility surface:
-- 10 direct `sqlite3.connect` call sites; one `sqlite3.Row` configuration.
+- 6 direct `sqlite3.connect` call sites (including schema initialization, the shared connection helper, and four backup implementations); one `sqlite3.Row` configuration.
 - 22 `INSERT OR REPLACE` statements and 12 `INSERT OR IGNORE` statements.
 - 3 cursor `lastrowid` reads and 1 `SELECT last_insert_rowid()` in the event/message flow.
-- 14 references to SQLite `rowid`, including the multilingual QA rotation query.
-- 2 `PRAGMA` references, one `COLLATE NOCASE` ordering clause, and 3 SQLite `source.backup(target)` backup implementations.
+- 10 references to SQLite `rowid`, including the multilingual QA rotation query.
+- 1 `PRAGMA` reference, one `COLLATE NOCASE` ordering clause, and 4 SQLite `source.backup(target)` backup implementations.
 - 3 dynamic `sqlite_master` table-existence checks used by legacy translation/profile fallback.
 - The SQL inventory includes 416 source lines containing SQL/metadata statements. The application has multiple distinct transaction and commit/close patterns; a thin placeholder converter is not enough.
 - This scan was performed against the migration feature branch, not production. No application runtime code or production configuration was changed in this pass.
@@ -68,3 +67,15 @@ A complete scan of the current 5,578-line `app/main.py` (465,187 characters) con
 5. Replace `rowid` rotation with explicit stable identity ordering, and replace all four generated-ID retrieval paths with `RETURNING id`.
 6. Replace SQLite catalog introspection and all three backup implementations with PostgreSQL-safe equivalents; test export/restore separately.
 7. Run the complete test suite against SQLite (regression) and a disposable Neon/PostgreSQL database (runtime integration) before any production cutover.
+
+
+## Runtime inventory correction and identity verification — 2026-12-24
+A fresh full-file scan of the migration branch corrected earlier inventory totals:
+- Direct `sqlite3.connect`: 6 occurrences, not 10.
+- SQLite `rowid`: 10 occurrences, not 14.
+- `PRAGMA`: 1 occurrence, not 2.
+- SQLite `source.backup(target)`: 4 occurrences, not 3.
+- `sqlite_master`: 3 dynamic table-existence checks.
+- `INSERT OR REPLACE`: 22; `INSERT OR IGNORE`: 12; generated-ID reads: 3 `lastrowid` plus 1 `last_insert_rowid()`.
+Neon `information_schema.columns` independently confirms that `app_multilingual_qa.id`, `app_unknown.id`, and `app_admin_drafts.id` are all `GENERATED BY DEFAULT AS IDENTITY`. Their three tables were also confirmed empty at verification time. PostgreSQL's `describe_table_schema` omits identity metadata from its displayed column default, so `column_default = NULL` must not be misread as a missing generated-ID mechanism. A tentative additive ALTER was rejected by PostgreSQL because the multilingual ID was already identity; the transaction failed atomically and made no schema changes.
+The corrected inventory is an audit-only update. The running application remains SQLite-backed; no deployment or production runtime cutover was performed.
