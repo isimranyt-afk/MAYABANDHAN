@@ -128,7 +128,7 @@ function renderLiveUsers(users){
   const row=document.createElement('div');row.className='live-user-row'+(user.is_official?' live-user-official':'');
   const avatar=liveText('span','live-user-avatar'+(user.has_status?' has-character-status':''),'');
   if(user.is_official){const logo=document.createElement('img');logo.src=liveAvatarFor(user.id);logo.alt='Love Is Everything';avatar.appendChild(logo)}else avatar.textContent=liveAvatarFor(user.id);
-  if(user.has_status){avatar.title='প্রোফাইল ও স্ট্যাটাস দেখতে চাপ দিন';avatar.addEventListener('click',e=>{e.stopPropagation();openLiveUserProfile(user)})}
+  if(user.has_status){avatar.title='প্রোফাইল ও স্ট্যাটাস দেখতে চাপ দিন';avatar.addEventListener('click',e=>{e.stopPropagation();openUserStories(user.id,user.name)})}
   const details=liveText('button','live-user-details','');details.type='button';
   const nameLine=liveText('span','live-user-name-line','');nameLine.appendChild(liveText('b','',user.name));nameLine.appendChild(liveText('i',user.is_official?'live-verified-badge':'live-normal-check','✓'));details.appendChild(nameLine);
   details.appendChild(liveText('small',user.is_official?'is-online':user.online?'is-online':'',user.is_official?liveUiText('official'):user.online?liveUiText('online'):liveUiText('offline')));
@@ -149,7 +149,8 @@ function openLiveUserProfile(user){
  api('/api/live/profile/'+encodeURIComponent(user.id)).then(data=>{
   const modal=$('#liveUserProfileModal');$('#liveUserProfileName').textContent=data.user.name;$('#liveUserProfileUid').textContent=data.user.public_uid||'—';
   $('#liveUserProfileStatusCount').textContent=data.statuses.length?'স্ট্যাটাস আছে':'কোনো সক্রিয় স্ট্যাটাস নেই';
-  const view=$('#liveUserProfileViewStatus');view.disabled=!data.statuses.length;view.onclick=()=>openUserStories(user.id,data.user.name);
+  const about=$('#liveUserProfileAbout');if(about){about.textContent=data.user.about||'এখনো About লেখা হয়নি';}
+  const view=$('#liveUserProfileViewStatus');if(view)view.remove();
   $('#liveUserProfileOpenChat').onclick=()=>{modal.classList.add('hidden');openLiveChat(user)};modal.classList.remove('hidden');
  }).catch(e=>toast(e.message));
 }
@@ -243,6 +244,7 @@ async function loadUserProfile(){
  const profile=await api('/api/profile/'+encodeURIComponent(uid));
  displayName=profile.name||displayName;localStorage.maya_name=displayName;
  const name=$('#userProfileName'),phone=$('#userProfilePhone');
+ const aboutInput=$('#userAboutInput'),aboutText=$('#userAboutText');if(aboutInput){aboutInput.value=profile.about||'';aboutInput.classList.add('hidden')}if(aboutText){aboutText.textContent=profile.about||'এখনো About লেখা হয়নি';aboutText.classList.remove('hidden')}$('#userAboutSave')?.classList.add('hidden')
  if(name)name.textContent=displayName;
  if(phone)phone.textContent=profile.phone||profile.email||'—';
  const uidField=$('#userProfileUid');if(uidField)uidField.textContent=profile.public_uid||'—';
@@ -956,12 +958,16 @@ $('#deleteAccount').onclick=async()=>{if(!confirm(language==='bn'?'সব চ্
 
 
 function showAvatarChoices(){const box=$('#userAvatarChoices');if(!box)return;box.replaceChildren();USER_AVATARS.forEach(emoji=>{const btn=document.createElement('button');btn.type='button';btn.className='user-avatar-choice';btn.textContent=emoji;btn.setAttribute('aria-label','Choose '+emoji);btn.onclick=()=>{localStorage.setItem(avatarStorageKey(),emoji);renderUserAvatar();box.classList.add('hidden');toast(language==='bn'?'অ্যাভাটার বদলানো হয়েছে':language==='hi'?'अवतार बदल दिया गया':'Avatar updated')};box.appendChild(btn)});box.classList.remove('hidden')}
-function openUserProfile(){$('#userProfileModal').classList.remove('hidden');$('#userAvatarChoices').classList.add('hidden');refreshMyStories()}
+function openUserProfile(){$('#userProfileModal').classList.remove('hidden');$('#userAvatarChoices').classList.add('hidden');loadUserProfile();refreshMyStories()}
+$('#userAboutEdit').onclick=()=>{$('#userAboutInput').classList.remove('hidden');$('#userAboutSave').classList.remove('hidden');$('#userAboutText').classList.add('hidden');$('#userAboutInput').focus()};
+$('#userAboutSave').onclick=async()=>{const about=$('#userAboutInput').value.trim();try{await api('/api/profile/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:displayName,about})});$('#userAboutText').textContent=about||'এখনো About লেখা হয়নি';$('#userAboutText').classList.remove('hidden');$('#userAboutInput').classList.add('hidden');$('#userAboutSave').classList.add('hidden');toast('About আপডেট হয়েছে')}catch(e){toast(e.message)}};
+$('#userProfilePhotoPreview').onclick=()=>openUserStories(uid,displayName);
+
 
 $('#userProfileNameEdit').onclick=async()=>{const label=language==='bn'?'নতুন নাম লিখো':language==='hi'?'नया नाम लिखें':'Enter a new name';const next=window.prompt(label,displayName);if(next===null)return;const name=next.trim();if(!name){toast(language==='bn'?'নাম খালি রাখা যাবে না':language==='hi'?'नाम खाली नहीं हो सकता':'Name cannot be empty');return}try{const data=await api('/api/profile/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});displayName=data.name;localStorage.maya_name=displayName;await loadUserProfile();toast(language==='bn'?'নাম বদলে গেছে':language==='hi'?'नाम बदल गया':'Name updated')}catch(e){toast(e.message)}};
 async function refreshMyStories(){try{const data=await api('/api/live/status/'+encodeURIComponent(uid));const count=$('#userStoryCount');if(count)count.textContent=String(data.statuses.length)+'/20';const open=$('#userStoryOpen');if(open)open.disabled=!data.statuses.length;const has=!!data.statuses.length;['#userProfileAvatar','#userProfilePhotoPreview'].forEach(sel=>$(sel)?.classList.toggle('has-character-status',has))}catch(e){console.warn('Could not load own stories',e)}}
 $('#userStoryForm').onsubmit=async e=>{e.preventDefault();const input=$('#userStoryInput'),content=input.value.trim();if(!content)return;try{const data=await api('/api/live/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,icon:statusDecor[Math.floor(Math.random()*statusDecor.length)],theme:Math.floor(Math.random()*statusPalettes.length)})});input.value='';await refreshMyStories();toast(language==='bn'?'স্ট্যাটাস শেয়ার হয়েছে':language==='hi'?'स्टेटस शेयर हो गया':'Status shared')}catch(err){toast(err.message)}};
-$('#userStoryOpen').onclick=()=>openUserStories(uid,displayName);
+
 $('#profileMenuToggle').onclick=openUserProfile;
 $('#userAvatarEdit').onclick=showAvatarChoices;
 $('#userProfileClose').onclick=()=>$('#userProfileModal').classList.add('hidden');

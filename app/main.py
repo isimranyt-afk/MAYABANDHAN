@@ -61,6 +61,8 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS qa (key TEXT NOT NULL, answer TEXT NOT NULL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_qa_key ON qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT, mode TEXT, character_id INTEGER, adult INTEGER DEFAULT 0, created REAL)')
+    user_cols=[r[1] for r in con.execute('PRAGMA table_info(users)').fetchall()]
+    if 'about' not in user_cols: con.execute("ALTER TABLE users ADD COLUMN about TEXT NOT NULL DEFAULT ''")
     con.execute('CREATE TABLE IF NOT EXISTS auth_accounts (user_id TEXT PRIMARY KEY, email TEXT UNIQUE, phone TEXT UNIQUE, password_hash TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_remember_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_recovery_devices (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created REAL NOT NULL)')
@@ -3417,6 +3419,7 @@ async def get_reminder(user_id:str,character_id:int,request:Request,language:str
 
 class ProfileUpdate(BaseModel):
     name:str=Field(min_length=1,max_length=60)
+    about:str=Field(default='',max_length=500)
 
 class ProfileAvatarUpload(BaseModel):
     data_url:str=Field(min_length=100,max_length=3500000)
@@ -3510,12 +3513,12 @@ def get_live_profile(user_id:str,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     if user_id==me: raise HTTPException(400,'নিজের প্রোফাইল আলাদা করে খুলতে হবে')
-    c=db();row=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone()
+    c=db();row=c.execute('SELECT u.id,u.name,u.about FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone()
     if not row: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     now=time.time();statuses=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC',(user_id,now)).fetchall()
     friend=bool(c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,user_id)).fetchone())
     favorite=bool(c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,user_id)).fetchone())
-    c.close();return {'user':{'id':row['id'],'public_uid':_public_uid_map(c).get(row['id']),'name':row['name'] or 'বন্ধু','is_friend':friend,'is_favorite':favorite},'statuses':[dict(s) for s in statuses]}
+    public_uid=_public_uid_map(c).get(row['id']);c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'is_friend':friend,'is_favorite':favorite},'statuses':[dict(s) for s in statuses]}
 
 @app.get('/api/live/users')
 def live_users(request:Request):
@@ -3613,7 +3616,7 @@ def create_live_status(x:UserStatusCreate,request:Request):
     count=c.execute('SELECT count(*) FROM user_statuses WHERE user_id=? AND expires>?',(me,now)).fetchone()[0]
     if count>=20:
         c.close(); raise HTTPException(409,'একসঙ্গে সর্বোচ্চ ২০টি স্ট্যাটাস রাখা যাবে')
-    cur=c.execute('INSERT INTO user_statuses(user_id,content,icon,theme,created,expires) VALUES(?,?,?,?,?,?)',(me,content,x.icon,x.theme,now,now+600))
+    cur=c.execute('INSERT INTO user_statuses(user_id,content,icon,theme,created,expires) VALUES(?,?,?,?,?,?)',(me,content,x.icon,x.theme,now,now+86400))
     row=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE id=?',(cur.lastrowid,)).fetchone()
     c.commit();c.close()
     return {'ok':True,'status':dict(row),'count':count+1}
@@ -3700,11 +3703,11 @@ def _public_uid_map(c):
 @app.get('/api/profile/{user_id}')
 def get_profile(user_id:str,request:Request):
     require_user(request,user_id)
-    c=db(); row=c.execute('SELECT u.name,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); c.close()
+    c=db(); row=c.execute('SELECT u.name,u.about,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); c.close()
     if not row: raise HTTPException(404,'Profile not found')
     folder,key=_profile_avatar_path(user_id)
     avatar=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
-    return {'name':row['name'] or 'বন্ধু','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '', 'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
+    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '', 'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
 
 @app.get('/api/profile/{user_id}/avatar')
 def get_profile_avatar(user_id:str,request:Request):
@@ -3741,7 +3744,7 @@ def update_profile(user_id:str,x:ProfileUpdate,request:Request):
     require_user(request,user_id)
     name=' '.join(x.name.split()).strip()
     if not name: raise HTTPException(400,'নাম লিখুন')
-    c=db(); cur=c.execute('UPDATE users SET name=? WHERE id=?',(name,user_id)); c.commit(); c.close()
+    c=db(); cur=c.execute('UPDATE users SET name=?,about=? WHERE id=?',(name,' '.join(x.about.split()).strip(),user_id)); c.commit(); c.close()
     if not cur.rowcount: raise HTTPException(404,'Profile not found')
     return {'ok':True,'name':name}
 
