@@ -823,3 +823,17 @@ html:has(#installGate:not(.hidden))>#liveUsersButton,html:has(#launchSplash:not(
 .live-friend-hug{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid #f3b9da66;border-radius:50%;background:#ffffff12;color:#ffe1f0;font-size:21px;line-height:1;cursor:pointer}
 .live-chat-head #liveChatFavorite[hidden],.live-chat-head #liveChatAddFriend[hidden]{display:none!important}
 .public-friend-remove{min-width:76px}
+
+/* Friend removal confirmation: compact dialog above the Live launcher, without leaving Friends. */
+html>#liveUsersButton{z-index:2147483644!important}
+html>#liveUsersModal{z-index:2147483643!important}
+#friendCancelDialog.friend-cancel-modal{position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid!important;place-items:center!important;padding:16px!important;box-sizing:border-box!important;background:#080510b8!important;backdrop-filter:blur(5px)}
+#friendCancelDialog.friend-cancel-modal.hidden{display:none!important}
+#friendCancelDialog .friend-cancel-card{width:min(100%,300px)!important;max-width:300px!important;max-height:unset!important;overflow:visible!important;box-sizing:border-box!important;padding:22px 18px 18px!important;border:1px solid #f5afd5aa!important;border-radius:20px!important;background:linear-gradient(145deg,#43264f,#21152f)!important;box-shadow:0 18px 54px #000b,0 0 22px #e85d9c22!important;text-align:center!important}
+#friendCancelDialog .public-friend-title{margin:0 0 10px!important;font-size:17px!important;line-height:1.35!important}
+#friendCancelDialog .public-friend-empty{margin:0 0 18px!important;padding:0!important;color:#f6e8f2!important;font-size:14px!important;line-height:1.55!important}
+#friendCancelDialog .friend-cancel-actions{display:flex!important;gap:10px!important}
+#friendCancelDialog .friend-cancel-actions button{flex:1!important;min-width:0!important;min-height:42px!important;padding:9px 12px!important;border:0!important;border-radius:12px!important;font:800 14px/1.2 inherit!important;cursor:pointer!important}
+#friendCancelDialog .friend-cancel-ok{background:linear-gradient(110deg,#ff8fbd,#e84d83)!important;color:#2b1423!important;box-shadow:0 5px 14px #e84d8340!important}
+#friendCancelDialog .friend-cancel-back{background:#ffffff18!important;border:1px solid #ffffff35!important;color:#fff!important}
+#friendCancelDialog .friend-cancel-actions button:disabled{opacity:.6!important;cursor:wait!important}
