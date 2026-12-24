@@ -4413,9 +4413,14 @@ def delete_account(user_id:str,request:Request):
     c.execute('DELETE FROM messages WHERE user_id=?',(user_id,))
     account=c.execute('SELECT email,phone FROM auth_accounts WHERE user_id=?',(user_id,)).fetchone()
     if account:
+        # A permanent deletion releases the identifier and clears its registration
+        # throttle, so the same phone/email can be used to create a fresh account.
         for identity in (account['email'],account['phone']):
             if identity:
                 c.execute('DELETE FROM auth_attempts WHERE identity=?',(identity,))
+                c.execute('DELETE FROM auth_attempts WHERE identity=?',('register:'+identity,))
+                c.execute('DELETE FROM auth_registration_otps WHERE identifier=?',(identity,))
+    c.execute('DELETE FROM auth_attempts WHERE identity=?',('forgot:'+user_id,))
     c.execute('DELETE FROM auth_remember_tokens WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM auth_recovery_devices WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM auth_password_resets WHERE user_id=?',(user_id,))
