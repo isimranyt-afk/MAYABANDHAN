@@ -3515,7 +3515,8 @@ def get_live_profile(user_id:str,request:Request):
     now=time.time();statuses=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC',(user_id,now)).fetchall()
     friend=bool(c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,user_id)).fetchone())
     favorite=bool(c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,user_id)).fetchone())
-    c.close();return {'user':{'id':row['id'],'public_uid':_public_uid_map(c).get(row['id']),'name':row['name'] or 'বন্ধু','is_friend':friend,'is_favorite':favorite},'statuses':[dict(s) for s in statuses]}
+    public_uid=_public_uid_map(c).get(row['id'])
+    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','is_friend':friend,'is_favorite':favorite},'statuses':[dict(s) for s in statuses]}
 
 @app.get('/api/live/users')
 def live_users(request:Request):
