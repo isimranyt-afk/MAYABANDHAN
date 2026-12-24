@@ -145,7 +145,7 @@ function statusSequence(p){
  const k=((slot%5)+5)%5,l=statusLanguage(p.cat,slot);
  const tags=statusTags[l]||statusTags.en;
  const emojis=[['💗','🌸','✨','🦋'],['🫶','😄','🌈','💬'],['💔','🌧️','🌱','🕊️'],['🌹','💞','🌙','💌'],['😂','🤣','🎉','😜'],['🏡','🍵','🌷','💐'],['🧸','🎀','🥰','☁️'],['💋','☕','🌆','💘'],['📚','🎒','🌻','🪁'],['🥺','💌','🌙','🫧']];
- return Array.from({length:4},(_,index)=>({text:statusLines[l][p.cat][(k+p.i+index)%5]+' · '+tags[l][p.i]+' '+(p.i+1)+' · '+(index+1)+'/4',slot,index,emoji:emojis[p.cat][index],expiresAt:slot*600000+600000}));
+ return Array.from({length:4},(_,index)=>({text:statusLines[l][p.cat][(k+p.i+index)%5]+' · '+tags[p.i]+' '+(p.i+1)+' · '+(index+1)+'/4',slot,index,emoji:emojis[p.cat][index],expiresAt:slot*600000+600000}));
 }
 let statusCloseTimer=null,statusSession=null,statusShareSelected=new Set(),storyShareDraft=null;const storyShareProcessing=new Set();
 function showStatus(p){
