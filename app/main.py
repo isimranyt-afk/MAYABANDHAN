@@ -598,12 +598,12 @@ def qa_answer(text, connection=None):
     if learned:
         row=con.execute('SELECT answer FROM qa WHERE key=? ORDER BY RANDOM() LIMIT 1',(learned['qa_key'],)).fetchone()
         if row:
-            if own_connection: con.close(); return row['answer']
+            if own_connection: con.close()
+            return row['answer']
     row=con.execute('SELECT answer FROM qa WHERE key=? ORDER BY RANDOM() LIMIT 1',(key,)).fetchone()
     if row:
-        if own_connection: con.close(); return row['answer']
-    # Do not scan every saved question with SequenceMatcher on every unknown turn.
-    # The feature index narrows the search to at most 60 candidates.
+        if own_connection: con.close()
+        return row['answer']
     features=list(_smart_features(key))[:24]
     if len(_smart_tokens(key))>=2 and features:
         ph=','.join('?' for _ in features)
@@ -627,7 +627,9 @@ def qa_answer(text, connection=None):
                     con.execute('INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)',(key,best[1]))
                     row=con.execute('SELECT answer FROM qa WHERE key=? ORDER BY RANDOM() LIMIT 1',(best[1],)).fetchone()
                     if row:
-                        con.commit(); if own_connection: con.close(); return row['answer']
+                        con.commit()
+                        if own_connection: con.close()
+                        return row['answer']
     if own_connection: con.close()
     return None
 
@@ -645,7 +647,8 @@ def multilingual_qa_answer(text, language, connection=None):
     last=state['last_rowid'] if state else 0
     chosen=next((row for row in rows if row['rowid']>last),rows[0])
     con.execute('INSERT INTO multilingual_qa_rotation(language,key,last_rowid) VALUES(?,?,?) ON CONFLICT(language,key) DO UPDATE SET last_rowid=excluded.last_rowid',(language,key,chosen['rowid']))
-    con.commit(); if own_connection: con.close()
+    con.commit()
+    if own_connection: con.close()
     return chosen['answer']
 
 def romantic_answer(text, connection=None):
@@ -1976,7 +1979,8 @@ def _legacy_translation_index(connection=None):
     c=connection or db()
     exists=c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_translations'").fetchone()
     if not exists:
-        if own_connection: c.close(); return {}
+        if own_connection: c.close()
+        return {}
     count=c.execute("SELECT count(*) FROM legacy_translations").fetchone()[0]
     if count!=_LEGACY_TRANSLATION_CACHE["count"]:
         index={}
@@ -3227,7 +3231,7 @@ async def chat(x:Chat,request:Request):
         }[x.language]
         provider='Safety'
     elif re.search(r"(?:\b(?:i am|i'm|ami|amar boyos|amar age)\D{0,4}(?:1[0-7]|[7-9])\s*(?:bochor|bosor|years?|yrs|yo)\b|(?:আমার বয়স|আমার বয়স|আমি)\D{0,4}(?:১[০-৭]|[০-৯]|1[0-7]|[7-9])\s*(?:বছর|years?)|\b(?:i am|i'm)\s+(?:1[0-7]|[7-9])\b|(?:मेरी उम्र|मैं)\D{0,4}(?:1[0-7]|[7-9])\s*(?:साल|वर्ष))",text,re.I):
-        user_db=db(); user_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,)); user_db.commit(); user_db.close(); answer_db=db()
+        answer_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,)); answer_db.commit()
         answer={'bn':'বুঝেছি। তাহলে আমরা শুধু বন্ধুর মতো নিরাপদ ও সম্মানজনকভাবে গল্প করব 😊','hi':'समझ गई। तो हम सिर्फ़ दोस्त की तरह सुरक्षित और सम्मानजनक बातें करेंगे 😊','en':'Understood. We’ll keep our conversation safe and respectful, just like friends 😊'}[x.language]
         provider='Safety'
     elif (not bool(u['adult'])) and re.search(r'(love|kiss|chum|hug|romance|girlfriend|boyfriend|প্রেম|ভালোবাস|চুমু|রোমান্টিক|प्यार|चुम्बन|रोमांस)',text,re.I):
