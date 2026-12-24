@@ -736,7 +736,9 @@ def _identity_profile(cid, base):
     }
     return profile
 
+@lru_cache(maxsize=200)
 def profile_context(cid):
+    """Build each deterministic companion profile once, then reuse it across chat turns."""
     existing=next((x for x in ALL_CHARS if x.get('id')==cid),None)
     base=existing or ai_companion_profile(cid)
     return _identity_profile(cid,base) if base and 20 <= cid < 220 else base
