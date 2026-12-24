@@ -72,10 +72,10 @@ function closeComingSoon(){const screen=$('#comingSoonScreen');if(!screen)return
 $('#comingSoonBack')?.addEventListener('click',closeComingSoon);
 function setSupportedLanguage(selected){
  if(!ACTIVE_LANGUAGES.includes(selected))return;
+ if(!['bn','hi','en'].includes(selected)){showComingSoon(selected,'app');$('#language').value=language;$('#authLanguage').value=language;return}
  language=selected;localStorage.maya_language=language;$('#language').value=language;$('#authLanguage').value=language;closeComingSoon();applyLanguage();
  renderCards();window.mountMayaAICompanions?.();if(userStoryItems.length&&userStoryOwner)renderUserStory();if(liveOtherUser)refreshLiveUsers();
  if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}
- if(!['bn','hi','en'].includes(language))loadLanguageSpecificContent().catch(e=>console.warn('Selected-language translation unavailable:',e));
 }
 // All listed app languages can be selected; translated interface copy is cached per language.
 
@@ -131,7 +131,7 @@ function renderLiveUsers(users){
   const row=document.createElement('div');row.className='live-user-row'+(user.is_official?' live-user-official':'');
   const avatar=liveText('span','live-user-avatar'+(user.has_status?' has-character-status':''),'');
   if(user.is_official){const logo=document.createElement('img');logo.src=liveAvatarFor(user.id);logo.alt='Love Is Everything';avatar.appendChild(logo)}else avatar.textContent=liveAvatarFor(user.id);
-  avatar.title=liveUiText('profile');avatar.style.cursor='pointer';avatar.addEventListener('click',e=>{e.stopPropagation();openLiveUserProfile(user)})
+  avatar.title=liveUiText('profile');avatar.style.cursor='pointer';avatar.addEventListener('click',e=>{e.stopPropagation();openLiveUserActions(user)})
   const details=liveText('button','live-user-details','');details.type='button';
   const nameLine=liveText('span','live-user-name-line','');nameLine.appendChild(liveText('b','',user.name));nameLine.appendChild(liveText('i',user.is_official?'live-verified-badge':'live-normal-check','✓'));details.appendChild(nameLine);
   details.appendChild(liveText('small',user.is_official?'is-online':user.online?'is-online':'',user.is_official?liveUiText('official'):user.online?liveUiText('online'):liveUiText('offline')));
@@ -141,12 +141,15 @@ function renderLiveUsers(users){
   details.onclick=e=>{e.stopPropagation();openLiveChat(user)};
   const actions=liveText('span','live-user-actions','');
   if(!user.is_official){
-   const profile=liveText('button','live-user-profile-btn','ⓘ');profile.type='button';profile.title='প্রোফাইল দেখুন';profile.onclick=e=>{e.stopPropagation();openLiveUserProfile(user)};
-   const add=liveText('button','live-user-add-friend','');add.type='button';add.title='ফ্রেন্ড রিকোয়েস্ট পাঠান';add.setAttribute('aria-label','ফ্রেন্ড যোগ করুন');add.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4ZM5 20a6 6 0 0 1 12 0M19 8v6m-3-3h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';add.onclick=async e=>{e.stopPropagation();const value=user.public_uid||'';if(!value){toast('UID পাওয়া যায়নি');return}try{const r=await api('/api/friends/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiver_uid:value})});toast(r.status==='accepted'?'তোমরা এখন বন্ধু':'ফ্রেন্ড রিকোয়েস্ট পাঠানো হয়েছে');refreshLiveUsers()}catch(err){toast(err.message)}};
+   const add=liveText('button','live-user-add-friend','');add.type='button';add.title='ফ্রেন্ড রিকোয়েস্ট পাঠান';add.setAttribute('aria-label','ফ্রেন্ড যোগ করুন');add.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4ZM5 20a6 6 0 0 1 12 0M19 8v6m-3-3h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';add.onclick=async e=>{e.stopPropagation();const value=user.public_uid||'';if(!value){toast('UID পাওয়া যায়নি');return}try{const r=await api('/api/friends/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiver_uid:value})});add.disabled=true;add.classList.add('request-sent');add.textContent='✓';add.title=r.status==='accepted'?'তোমরা এখন বন্ধু':(words[language]?.friendRequestSent||'Friend request sent');add.setAttribute('aria-label',add.title);toast(add.title);refreshLiveUsers()}catch(err){toast(err.message)}};
    actions.append(profile,add);
   }
   row.append(avatar,details,actions,liveText('span','live-user-arrow','›'));row.addEventListener('click',()=>openLiveChat(user));box.appendChild(row);
  });
+}
+function openLiveUserActions(user){
+ let overlay=$('#liveUserActionChooser');if(!overlay){overlay=document.createElement('div');overlay.id='liveUserActionChooser';overlay.className='live-user-action-chooser hidden';overlay.innerHTML='<div class="live-user-action-card"><button type="button" class="live-user-action-close" aria-label="Close">×</button><h3></h3><button type="button" class="live-user-action-profile"></button><button type="button" class="live-user-action-status"></button></div>';document.body.appendChild(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay||e.target.closest('.live-user-action-close'))overlay.classList.add('hidden')})}
+ const card=overlay.querySelector('.live-user-action-card'),title=card.querySelector('h3'),profile=card.querySelector('.live-user-action-profile'),status=card.querySelector('.live-user-action-status');title.textContent=user.name;profile.textContent=language==='bn'?'প্রোফাইল দেখুন':language==='hi'?'प्रोफ़ाइल देखें':'View Profile';profile.onclick=()=>{overlay.classList.add('hidden');openLiveUserProfile(user)};status.classList.toggle('hidden',!user.has_status);status.textContent=language==='bn'?'DP স্ট্যাটাস দেখুন':language==='hi'?'DP स्टेटस देखें':'View DP Status';status.onclick=()=>{overlay.classList.add('hidden');openUserStories(user.id,user.name)};overlay.classList.remove('hidden');
 }
 function openLiveUserProfile(user){
  api('/api/live/profile/'+encodeURIComponent(user.id)).then(data=>{
@@ -158,14 +161,14 @@ function openLiveUserProfile(user){
  }).catch(e=>toast(e.message));
 }
 function openLiveChat(user){
- liveOtherUser=user;liveLastMessageId=0;const chatName=$('#liveChatName');chatName.replaceChildren(document.createTextNode(user.name));if(user.is_official){const verified=document.createElement('i');verified.className='live-verified-badge';verified.textContent='✓';chatName.appendChild(verified)}const chatAvatar=$('#liveChatAvatar');chatAvatar.replaceChildren();if(user.is_official){const logo=document.createElement('img');logo.src=liveAvatarFor(user.id);logo.alt='Love Is Everything';chatAvatar.appendChild(logo)}else chatAvatar.textContent=liveAvatarFor(user.id);chatAvatar.classList.toggle('has-character-status',!!user.has_status);chatAvatar.onclick=()=>openLiveUserProfile(user);chatAvatar.style.cursor='pointer';$('#liveChatForm').classList.toggle('hidden',!!user.is_official);
+ liveOtherUser=user;liveLastMessageId=0;const chatName=$('#liveChatName');chatName.replaceChildren(document.createTextNode(user.name));if(user.is_official){const verified=document.createElement('i');verified.className='live-verified-badge';verified.textContent='✓';chatName.appendChild(verified)}const chatAvatar=$('#liveChatAvatar');chatAvatar.replaceChildren();if(user.is_official){const logo=document.createElement('img');logo.src=liveAvatarFor(user.id);logo.alt='Love Is Everything';chatAvatar.appendChild(logo)}else chatAvatar.textContent=liveAvatarFor(user.id);chatAvatar.classList.toggle('has-character-status',!!user.has_status);chatAvatar.onclick=()=>openLiveUserActions(user);chatAvatar.style.cursor='pointer';$('#liveChatForm').classList.toggle('hidden',!!user.is_official);
  $('#liveChatPane').classList.remove('hidden');$('#liveUsersList').classList.add('hidden');$('#liveChatMessages').replaceChildren();pollLiveMessages();
 }
 function renderLiveMessage(message){
  const box=$('#liveChatMessages');let row;
  if(String(message.content||'').startsWith('MAYA_FRIEND_REQUEST:')){
   let request;try{request=JSON.parse(message.content.slice('MAYA_FRIEND_REQUEST:'.length))}catch{request={}};
-  row=liveText('div','live-message friend-request-card','');row.dataset.requestId=String(request.request_id||'');
+  row=liveText('div','live-message friend-request-card'+(message.sender_id===uid?' mine':''),'');row.dataset.requestId=String(request.request_id||'');
   const w=words[language]||words.en;row.appendChild(liveText('b','',message.sender_id===uid?(w.friendRequestSent||'ফ্রেন্ড রিকোয়েস্ট পাঠানো হয়েছে'):(w.friendRequestReceived||'🤝 {name} sent you a friend request.').replace('{name}',request.sender_name||'User')));
   if(request.status==='accepted')row.appendChild(liveText('p','friend-request-state',w.friendNowFriends||'✓ তোমরা এখন বন্ধু'));
   else if(request.status==='rejected')row.appendChild(liveText('p','friend-request-state',w.friendRequestDeclined||'রিকোয়েস্ট গ্রহণ করা হয়নি'));
@@ -178,7 +181,7 @@ function renderLiveMessage(message){
  }else if(String(message.content||'').startsWith('MAYA_STORY_REF:')){
   let ref;try{ref=JSON.parse(message.content.slice('MAYA_STORY_REF:'.length))}catch{ref=null}
   if(ref&&ref.type==='story_reference'){
-   row=liveText('div','live-message story-reference','❤️ '+ref.actor+' '+liveUiText(ref.action==='like'?'likedStory':'commentedStory'));
+   row=liveText('div','live-message story-reference'+(message.sender_id===uid?' mine':''),'❤️ '+ref.actor+' '+liveUiText(ref.action==='like'?'likedStory':'commentedStory'));
    row.appendChild(liveText('div','story-reference-caption','“'+(ref.story||'')+'”'));
    if(ref.action==='comment')row.appendChild(liveText('div','story-reference-comment','💬 '+(ref.comment||'')));
   }
@@ -247,7 +250,7 @@ async function loadUserProfile(){
  const profile=await api('/api/profile/'+encodeURIComponent(uid));
  displayName=profile.name||displayName;localStorage.maya_name=displayName;
  const name=$('#userProfileName'),phone=$('#userProfilePhone');
- const aboutInput=$('#userAboutInput'),aboutText=$('#userAboutText');if(aboutInput){aboutInput.value=profile.about||'';aboutInput.classList.add('hidden')}if(aboutText){aboutText.textContent=profile.about||'এখনো About লেখা হয়নি';aboutText.classList.remove('hidden')}$('#userAboutSave')?.classList.add('hidden')
+ const aboutInput=$('#userAboutInput'),aboutText=$('#userAboutText');if(aboutInput){aboutInput.value=profile.about||'';aboutInput.classList.add('hidden')}if(aboutText){aboutText.textContent=profile.about||window.mayaProfileEmptyAbout||'No About information yet.';aboutText.classList.remove('hidden')}$('#userAboutSave')?.classList.add('hidden')
  if(name)name.textContent=displayName;
  if(phone)phone.textContent=profile.phone||profile.email||'—';
  const uidField=$('#userProfileUid');if(uidField)uidField.textContent=profile.public_uid||'—';
@@ -264,6 +267,13 @@ function applyLanguage(){
  }[language]||localizedUiCopy[language]||{eyebrow:'YOUR LITTLE WORLD OF CONVERSATIONS',home:'Home',back:'Back',clear:'Clear chat',voice:'Tap to speak',profile:'View status',wall:'Chat wallpaper',delete:'Delete all my chats and data'};
  const set=(id,key)=>{const el=$(id);if(el&&w[key])el.textContent=w[key]};
  const pui=w.profileUi||{};
+ const profileCopy={
+  bn:{heading:'আমার প্রোফাইল',phone:'মোবাইল নম্বর',about:'পরিচয়',edit:'পরিচয় সম্পাদনা',save:'সেভ',aboutPlaceholder:'নিজের সম্পর্কে কিছু লিখুন…',myStories:'আমার স্টোরি',addStatus:'অ্যাড স্ট্যাটাস',newStatus:'নতুন স্ট্যাটাস',shareStatus:'স্ট্যাটাস শেয়ার করো',uid:'ইউজার আইডি',changeAvatar:'প্রোফাইল ছবি বদলান',back:'প্রোফাইলে ফিরে যান',cancel:'অ্যাকাউন্ট বাতিল',noAbout:'এখনো পরিচয় লেখা হয়নি'},
+  hi:{heading:'मेरी प्रोफ़ाइल',phone:'मोबाइल नंबर',about:'परिचय',edit:'परिचय संपादित करें',save:'सेव करें',aboutPlaceholder:'अपने बारे में कुछ लिखें…',myStories:'मेरी स्टोरी',addStatus:'स्टेटस जोड़ें',newStatus:'नया स्टेटस',shareStatus:'स्टेटस शेयर करें',uid:'यूज़र आईडी',changeAvatar:'प्रोफ़ाइल फ़ोटो बदलें',back:'प्रोफ़ाइल पर वापस जाएँ',cancel:'अकाउंट रद्द करें',noAbout:'अभी परिचय नहीं लिखा गया है'},
+  en:{heading:'My Profile',phone:'Phone number',about:'About',edit:'Edit About',save:'Save',aboutPlaceholder:'Write something about yourself…',myStories:'My Stories',addStatus:'Add Status',newStatus:'New Status',shareStatus:'Share Status',uid:'User ID',changeAvatar:'Change profile photo',back:'Back to profile',cancel:'Cancel account',noAbout:'No About information yet.'}
+ }[language]||{};
+ if(profileCopy.heading){$('#userProfileHeading').textContent=profileCopy.heading;$('#userProfilePhoneLabel').textContent=profileCopy.phone;$('#userAboutTitle').textContent=profileCopy.about;$('#profileAboutTitle').textContent=profileCopy.about;$('#userAboutEdit').setAttribute('aria-label',profileCopy.edit);$('#userAboutEdit').title=profileCopy.edit;$('#userAboutSave').textContent=profileCopy.save;$('#userAboutInput').placeholder=profileCopy.aboutPlaceholder;$('#userStoryHeading').textContent=profileCopy.myStories;$('#userAddStatus').lastElementChild.textContent=profileCopy.addStatus;$('#userStatusComposer').querySelector('h3').textContent=profileCopy.newStatus;$('#userStoryPost').textContent=profileCopy.shareStatus;document.querySelectorAll('.user-profile-field small').forEach(el=>{if(el.id==='userProfilePhoneLabel')return;if(el.textContent==='UID'||el.dataset.profileLabel==='uid'){el.textContent=profileCopy.uid;el.dataset.profileLabel='uid'}});$('#userAvatarEdit').setAttribute('aria-label',profileCopy.changeAvatar);$('#userProfileClose').setAttribute('aria-label',profileCopy.back);$('#cancelAccount').textContent=profileCopy.cancel;$('#cancelAccount').setAttribute('aria-label',profileCopy.cancel);window.mayaProfileEmptyAbout=profileCopy.noAbout}
+
  if(pui.about){$('#userAboutTitle').textContent=pui.about;$('#profileAboutTitle').textContent=pui.about}
  if(pui.edit){$('#userAboutEdit').setAttribute('aria-label',pui.edit);$('#userAboutEdit').setAttribute('title',pui.edit);}
  if(pui.save)$('#userAboutSave').textContent=pui.save;
@@ -991,7 +1001,7 @@ $('#deleteAccount')?.addEventListener('click',()=>performPermanentAccountDeletio
 function closeAvatarChoices(){const panel=$('.user-profile-panel'),box=$('#userAvatarChoices'),toggle=$('#userAvatarEdit');panel?.classList.remove('avatar-mode');$('#userProfileModal')?.classList.remove('avatar-open');box?.classList.add('hidden');if(toggle){toggle.textContent='✎';toggle.setAttribute('aria-label',(authLocales[language]||authLocales.bn).changeAvatar||'Change avatar')}}
 function openUserProfile(){$('#userProfileModal').classList.remove('hidden');$('#userAvatarChoices').classList.add('hidden');loadUserProfile();refreshMyStories()}
 $('#userAboutEdit').onclick=()=>{$('#userProfileModal').classList.add('about-edit-open');$('#userAboutInput').classList.remove('hidden');$('#userAboutSave').classList.remove('hidden');$('#userAboutText').classList.add('hidden');$('#userAboutInput').focus()};
-$('#userAboutSave').onclick=async()=>{const about=$('#userAboutInput').value.trim();try{await api('/api/profile/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:displayName,about})});$('#userAboutText').textContent=about||'এখনো About লেখা হয়নি';$('#userAboutText').classList.remove('hidden');$('#userAboutInput').classList.add('hidden');$('#userAboutSave').classList.add('hidden');$('#userProfileModal').classList.remove('about-edit-open');toast(language==='bn'?'About আপডেট হয়েছে':language==='hi'?'About अपडेट हो गया':'About updated')}catch(e){toast(e.message)}};
+$('#userAboutSave').onclick=async()=>{const about=$('#userAboutInput').value.trim();try{await api('/api/profile/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:displayName,about})});$('#userAboutText').textContent=about||window.mayaProfileEmptyAbout||'No About information yet.';$('#userAboutText').classList.remove('hidden');$('#userAboutInput').classList.add('hidden');$('#userAboutSave').classList.add('hidden');$('#userProfileModal').classList.remove('about-edit-open');toast(language==='bn'?'About আপডেট হয়েছে':language==='hi'?'About अपडेट हो गया':'About updated')}catch(e){toast(e.message)}};
 $('#userProfilePhotoPreview').onclick=()=>openUserStories(uid,displayName);
 
 
@@ -1173,27 +1183,28 @@ function applyAuthLanguage(){
  const sel=$('#authLanguage');if(sel)sel.value=language;
  setAuthMode(authMode);applyBrandLanguage();
 }
-$('#authLanguage')?.addEventListener('change',e=>{const selected=e.target.value;if(!authLocales[selected])return;language=selected;localStorage.maya_language=language;closeComingSoon();applyAuthLanguage()});
+$('#authLanguage')?.addEventListener('change',e=>{const selected=e.target.value;if(!authLocales[selected])return;if(!['bn','hi','en'].includes(selected)){showComingSoon(selected,'auth');e.target.value=language;return}language=selected;localStorage.maya_language=language;closeComingSoon();applyAuthLanguage()});
 const authOtpUi={
- bn:{send:'Send OTP',continue:'Continue',label:'OTP এখানে দিন',fab:'এখানে OTP আসবে',title:'আপনার OTP',wait:'অপেক্ষা করুন…',ready:'OTP এসে গেছে। বাটনে চাপ দিয়ে দেখুন।',changed:'নাম, নম্বর বা পাসওয়ার্ড বদলেছে। আবার Send OTP চাপুন।',missing:'OTP আসার পর এখানে লিখুন'},
- hi:{send:'OTP भेजें',continue:'जारी रखें',label:'यहाँ OTP दर्ज करें',fab:'OTP यहाँ आएगा',title:'आपका OTP',wait:'कृपया प्रतीक्षा करें…',ready:'OTP आ गया है। बटन दबाकर देखें।',changed:'नाम, नंबर या पासवर्ड बदल गया। फिर से OTP भेजें।',missing:'OTP आने के बाद यहाँ दर्ज करें'},
- en:{send:'Send OTP',continue:'Continue',label:'Enter OTP here',fab:'OTP will appear here',title:'Your OTP',wait:'Please wait…',ready:'Your OTP is ready. Tap the button to view it.',changed:'Your name, number, or password changed. Send a new OTP.',missing:'Enter the OTP here when it arrives'},
- ta:{send:'OTP அனுப்பு',continue:'தொடரவும்',label:'OTP-ஐ இங்கே உள்ளிடவும்',fab:'OTP இங்கே வரும்',title:'உங்கள் OTP',wait:'காத்திருக்கவும்…',ready:'OTP வந்துவிட்டது. பொத்தானைத் தட்டவும்.',changed:'பெயர், எண் அல்லது கடவுச்சொல் மாறியது. மீண்டும் OTP அனுப்பவும்.',missing:'OTP வந்ததும் இங்கே உள்ளிடவும்'},
- te:{send:'OTP పంపండి',continue:'కొనసాగించండి',label:'OTP ఇక్కడ నమోదు చేయండి',fab:'OTP ఇక్కడ వస్తుంది',title:'మీ OTP',wait:'దయచేసి వేచి ఉండండి…',ready:'OTP వచ్చింది. బటన్‌ను నొక్కి చూడండి.',changed:'పేరు, నంబర్ లేదా పాస్‌వర్డ్ మారింది. మళ్లీ OTP పంపండి.',missing:'OTP వచ్చిన తర్వాత ఇక్కడ నమోదు చేయండి'},
- mr:{send:'OTP पाठवा',continue:'पुढे जा',label:'OTP येथे टाका',fab:'OTP येथे येईल',title:'तुमचा OTP',wait:'कृपया थांबा…',ready:'OTP आला आहे. बटण दाबून पाहा.',changed:'नाव, क्रमांक किंवा पासवर्ड बदलला. पुन्हा OTP पाठवा.',missing:'OTP आल्यावर येथे टाका'},
- gu:{send:'OTP મોકલો',continue:'ચાલુ રાખો',label:'OTP અહીં દાખલ કરો',fab:'OTP અહીં આવશે',title:'તમારો OTP',wait:'કૃપા કરીને રાહ જુઓ…',ready:'OTP આવી ગયો છે. બટન દબાવી જુઓ.',changed:'નામ, નંબર અથવા પાસવર્ડ બદલાયો. ફરી OTP મોકલો.',missing:'OTP આવ્યા પછી અહીં દાખલ કરો'},
- kn:{send:'OTP ಕಳುಹಿಸಿ',continue:'ಮುಂದುವರಿಸಿ',label:'OTP ಅನ್ನು ಇಲ್ಲಿ ನಮೂದಿಸಿ',fab:'OTP ಇಲ್ಲಿ ಬರುತ್ತದೆ',title:'ನಿಮ್ಮ OTP',wait:'ದಯವಿಟ್ಟು ಕಾಯಿರಿ…',ready:'OTP ಬಂದಿದೆ. ಬಟನ್ ಒತ್ತಿ ನೋಡಿ.',changed:'ಹೆಸರು, ಸಂಖ್ಯೆ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಗಿದೆ. ಮತ್ತೆ OTP ಕಳುಹಿಸಿ.',missing:'OTP ಬಂದ ನಂತರ ಇಲ್ಲಿ ನಮೂದಿಸಿ'},
- ml:{send:'OTP അയയ്ക്കുക',continue:'തുടരുക',label:'OTP ഇവിടെ നൽകുക',fab:'OTP ഇവിടെ വരും',title:'നിങ്ങളുടെ OTP',wait:'ദയവായി കാത്തിരിക്കുക…',ready:'OTP എത്തി. ബട്ടൺ അമർത്തി നോക്കൂ.',changed:'പേര്, നമ്പർ അല്ലെങ്കിൽ പാസ്‌വേഡ് മാറി. വീണ്ടും OTP അയയ്ക്കുക.',missing:'OTP വന്ന ശേഷം ഇവിടെ നൽകുക'},
- pa:{send:'OTP ਭੇਜੋ',continue:'ਜਾਰੀ ਰੱਖੋ',label:'OTP ਇੱਥੇ ਦਰਜ ਕਰੋ',fab:'OTP ਇੱਥੇ ਆਵੇਗਾ',title:'ਤੁਹਾਡਾ OTP',wait:'ਕਿਰਪਾ ਕਰਕੇ ਉਡੀਕ ਕਰੋ…',ready:'OTP ਆ ਗਿਆ ਹੈ। ਬਟਨ ਦਬਾ ਕੇ ਵੇਖੋ।',changed:'ਨਾਮ, ਨੰਬਰ ਜਾਂ ਪਾਸਵਰਡ ਬਦਲ ਗਿਆ। ਮੁੜ OTP ਭੇਜੋ।',missing:'OTP ਆਉਣ ਤੋਂ ਬਾਅਦ ਇੱਥੇ ਦਰਜ ਕਰੋ'},
- ur:{send:'OTP بھیجیں',continue:'جاری رکھیں',label:'OTP یہاں درج کریں',fab:'OTP یہاں آئے گا',title:'آپ کا OTP',wait:'براہِ کرم انتظار کریں…',ready:'OTP آ گیا ہے۔ بٹن دبا کر دیکھیں۔',changed:'نام، نمبر یا پاس ورڈ بدل گیا۔ دوبارہ OTP بھیجیں۔',missing:'OTP آنے کے بعد یہاں درج کریں'},
- or:{send:'OTP ପଠାନ୍ତୁ',continue:'ଜାରି ରଖନ୍ତୁ',label:'OTP ଏଠାରେ ଦିଅନ୍ତୁ',fab:'OTP ଏଠାକୁ ଆସିବ',title:'ଆପଣଙ୍କ OTP',wait:'ଦୟାକରି ଅପେକ୍ଷା କରନ୍ତୁ…',ready:'OTP ଆସିଗଲା। ବଟନ୍ ଦବାଇ ଦେଖନ୍ତୁ।',changed:'ନାମ, ନମ୍ବର କିମ୍ବା ପାସୱାର୍ଡ ବଦଳିଛି। ପୁଣି OTP ପଠାନ୍ତୁ।',missing:'OTP ଆସିବା ପରେ ଏଠାରେ ଦିଅନ୍ତୁ'},
- as:{send:'OTP পঠিয়াওক',continue:'আগবাঢ়ক',label:'OTP ইয়াত দিয়ক',fab:'OTP ইয়ালৈ আহিব',title:'আপোনাৰ OTP',wait:'অনুগ্ৰহ কৰি অপেক্ষা কৰক…',ready:'OTP আহি গৈছে। বুটামত টিপি চাওক।',changed:'নাম, নম্বৰ বা পাছৱৰ্ড সলনি হৈছে। পুনৰ OTP পঠিয়াওক।',missing:'OTP অহাৰ পিছত ইয়াত দিয়ক'}
+ bn:{send:'Send OTP',continue:'Continue',label:'OTP এখানে দিন',fab:'OTP',title:'আপনার OTP',wait:'অপেক্ষা করুন…',ready:'OTP এসে গেছে। বাটনে চাপ দিয়ে দেখুন।',changed:'নাম, নম্বর বা পাসওয়ার্ড বদলেছে। আবার Send OTP চাপুন।',missing:'OTP আসার পর এখানে লিখুন'},
+ hi:{send:'OTP भेजें',continue:'जारी रखें',label:'यहाँ OTP दर्ज करें',fab:'OTP',title:'आपका OTP',wait:'कृपया प्रतीक्षा करें…',ready:'OTP आ गया है। बटन दबाकर देखें।',changed:'नाम, नंबर या पासवर्ड बदल गया। फिर से OTP भेजें।',missing:'OTP आने के बाद यहाँ दर्ज करें'},
+ en:{send:'Send OTP',continue:'Continue',label:'Enter OTP here',fab:'OTP',title:'Your OTP',wait:'Please wait…',ready:'Your OTP is ready. Tap the button to view it.',changed:'Your name, number, or password changed. Send a new OTP.',missing:'Enter the OTP here when it arrives'},
+ ta:{send:'OTP அனுப்பு',continue:'தொடரவும்',label:'OTP-ஐ இங்கே உள்ளிடவும்',fab:'OTP',title:'உங்கள் OTP',wait:'காத்திருக்கவும்…',ready:'OTP வந்துவிட்டது. பொத்தானைத் தட்டவும்.',changed:'பெயர், எண் அல்லது கடவுச்சொல் மாறியது. மீண்டும் OTP அனுப்பவும்.',missing:'OTP வந்ததும் இங்கே உள்ளிடவும்'},
+ te:{send:'OTP పంపండి',continue:'కొనసాగించండి',label:'OTP ఇక్కడ నమోదు చేయండి',fab:'OTP',title:'మీ OTP',wait:'దయచేసి వేచి ఉండండి…',ready:'OTP వచ్చింది. బటన్‌ను నొక్కి చూడండి.',changed:'పేరు, నంబర్ లేదా పాస్‌వర్డ్ మారింది. మళ్లీ OTP పంపండి.',missing:'OTP వచ్చిన తర్వాత ఇక్కడ నమోదు చేయండి'},
+ mr:{send:'OTP पाठवा',continue:'पुढे जा',label:'OTP येथे टाका',fab:'OTP',title:'तुमचा OTP',wait:'कृपया थांबा…',ready:'OTP आला आहे. बटण दाबून पाहा.',changed:'नाव, क्रमांक किंवा पासवर्ड बदलला. पुन्हा OTP पाठवा.',missing:'OTP आल्यावर येथे टाका'},
+ gu:{send:'OTP મોકલો',continue:'ચાલુ રાખો',label:'OTP અહીં દાખલ કરો',fab:'OTP',title:'તમારો OTP',wait:'કૃપા કરીને રાહ જુઓ…',ready:'OTP આવી ગયો છે. બટન દબાવી જુઓ.',changed:'નામ, નંબર અથવા પાસવર્ડ બદલાયો. ફરી OTP મોકલો.',missing:'OTP આવ્યા પછી અહીં દાખલ કરો'},
+ kn:{send:'OTP ಕಳುಹಿಸಿ',continue:'ಮುಂದುವರಿಸಿ',label:'OTP ಅನ್ನು ಇಲ್ಲಿ ನಮೂದಿಸಿ',fab:'OTP',title:'ನಿಮ್ಮ OTP',wait:'ದಯವಿಟ್ಟು ಕಾಯಿರಿ…',ready:'OTP ಬಂದಿದೆ. ಬಟನ್ ಒತ್ತಿ ನೋಡಿ.',changed:'ಹೆಸರು, ಸಂಖ್ಯೆ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಗಿದೆ. ಮತ್ತೆ OTP ಕಳುಹಿಸಿ.',missing:'OTP ಬಂದ ನಂತರ ಇಲ್ಲಿ ನಮೂದಿಸಿ'},
+ ml:{send:'OTP അയയ്ക്കുക',continue:'തുടരുക',label:'OTP ഇവിടെ നൽകുക',fab:'OTP',title:'നിങ്ങളുടെ OTP',wait:'ദയവായി കാത്തിരിക്കുക…',ready:'OTP എത്തി. ബട്ടൺ അമർത്തി നോക്കൂ.',changed:'പേര്, നമ്പർ അല്ലെങ്കിൽ പാസ്‌വേഡ് മാറി. വീണ്ടും OTP അയയ്ക്കുക.',missing:'OTP വന്ന ശേഷം ഇവിടെ നൽകുക'},
+ pa:{send:'OTP ਭੇਜੋ',continue:'ਜਾਰੀ ਰੱਖੋ',label:'OTP ਇੱਥੇ ਦਰਜ ਕਰੋ',fab:'OTP',title:'ਤੁਹਾਡਾ OTP',wait:'ਕਿਰਪਾ ਕਰਕੇ ਉਡੀਕ ਕਰੋ…',ready:'OTP ਆ ਗਿਆ ਹੈ। ਬਟਨ ਦਬਾ ਕੇ ਵੇਖੋ।',changed:'ਨਾਮ, ਨੰਬਰ ਜਾਂ ਪਾਸਵਰਡ ਬਦਲ ਗਿਆ। ਮੁੜ OTP ਭੇਜੋ।',missing:'OTP ਆਉਣ ਤੋਂ ਬਾਅਦ ਇੱਥੇ ਦਰਜ ਕਰੋ'},
+ ur:{send:'OTP بھیجیں',continue:'جاری رکھیں',label:'OTP یہاں درج کریں',fab:'OTP',title:'آپ کا OTP',wait:'براہِ کرم انتظار کریں…',ready:'OTP آ گیا ہے۔ بٹن دبا کر دیکھیں۔',changed:'نام، نمبر یا پاس ورڈ بدل گیا۔ دوبارہ OTP بھیجیں۔',missing:'OTP آنے کے بعد یہاں درج کریں'},
+ or:{send:'OTP ପଠାନ୍ତୁ',continue:'ଜାରି ରଖନ୍ତୁ',label:'OTP ଏଠାରେ ଦିଅନ୍ତୁ',fab:'OTP',title:'ଆପଣଙ୍କ OTP',wait:'ଦୟାକରି ଅପେକ୍ଷା କରନ୍ତୁ…',ready:'OTP ଆସିଗଲା। ବଟନ୍ ଦବାଇ ଦେଖନ୍ତୁ।',changed:'ନାମ, ନମ୍ବର କିମ୍ବା ପାସୱାର୍ଡ ବଦଳିଛି। ପୁଣି OTP ପଠାନ୍ତୁ।',missing:'OTP ଆସିବା ପରେ ଏଠାରେ ଦିଅନ୍ତୁ'},
+ as:{send:'OTP পঠিয়াওক',continue:'আগবাঢ়ক',label:'OTP ইয়াত দিয়ক',fab:'OTP',title:'আপোনাৰ OTP',wait:'অনুগ্ৰহ কৰি অপেক্ষা কৰক…',ready:'OTP আহি গৈছে। বুটামত টিপি চাওক।',changed:'নাম, নম্বৰ বা পাছৱৰ্ড সলনি হৈছে। পুনৰ OTP পঠিয়াওক।',missing:'OTP অহাৰ পিছত ইয়াত দিয়ক'}
 };
 let authRegistrationOtpReady=false,authRegistrationOtpValue='',authOtpRevealTimer=null,authRegistrationOtpSnapshot='';
 function authOtpText(key){return (authOtpUi[language]||authOtpUi.en)[key]||authOtpUi.en[key]}
+function playOtpNotification(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C();const now=c.currentTime;[880,1320].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,now+i*.12);g.gain.exponentialRampToValueAtTime(.12,now+i*.12+.025);g.gain.exponentialRampToValueAtTime(.0001,now+i*.12+.22);o.connect(g);g.connect(c.destination);o.start(now+i*.12);o.stop(now+i*.12+.24)});setTimeout(()=>c.close(),700)}catch(e){}}
 function resetAuthRegistrationOtp(){
  if(authOtpRevealTimer){clearTimeout(authOtpRevealTimer);authOtpRevealTimer=null}
- authRegistrationOtpReady=false;authRegistrationOtpValue='';authRegistrationOtpSnapshot='';
+ authRegistrationOtpReady=false;authRegistrationOtpValue='';authRegistrationOtpSnapshot='';$('#authOtpFab')?.classList.remove('otp-ready');
  $('#authOtpLabelWrap')?.classList.add('hidden');$('#authOtpFab')?.classList.add('hidden');$('#authOtpPopup')?.classList.add('hidden');$('#authOtpDot')?.classList.add('hidden');
  if($('#authOtp'))$('#authOtp').value='';
  const shown=$('#authOtpValue');if(shown)shown.textContent='••••';
@@ -1233,12 +1244,12 @@ $('#authForm').addEventListener('submit',async e=>{
    result=await api('/api/auth/register/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier,password,name:$('#authName').value.trim(),language})});
    authRegistrationOtpValue=result.otp;authRegistrationOtpReady=true;
    authRegistrationOtpSnapshot=JSON.stringify({identifier,password,name:$('#authName').value.trim(),language});
-   $('#authOtpLabelWrap').classList.remove('hidden');$('#authOtpFab').classList.remove('hidden');$('#authOtpDot').classList.add('hidden');
+   $('#authOtpLabelWrap').classList.remove('hidden');$('#authOtpFab').classList.remove('hidden');$('#authOtpFab').classList.remove('otp-ready');$('#authOtpDot').classList.add('hidden');
    $('#authOtpLabel').textContent=authOtpText('label');$('#authOtpFabText').textContent=authOtpText('fab');$('#authOtpPopupTitle').textContent=authOtpText('title');
    const popupHint=$('#authOtpPopupHint');if(popupHint)popupHint.textContent=authOtpText('wait');
    $('#authSubmit').textContent=authOtpText('continue');
    const delay=5000+Math.floor(Math.random()*3001);
-   authOtpRevealTimer=setTimeout(()=>{if(authRegistrationOtpReady){$('#authOtpValue').textContent=authRegistrationOtpValue;$('#authOtpDot').classList.remove('hidden');const hint=$('#authOtpPopupHint');if(hint)hint.textContent=authOtpText('ready')}authOtpRevealTimer=null},delay);
+   authOtpRevealTimer=setTimeout(()=>{if(authRegistrationOtpReady){$('#authOtpValue').textContent=authRegistrationOtpValue;$('#authOtpDot').classList.remove('hidden');$('#authOtpFab').classList.add('otp-ready');playOtpNotification();const hint=$('#authOtpPopupHint');if(hint)hint.textContent=authOtpText('ready')}authOtpRevealTimer=null},delay);
    $('#authError').textContent='';
    return;
   }
