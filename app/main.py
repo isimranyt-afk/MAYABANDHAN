@@ -3861,22 +3861,6 @@ def get_public_profile_avatar(user_id:str,request:Request):
             return FileResponse(path,media_type=media,headers={'Cache-Control':'no-store'})
     raise HTTPException(404,'Profile photo not found')
 
-@app.get('/api/live/avatar/{user_id}')
-def get_live_public_avatar(user_id:str,request:Request):
-    if not _auth_session(request):
-        raise HTTPException(401,'লগইন করুন')
-    c=db()
-    exists=c.execute('SELECT 1 FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(user_id,)).fetchone()
-    c.close()
-    if not exists:
-        raise HTTPException(404,'ইউজার পাওয়া যায়নি')
-    folder,key=_profile_avatar_path(user_id)
-    for ext,media in (('jpg','image/jpeg'),('png','image/png'),('webp','image/webp')):
-        path=folder/(key+'.'+ext)
-        if path.is_file():
-            return FileResponse(path,media_type=media,headers={'Cache-Control':'private, max-age=20'})
-    raise HTTPException(404,'Profile photo not found')
-
 @app.get('/api/profile/{user_id}/avatar')
 def get_profile_avatar(user_id:str,request:Request):
     require_user(request,user_id)
