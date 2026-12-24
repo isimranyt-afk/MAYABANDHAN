@@ -148,7 +148,6 @@ function renderLiveUsers(users){
 function openLiveUserProfile(user){
  api('/api/live/profile/'+encodeURIComponent(user.id)).then(data=>{
   const modal=$('#liveUserProfileModal');$('#liveUserProfileName').textContent=data.user.name;$('#liveUserProfileUid').textContent=data.user.public_uid||'—';
-  $('#liveUserProfileStatusCount').textContent=data.statuses.length?'স্ট্যাটাস আছে':'কোনো সক্রিয় স্ট্যাটাস নেই';
   const about=$('#liveUserProfileAbout');if(about){about.textContent=data.user.about||'এখনো About লেখা হয়নি';}
   const view=$('#liveUserProfileViewStatus');if(view)view.remove();
   $('#liveUserProfileOpenChat').onclick=()=>{modal.classList.add('hidden');openLiveChat(user)};modal.classList.remove('hidden');
