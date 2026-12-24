@@ -847,3 +847,7 @@ html>#liveUsersModal{z-index:2147483643!important}
 .user-profile-account-actions .user-account-logout{border:1px solid #55e69a;background:linear-gradient(135deg,#22c96b,#087d43);color:#fff;box-shadow:0 5px 16px #12b85d40}
 .user-profile-account-actions .user-account-cancel{border:1px solid #ff657a;background:linear-gradient(135deg,#e94358,#a91636);color:#fff;box-shadow:0 5px 16px #e3264a35}
 @media(max-width:360px){.user-profile-account-actions{gap:7px}.user-profile-account-actions .privacy-delete{font-size:11px;padding:10px 6px}}
+
+/* Final OTP FAB shape override: outrank every legacy button rule without changing its drag behavior. */
+#authView #authOtpFab.auth-otp-fab{box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;width:max-content!important;min-width:0!important;max-width:calc(100vw - 24px)!important;height:auto!important;min-height:44px!important;max-height:none!important;aspect-ratio:auto!important;padding:9px 14px!important;border:1px solid #ff9abf88!important;border-radius:12px!important;background:linear-gradient(110deg,#ff8fbd,#ff4f77)!important;color:#271326!important;font:800 13px/1.35 'Hind Siliguri',sans-serif!important;letter-spacing:0!important;white-space:nowrap!important;box-shadow:0 7px 24px #0008,0 0 18px #e78bc755!important}
+#authView #authOtpFab.auth-otp-fab #authOtpFabText{display:inline!important;white-space:nowrap!important}
