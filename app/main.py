@@ -3235,7 +3235,7 @@ async def chat(x:Chat,request:Request):
         # entries. Build/search it only for explicit informational questions;
         # ordinary conversation must use the lightweight offline persona path.
         category_knowledge_intent = bool(re.search(
-            r'(?:\\b(?:what is|what are|explain|define|definition of|meaning of|how to|how does|how do|why does|why do|what causes|tell me about|information about|who was|when did|where is)\\b|মানে কী|অর্থ কী|কীভাবে|কেন হয়|কেন হয়|ব্যাখ্যা কর|বিস্তারিত বল|তথ্য দাও|কী বলে|क्या है|क्या होता|कैसे काम|कैसे करें|क्यों होता|मतलब क्या|अर्थ क्या|समझाओ|व्याख्या|जानकारी दो)', text, re.I))
+            r'(?:\b(?:what is|what are|explain|define|definition of|meaning of|how to|how does|how do|why does|why do|what causes|tell me about|information about|who was|when did|where is)\b|মানে কী|অর্থ কী|কীভাবে|কেন হয়|কেন হয়|ব্যাখ্যা কর|বিস্তারিত বল|তথ্য দাও|কী বলে|क्या है|क्या होता|कैसे काम|कैसे करें|क्यों होता|मतलब क्या|अर्थ क्या|समझाओ|व्याख्या|जानकारी दो)', text, re.I))
         if 20 <= cid < 220 and category_knowledge_intent:
             qa_result = ai_category_qa_answer((cid - 20) // 20, text, x.language, character_id=cid, include_metadata=True)
             answer = qa_result.get('reply') if isinstance(qa_result, dict) else qa_result
