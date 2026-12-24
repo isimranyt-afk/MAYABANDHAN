@@ -4181,8 +4181,9 @@ def delete_account(user_id:str,request:Request):
     # Remove every user-owned record and both sides of social/live relationships.
     c.execute('DELETE FROM live_messages WHERE sender_id=? OR receiver_id=?',(user_id,user_id))
     c.execute('DELETE FROM friend_requests WHERE sender_id=? OR receiver_id=?',(user_id,user_id))
-    c.execute('DELETE FROM friends WHERE user_id=?',(user_id,))
-    c.execute('DELETE FROM live_favorites WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM friends WHERE user_id=? OR friend_id=?',(user_id,user_id))
+    c.execute('DELETE FROM live_favorites WHERE user_id=? OR other_user_id=?',(user_id,user_id))
+    c.execute('DELETE FROM story_interactions WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM live_presence WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM user_statuses WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM messages WHERE user_id=?',(user_id,))
