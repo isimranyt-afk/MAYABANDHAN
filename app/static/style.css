@@ -749,3 +749,13 @@ html:has(#installGate:not(.hidden))>#liveUsersButton,html:has(#launchSplash:not(
 .user-profile-modal.avatar-open .user-profile-panel{max-height:82dvh!important;overflow-y:auto!important;margin-top:3vh!important;padding:38px 16px 18px!important;scrollbar-width:thin}
 .user-profile-modal.avatar-open .user-profile-close{top:8px!important;left:8px!important;z-index:3!important}
 @media(max-width:620px){.user-profile-modal.avatar-open{padding:calc(env(safe-area-inset-top) + 10vh) 10px 4vh!important}.user-profile-modal.avatar-open .user-profile-panel{margin-top:3vh!important;max-height:84dvh!important;padding-top:40px!important}.auth-otp-fab{right:12px;bottom:calc(18px + env(safe-area-inset-bottom))}}
+
+
+/* Avatar chooser: keep the profile photo and its close/change control visible,
+   and lower the picker so both sit comfortably inside the mobile viewport. */
+.user-profile-modal.avatar-open{padding:calc(env(safe-area-inset-top) + 12vh) 12px 4vh!important;align-items:flex-start!important;overflow-y:auto!important}
+.user-profile-modal.avatar-open .user-profile-panel{margin:0 auto!important;max-height:calc(100dvh - env(safe-area-inset-top) - 13vh - 12px)!important;overflow-y:auto!important;padding:16px 14px 14px!important}
+.user-profile-panel.avatar-mode .user-profile-avatar-wrap{position:relative!important;inset:auto!important;display:flex!important;justify-content:center!important;align-items:center!important;margin:4px auto 12px!important}
+.user-profile-panel.avatar-mode .user-profile-photo-preview{display:grid!important;width:96px!important;height:96px!important;margin:0 auto!important}
+.user-profile-panel.avatar-mode .user-avatar-edit{position:absolute!important;right:calc(50% - 58px)!important;bottom:0!important;width:36px!important;height:36px!important;z-index:90!important}
+.user-profile-panel.avatar-mode #userAvatarChoices{padding:8px 10px 12px!important;max-height:calc(100dvh - env(safe-area-inset-top) - 13vh - 145px)!important}
