@@ -3543,8 +3543,12 @@ def create_friend_request(x:FriendRequestCreate,request:Request):
 def accept_friend_request(request_id:int,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    now=time.time();c=db();row=c.execute('SELECT sender_id,receiver_id,status FROM friend_requests WHERE id=?',(request_id,)).fetchone()
+    now=time.time();c=db();row=c.execute('SELECT sender_id,receiver_id,status,created FROM friend_requests WHERE id=?',(request_id,)).fetchone()
     if not row or row['receiver_id']!=me: c.close();raise HTTPException(404,'ফ্রেন্ড রিকোয়েস্ট পাওয়া যায়নি')
+    if row['status']=='pending' and now-float(row['created'])>=1800:
+        c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE id=?",(now,request_id))
+        c.execute("UPDATE live_messages SET content=? WHERE sender_id=? AND receiver_id=? AND content LIKE ?",(_friend_request_message(request_id,'বন্ধু','expired'),row['sender_id'],me,'MAYA_FRIEND_REQUEST:%'))
+        c.commit();c.close();raise HTTPException(410,'ফ্রেন্ড রিকোয়েস্টের ৩০ মিনিটের মেয়াদ শেষ হয়েছে')
     if row['status']=='pending':
         c.execute("UPDATE friend_requests SET status='accepted',responded=? WHERE id=?",(now,request_id))
         c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(me,row['sender_id'],now))
@@ -3555,7 +3559,12 @@ def accept_friend_request(request_id:int,request:Request):
 def reject_friend_request(request_id:int,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    c=db();cur=c.execute("UPDATE friend_requests SET status='rejected',responded=? WHERE id=? AND receiver_id=? AND status='pending'",(time.time(),request_id,me));c.commit();c.close()
+    now=time.time();c=db();row=c.execute("SELECT sender_id,created FROM friend_requests WHERE id=? AND receiver_id=? AND status='pending'",(request_id,me)).fetchone()
+    if row and now-float(row['created'])>=1800:
+        c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE id=?",(now,request_id))
+        c.execute("UPDATE live_messages SET content=? WHERE sender_id=? AND receiver_id=? AND content LIKE ?",(_friend_request_message(request_id,'বন্ধু','expired'),row['sender_id'],me,'MAYA_FRIEND_REQUEST:%'))
+        c.commit();c.close();raise HTTPException(410,'ফ্রেন্ড রিকোয়েস্টের ৩০ মিনিটের মেয়াদ শেষ হয়েছে')
+    cur=c.execute("UPDATE friend_requests SET status='rejected',responded=? WHERE id=? AND receiver_id=? AND status='pending'",(now,request_id,me));c.commit();c.close()
     if not cur.rowcount: raise HTTPException(404,'ফ্রেন্ড রিকোয়েস্ট পাওয়া যায়নি')
     return {'ok':True,'status':'rejected'}
 
@@ -3693,7 +3702,11 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
       ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after))).fetchall()
     c.execute('UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(time.time(),other_user_id,me))
     receipts=c.execute('SELECT id,read_at,delivered_at FROM live_messages WHERE sender_id=? AND receiver_id=? ORDER BY id DESC LIMIT 200',(me,other_user_id)).fetchall()
+    c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=? AND ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?))",(now,now-1800,me,other_user_id,other_user_id,me))
     friend_requests=c.execute('SELECT id,status FROM friend_requests WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)',(me,other_user_id,other_user_id,me)).fetchall()
+    for fr in friend_requests:
+        if fr['status']=='expired':
+            c.execute("UPDATE live_messages SET content=? WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND content LIKE ?",(_friend_request_message(fr['id'],'বন্ধু','expired'),me,other_user_id,other_user_id,me,'MAYA_FRIEND_REQUEST:%'))
     c.commit();c.close()
     return {'user':{'id':other['id'],'name':other['name'] or 'বন্ধু'},'messages':[dict(r) for r in rows],'receipts':[dict(r) for r in receipts],'friend_requests':[dict(r) for r in friend_requests]}
 
@@ -3836,6 +3849,17 @@ def get_profile(user_id:str,request:Request):
     folder,key=_profile_avatar_path(user_id)
     avatar=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
     return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '', 'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
+
+@app.get('/api/public/profile/{user_id}/avatar')
+def get_public_profile_avatar(user_id:str,request:Request):
+    if not _auth_session(request):
+        raise HTTPException(401,'লগইন করুন')
+    folder,key=_profile_avatar_path(user_id)
+    for ext,media in (('jpg','image/jpeg'),('png','image/png'),('webp','image/webp')):
+        path=folder/(key+'.'+ext)
+        if path.is_file():
+            return FileResponse(path,media_type=media,headers={'Cache-Control':'no-store'})
+    raise HTTPException(404,'Profile photo not found')
 
 @app.get('/api/profile/{user_id}/avatar')
 def get_profile_avatar(user_id:str,request:Request):
