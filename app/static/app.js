@@ -122,7 +122,7 @@ function liveAvatarFor(id){if(id==='maya_official_love_everything')return '/stat
 async function refreshLiveUsers(){
  const box=$('#liveUsersList');if(!box||$('#liveUsersModal').classList.contains('hidden')||!$('#liveChatPane').classList.contains('hidden')||liveUsersFetchBusy)return;
  liveUsersFetchBusy=true;
- try{const data=await api('/api/live/users?language='+encodeURIComponent(language));if(!$('#liveUsersModal').classList.contains('hidden')&&$('#liveChatPane').classList.contains('hidden')){window.liveCachedUsers=data.users;renderLiveUsers(data.users)}}
+ try{const data=await api('/api/live/users?language='+encodeURIComponent(language));if(!$('#liveUsersModal').classList.contains('hidden')&&$('#liveChatPane').classList.contains('hidden')){window.liveCachedUsers=data.users;window.liveCurrentUser=data.me||null;renderLiveUsers(data.users)}}
  catch(e){if($('#liveChatPane').classList.contains('hidden'))box.replaceChildren(liveText('p','live-empty',liveUiText('loadError')))}
  finally{liveUsersFetchBusy=false}
 }
@@ -156,8 +156,15 @@ function openPublicFriendList(user){
   });
  }).catch(e=>{list.replaceChildren(liveText('p','public-friend-empty',e.message))});
 }
+function makeFriendCluster(user){
+ const button=liveText('button','live-friend-cluster','');button.type='button';button.title=language==='bn'?'বন্ধুদের তালিকা দেখুন':language==='hi'?'दोस्तों की सूची देखें':'View friends';button.setAttribute('aria-label',button.title);
+ const ids=Array.isArray(user.friend_ids)?user.friend_ids:[],count=ids.length,cols=Math.ceil(Math.sqrt(count||1)),rows=Math.ceil((count||1)/cols),size=Math.max(4,Math.min(28,Math.floor(30/Math.max(cols,rows))-1));
+ ids.forEach((id,index)=>{const bubble=liveText('span','live-friend-cluster-avatar','');const col=index%cols,row=Math.floor(index/cols);bubble.style.left=(col*30/cols+(30/cols-size)/2)+'px';bubble.style.top=(row*30/rows+(30/rows-size)/2)+'px';bubble.style.width=size+'px';bubble.style.height=size+'px';bubble.style.zIndex=String(10-index);if(id==='maya_official_love_everything'){const img=document.createElement('img');img.src=liveAvatarFor(id);img.alt='';bubble.appendChild(img)}else{const img=document.createElement('img');img.src='/api/public/profile/'+encodeURIComponent(id)+'/avatar';img.alt='';img.loading='lazy';img.onerror=()=>{img.remove();bubble.textContent=liveAvatarFor(id)};bubble.appendChild(img)}button.appendChild(bubble)});
+ button.onclick=e=>{e.stopPropagation();openPublicFriendList(user)};return button;
+}
 function renderLiveUsers(users){
  const box=$('#liveUsersList');if(!box)return;box.replaceChildren();
+ const mine=window.liveCurrentUser;if(mine&&Array.isArray(mine.friend_ids)&&mine.friend_ids.length){const own=liveText('div','live-my-friend-group','');own.append(liveText('b','live-my-friend-label',mine.name));own.append(makeFriendCluster(mine));box.appendChild(own)}
  const selected=window.liveDirectoryTab||'all';const visible=selected==='friend'?users.filter(u=>u.is_friend):selected==='favorite'?users.filter(u=>u.is_favorite):users;
  if(!visible.length){const emptyText=selected==='friend'?(language==='bn'?'এখনও কোনো বন্ধু নেই':language==='hi'?'अभी कोई दोस्त नहीं है':'No friends yet'):selected==='favorite'?(language==='bn'?'কোনো প্রিয় ইউজার নেই':language==='hi'?'कोई पसंदीदा यूज़र नहीं है':'No favorite users yet'):liveUiText('empty');box.appendChild(liveText('p','live-empty',emptyText));return}
  visible.forEach(user=>{
@@ -173,13 +180,7 @@ function renderLiveUsers(users){
   if(Number(user.unread_count||0)>0)details.appendChild(liveText('i','live-unread-badge live-user-unread',Number(user.unread_count)>9?'9+':String(user.unread_count)));
   details.onclick=e=>{e.stopPropagation();openLiveChat(user)};
   const actions=liveText('span','live-user-actions','');
-  if(!user.is_official&&user.is_friend){
-   const cluster=liveText('button','live-friend-cluster','');cluster.type='button';cluster.title=language==='bn'?'বন্ধুদের তালিকা দেখুন':language==='hi'?'दोस्तों की सूची देखें':'View friends';cluster.setAttribute('aria-label',cluster.title);
-   const ids=Array.isArray(user.friend_ids)?user.friend_ids:[],count=ids.length,diameter=count<=2?22:count<=4?14:count<=8?10:8;
-   cluster.style.display='grid';cluster.style.gridTemplateColumns=count<=2?'repeat(2,1fr)':count<=4?'repeat(2,1fr)':count<=8?'repeat(3,1fr)':'repeat(4,1fr)';cluster.style.gridTemplateRows=count<=2?'1fr':count<=4?'repeat(2,1fr)':count<=8?'repeat(3,1fr)':'repeat(4,1fr)';cluster.style.alignItems='center';cluster.style.justifyItems='center';cluster.style.gap='0';
-   ids.forEach(id=>{const bubble=liveText('span','live-friend-cluster-avatar','');bubble.style.position='relative';bubble.style.left='auto';bubble.style.top='auto';bubble.style.width=diameter+'px';bubble.style.height=diameter+'px';bubble.style.zIndex='1';if(id==='maya_official_love_everything'){const img=document.createElement('img');img.src=liveAvatarFor(id);img.alt='MAYABANDHAN';bubble.appendChild(img)}else{const img=document.createElement('img');img.src='/api/public/profile/'+encodeURIComponent(id)+'/avatar?fresh='+Date.now();img.alt='';img.loading='lazy';img.onerror=()=>{img.remove();bubble.textContent=liveAvatarFor(id)};bubble.appendChild(img)}cluster.appendChild(bubble)});
-   cluster.onclick=e=>{e.stopPropagation();openPublicFriendList(user)};actions.append(cluster);
-  }else if(selected==='all'&&!user.is_official&&!user.is_friend){
+  if(!user.is_official&&user.is_friend){actions.append(makeFriendCluster(user));}else if(selected==='all'&&!user.is_official&&!user.is_friend){
    const add=liveText('button','live-user-add-friend','');add.type='button';add.title=language==='bn'?'ফ্রেন্ড রিকোয়েস্ট পাঠান':language==='hi'?'फ्रेंड रिक्वेस्ट भेजें':'Send friend request';add.setAttribute('aria-label',language==='bn'?'ফ্রেন্ড যোগ করুন':language==='hi'?'दोस्त जोड़ें':'Add friend');
    add.innerHTML=user.is_request_pending?'<span aria-hidden="true">✓</span>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4ZM5 20a6 6 0 0 1 12 0M19 8v6m-3-3h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
    add.classList.toggle('request-pending',!!user.is_request_pending);if(user.is_request_pending)add.title=language==='bn'?'রিকোয়েস্ট পাঠানো হয়েছে':language==='hi'?'अनुरोध भेजा गया':'Request sent';
