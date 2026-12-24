@@ -53,7 +53,7 @@ CONFLICT_KEYS = {
     "input_translation_cache": ("question",),
 }
 GENERATED_ID_TABLES = {
-    "live_messages", "user_statuses", "story_interactions",
+    "live_messages", "friend_requests", "user_statuses", "story_interactions",
     "messages", "unknown", "admin_drafts", "announcements",
 }
 REQUIRED_TABLES = tuple(TABLES.values())
