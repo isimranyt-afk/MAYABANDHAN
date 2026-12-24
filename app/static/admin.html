@@ -80,6 +80,22 @@ body.admin-open #panel{min-height:100svh}
     <div class="qa-stat">অজানা প্রশ্ন<strong id="unknownCount">—</strong></div>
   </div>
   <section class="qa-card">
+    <h2>সবার কাছে মেসেজ পাঠান</h2>
+    <p class="qa-muted">এখানে পাঠানো মেসেজ প্রত্যেক নিবন্ধিত ইউজারের MAYABANDHAN অফিসিয়াল চ্যাটে পৌঁছাবে।</p>
+    <label for="broadcastMessage">মেসেজ</label>
+    <textarea id="broadcastMessage" maxlength="2000" placeholder="সব ইউজারের জন্য মেসেজ লিখুন…"></textarea>
+    <div class="qa-actions"><button id="broadcastSend" type="button">সবার কাছে পাঠান</button></div>
+    <p class="qa-status" id="broadcastStatus" aria-live="polite"></p>
+  </section>
+  <section class="qa-card">
+    <h2>অফিসিয়াল স্টোরি পোস্ট করুন</h2>
+    <p class="qa-muted">স্টোরিটি ২৪ ঘণ্টা থাকবে। সবাই LIVE তালিকার MAYABANDHAN লোগোতে চাপ দিয়ে দেখতে পারবে।</p>
+    <label for="adminStoryText">স্টোরি</label>
+    <textarea id="adminStoryText" maxlength="500" placeholder="আপনার স্টোরি লিখুন…"></textarea>
+    <div class="qa-actions"><button id="adminStoryPost" type="button">স্টোরি পোস্ট করুন</button></div>
+    <p class="qa-status" id="adminStoryStatus" aria-live="polite"></p>
+  </section>
+  <section class="qa-card">
     <h2>একটি প্রশ্ন ও উত্তর যোগ করুন</h2>
     <form id="singleQaForm">
       <label for="singleQuestion">প্রশ্ন</label>
@@ -121,6 +137,20 @@ $('bulkQaSubmit').onclick=async()=>{
   try{const j=await req('/api/admin/import',{method:'POST',body:JSON.stringify({text:raw})});status.textContent='সম্পন্ন! মোট শনাক্ত: '+j.parsed+' | নতুন যোগ: '+j.added+' | আগে থেকেই ছিল: '+j.duplicates;$('bulkQaText').value='';await loadPanel()}
   catch(err){status.textContent=err.message}
   finally{$('bulkQaSubmit').disabled=false}
+};
+$('broadcastSend').onclick=async()=>{
+ const button=$('broadcastSend'),status=$('broadcastStatus'),message=$('broadcastMessage').value.trim();
+ if(!message){status.textContent='মেসেজ লিখুন।';return}
+ button.disabled=true;status.textContent='সবার কাছে পাঠানো হচ্ছে…';
+ try{const j=await req('/api/admin/broadcast',{method:'POST',body:JSON.stringify({message})});status.textContent='সফল! '+j.sent+' জন ইউজারের কাছে মেসেজ পাঠানো হয়েছে।';$('broadcastMessage').value=''}
+ catch(e){status.textContent=e.message}finally{button.disabled=false}
+};
+$('adminStoryPost').onclick=async()=>{
+ const button=$('adminStoryPost'),status=$('adminStoryStatus'),content=$('adminStoryText').value.trim();
+ if(!content){status.textContent='স্টোরি লিখুন।';return}
+ button.disabled=true;status.textContent='স্টোরি পোস্ট হচ্ছে…';
+ try{await req('/api/admin/story',{method:'POST',body:JSON.stringify({content,icon:'💗',theme:0})});status.textContent='স্টোরি পোস্ট হয়েছে। ২৪ ঘণ্টা সবাই দেখতে পাবে।';$('adminStoryText').value=''}
+ catch(e){status.textContent=e.message}finally{button.disabled=false}
 };
 $('adminLogout').onclick=async()=>{try{await req('/api/admin/logout',{method:'POST'});location.reload()}catch(e){alert(e.message)}};
 
