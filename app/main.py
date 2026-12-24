@@ -69,7 +69,9 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS auth_password_resets (user_id TEXT PRIMARY KEY, phone TEXT NOT NULL, otp_hash TEXT NOT NULL, expires REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, verified_until REAL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_attempts (identity TEXT NOT NULL, attempted REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_presence (user_id TEXT PRIMARY KEY, last_seen REAL NOT NULL)')
-    con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL)')
+    con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL, delivered_at REAL)')
+    live_cols=[r[1] for r in con.execute('PRAGMA table_info(live_messages)').fetchall()]
+    if 'delivered_at' not in live_cols: con.execute('ALTER TABLE live_messages ADD COLUMN delivered_at REAL')
     con.execute('CREATE TABLE IF NOT EXISTS friend_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT "pending", created REAL NOT NULL, responded REAL, UNIQUE(sender_id,receiver_id))')
     con.execute('CREATE INDEX IF NOT EXISTS idx_friend_requests_receiver ON friend_requests(receiver_id,status,id)')
     con.execute('CREATE TABLE IF NOT EXISTS friends (user_id TEXT NOT NULL, friend_id TEXT NOT NULL, created REAL NOT NULL, PRIMARY KEY(user_id,friend_id))')
@@ -3527,8 +3529,10 @@ def create_friend_request(x:FriendRequestCreate,request:Request):
         c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(me,target_id,now))
         c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(target_id,me,now))
         c.commit();c.close();return {'ok':True,'status':'accepted'}
-    existing=c.execute('SELECT id,status FROM friend_requests WHERE sender_id=? AND receiver_id=?',(me,target_id)).fetchone()
-    if existing and existing['status']=='pending': c.close();return {'ok':True,'status':'pending','request_id':existing['id']}
+    existing=c.execute('SELECT id,status,created FROM friend_requests WHERE sender_id=? AND receiver_id=?',(me,target_id)).fetchone()
+    if existing and existing['status']=='pending' and now-existing['created']<1800:
+        remaining=max(1,int(1800-(now-existing['created'])))
+        c.close();raise HTTPException(429,f'আবার অনুরোধ পাঠাতে {remaining//60+1} মিনিট অপেক্ষা করুন')
     if existing:
         c.execute("UPDATE friend_requests SET status='pending',created=?,responded=NULL WHERE id=?",(now,existing['id']));request_id=existing['id']
     else:
@@ -3623,11 +3627,15 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
     else:
         other=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(other_user_id,)).fetchone()
         if not other: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
-    rows=c.execute("""SELECT id,sender_id,receiver_id,content,created,read_at FROM live_messages
+    now=time.time()
+    if other_user_id!=OFFICIAL_LIVE_ID:
+        presence=c.execute('SELECT last_seen FROM live_presence WHERE user_id=?',(other_user_id,)).fetchone()
+        if presence and presence['last_seen']>now-90:c.execute('UPDATE live_messages SET delivered_at=COALESCE(delivered_at,?) WHERE sender_id=? AND receiver_id=? AND delivered_at IS NULL',(now,me,other_user_id))
+    rows=c.execute("""SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages
       WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>?
       ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after))).fetchall()
     c.execute('UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(time.time(),other_user_id,me))
-    receipts=c.execute('SELECT id,read_at FROM live_messages WHERE sender_id=? AND receiver_id=? AND read_at IS NOT NULL ORDER BY id DESC LIMIT 200',(me,other_user_id)).fetchall()
+    receipts=c.execute('SELECT id,read_at,delivered_at FROM live_messages WHERE sender_id=? AND receiver_id=? ORDER BY id DESC LIMIT 200',(me,other_user_id)).fetchall()
     friend_requests=c.execute('SELECT id,status FROM friend_requests WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)',(me,other_user_id,other_user_id,me)).fetchall()
     c.commit();c.close()
     return {'user':{'id':other['id'],'name':other['name'] or 'বন্ধু'},'messages':[dict(r) for r in rows],'receipts':[dict(r) for r in receipts],'friend_requests':[dict(r) for r in friend_requests]}
@@ -3643,8 +3651,10 @@ def send_live_message(x:LiveMessageCreate,request:Request):
     if x.receiver_id!=OFFICIAL_LIVE_ID:
         target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
         if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
-    cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,content,time.time()))
-    row=c.execute('SELECT id,sender_id,receiver_id,content,created,read_at FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
+    now=time.time();presence=c.execute('SELECT last_seen FROM live_presence WHERE user_id=?',(x.receiver_id,)).fetchone() if x.receiver_id!=OFFICIAL_LIVE_ID else None
+    delivered=now if presence and presence['last_seen']>now-90 else None
+    cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created,delivered_at) VALUES(?,?,?,?,?)',(me,x.receiver_id,content,now,delivered))
+    row=c.execute('SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
     c.commit();c.close()
     return {'message':dict(row)}
 
