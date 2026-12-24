@@ -1103,21 +1103,28 @@ async function promptMayaInstall(){
   try{await promptEvent.prompt();choicePromise=promptEvent.userChoice.then(choice=>{accepted=!!choice&&choice.outcome==='accepted'}).catch(()=>{});}
   catch(err){console.warn('PWA install prompt failed:',err)}
  }
- for(let remaining=10;remaining>=1;remaining--){
-  const label=language==='bn'?'ডাউনলোড হচ্ছে… ':language==='hi'?'डाउनलोड हो रहा है… ':'Downloading… ';
-  button.textContent=label+remaining+'s';
-  await new Promise(resolve=>setTimeout(resolve,1000));
+ const progress=$('#installGateProgress'),fill=$('#installGateProgressFill'),percent=$('#installGatePercent'),progressLabel=$('#installGateProgressLabel'),done=$('#installGateProgressDone');
+ if(progress){progress.hidden=false;progress.setAttribute('aria-label','Installation progress');}
+ if(button)button.textContent=language==='bn'?'ইনস্টল হচ্ছে…':language==='hi'?'इंस्टॉल हो रहा है…':'Installing…';
+ const loadingLabel=language==='bn'?'লোড হচ্ছে…':language==='hi'?'लोड हो रहा है…':'Loading…';
+ if(progressLabel)progressLabel.textContent=loadingLabel;
+ for(let value=0;value<=100;value++){
+  if(fill)fill.style.width=value+'%';
+  if(percent)percent.textContent=value+'%';
+  await new Promise(resolve=>setTimeout(resolve,100));
  }
  if(choicePromise)await choicePromise;
  accepted=accepted||window.mayaGateInstallConfirmed===true;
  const success={
-  bn:'ইনস্টল সফল হয়েছে ✓',hi:'इंस्टॉल सफल हुआ ✓',en:'Installation successful ✓',
-  ta:'நிறுவல் வெற்றிகரமாக முடிந்தது ✓',te:'ఇన్‌స్టాలేషన్ విజయవంతమైంది ✓',mr:'इन्स्टॉल यशस्वी झाले ✓',
-  gu:'ઇન્સ્ટોલ સફળ થયું ✓',kn:'ಸ್ಥಾಪನೆ ಯಶಸ್ವಿಯಾಗಿದೆ ✓',ml:'ഇൻസ്റ്റാളേഷൻ വിജയിച്ചു ✓',
-  pa:'ਇੰਸਟਾਲ ਸਫਲ ਹੋਇਆ ✓',ur:'انسٹال کامیاب ہو گیا ✓',or:'ଇନଷ୍ଟଲ୍ ସଫଳ ହେଲା ✓',as:'ইনষ্টল সফল হ’ল ✓'
+  bn:'ইনস্টল সম্পূর্ণ ✓',hi:'इंस्टॉल पूरा हुआ ✓',en:'Install Complete ✓',
+  ta:'நிறுவல் முடிந்தது ✓',te:'ఇన్‌స్టాల్ పూర్తయింది ✓',mr:'इन्स्टॉल पूर्ण झाले ✓',
+  gu:'ઇન્સ્ટોલ પૂર્ણ થયું ✓',kn:'ಇನ್‌ಸ್ಟಾಲ್ ಪೂರ್ಣಗೊಂಡಿದೆ ✓',ml:'ഇൻസ്റ്റാൾ പൂർത്തിയായി ✓',
+  pa:'ਇੰਸਟਾਲ ਪੂਰਾ ਹੋਇਆ ✓',ur:'انسٹال مکمل ہوگیا ✓',or:'ଇନଷ୍ଟଲ୍ ସମ୍ପୂର୍ଣ୍ଣ ✓',as:'ইনষ্টল সম্পূৰ্ণ হ’ল ✓'
  };
- const completed=accepted?success[language]||success.en:(language==='bn'?'১০ সেকেন্ডের প্রক্রিয়া শেষ ✓':language==='hi'?'10 सेकंड की प्रक्रिया पूरी ✓':'10-second process complete ✓');
- button.textContent=completed;button.disabled=true;
+ const completed=accepted?success[language]||success.en:(language==='bn'?'প্রক্রিয়া সম্পন্ন ✓':language==='hi'?'प्रक्रिया पूरी हुई ✓':'Done ✓');
+ if(button){button.textContent=completed;button.disabled=true;}
+ if(progressLabel)progressLabel.textContent=language==='bn'?'সম্পন্ন':language==='hi'?'पूरा हुआ':'Done';
+ if(done){done.hidden=false;done.textContent=accepted?(success[language]||success.en):completed;}
  if(hint){
   hint.textContent=accepted
    ?(language==='bn'?'MAYABANDHAN ইনস্টল হয়েছে। হোম স্ক্রিন থেকে অ্যাপটি খুলুন।':language==='hi'?'MAYABANDHAN इंस्टॉल हो गया है। इसे होम स्क्रीन से खोलें।':'MAYABANDHAN is installed. Open it from your home screen.')
