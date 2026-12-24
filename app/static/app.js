@@ -145,7 +145,7 @@ function openPublicFriendList(user){
   if(!data.friends.length){list.appendChild(liveText('p','public-friend-empty',language==='bn'?'এখনও কোনো বন্ধু নেই':language==='hi'?'अभी कोई दोस्त नहीं है':'No friends yet'));return}
   data.friends.forEach(friend=>{
    const row=liveText('div','public-friend-row',''),avatar=liveText('span','public-friend-avatar','');
-   if(friend.id==='maya_official_love_everything'){const img=document.createElement('img');img.src=liveAvatarFor(friend.id);img.alt='MAYABANDHAN';avatar.appendChild(img)}else avatar.textContent=liveAvatarFor(friend.id);
+   if(friend.id==='maya_official_love_everything'){const img=document.createElement('img');img.src=liveAvatarFor(friend.id);img.alt='MAYABANDHAN';avatar.appendChild(img)}else{const img=document.createElement('img');img.src='/api/public/profile/'+encodeURIComponent(friend.id)+'/avatar?fresh='+Date.now();img.alt='';img.onerror=()=>{img.remove();avatar.textContent=liveAvatarFor(friend.id)};avatar.appendChild(img)}
    row.append(avatar,liveText('b','public-friend-name',friend.name));
    if(data.can_manage){
     const remove=liveText('button','public-friend-remove',language==='bn'?'ডিলিট':language==='hi'?'हटाएं':'Delete');remove.type='button';
@@ -176,8 +176,7 @@ function renderLiveUsers(users){
   if(!user.is_official&&user.is_friend){
    const cluster=liveText('button','live-friend-cluster','');cluster.type='button';cluster.title=language==='bn'?'বন্ধুদের তালিকা দেখুন':language==='hi'?'दोस्तों की सूची देखें':'View friends';cluster.setAttribute('aria-label',cluster.title);
    const ids=Array.isArray(user.friend_ids)?user.friend_ids:[];
-   ids.slice(0,Math.min(4,ids.length)).forEach((id,index)=>{const bubble=liveText('span','live-friend-cluster-avatar','');bubble.style.setProperty('--friend-index',String(index));if(id==='maya_official_love_everything'){const img=document.createElement('img');img.src=liveAvatarFor(id);img.alt='';bubble.appendChild(img)}else bubble.textContent=liveAvatarFor(id);cluster.appendChild(bubble)});
-   if(ids.length>4)cluster.appendChild(liveText('span','live-friend-cluster-more','+'+(ids.length-4)));
+   ids.forEach((id,index)=>{const bubble=liveText('span','live-friend-cluster-avatar','');bubble.style.setProperty('--friend-index',String(index));if(id==='maya_official_love_everything'){const img=document.createElement('img');img.src=liveAvatarFor(id);img.alt='MAYABANDHAN';bubble.appendChild(img)}else{const img=document.createElement('img');img.src='/api/public/profile/'+encodeURIComponent(id)+'/avatar?fresh='+Date.now();img.alt='';img.loading='lazy';img.onerror=()=>{img.remove();bubble.textContent=liveAvatarFor(id)};bubble.appendChild(img)}cluster.appendChild(bubble)});
    cluster.onclick=e=>{e.stopPropagation();openPublicFriendList(user)};actions.append(cluster);
   }else if(selected==='all'&&!user.is_official&&!user.is_friend){
    const add=liveText('button','live-user-add-friend','');add.type='button';add.title=language==='bn'?'ফ্রেন্ড রিকোয়েস্ট পাঠান':language==='hi'?'फ्रेंड रिक्वेस्ट भेजें':'Send friend request';add.setAttribute('aria-label',language==='bn'?'ফ্রেন্ড যোগ করুন':language==='hi'?'दोस्त जोड़ें':'Add friend');
