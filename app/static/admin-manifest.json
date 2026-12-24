@@ -1,0 +1,28 @@
+{
+  "id": "/static/admin.html",
+  "name": "Maya Bandhan Admin",
+  "short_name": "Maya Admin",
+  "description": "Maya Bandhan private administration panel",
+  "start_url": "/static/admin.html",
+  "scope": "/static/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#10152e",
+  "theme_color": "#10152e",
+  "categories": [
+    "business",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/static/maya-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
