@@ -499,7 +499,7 @@ body:not(.chat-open) .header-tools .lang-label select{max-width:74px;min-height:
 .user-story-open:disabled{opacity:.45;cursor:not-allowed}
 .live-story-label{color:#f3b9da!important;font-weight:700}
 .live-user-avatar.has-character-status{outline-offset:3px!important}
-.user-story-viewer{z-index:150!important}
+.user-story-viewer{z-index:2147483646!important}
 .user-story-viewer #userStoryClose{border:0;background:#ffffff18;color:white;border-radius:50%;width:38px;height:38px;font-size:27px;line-height:1}
 
 
