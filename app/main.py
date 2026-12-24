@@ -9,6 +9,7 @@ from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
+from app.database import connect as database_connect, init_postgres, postgres_enabled, create_backup_file
 
 BASE=Path(__file__).resolve().parent
 load_dotenv(BASE.parent/'.env')
@@ -50,6 +51,9 @@ def _smart_features(text):
     return out
 
 def init_db():
+    if postgres_enabled():
+        init_postgres()
+        return
     DB.parent.mkdir(parents=True,exist_ok=True)
     if not DB.exists() and SEED_DB.exists() and DB.resolve()!=SEED_DB.resolve():
         shutil.copy2(SEED_DB,DB)
@@ -108,7 +112,7 @@ init_db()
 
 
 def db():
-    c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; return c
+    return database_connect(DB)
 
 
 # Curated 40-intent multilingual conversation pack (Bengali, Hindi, English).
@@ -3966,12 +3970,8 @@ def admin_import(x:AdminImport,request:Request,x_admin_key:Optional[str]=Header(
 @app.get('/api/admin/backup')
 def admin_backup(request:Request,x_admin_key:Optional[str]=Header(default=None)):
     require_admin(request,x_admin_key)
-    fd,path=tempfile.mkstemp(prefix='maya-backup-',suffix='.sqlite3'); os.close(fd)
-    source=sqlite3.connect(DB); target=sqlite3.connect(path)
-    try: source.backup(target)
-    finally: source.close(); target.close()
-    filename='mayabandhan-backup-'+time.strftime('%Y%m%d-%H%M%S')+'.sqlite3'
-    return FileResponse(path,media_type='application/vnd.sqlite3',filename=filename,background=BackgroundTask(os.unlink,path))
+    path,media_type,filename=create_backup_file(DB)
+    return FileResponse(path,media_type=media_type,filename=filename,background=BackgroundTask(os.unlink,path))
 
 @app.get('/api/admin/drafts')
 def admin_drafts(request:Request,x_admin_key:Optional[str]=Header(default=None)):
@@ -4351,12 +4351,8 @@ def admin_import(x:AdminImport,request:Request,x_admin_key:Optional[str]=Header(
 @app.get('/api/admin/backup')
 def admin_backup(request:Request,x_admin_key:Optional[str]=Header(default=None)):
     require_admin(request,x_admin_key)
-    fd,path=tempfile.mkstemp(prefix='maya-backup-',suffix='.sqlite3'); os.close(fd)
-    source=sqlite3.connect(DB); target=sqlite3.connect(path)
-    try: source.backup(target)
-    finally: source.close(); target.close()
-    filename='mayabandhan-backup-'+time.strftime('%Y%m%d-%H%M%S')+'.sqlite3'
-    return FileResponse(path,media_type='application/vnd.sqlite3',filename=filename,background=BackgroundTask(os.unlink,path))
+    path,media_type,filename=create_backup_file(DB)
+    return FileResponse(path,media_type=media_type,filename=filename,background=BackgroundTask(os.unlink,path))
 
 @app.get('/api/admin/drafts')
 def admin_drafts(request:Request,x_admin_key:Optional[str]=Header(default=None)):
@@ -5045,12 +5041,8 @@ def admin_import(x:AdminImport,request:Request,x_admin_key:Optional[str]=Header(
 @app.get('/api/admin/backup')
 def admin_backup(request:Request,x_admin_key:Optional[str]=Header(default=None)):
     require_admin(request,x_admin_key)
-    fd,path=tempfile.mkstemp(prefix='maya-backup-',suffix='.sqlite3'); os.close(fd)
-    source=sqlite3.connect(DB); target=sqlite3.connect(path)
-    try: source.backup(target)
-    finally: source.close(); target.close()
-    filename='mayabandhan-backup-'+time.strftime('%Y%m%d-%H%M%S')+'.sqlite3'
-    return FileResponse(path,media_type='application/vnd.sqlite3',filename=filename,background=BackgroundTask(os.unlink,path))
+    path,media_type,filename=create_backup_file(DB)
+    return FileResponse(path,media_type=media_type,filename=filename,background=BackgroundTask(os.unlink,path))
 
 @app.get('/api/admin/drafts')
 def admin_drafts(request:Request,x_admin_key:Optional[str]=Header(default=None)):
@@ -5429,12 +5421,8 @@ def admin_import(x:AdminImport,request:Request,x_admin_key:Optional[str]=Header(
 @app.get('/api/admin/backup')
 def admin_backup(request:Request,x_admin_key:Optional[str]=Header(default=None)):
     require_admin(request,x_admin_key)
-    fd,path=tempfile.mkstemp(prefix='maya-backup-',suffix='.sqlite3'); os.close(fd)
-    source=sqlite3.connect(DB); target=sqlite3.connect(path)
-    try: source.backup(target)
-    finally: source.close(); target.close()
-    filename='mayabandhan-backup-'+time.strftime('%Y%m%d-%H%M%S')+'.sqlite3'
-    return FileResponse(path,media_type='application/vnd.sqlite3',filename=filename,background=BackgroundTask(os.unlink,path))
+    path,media_type,filename=create_backup_file(DB)
+    return FileResponse(path,media_type=media_type,filename=filename,background=BackgroundTask(os.unlink,path))
 
 @app.get('/api/admin/drafts')
 def admin_drafts(request:Request,x_admin_key:Optional[str]=Header(default=None)):
