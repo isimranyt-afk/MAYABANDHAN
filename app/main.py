@@ -21,7 +21,7 @@ REL_DIALOGUES=json.loads((BASE/'relationship_dialogues.json').read_text(encoding
 CHARS=PROFILES.get('characters',[])
 ALL_CHARS=CHARS
 
-app=FastAPI(title='মায়াবন্ধন', version='1.0.0')
+app=FastAPI(title='মায়া বন্ধন', version='1.0.0')
 app.mount('/static',StaticFiles(directory=str(BASE/'static')),name='static')
 
 @app.on_event('startup')
@@ -384,27 +384,79 @@ class AuthForgotComplete(BaseModel):
     password:str=Field(min_length=8,max_length=128)
     confirm_password:str=Field(min_length=8,max_length=128)
 
-@app.post('/api/auth/register')
-def auth_register(x:AuthRegister,response:Response):
+class AuthRegistrationOtpRequest(BaseModel):
+    identifier:str=Field(min_length=5,max_length=254)
+    password:str=Field(min_length=8,max_length=128)
+    name:str=Field(min_length=1,max_length=60)
+    language:str='bn'
+class AuthRegistrationOtpVerify(BaseModel):
+    identifier:str=Field(min_length=5,max_length=254)
+    otp:str=Field(min_length=4,max_length=4)
+
+def _registration_otp_table():
+    c=db()
+    c.execute("""CREATE TABLE IF NOT EXISTS auth_registration_otps(
+        identifier TEXT PRIMARY KEY, name TEXT NOT NULL, password_hash TEXT NOT NULL,
+        language TEXT NOT NULL DEFAULT 'bn', otp_hash TEXT NOT NULL,
+        expires REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created REAL NOT NULL)""")
+    c.commit()
+    return c
+
+@app.post('/api/auth/register/request-otp')
+def auth_register_request_otp(x:AuthRegistrationOtpRequest):
     kind,ident=_auth_identifier(x.identifier)
     name=' '.join(x.name.split()).strip()
     if not name: raise HTTPException(400,'নাম লিখুন')
+    c=_registration_otp_table()
+    col='email' if kind=='email' else 'phone'
+    exists=c.execute(f'SELECT 1 FROM auth_accounts WHERE {col}=?',(ident,)).fetchone()
+    if exists:
+        c.close(); raise HTTPException(409,'এই ইমেইল বা মোবাইল নম্বরে অ্যাকাউন্ট আছে। লগইন করুন')
+    recent=c.execute('SELECT count(*) FROM auth_attempts WHERE identity=? AND attempted>? ',('register:'+ident,time.time()-900)).fetchone()[0]
+    if recent>=5:
+        c.close(); raise HTTPException(429,'অনেকবার চেষ্টা হয়েছে। ১৫ মিনিট পরে আবার চেষ্টা করুন')
+    c.execute('INSERT INTO auth_attempts(identity,attempted) VALUES(?,?)',('register:'+ident,time.time()))
+    otp=f'{secrets.randbelow(10000):04d}'
+    now=time.time()
+    c.execute("""INSERT INTO auth_registration_otps(identifier,name,password_hash,language,otp_hash,expires,attempts,created)
+        VALUES(?,?,?,?,?,?,0,?) ON CONFLICT(identifier) DO UPDATE SET
+        name=excluded.name,password_hash=excluded.password_hash,language=excluded.language,
+        otp_hash=excluded.otp_hash,expires=excluded.expires,attempts=0,created=excluded.created""",
+        (ident,name,_auth_password_hash(x.password),x.language if x.language in ('bn','hi','en') else 'en',
+         _auth_otp_hash('register:'+ident,otp),now+300,now))
+    c.commit(); c.close()
+    return {'ok':True,'otp':otp,'expires_in':300}
+
+@app.post('/api/auth/register/verify-otp')
+def auth_register_verify_otp(x:AuthRegistrationOtpVerify,response:Response):
+    kind,ident=_auth_identifier(x.identifier)
+    c=_registration_otp_table()
+    row=c.execute('SELECT name,password_hash,language,otp_hash,expires,attempts FROM auth_registration_otps WHERE identifier=?',(ident,)).fetchone()
+    if not row or row['expires']<time.time() or row['attempts']>=5:
+        c.close(); raise HTTPException(400,'OTP মেয়াদ শেষ। আবার Send OTP করুন')
+    if not hmac.compare_digest(row['otp_hash'],_auth_otp_hash('register:'+ident,x.otp)):
+        c.execute('UPDATE auth_registration_otps SET attempts=attempts+1 WHERE identifier=?',(ident,));c.commit();c.close()
+        raise HTTPException(400,'ভুল OTP')
     uid='maya_'+secrets.token_urlsafe(18)
-    c=db()
-    recent=c.execute('SELECT count(*) FROM auth_attempts WHERE identity=? AND attempted>?',(ident,time.time()-900)).fetchone()[0]
-    if recent>=8: c.close(); raise HTTPException(429,'অনেকবার চেষ্টা হয়েছে। ১৫ মিনিট পরে চেষ্টা করুন')
-    c.execute('INSERT INTO auth_attempts(identity,attempted) VALUES(?,?)',(ident,time.time()))
     try:
-        c.execute("INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,'friend',0,0,?)",(uid,name,time.time()))
-        c.execute('INSERT INTO auth_accounts(user_id,email,phone,password_hash,created) VALUES(?,?,?,?,?)',(uid,ident if kind=='email' else None,ident if kind=='phone' else None,_auth_password_hash(x.password),time.time()))
-        _ensure_official_welcome(c,uid,name,x.language)
+        c.execute("INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,'friend',0,0,?)",(uid,row['name'],time.time()))
+        c.execute('INSERT INTO auth_accounts(user_id,email,phone,password_hash,created) VALUES(?,?,?,?,?)',
+            (uid,ident if kind=='email' else None,ident if kind=='phone' else None,row['password_hash'],time.time()))
+        _ensure_official_welcome(c,uid,row['name'],row['language'])
+        c.execute('DELETE FROM auth_registration_otps WHERE identifier=?',(ident,))
         c.commit()
     except sqlite3.IntegrityError:
-        c.rollback(); c.close(); raise HTTPException(409,'এই ইমেইল বা মোবাইল নম্বরে অ্যাকাউন্ট আছে। লগইন করুন')
-    c.close(); _auth_issue(response,uid)
+        c.rollback();c.close();raise HTTPException(409,'এই ইমেইল বা মোবাইল নম্বরে অ্যাকাউন্ট আছে। লগইন করুন')
+    c.close();_auth_issue(response,uid)
     remember_token=_auth_remember_issue(uid)
     recovery_device_token=_auth_recovery_device_issue(uid)
-    return {'ok':True,'user_id':uid,'name':name,'remember_token':remember_token,'recovery_device_token':recovery_device_token}
+    return {'ok':True,'user_id':uid,'name':row['name'],'remember_token':remember_token,'recovery_device_token':recovery_device_token}
+
+@app.post('/api/auth/register')
+def auth_register(x:AuthRegister,response:Response):
+    # Legacy direct registration is intentionally disabled; all new accounts
+    # must pass the OTP verification endpoint above.
+    raise HTTPException(403,'আগে Send OTP করে OTP যাচাই করুন')
 
 @app.post('/api/auth/login')
 def auth_login(x:AuthLogin,response:Response):

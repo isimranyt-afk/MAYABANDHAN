@@ -1,6 +1,6 @@
 {
-  "name": "Love Is Everything",
-  "short_name": "Love Is Everything",
+  "name": "মায়া বন্ধন",
+  "short_name": "MAYABANDHAN",
   "description": "A little world of conversations",
   "start_url": "/?source=pwa",
   "scope": "/",
@@ -10,5 +10,5 @@
   "background_color": "#130d24",
   "theme_color": "#190f2e",
   "categories": ["lifestyle", "social"],
-  "icons": [{"src": "/static/love-logo.webp", "sizes": "192x192", "type": "image/webp", "purpose": "any"}]
+  "icons": [{"src": "/static/maya-logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
 }
