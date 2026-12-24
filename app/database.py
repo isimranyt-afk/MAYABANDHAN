@@ -262,6 +262,12 @@ def init_postgres():
         # Additive runtime migrations for columns introduced after the initial Neon schema.
         # Existing message rows are preserved; PostgreSQL fills the new receipt field with NULL.
         conn.execute("ALTER TABLE app_live_messages ADD COLUMN IF NOT EXISTS delivered_at DOUBLE PRECISION")
+        # Index the hot Live queries so unread counts, two-way message history,
+        # and pending-request checks do not scan growing tables.
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_receiver_read ON app_live_messages(receiver_id, read_at)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_receiver_sender_id ON app_live_messages(receiver_id, sender_id, id)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_status_created ON app_friend_requests(status, created)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_sender_receiver_status_created ON app_friend_requests(sender_id, receiver_id, status, created)")
 
 
 def create_backup_file(sqlite_path):
