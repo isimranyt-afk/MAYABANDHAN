@@ -3575,12 +3575,18 @@ def get_live_profile(user_id:str,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     if user_id==me: raise HTTPException(400,'নিজের প্রোফাইল আলাদা করে খুলতে হবে')
-    c=db();row=c.execute('SELECT u.id,u.name,u.about FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone()
-    if not row: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    c=db()
+    if user_id==OFFICIAL_LIVE_ID:
+        row={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','about':'Official MAYABANDHAN account'}
+        public_uid=None;friend=False;favorite=False
+    else:
+        row=c.execute('SELECT u.id,u.name,u.about FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone()
+        if not row: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+        friend=bool(c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,user_id)).fetchone())
+        favorite=bool(c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,user_id)).fetchone())
+        public_uid=_public_uid_map(c).get(row['id'])
     now=time.time();statuses=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC',(user_id,now)).fetchall()
-    friend=bool(c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,user_id)).fetchone())
-    favorite=bool(c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,user_id)).fetchone())
-    public_uid=_public_uid_map(c).get(row['id']);c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'is_friend':friend,'is_favorite':favorite},'statuses':[dict(s) for s in statuses]}
+    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'is_friend':friend,'is_favorite':favorite},'statuses':[dict(s) for s in statuses]}
 
 @app.get('/api/live/users')
 def live_users(request:Request):
