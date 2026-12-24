@@ -3442,7 +3442,7 @@ class StoryCommentCreate(BaseModel):
 
 
 class FriendRequestCreate(BaseModel):
-    receiver_uid:str=Field(min_length=8,max_length=100)
+    receiver_uid:str=Field(min_length=6,max_length=6)
 class FavoriteUserToggle(BaseModel):
     other_user_id:str=Field(min_length=8,max_length=100)
 def _friend_request_message(request_id,sender_name,status='pending'):
@@ -3451,7 +3451,10 @@ def _friend_request_message(request_id,sender_name,status='pending'):
 def create_friend_request(x:FriendRequestCreate,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    target_id=x.receiver_uid.strip()
+    target_uid=x.receiver_uid.strip()
+    uid_map=_public_uid_map(db())
+    target_id=next((user_id for user_id,value in uid_map.items() if value==target_uid),None)
+    if not target_id: raise HTTPException(404,'এই UID-তে কোনো ইউজার পাওয়া যায়নি')
     if target_id==me: raise HTTPException(400,'নিজেকে ফ্রেন্ড রিকোয়েস্ট পাঠানো যাবে না')
     c=db();target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(target_id,)).fetchone()
     if not target: c.close();raise HTTPException(404,'এই UID-তে কোনো ইউজার পাওয়া যায়নি')
@@ -3512,7 +3515,7 @@ def get_live_profile(user_id:str,request:Request):
     now=time.time();statuses=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC',(user_id,now)).fetchall()
     friend=bool(c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,user_id)).fetchone())
     favorite=bool(c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,user_id)).fetchone())
-    c.close();return {'user':{'id':row['id'],'public_uid':row['id'],'name':row['name'] or 'বন্ধু','is_friend':friend,'is_favorite':favorite},'statuses':[dict(s) for s in statuses]}
+    c.close();return {'user':{'id':row['id'],'public_uid':_public_uid_map(c).get(row['id']),'name':row['name'] or 'বন্ধু','is_friend':friend,'is_favorite':favorite},'statuses':[dict(s) for s in statuses]}
 
 @app.get('/api/live/users')
 def live_users(request:Request):
@@ -3536,7 +3539,7 @@ def live_users(request:Request):
     official_unread=c.execute('SELECT count(*) FROM live_messages WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
     c.commit();c.close()
     official={'id':OFFICIAL_LIVE_ID,'name':'Love Is Everything','online':True,'has_status':False,'unread_count':int(official_unread or 0),'is_official':True}
-    return {'users':[official]+[{'id':r['id'],'public_uid':r['id'],'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'unread_count':int(r['unread_count'] or 0),'is_official':False} for r in rows]}
+    return {'users':[official]+[{'id':r['id'],'public_uid':_public_uid_map(c).get(r['id']),'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'unread_count':int(r['unread_count'] or 0),'is_official':False} for r in rows]}
 
 @app.get('/api/live/unread')
 def live_unread_count(request:Request):
@@ -3678,14 +3681,29 @@ def comment_on_story(status_id:int,x:StoryCommentCreate,request:Request):
     c.commit();c.close()
     return {'ok':True,'comment':{'id':row['id'],'user_id':me,'name':(actor['name'] if actor else '') or 'বন্ধু','content':content,'created':row['created']}}
 
+
+def _public_uid_map(c):
+    rows=c.execute('SELECT id FROM users WHERE id IN (SELECT user_id FROM auth_accounts) ORDER BY id').fetchall()
+    used=set(); result={}
+    for row in rows:
+        user_id=str(row['id'])
+        candidate=100000 + (int(hashlib.sha256(('maya-public-uid:'+user_id).encode()).hexdigest()[:12],16) % 900000)
+        start=candidate
+        while candidate in used:
+            candidate=100000 + ((candidate-99999) % 900000)
+            if candidate==start:
+                raise RuntimeError('Six-digit UID space exhausted')
+        used.add(candidate); result[user_id]=f'{candidate:06d}'
+    return result
+
 @app.get('/api/profile/{user_id}')
 def get_profile(user_id:str,request:Request):
     require_user(request,user_id)
-    c=db(); row=c.execute('SELECT u.name,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); c.close()
+    c=db(); row=c.execute('SELECT u.name,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); c.close()
     if not row: raise HTTPException(404,'Profile not found')
     folder,key=_profile_avatar_path(user_id)
     avatar=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
-    return {'name':row['name'] or 'বন্ধু','user_id':user_id,'public_uid':user_id,'phone':row['phone'] or '', 'email':row['email'] or '', 'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
+    return {'name':row['name'] or 'বন্ধু','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '', 'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
 
 @app.get('/api/profile/{user_id}/avatar')
 def get_profile_avatar(user_id:str,request:Request):
