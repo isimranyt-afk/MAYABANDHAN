@@ -92,3 +92,10 @@ A source scan grouped all conflict-style inserts by target table, then Neon cons
   Each target matches a verified primary/unique key in Neon. The intended replacement columns still need explicit per-statement `DO UPDATE SET` clauses in the runtime port.
 - All 12 `INSERT OR IGNORE` statements target `qa_features`. Both the SQLite source DDL and Neon schema define only non-unique `feature` and `qa_key` columns; Neon has a non-unique feature lookup index, not a unique constraint. Therefore SQLite's OR IGNORE does not suppress duplicate rows here: the PostgreSQL equivalent is a normal INSERT, not `ON CONFLICT DO NOTHING`.
 - This closes the conflict-target discovery step, but does not implement the runtime SQL rewrite. No production data or deployment was changed.
+
+
+## Additional schema parity fix — 2026-12-24
+- Compared the remaining Neon admin/feature tables against the source SQLite DDL.
+- Found one concrete constraint mismatch: source `admin_auth` enforces `CHECK(id=1)`, while Neon `app_admin_auth` previously had only its primary key.
+- Added the missing additive PostgreSQL constraint `app_admin_auth_id_check CHECK (id = 1)` to the Neon production branch and re-read the table definition to verify it is present.
+- The table was empty at the time of the change. No rows were modified or deleted; no Render deployment or production application code change was made.
