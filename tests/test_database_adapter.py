@@ -1,0 +1,49 @@
+from app.database import _rewrite_sql
+
+
+def test_replace_learned_match_uses_conflict_update_and_table_mapping():
+    sql, params = _rewrite_sql(
+        "INSERT OR REPLACE INTO learned_match(question,qa_key) VALUES(?,?)",
+        ("hello", "hello"),
+    )
+    assert "INSERT INTO app_learned_match" in sql
+    assert "ON CONFLICT (question) DO UPDATE SET qa_key=EXCLUDED.qa_key" in sql
+    assert "%s" in sql
+    assert params == ("hello", "hello")
+
+
+def test_ignore_on_non_unique_feature_table_remains_plain_insert():
+    sql, _ = _rewrite_sql(
+        "INSERT OR IGNORE INTO qa_features(feature,qa_key) VALUES(?,?)",
+        ("hello", "hello"),
+    )
+    assert sql.startswith("INSERT INTO app_qa_features")
+    assert "ON CONFLICT" not in sql
+
+
+def test_multilingual_rotation_uses_explicit_identity():
+    sql, _ = _rewrite_sql(
+        "SELECT rowid,answer FROM multilingual_qa WHERE language=? AND key=? GROUP BY answer ORDER BY rowid",
+        ("bn", "hello"),
+    )
+    assert "MIN(id) AS rowid" in sql
+    assert "FROM app_multilingual_qa" in sql
+    assert "GROUP BY answer ORDER BY MIN(id)" in sql
+
+
+def test_case_insensitive_sort_is_postgres_compatible():
+    sql, _ = _rewrite_sql(
+        "SELECT u.name FROM users u ORDER BY u.name COLLATE NOCASE",
+        (),
+    )
+    assert "FROM app_users" in sql
+    assert "ORDER BY lower(u.name)" in sql
+
+
+def test_optional_legacy_catalog_checks_are_empty_on_neon():
+    sql, params = _rewrite_sql(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+        ("legacy_translations",),
+    )
+    assert sql is None
+    assert params == ("legacy_translations",)

@@ -6,6 +6,6 @@ COPY app ./app
 RUN mkdir -p /srv/data /srv/seed
 ENV PORT=8080
 ENV DATA_DIR=/srv/data
-RUN DATA_DIR=/srv/seed python -c "from app.main import init_db; init_db()"
+RUN DATABASE_URL= DATA_DIR=/srv/seed python -c "from app.main import init_db; init_db()"
 EXPOSE 8080
 CMD ["sh","-c","uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
