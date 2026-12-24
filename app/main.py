@@ -454,25 +454,9 @@ def auth_register_verify_otp(x:AuthRegistrationOtpVerify,response:Response):
 
 @app.post('/api/auth/register')
 def auth_register(x:AuthRegister,response:Response):
-    kind,ident=_auth_identifier(x.identifier)
-    name=' '.join(x.name.split()).strip()
-    if not name: raise HTTPException(400,'নাম লিখুন')
-    uid='maya_'+secrets.token_urlsafe(18)
-    c=db()
-    recent=c.execute('SELECT count(*) FROM auth_attempts WHERE identity=? AND attempted>?',(ident,time.time()-900)).fetchone()[0]
-    if recent>=8: c.close(); raise HTTPException(429,'অনেকবার চেষ্টা হয়েছে। ১৫ মিনিট পরে চেষ্টা করুন')
-    c.execute('INSERT INTO auth_attempts(identity,attempted) VALUES(?,?)',(ident,time.time()))
-    try:
-        c.execute("INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,'friend',0,0,?)",(uid,name,time.time()))
-        c.execute('INSERT INTO auth_accounts(user_id,email,phone,password_hash,created) VALUES(?,?,?,?,?)',(uid,ident if kind=='email' else None,ident if kind=='phone' else None,_auth_password_hash(x.password),time.time()))
-        _ensure_official_welcome(c,uid,name,x.language)
-        c.commit()
-    except sqlite3.IntegrityError:
-        c.rollback(); c.close(); raise HTTPException(409,'এই ইমেইল বা মোবাইল নম্বরে অ্যাকাউন্ট আছে। লগইন করুন')
-    c.close(); _auth_issue(response,uid)
-    remember_token=_auth_remember_issue(uid)
-    recovery_device_token=_auth_recovery_device_issue(uid)
-    return {'ok':True,'user_id':uid,'name':name,'remember_token':remember_token,'recovery_device_token':recovery_device_token}
+    # Legacy direct registration is intentionally disabled; all new accounts
+    # must pass the OTP verification endpoint above.
+    raise HTTPException(403,'আগে Send OTP করে OTP যাচাই করুন')
 
 @app.post('/api/auth/login')
 def auth_login(x:AuthLogin,response:Response):
