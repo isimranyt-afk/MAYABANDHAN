@@ -4031,6 +4031,7 @@ def game_room_start(x:GameRoomStart,request:Request):
     if not state or state['host_id']!=me: c.close(); raise HTTPException(403,'শুধু Host শুরু করতে পারবেন')
     if len(state['members'])<2: c.close(); raise HTTPException(409,'কমপক্ষে ২ জন খেলোয়াড় দরকার')
     if state['started_at']: c.close(); return {'ok':True,'room':state}
+    for invited_id in state['pending_invites']:_game_room_add(c,x.room_id,invited_id,me,'decline',{})
     _game_room_add(c,x.room_id,me,me,'start',{'started_at':time.time()})
     c.commit(); state=_game_room_state(c,x.room_id); c.close()
     return {'ok':True,'room':state}
