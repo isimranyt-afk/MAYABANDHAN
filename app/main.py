@@ -3714,7 +3714,7 @@ def live_users(request:Request):
     friend_map={}
     for fr in c.execute('SELECT user_id,friend_id FROM friends').fetchall(): friend_map.setdefault(fr['user_id'],[]).append(fr['friend_id'])
     c.commit();c.close()
-    people=[{'id':r['id'],'public_uid':public_uids.get(r['id']),'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'is_request_pending':bool(r['is_request_pending']),'unread_count':int(r['unread_count'] or 0),'last_message_at':r['last_message_at'],'is_official':False,'friend_ids':friend_map.get(r['id'],[]),'friend_count':len(friend_map.get(r['id'],[]))},**referral_badges.get(str(r['id']),{})} for r in rows]
+    people=[{'id':r['id'],'public_uid':public_uids.get(r['id']),'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'is_request_pending':bool(r['is_request_pending']),'unread_count':int(r['unread_count'] or 0),'last_message_at':r['last_message_at'],'is_official':False,'friend_ids':friend_map.get(r['id'],[]),'friend_count':len(friend_map.get(r['id'],[])),**referral_badges.get(str(r['id']),{})} for r in rows]
     official={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','online':True,'has_status':official_story,'is_friend':False,'is_favorite':False,'is_request_pending':False,'unread_count':int(official_unread or 0),'last_message_at':official_last,'is_official':True,'friend_ids':[],'friend_count':0}
     people.append(official)
     people.sort(key=lambda u:(u.get('last_message_at') is not None,u.get('last_message_at') or 0),reverse=True)
@@ -3901,10 +3901,10 @@ def _referral_tier(count):
 
 def _referral_public_badges(c):
     """Return the current public tier and rolling Top-10 badge for every account."""
-    rows=c.execute("""SELECT u.id,COUNT(r.referred_id) AS referral_count
+    rows=c.execute("""SELECT u.id,u.created,COUNT(r.referred_id) AS referral_count
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
-        LEFT JOIN referrals r ON r.referrer_id=u.id GROUP BY u.id""").fetchall()
-    ranked=sorted(rows,key=lambda x:(-int(x['referral_count'] or 0),str(x['id'])))
+        LEFT JOIN referrals r ON r.referrer_id=u.id GROUP BY u.id,u.created""").fetchall()
+    ranked=sorted(rows,key=lambda x:(-int(x['referral_count'] or 0),float(x['created'] or 0),str(x['id'])))
     result={}
     for rank,row in enumerate(ranked,1):
         count=int(row['referral_count'] or 0)
