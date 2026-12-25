@@ -61,7 +61,7 @@ GENERATED_ID_TABLES = {
     "messages", "unknown", "admin_drafts", "announcements",
 }
 REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger','admin_blue_ticks'})
-OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger')
+OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger','app_admin_blue_ticks')
 
 
 def postgres_enabled() -> bool:
