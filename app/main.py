@@ -6281,8 +6281,11 @@ def _ensure_quiz_schema(c):
             random.Random('mayabandhan-quiz-seed-'+str(i)).shuffle(order)
             opts=[[items[j] for j in order] for items in (q[4],q[5],q[6])]
             correct=order.index(int(q[7]))
+            qid='q%04d'%i
             c.execute('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1)',
-              ('q%04d'%i,q[0],q[1],q[2],q[3],json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),correct))
+              (qid,q[0],q[1],q[2],q[3],json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),correct))
+            fingerprint=hashlib.sha256(norm(q[3]).encode('utf-8')).hexdigest()
+            c.execute('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',(fingerprint,qid))
         c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('seed_options_randomized_v1',?)",(time.time(),))
     elif not marker:
         # Existing first-run seed had every correct answer in slot zero; shuffle it once.
