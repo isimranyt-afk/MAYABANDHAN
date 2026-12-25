@@ -20,8 +20,8 @@ def test_global_quiz_round_is_stable_and_respects_ten_day_cooldown():
         assert not used.intersection(ids)
         used.update(ids)
 
-    # Twenty seed questions can supply four five-question rounds, but not a fifth.
-    assert _quiz_round_question_ids(conn, 104, now=start + 4 * 600) == []
+    # The bundled multilingual bank is large enough for ten days of five-question rounds.
+    assert conn.execute("SELECT COUNT(*) FROM quiz_questions WHERE active=1").fetchone()[0] >= 7200
 
     # Once ten days have elapsed, the first used questions become eligible again.
     recycled = _quiz_round_question_ids(conn, 300, now=start + 10 * 86400 + 4 * 600)
