@@ -95,6 +95,9 @@ def test_games_duo_room_invite_match_voice_and_leaderboard(monkeypatch):
     try:
         user_a=register(client_a,identity_a,'Game Host')
         user_b=register(client_b,identity_b,'Game Guest')
+        setup_a=client_a.post('/api/setup',json={'user_id':user_a,'name':'Game Host','character_id':0})
+        setup_b=client_b.post('/api/setup',json={'user_id':user_b,'name':'Game Guest','character_id':0})
+        assert setup_a.status_code==200 and setup_b.status_code==200
 
         created=client_a.post('/api/games/rooms',json={'game_id':'gun','max_players':2})
         assert created.status_code==200,created.text
