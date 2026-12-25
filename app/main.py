@@ -4288,7 +4288,14 @@ def game_room_leave(room_id:str,request:Request):
     # If a player leaves after submitting a result, re-evaluate completion
     # against the remaining members so the room cannot get stuck unfinished.
     updated=_game_room_state(c,room_id)
-    if updated and updated['started_at'] and not updated['finished'] and updated['members'] and len(updated['results'])>=len(updated['members']):
+    if updated and updated.get('finished') and not any(ev.get('kind')=='finish' for ev in updated.get('events',[])):
+        elapsed=max(0,time.time()-float(updated.get('started_at') or time.time()))
+        for member in updated['members']:
+            uid=member['id']; st=updated['player_states'].get(uid,{})
+            _game_room_add(c,room_id,uid,updated['host_id'],'result',{'score':int(st.get('kills',0)),'elapsed':elapsed,'game_id':updated['game_id'],'winner_id':updated.get('winner_id'),'winner_team_id':updated.get('winner_team_id'),'team_id':member.get('team_id')})
+        _game_room_add(c,room_id,updated['host_id'],updated['host_id'],'finish',{'winner_id':updated.get('winner_id'),'winner_team_id':updated.get('winner_team_id')})
+        c.commit()
+    elif updated and updated['started_at'] and not updated['finished'] and updated['members'] and len(updated['results'])>=len(updated['members']):
         _game_room_add(c,room_id,updated['host_id'],updated['host_id'],'finish',{})
         c.commit()
     c.close(); return {'ok':True}
