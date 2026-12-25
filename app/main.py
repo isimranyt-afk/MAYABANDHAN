@@ -3890,7 +3890,7 @@ async def get_live_call_ice_servers(request:Request):
 GAME_EVENT_PREFIX='MAYA_GAME_EVT:'
 GAME_IDS={'gun','car','hide','ninja','archer','zombie','bomb','treasure','parkour','power'}
 def _game_room_events(c,room_id):
-    rows=c.execute("SELECT sender_id,receiver_id,content,created FROM live_messages WHERE content LIKE ? ORDER BY id ASC",(GAME_EVENT_PREFIX+room_id+':%',)).fetchall()
+    rows=c.execute("SELECT sender_id,receiver_id,content,created FROM live_messages WHERE substr(content,1,?)=? ORDER BY id ASC",(len(GAME_EVENT_PREFIX+room_id+':'),GAME_EVENT_PREFIX+room_id+':')).fetchall()
     out=[]
     for row in rows:
         try:
@@ -3913,6 +3913,7 @@ def _game_room_state(c,room_id):
     for ev in events[1:]:
         kind=ev['kind']; payload=ev['payload']; actor=ev['actor']
         if kind=='invite': invitations[ev['target']]={'from':actor,'created':ev['created']}
+        elif kind=='decline': invitations.pop(actor,None)
         elif kind=='join' and actor in invitations:
             members[actor]={'id':actor,'name':payload.get('name','বন্ধু'),'host':False,'ready':True}; invitations.pop(actor,None)
         elif kind=='leave': members.pop(actor,None)
