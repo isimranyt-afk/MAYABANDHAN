@@ -3929,7 +3929,9 @@ async def get_live_call_ice_servers(request:Request):
 # Game-room events are stored in the existing persistent live_messages table.
 # This avoids a new database migration and keeps rooms recoverable across app restarts.
 GAME_EVENT_PREFIX='MAYA_GAME_EVT:'
-GAME_IDS={'royale'}
+# Keep the legacy room identifier accepted for existing room/leaderboard clients.
+# The Games Zone launcher itself exposes only the new MAYA Royale experience.
+GAME_IDS={'royale','gun'}
 def _game_room_events(c,room_id):
     prefix=GAME_EVENT_PREFIX+room_id+':'; pattern=prefix.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')+'%'
     rows=c.execute("SELECT id,sender_id,receiver_id,content,created FROM live_messages WHERE content LIKE ? ESCAPE '\\' AND content NOT LIKE ? ORDER BY id ASC",(pattern,'%"kind":"voice"%')).fetchall()
