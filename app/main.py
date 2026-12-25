@@ -61,6 +61,7 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS qa (key TEXT NOT NULL, answer TEXT NOT NULL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_qa_key ON qa(key)')
     con.execute('CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT, mode TEXT, character_id INTEGER, adult INTEGER DEFAULT 0, created REAL)')
+    con.execute('CREATE TABLE IF NOT EXISTS admin_blue_ticks (user_id TEXT PRIMARY KEY, granted_at REAL NOT NULL)')
     user_cols=[r[1] for r in con.execute('PRAGMA table_info(users)').fetchall()]
     if 'about' not in user_cols: con.execute("ALTER TABLE users ADD COLUMN about TEXT NOT NULL DEFAULT ''")
     con.execute('CREATE TABLE IF NOT EXISTS auth_accounts (user_id TEXT PRIMARY KEY, email TEXT UNIQUE, phone TEXT UNIQUE, password_hash TEXT NOT NULL, created REAL NOT NULL)')
@@ -3919,16 +3920,19 @@ def _referral_tier(count):
 def _referral_public_badges(c):
     """Return referral-count tier and rolling Top-10 verification for public profiles."""
     rows=c.execute("""SELECT u.id,u.created,COUNT(DISTINCT r.referred_id) AS signup_count,
-        SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count
+        SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count,
+        EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id) AS admin_verified
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id GROUP BY u.id,u.created""").fetchall()
     ranked=sorted(rows,key=lambda x:(-int(x['signup_count'] or 0),float(x['created'] or 0),str(x['id'])))
     result={}
     for rank,row in enumerate(ranked,1):
         count=int(row['signup_count'] or 0)
+        admin_verified=bool(row['admin_verified'])
         result[str(row['id'])]={'membership_tier':_referral_tier(count),
             'referral_rank':rank,
-            'referral_verified':bool(count>0 and rank<=10),
+            'referral_verified':bool(admin_verified or (count>0 and rank<=10)),
+            'admin_verified':admin_verified,
             'referral_count':count,'paid_referrals':int(row['paid_count'] or 0)}
     return result
 
@@ -3966,7 +3970,8 @@ def get_referral_dashboard(user_id:str,request:Request):
     # Membership badges and leaderboard rank are based on verified signups.
     # Paid subscriptions only unlock the separate 5/10/15-month reward milestones.
     rows=c.execute("""SELECT u.id,u.name,u.created,COUNT(DISTINCT r.referred_id) AS signup_count,
-        SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count
+        SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count,
+        EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id) AS admin_verified
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id
         GROUP BY u.id,u.name,u.created""").fetchall()
@@ -3985,14 +3990,16 @@ def get_referral_dashboard(user_id:str,request:Request):
         paid=int(row['paid_count'] or 0)
         leaderboard.append({'user_id':row['id'],'rank':i,'name':row['name'] or 'বন্ধু',
             'referrals':signup_count,'paid_subscribers':paid,'successful_signups':signup_count,
-            'tier':_referral_tier(signup_count),'verified':bool(signup_count>0 and i<=10),
+            'tier':_referral_tier(signup_count),'verified':bool(row['admin_verified'] or (signup_count>0 and i<=10)),
+            'admin_verified':bool(row['admin_verified']),
             'avatar':avatar_map.get(str(row['id']),''),'avatar_url':_leader_avatar_url(row['id'])})
     own_row=next((row for row in rows if row['id']==user_id),None)
     signup_count=int(own['total'] or 0)
     own_tier=_referral_tier(signup_count)
     own_profile={'user_id':user_id,'name':(own_row['name'] if own_row else '') or 'বন্ধু',
         'rank':rank,'paid_subscribers':paid_count,'successful_signups':signup_count,
-        'tier':own_tier,'verified':bool(signup_count>0 and rank and rank<=10),
+        'tier':own_tier,'verified':bool((own_row and own_row['admin_verified']) or (signup_count>0 and rank and rank<=10)),
+        'admin_verified':bool(own_row and own_row['admin_verified']),
         'avatar':avatar_map.get(str(user_id),''),'avatar_url':_leader_avatar_url(user_id)}
     thresholds=[0,1,3,5,8,12,15,18,20]
     tier_names=['Starter Member','Light Member','Superstar Member','Silver','Gold','Diamond','Ultra','Premium Ultra','Super Ultra']
@@ -4387,6 +4394,66 @@ def clear_announcement(request:Request,x_admin_key:Optional[str]=Header(default=
 def stats(request:Request,x_admin_key:Optional[str]=Header(default=None)):
     require_admin(request,x_admin_key)
     c=db(); result={'users':c.execute('SELECT count(*) FROM users').fetchone()[0],'messages':c.execute('SELECT count(*) FROM messages').fetchone()[0],'unknown':c.execute('SELECT count(*) FROM unknown').fetchone()[0],'qa_records':c.execute('SELECT count(*) FROM qa').fetchone()[0]}; c.close(); return result
+
+class AdminBlueTickGrant(BaseModel):
+    user_id:str=Field(min_length=1,max_length=200)
+
+@app.get('/api/admin/blue-tick/search')
+def admin_blue_tick_search(request:Request,uid:str):
+    require_admin(request)
+    public_uid=''.join(ch for ch in str(uid) if ch.isdigit())
+    if len(public_uid)!=6: raise HTTPException(400,'৬ সংখ্যার UID লিখুন')
+    c=db()
+    uid_map=_public_uid_map(c)
+    user_id=next((key for key,value in uid_map.items() if value==public_uid),None)
+    if not user_id:
+        c.close(); raise HTTPException(404,'এই UID-তে কোনো সদস্য পাওয়া যায়নি')
+    row=c.execute('SELECT id,name FROM users WHERE id=?',(user_id,)).fetchone()
+    active=bool(c.execute('SELECT 1 FROM admin_blue_ticks WHERE user_id=?',(user_id,)).fetchone())
+    c.close()
+    if not row: raise HTTPException(404,'সদস্য পাওয়া যায়নি')
+    folder,key=_profile_avatar_path(user_id)
+    photo=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
+    return {'ok':True,'user_id':user_id,'uid':public_uid,'name':row['name'] or 'বন্ধু',
+            'avatar_url':f'/api/public/profile/{user_id}/avatar?v={photo.stat().st_mtime_ns}' if photo else '',
+            'already_verified':active}
+
+@app.post('/api/admin/blue-tick')
+def admin_blue_tick_grant(x:AdminBlueTickGrant,request:Request):
+    require_admin(request)
+    c=db()
+    row=c.execute('SELECT id FROM users WHERE id=?',(x.user_id,)).fetchone()
+    if not row: c.close(); raise HTTPException(404,'সদস্য পাওয়া যায়নি')
+    c.execute('INSERT INTO admin_blue_ticks(user_id,granted_at) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET granted_at=excluded.granted_at',(x.user_id,time.time()))
+    c.commit(); c.close()
+    return {'ok':True,'user_id':x.user_id,'verified':True}
+
+@app.get('/api/admin/blue-tick')
+def admin_blue_tick_status(request:Request):
+    require_admin(request)
+    c=db()
+    rows=c.execute('SELECT b.user_id,b.granted_at,u.name FROM admin_blue_ticks b JOIN users u ON u.id=b.user_id ORDER BY b.granted_at DESC').fetchall()
+    uid_map=_public_uid_map(c)
+    result=[]
+    for row in rows:
+        uid=str(row['user_id'])
+        folder,key=_profile_avatar_path(uid)
+        photo=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
+        result.append({'user_id':uid,'uid':uid_map.get(uid,''),'name':row['name'] or 'বন্ধু',
+            'granted_at':row['granted_at'],
+            'avatar_url':f'/api/public/profile/{uid}/avatar?v={photo.stat().st_mtime_ns}' if photo else ''})
+    c.close()
+    return {'ok':True,'users':result}
+
+@app.delete('/api/admin/blue-tick/{user_id}')
+def admin_blue_tick_cancel(user_id:str,request:Request):
+    require_admin(request)
+    c=db()
+    cur=c.execute('DELETE FROM admin_blue_ticks WHERE user_id=?',(user_id,))
+    c.commit(); c.close()
+    if not cur.rowcount: raise HTTPException(404,'এই সদস্যের অ্যাডমিন ব্লু টিক নেই')
+    return {'ok':True,'user_id':user_id,'verified':False}
+
 
 
 @app.get('/api/admin/unknown')
