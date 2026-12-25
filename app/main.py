@@ -24,6 +24,19 @@ ALL_CHARS=CHARS
 app=FastAPI(title='মায়া বন্ধন', version='1.0.0')
 app.mount('/static',StaticFiles(directory=str(BASE/'static')),name='static')
 
+# Backward-compatible endpoint for previously installed PWA clients that still
+# request the root-scoped service worker. New clients register /static/sw.js.
+@app.get('/sw.js', include_in_schema=False)
+def legacy_root_service_worker():
+    return FileResponse(
+        BASE/'static'/'sw.js',
+        media_type='application/javascript',
+        headers={
+            'Service-Worker-Allowed': '/',
+            'Cache-Control': 'no-cache',
+        },
+    )
+
 CHAT_RETENTION_SECONDS=48*60*60
 _chat_cleanup_task=None
 
