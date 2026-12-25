@@ -3965,7 +3965,7 @@ def _referral_public_badges(c):
             'referral_verified':bool(admin_verified or (not bool(row['admin_revoked']) and count>0 and rank<=10)),
             'admin_verified':admin_verified,
             'referral_count':count,'paid_referrals':int(row['paid_count'] or 0)}
-    _ensure_quiz_schema(c)
+    _ensure_quiz_schema(c,seed_bank=False)
     quiz_rows=c.execute("""SELECT u.id,COALESCE(s.points,0) AS points
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN quiz_scores s ON s.user_id=u.id""").fetchall()
@@ -6298,7 +6298,7 @@ def _generated_quiz_questions():
     return result
 
 
-def _ensure_quiz_schema(c):
+def _ensure_quiz_schema(c,seed_bank=True):
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_questions(
       id TEXT PRIMARY KEY, category TEXT NOT NULL, text_bn TEXT NOT NULL, text_hi TEXT NOT NULL, text_en TEXT NOT NULL,
       options_bn TEXT NOT NULL, options_hi TEXT NOT NULL, options_en TEXT NOT NULL, correct_index INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1)""")
@@ -6315,6 +6315,9 @@ def _ensure_quiz_schema(c):
             fingerprint=hashlib.sha256(norm(existing_question['text_en']).encode('utf-8')).hexdigest()
             c.execute('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',(fingerprint,str(existing_question['id'])))
         c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('question_fingerprints_v1',?)",(time.time(),))
+    if not seed_bank:
+        c.commit()
+        return
     count=c.execute('SELECT COUNT(*) AS n FROM quiz_questions').fetchone()['n']
     marker=c.execute("SELECT name FROM quiz_migrations WHERE name='seed_options_randomized_v1'").fetchone()
     if int(count or 0)==0:
