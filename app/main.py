@@ -3967,6 +3967,7 @@ def game_room_create(x:GameRoomCreate,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     if x.game_id not in GAME_IDS: raise HTTPException(400,'Invalid game')
+    if x.max_players not in (2,10): raise HTTPException(400,'শুধু Duo (২ জন) অথবা Squad (১০ জন) রুম তৈরি করা যাবে')
     c=db()
     row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
     if not row: c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
