@@ -1049,3 +1049,27 @@ html>#liveUsersModal{z-index:2147483643!important}
 .ref-leader-avatar-button .ref-leader-avatar-wrap{width:40px;height:40px;flex:0 0 40px;border-radius:50%;box-sizing:border-box}
 .ref-leader-avatar-button.has-user-status .ref-leader-avatar-wrap{outline:3px solid #168cff;outline-offset:2px;box-shadow:0 0 0 2px #fff,0 0 10px 4px #168cffb8,0 0 18px 5px #168cff70}
 .ref-leader-avatar-button:focus-visible{outline:2px solid #fff;outline-offset:5px;border-radius:50%}
+
+/* Compact single-line referral leaderboard rows */
+.ref-leader-row{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:6px!important;padding:6px 7px!important;min-height:48px!important;overflow:hidden!important}
+.ref-leader-rank-group{display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:3px!important;white-space:nowrap!important}
+.ref-leader-rank{width:19px!important;flex:0 0 19px!important;font-size:11px!important}
+.ref-leader-podium-label{font-size:7px!important;padding:2px 4px!important;min-height:15px!important;line-height:1!important;white-space:nowrap!important}
+.ref-leader-avatar-button{width:34px!important;height:34px!important;flex:0 0 34px!important}
+.ref-leader-avatar-button .ref-leader-avatar-wrap{width:30px!important;height:30px!important;flex:0 0 30px!important}
+.ref-leader-avatar-wrap .maya-referral-avatar-badge{font-size:8px!important;min-width:17px!important;height:15px!important;padding:1px 3px!important;bottom:-3px!important}
+.ref-leader-name{display:flex!important;flex:1 1 auto!important;min-width:0!important;align-items:center!important;gap:5px!important;white-space:nowrap!important;overflow:hidden!important;font-size:11px!important;line-height:1.15!important}
+.ref-leader-profile-link{display:inline-block!important;flex:0 1 auto!important;min-width:0!important;max-width:42%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:11px!important}
+.ref-leader-name .maya-member-tier{display:inline-block!important;flex:0 1 auto!important;min-width:0!important;max-width:34%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:9px!important;line-height:1.1!important}
+.ref-leader-meta{display:inline-block!important;flex:0 0 auto!important;max-width:36%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;margin:0!important;font-size:9px!important;line-height:1.1!important}
+.ref-leader-name .live-verified-badge{flex:0 0 auto!important}
+@media(max-width:380px){
+ .ref-leader-row{gap:4px!important;padding:5px 5px!important}
+ .ref-leader-rank{width:16px!important;flex-basis:16px!important;font-size:10px!important}
+ .ref-leader-avatar-button{width:31px!important;height:31px!important;flex-basis:31px!important}
+ .ref-leader-avatar-button .ref-leader-avatar-wrap{width:27px!important;height:27px!important;flex-basis:27px!important}
+ .ref-leader-name{gap:3px!important;font-size:10px!important}
+ .ref-leader-profile-link{font-size:10px!important;max-width:40%!important}
+ .ref-leader-name .maya-member-tier{font-size:8px!important;max-width:32%!important}
+ .ref-leader-meta{font-size:8px!important;max-width:35%!important}
+}
