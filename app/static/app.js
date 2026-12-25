@@ -455,7 +455,7 @@ async function mayaPollIncomingCalls(){
     mayaLiveCall={id:invite.call_id,kind,user:caller,stream,peers:new Map(),outgoingInvites:new Set(),participants:new Set([uid,invite.from]),after:0,initiator:false,started:Date.now(),connected:false};
     const box=mayaCallEnsureUI();$('#liveUsersModal')?.classList.add('maya-live-call-expanded');box?.classList.remove('hidden');$('#mayaLiveCallMini')?.classList.add('hidden');$('#liveUsersList')?.classList.add('hidden');document.querySelector('.live-directory-tabs')?.classList.add('hidden');mayaCallUpdateUI();
     await mayaCallSend('accept',invite.from,{});mayaCallPoll();break;
-   }catch(e){toast(e.message)}
+   }catch(e){api('/api/live/calls/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({call_id:invite.call_id,receiver_id:invite.from,kind:'decline',payload:{reason:'media_unavailable'}})}).catch(()=>{});if(mayaLiveCall?.id===invite.call_id)await mayaLiveCallEnd(false);toast(e.message)}
   }
  }catch(e){}
  mayaIncomingCallTimer=setTimeout(mayaPollIncomingCalls,3500);
