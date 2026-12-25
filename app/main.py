@@ -3853,7 +3853,7 @@ def get_live_call_events(request:Request,call_id:str,after:int=0):
     if not me: raise HTTPException(401,'লগইন করুন')
     if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',call_id): raise HTTPException(400,'Invalid call ID')
     c=db()
-    rows=c.execute('SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND id>? AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%' ORDER BY id ASC LIMIT 100',(me,CALL_EVENT_PREFIX+call_id+':%',max(0,after),time.time()-7200)).fetchall()
+    rows=c.execute('SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND id>? AND created>? ORDER BY id ASC LIMIT 100',(me,CALL_EVENT_PREFIX+call_id+':%',max(0,after),time.time()-7200)).fetchall()
     c.close();events=[]
     for row in rows:
         try:
@@ -3888,7 +3888,7 @@ def live_unread_count(request:Request):
     if not me: raise HTTPException(401,'লগইন করুন')
     c=db()
     c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,time.time()))
-    count=c.execute('SELECT count(*) FROM live_messages WHERE receiver_id=? AND read_at IS NULL AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%'',(me,time.time()-CHAT_RETENTION_SECONDS)).fetchone()[0]
+    count=c.execute("SELECT count(*) FROM live_messages WHERE receiver_id=? AND read_at IS NULL AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%'",(me,time.time()-CHAT_RETENTION_SECONDS)).fetchone()[0]
     c.close()
     return {'unread_count':int(count or 0)}
 
@@ -3907,12 +3907,12 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
     c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=?",(now,now-1800))
     if other_user_id!=OFFICIAL_LIVE_ID:
         presence=c.execute('SELECT last_seen FROM live_presence WHERE user_id=?',(other_user_id,)).fetchone()
-        if presence and presence['last_seen']>now-90:c.execute('UPDATE live_messages SET delivered_at=COALESCE(delivered_at,?) WHERE sender_id=? AND receiver_id=? AND delivered_at IS NULL AND content NOT LIKE 'MAYA_CALL_EVT:%'',(now,me,other_user_id))
+        if presence and presence['last_seen']>now-90:c.execute("UPDATE live_messages SET delivered_at=COALESCE(delivered_at,?) WHERE sender_id=? AND receiver_id=? AND delivered_at IS NULL AND content NOT LIKE 'MAYA_CALL_EVT:%'",(now,me,other_user_id))
     rows=c.execute("""SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages
       WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>? AND created>?
       ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after),now-CHAT_RETENTION_SECONDS)).fetchall()
-    c.execute('UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%'',(time.time(),other_user_id,me,now-CHAT_RETENTION_SECONDS))
-    receipts=c.execute('SELECT id,read_at,delivered_at FROM live_messages WHERE sender_id=? AND receiver_id=? AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%' ORDER BY id DESC LIMIT 200',(me,other_user_id,now-CHAT_RETENTION_SECONDS)).fetchall()
+    c.execute("UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%'",(time.time(),other_user_id,me,now-CHAT_RETENTION_SECONDS))
+    receipts=c.execute("SELECT id,read_at,delivered_at FROM live_messages WHERE sender_id=? AND receiver_id=? AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%' ORDER BY id DESC LIMIT 200",(me,other_user_id,now-CHAT_RETENTION_SECONDS)).fetchall()
     c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=? AND ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?))",(now,now-1800,me,other_user_id,other_user_id,me))
     friend_requests=c.execute('SELECT id,status FROM friend_requests WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)',(me,other_user_id,other_user_id,me)).fetchall()
     for fr in friend_requests:
