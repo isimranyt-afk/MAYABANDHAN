@@ -909,3 +909,21 @@ html>#liveUsersModal{z-index:2147483643!important}
 .live-profile-reward-meta .maya-member-tier{margin:0}
 .live-user-name-line .maya-member-tier{font-size:9px;padding:1px 6px}
 #liveChatName .maya-member-tier{font-size:9px}
+
+
+/* Referral dashboard / leaderboard switcher and full identity rows */
+.referral-view-tabs{position:sticky;top:-16px;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-16px -16px 14px;padding:12px 16px;background:#1b1029f5;border-bottom:1px solid #ffffff20;backdrop-filter:blur(14px)}
+.referral-view-tabs button{min-height:43px;border:1px solid #ffffff30;border-radius:12px;background:#ffffff0b;color:#e8d9f1;font:800 14px inherit;letter-spacing:.2px}
+.referral-view-tabs button.active{border-color:#f1b8df;background:linear-gradient(115deg,#f2b9dc,#c89af0);color:#2b1632;box-shadow:0 5px 18px #d98acb35}
+#refLeaderboardView{min-height:calc(100dvh - 180px)}
+#refLeaderboardView .referral-board{min-height:calc(100dvh - 190px);margin-bottom:0}
+.ref-own-rank{padding:12px;margin:0 0 12px;border:1px solid #f0b9df80;border-radius:14px;background:linear-gradient(115deg,#58375f,#342348)}
+.ref-own-rank-line{display:flex;align-items:center;gap:10px;min-width:0}
+.ref-own-rank-line>div{flex:1;min-width:0}
+.ref-own-rank-line>div>strong{font-size:12px;color:#ffe4f3}
+.ref-own-rank-name{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px;font-size:13px;font-weight:800}
+.ref-own-rank-line>b{font-size:12px;white-space:nowrap;color:#f6d8ed}
+.ref-member-chip{display:inline-flex;align-items:center;margin:2px 0 2px 5px;padding:2px 7px;border:1px solid #e2b6ed66;border-radius:999px;background:#ffffff12;color:#f4dfff;font-size:9px;font-weight:800;white-space:nowrap}
+.ref-leader-row.is-me{border:1px solid #f0b9df99;background:linear-gradient(100deg,#633d6b,#3a2850)}
+.ref-leader-name{display:flex;align-items:center;flex-wrap:wrap;gap:3px 5px}
+.ref-leader-meta{flex-basis:100%}
