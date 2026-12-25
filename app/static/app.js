@@ -477,7 +477,7 @@ function mayaShowIncomingCallPrompt(caller,kind){
   accept.onclick=()=>{try{mayaCallAudioContext?.resume?.().catch(()=>{});navigator.vibrate?.(0)}catch(e){}mayaCallRingtoneStop();finish(true)};
   actions.append(decline,accept);card.append(icon,title,name,detail,actions);overlay.appendChild(card);
   overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();decline.click()}});
-  document.documentElement.appendChild(overlay);accept.focus();
+  document.body.appendChild(overlay);overlay.style.cssText='position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100vh!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow-y:auto!important;overscroll-behavior:contain!important;';accept.focus();
   try{navigator.vibrate?.([250,120,250,120,500])}catch(e){}
  });
 }
@@ -502,7 +502,7 @@ async function mayaPollIncomingCalls(){
    }catch(e){mayaCallRingtoneStop();api('/api/live/calls/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({call_id:invite.call_id,receiver_id:invite.from,kind:'decline',payload:{reason:'media_unavailable'}})}).catch(()=>{});if(mayaLiveCall?.id===invite.call_id)await mayaLiveCallEnd(false);toast(e.message)}
   }
  }catch(e){}
- mayaIncomingCallTimer=setTimeout(mayaPollIncomingCalls,document.hidden?2500:250);
+ mayaIncomingCallTimer=setTimeout(mayaPollIncomingCalls,document.hidden?1800:150);
 }
 mayaPollIncomingCalls();
 
