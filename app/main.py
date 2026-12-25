@@ -6264,11 +6264,31 @@ def _ensure_quiz_schema(c):
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_answers(user_id TEXT NOT NULL, cycle_id INTEGER NOT NULL, question_id TEXT NOT NULL, choice INTEGER NOT NULL, correct INTEGER NOT NULL, created REAL NOT NULL, PRIMARY KEY(user_id,cycle_id,question_id))""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_rounds(cycle_id INTEGER PRIMARY KEY, question_ids TEXT NOT NULL, created REAL NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_question_usage(question_id TEXT PRIMARY KEY, last_used REAL NOT NULL, cycle_id INTEGER NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_migrations(name TEXT PRIMARY KEY, applied REAL NOT NULL)""")
     count=c.execute('SELECT COUNT(*) AS n FROM quiz_questions').fetchone()['n']
+    marker=c.execute("SELECT name FROM quiz_migrations WHERE name='seed_options_randomized_v1'").fetchone()
     if int(count or 0)==0:
         for i,q in enumerate(_QUIZ_SEED_QUESTIONS,1):
+            order=list(range(4))
+            random.Random('mayabandhan-quiz-seed-'+str(i)).shuffle(order)
+            opts=[[items[j] for j in order] for items in (q[4],q[5],q[6])]
+            correct=order.index(int(q[7]))
             c.execute('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1)',
-              ('q%04d'%i,q[0],q[1],q[2],q[3],json.dumps(q[4],ensure_ascii=False),json.dumps(q[5],ensure_ascii=False),json.dumps(q[6],ensure_ascii=False),q[7]))
+              ('q%04d'%i,q[0],q[1],q[2],q[3],json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),correct))
+        c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('seed_options_randomized_v1',?)",(time.time(),))
+    elif not marker:
+        # Existing first-run seed had every correct answer in slot zero; shuffle it once.
+        for i in range(1,len(_QUIZ_SEED_QUESTIONS)+1):
+            qid='q%04d'%i
+            row=c.execute('SELECT options_bn,options_hi,options_en,correct_index FROM quiz_questions WHERE id=?',(qid,)).fetchone()
+            if not row: continue
+            order=list(range(4))
+            random.Random('mayabandhan-quiz-seed-'+str(i)).shuffle(order)
+            opts=[[json.loads(row[col])[j] for j in order] for col in ('options_bn','options_hi','options_en')]
+            correct=order.index(int(row['correct_index']))
+            c.execute('UPDATE quiz_questions SET options_bn=?,options_hi=?,options_en=?,correct_index=? WHERE id=?',
+              (json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),correct,qid))
+        c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('seed_options_randomized_v1',?)",(time.time(),))
     c.commit()
 
 def _quiz_cycle(now=None):
@@ -6389,7 +6409,10 @@ async def submit_quiz_answer(user_id:str,request:Request):
     existing=c.execute('SELECT correct FROM quiz_answers WHERE user_id=? AND cycle_id=? AND question_id=?',(user_id,current,qid)).fetchone()
     if existing:c.close();raise HTTPException(409,'You have already answered this question.')
     correct=choice==int(row['correct_index']);now=time.time()
-    c.execute('INSERT INTO quiz_answers(user_id,cycle_id,question_id,choice,correct,created) VALUES(?,?,?,?,?,?)',(user_id,current,qid,choice,int(correct),now))
+    inserted=c.execute('INSERT INTO quiz_answers(user_id,cycle_id,question_id,choice,correct,created) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,cycle_id,question_id) DO NOTHING',(user_id,current,qid,choice,int(correct),now))
+    if inserted.rowcount != 1:
+        c.close()
+        raise HTTPException(409,'You have already answered this question.')
     c.execute('INSERT INTO quiz_scores(user_id,points,updated) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET points=quiz_scores.points+excluded.points,updated=excluded.updated',(user_id,5 if correct else 0,now))
     c.commit();score=c.execute('SELECT points FROM quiz_scores WHERE user_id=?',(user_id,)).fetchone()
     correct_answer=options[int(row['correct_index'])]
