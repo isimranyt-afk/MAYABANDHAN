@@ -3906,7 +3906,7 @@ def _referral_tier(count):
 def _referral_public_badges(c):
     """Return paid-referral tier and rolling Top-10 verification for public avatars."""
     rows=c.execute("""SELECT u.id,u.created,
-        SUM(CASE WHEN r.status='paid' THEN 1 ELSE 0 END) AS paid_count
+        SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id GROUP BY u.id,u.created""").fetchall()
     ranked=sorted(rows,key=lambda x:(-int(x['paid_count'] or 0),float(x['created'] or 0),str(x['id'])))
@@ -3943,7 +3943,7 @@ def get_referral_dashboard(user_id:str,request:Request):
     c=db()
     token=_ensure_referral_profile(c,user_id)
     own=c.execute("""SELECT COUNT(*) AS total,
-        SUM(CASE WHEN status='paid' THEN 1 ELSE 0 END) AS paid
+        SUM(CASE WHEN status='paid' AND paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid
         FROM referrals WHERE referrer_id=?""",(user_id,)).fetchone()
     paid_count=int(own['paid'] or 0)
     _sync_referral_reward_credits(c,user_id,paid_count)
@@ -3953,7 +3953,7 @@ def get_referral_dashboard(user_id:str,request:Request):
     # with a verified successful subscription payment. Registrations are shown
     # separately and never unlock a badge or reward.
     rows=c.execute("""SELECT u.id,u.name,u.created,COUNT(r.referred_id) AS signup_count,
-        SUM(CASE WHEN r.status='paid' THEN 1 ELSE 0 END) AS paid_count
+        SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id
         GROUP BY u.id,u.name,u.created""").fetchall()
