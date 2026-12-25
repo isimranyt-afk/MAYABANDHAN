@@ -406,3 +406,32 @@ def test_game_room_finishes_when_unfinished_player_leaves_after_result(monkeypat
     c.close()
     assert state["finished"] is True
     assert [member["id"] for member in state["members"]] == [host_id]
+
+
+def test_game_invite_popup_names_actual_inviting_member(monkeypatch):
+    import uuid
+    import app.main as main
+
+    token = uuid.uuid4().hex
+    host_id = "ci_game_host_" + token
+    inviter_id = "ci_game_inviter_" + token
+    target_id = "ci_game_target_" + token
+    room_id = "ci_game_invite_" + token
+    for uid, name in [(host_id, "Room Host"), (inviter_id, "Actual Inviter"), (target_id, "Invite Target")]:
+        client.post("/api/setup", json={"user_id": uid, "name": name, "character_id": 0})
+    c = main.db()
+    main._game_room_add(c, room_id, host_id, host_id, "create", {
+        "game_id": "gun", "max_players": 10, "host_name": "Room Host"
+    })
+    main._game_room_add(c, room_id, host_id, inviter_id, "invite", {"game_id": "gun"})
+    main._game_room_add(c, room_id, inviter_id, host_id, "join", {"name": "Actual Inviter"})
+    main._game_room_add(c, room_id, inviter_id, target_id, "invite", {"game_id": "gun"})
+    c.commit()
+    c.close()
+
+    monkeypatch.setattr(main, "_auth_session", lambda request: target_id)
+    response = client.get("/api/games/incoming")
+    assert response.status_code == 200
+    invite = next(item for item in response.json()["invites"] if item["room_id"] == room_id)
+    assert invite["from_id"] == inviter_id
+    assert invite["from_name"] == "Actual Inviter"
