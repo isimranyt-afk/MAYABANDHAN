@@ -3,7 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 import httpx
-from fastapi import FastAPI, HTTPException, Header, Request, Response
+from fastapi import FastAPI, HTTPException, Header, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, RedirectResponse
 from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
@@ -3812,10 +3812,94 @@ def live_users(request:Request):
     return {'users':people,'me':{'id':me,'name':(me_row['name'] if me_row else '') or 'বন্ধু','friend_ids':friend_map.get(me,[]),'friend_count':len(friend_map.get(me,[]))}}
 
 CALL_EVENT_PREFIX='MAYA_CALL_EVT:'
-CALL_EVENT_KINDS={'invite','accept','decline','offer','answer','ice','leave','end','participant'}
+CALL_EVENT_KINDS={'invite','accept','decline','offer','answer','ice','leave','end','participant','ice-restart-request'}
+
+# WebSocket push keeps SDP/ICE signaling immediate; HTTP polling remains a fallback.
+_LIVE_CALL_SOCKETS={}
+_LIVE_CALL_SOCKET_LOCK=asyncio.Lock()
+async def _publish_live_call_event(receiver_id,call_id,event):
+    async with _LIVE_CALL_SOCKET_LOCK:
+        sockets=list(_LIVE_CALL_SOCKETS.get((receiver_id,call_id),set()))
+    stale=[]
+    for ws in sockets:
+        try: await ws.send_json({'type':'event','event':event})
+        except Exception: stale.append(ws)
+    if stale:
+        async with _LIVE_CALL_SOCKET_LOCK:
+            current=_LIVE_CALL_SOCKETS.get((receiver_id,call_id),set())
+            for ws in stale: current.discard(ws)
+            if not current: _LIVE_CALL_SOCKETS.pop((receiver_id,call_id),None)
+
+_MAYA_TURN_CACHE={'expires':0,'servers':None}
+_MAYA_STUN_FALLBACK=[
+    {'urls':'stun:stun.l.google.com:19302'},
+    {'urls':'stun:stun.cloudflare.com:3478'},
+    {'urls':'stun:stun1.l.google.com:19302'}
+]
+
+@app.get('/api/live/calls/ice-servers')
+async def get_live_call_ice_servers(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    now=time.time()
+    if _MAYA_TURN_CACHE['servers'] and _MAYA_TURN_CACHE['expires']>now:
+        servers=_MAYA_TURN_CACHE['servers']
+    else:
+        servers=None
+        raw=os.getenv('TURN_ICE_SERVERS_JSON','').strip()
+        if raw:
+            try:
+                parsed=json.loads(raw)
+                if isinstance(parsed,list) and parsed: servers=parsed
+            except Exception: pass
+        if not servers:
+            domain=os.getenv('METERED_APP_DOMAIN','').strip().replace('https://','').replace('http://','').strip('/')
+            api_key=os.getenv('METERED_TURN_API_KEY','').strip()
+            if domain and api_key:
+                try:
+                    async with httpx.AsyncClient(timeout=4.0) as client:
+                        response=await client.get(f'https://{domain}/api/v1/turn/credentials',params={'apiKey':api_key})
+                        response.raise_for_status()
+                        parsed=response.json()
+                        if isinstance(parsed,list) and parsed: servers=parsed
+                except Exception as exc:
+                    print(f'[LIVE_CALL_TURN] credential fetch failed: {type(exc).__name__}')
+        servers=servers or _MAYA_STUN_FALLBACK
+        _MAYA_TURN_CACHE.update({'expires':now+300,'servers':servers})
+    has_turn=any('turn:' in str(server.get('urls','')) or 'turns:' in str(server.get('urls','')) for server in servers if isinstance(server,dict))
+    return {'iceServers':servers,'turnAvailable':has_turn}
+
+@app.websocket('/ws/live/calls')
+async def live_call_signal_socket(websocket:WebSocket,call_id:str):
+    me=_auth_session(websocket)
+    if not me or not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',call_id):
+        await websocket.close(code=4401);return
+    c=db()
+    try:
+        member=c.execute("SELECT 1 FROM live_messages WHERE content LIKE ? AND (sender_id=? OR receiver_id=?) LIMIT 1",(CALL_EVENT_PREFIX+call_id+':%',me,me)).fetchone()
+    finally: c.close()
+    if not member:
+        await websocket.close(code=4403);return
+    await websocket.accept()
+    key=(me,call_id)
+    async with _LIVE_CALL_SOCKET_LOCK: _LIVE_CALL_SOCKETS.setdefault(key,set()).add(websocket)
+    try:
+        await websocket.send_json({'type':'ready'})
+        while True:
+            try:
+                message=await asyncio.wait_for(websocket.receive_text(),timeout=25)
+                if message=='ping': await websocket.send_json({'type':'pong'})
+            except asyncio.TimeoutError:
+                await websocket.send_json({'type':'ping'})
+    except WebSocketDisconnect: pass
+    except Exception: pass
+    finally:
+        async with _LIVE_CALL_SOCKET_LOCK:
+            sockets=_LIVE_CALL_SOCKETS.get(key,set());sockets.discard(websocket)
+            if not sockets: _LIVE_CALL_SOCKETS.pop(key,None)
 
 @app.post('/api/live/calls/events')
-def send_live_call_event(x:LiveCallEventCreate,request:Request):
+async def send_live_call_event(x:LiveCallEventCreate,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     if x.kind not in CALL_EVENT_KINDS: raise HTTPException(400,'Invalid call event')
@@ -3838,8 +3922,10 @@ def send_live_call_event(x:LiveCallEventCreate,request:Request):
     if x.kind=='invite' and not membership['is_member'] and membership['call_exists']:
         c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
     body=json.dumps({'call_id':x.call_id,'kind':x.kind,'payload':x.payload,'from':me},ensure_ascii=False,separators=(',',':'))
-    c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,CALL_EVENT_PREFIX+x.call_id+':'+body,time.time()))
+    cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,CALL_EVENT_PREFIX+x.call_id+':'+body,time.time()))
+    event={'id':cur.lastrowid,'call_id':x.call_id,'kind':x.kind,'payload':x.payload,'from':me}
     c.commit();c.close()
+    await _publish_live_call_event(x.receiver_id,x.call_id,event)
     return {'ok':True}
 
 @app.get('/api/live/calls/incoming')
