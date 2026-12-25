@@ -1316,3 +1316,34 @@ html>#liveUserProfileModal .live-user-profile-card{margin:4vh auto 0;max-height:
 .ref-leader-name .maya-member-badge-inline .maya-tier-mini-icon{display:block!important;width:17px!important;height:17px!important;max-width:17px!important;max-height:17px!important}
 .quiz-board-row .maya-referral-avatar-badge{display:grid!important;width:13px!important;min-width:13px!important;height:13px!important;padding:0!important;font-size:7px!important}
 @media(max-width:380px){.ref-leader-name .maya-member-badge-inline,.ref-leader-name .maya-member-badge-inline .maya-tier-mini-icon{width:15px!important;height:15px!important;min-width:15px!important;flex-basis:15px!important}}
+
+
+/* Live audio/video calling UI; kept inside the Live directory only. */
+.live-user-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.maya-live-call-btn{width:30px;height:30px;min-width:30px;border:1px solid #ffffff35;border-radius:50%;background:#35234b;color:#fff;font-size:14px;display:grid;place-items:center;padding:0}
+.maya-live-call-btn:active{transform:scale(.94)}
+.maya-live-audio-btn{background:#176c51;border-color:#62d8a4}
+.maya-live-video-btn{background:#4d347d;border-color:#c7a4ff}
+.maya-live-call-panel{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;padding:14px;background:#170f22;color:#fff}
+.maya-live-call-panel.hidden{display:none!important}
+.maya-live-call-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.maya-live-call-person{display:flex;align-items:center;gap:10px;min-width:0}
+.maya-live-call-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#43274e}
+.maya-live-call-avatar img{width:100%;height:100%;object-fit:cover}
+.maya-live-call-name{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.maya-live-call-state{display:block;color:#cdbbd7;font-size:12px;margin-top:3px}
+.maya-live-call-min{width:38px;height:38px;border:0;border-radius:50%;background:#ffffff20;color:#fff;font-size:25px}
+.maya-live-call-media{position:relative;flex:1;min-height:180px;margin:16px 0;border-radius:18px;overflow:hidden;background:#08060c;display:grid;place-items:center}
+.maya-live-call-remote{width:100%;height:100%;object-fit:contain}
+.maya-live-call-local{position:absolute;right:10px;bottom:10px;width:94px;height:132px;object-fit:cover;border:1px solid #ffffff80;border-radius:12px;background:#21152f}
+.maya-live-call-media.audio-only .maya-live-call-remote,.maya-live-call-media.audio-only .maya-live-call-local{display:none}
+.maya-live-call-audio{font-size:60px;color:#e8a8d1}
+.maya-live-call-status{text-align:center;color:#e8d8ed;font-size:13px;padding:10px}
+.maya-live-call-controls{display:flex;justify-content:center;gap:12px;padding:10px}
+.maya-live-call-controls button{border:0;border-radius:22px;padding:11px 18px;color:#fff;background:#4b3562}
+.maya-live-call-controls .maya-live-call-end{background:#c52d48}
+.maya-live-call-mini{position:absolute;z-index:21;right:12px;bottom:64px;border:1px solid #8fe0bd;border-radius:24px;padding:11px 16px;background:#176c51;color:#fff;box-shadow:0 6px 24px #0008}
+.maya-live-call-mini.hidden{display:none!important}
+.maya-call-log{display:flex;flex-direction:column;gap:4px;min-width:130px}
+.maya-call-log small{opacity:.8}
+@media(max-width:380px){.live-user-row{gap:7px;padding-left:5px;padding-right:5px}.maya-live-call-btn{width:27px;height:27px;min-width:27px;font-size:12px}.live-user-actions{gap:3px}}
