@@ -282,14 +282,14 @@ def init_postgres():
         conn.execute("""CREATE TABLE IF NOT EXISTS app_user_avatar_choices (
             user_id TEXT PRIMARY KEY, avatar TEXT NOT NULL, updated DOUBLE PRECISION NOT NULL)""")
         # Migrate legacy unprefixed choices into the canonical shared table.
-        conn.execute("""DO $ BEGIN
+        conn.execute("""DO $$ BEGIN
             IF to_regclass('public.user_avatar_choices') IS NOT NULL THEN
                 EXECUTE 'INSERT INTO app_user_avatar_choices(user_id,avatar,updated)
                          SELECT user_id,avatar,updated FROM public.user_avatar_choices
                          ON CONFLICT(user_id) DO UPDATE SET
                          avatar=EXCLUDED.avatar, updated=GREATEST(app_user_avatar_choices.updated,EXCLUDED.updated)';
             END IF;
-        END $""")
+        END $$""")
         conn.execute("ALTER TABLE app_admin_blue_ticks ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_referral_profiles (
             user_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, created DOUBLE PRECISION NOT NULL)""")
