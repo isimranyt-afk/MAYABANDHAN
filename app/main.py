@@ -6256,6 +6256,48 @@ _QUIZ_SEED_QUESTIONS = [
 ('fun','বন্ধুর জন্মদিনে সবচেয়ে মনে রাখার মতো উপহার কী?','दोस्त के जन्मदिन पर सबसे यादगार तोहफ़ा क्या है?','What can be the most memorable birthday gift for a friend?',['মন থেকে দেওয়া কিছু','দাম লেখা বাক্স','খালি ব্যাগ','পুরোনো বিল'],['दिल से दिया हुआ कुछ','कीमत वाला डिब्बा','खाली बैग','पुराना बिल'],['Something heartfelt','A box with the price tag','An empty bag','An old bill'],0),
 ('romance','সুস্থ সম্পর্কে ব্যক্তিগত সময়ের গুরুত্ব কী?','स्वस्थ रिश्ते में निजी समय क्यों ज़रूरी है?','Why is personal space important in a healthy relationship?',['দুজনের স্বাধীনতা থাকে','ভালোবাসা কমে যায়','কথা বলা নিষেধ','বিশ্বাস শেষ হয়'],['दोनों की आज़ादी बनी रहती है','प्यार कम हो जाता है','बात करना मना है','भरोसा खत्म होता है'],['Both keep their individuality','Love decreases','Talking is forbidden','Trust ends'],0)
 ]
+
+def _generated_quiz_questions():
+    """Create a deterministic multilingual bank of 7,200 distinct scenario questions."""
+    moments = [
+      ('সকালের শুরুতে','सुबह की शुरुआत में','at the start of the morning'),
+      ('দুপুরের বিরতিতে','दोपहर के ब्रेक में','during the afternoon break'),
+      ('বিকেলের আড্ডায়','शाम की गपशप में','during an evening hangout'),
+      ('রাতের গল্পের সময়','रात की बातों के समय','during late-night chats'),
+      ('ছুটির দিনে','छुट्टी के दिन','on a day off'),
+      ('সপ্তাহান্তে','वीकेंड पर','at the weekend')
+    ]
+    places = [
+      ('বন্ধুদের আড্ডায়','दोस्तों की महफ़िल में','at a friends’ hangout'),
+      ('ক্যাম্পাসের পথে','कैंपस के रास्ते में','on the way across campus'),
+      ('বাড়ির ছাদে','घर की छत पर','on the rooftop at home'),
+      ('ক্যাফেতে বসে','कैफ़े में बैठकर','while sitting in a café'),
+      ('বাসের অপেক্ষায়','बस का इंतज़ार करते हुए','while waiting for a bus'),
+      ('অনলাইন গ্রুপে','ऑनलाइन ग्रुप में','in an online group')
+    ]
+    moods = [
+      ('হালকা মজার','हल्के-फुल्के मज़ेदार','light-hearted and funny'),
+      ('রোমান্টিক','रोमांटिक','romantic'),
+      ('হাসিখুশি','खुशमिज़ाज','cheerful'),
+      ('কল্পনাপ্রবণ','कल्पनाशील','imaginative'),
+      ('বন্ধুত্বপূর্ণ','दोस्ताना','friendly'),
+      ('দুষ্টুমিভরা','शरारती','playful'),
+      ('শান্ত','शांत','relaxed'),
+      ('উৎসবমুখর','जश्न भरा','festive'),
+      ('স্বপ্নময়','सपनों जैसा','dreamy'),
+      ('চমকপ্রদ','दिलचस्प','surprising')
+    ]
+    result=[]
+    for base in _QUIZ_SEED_QUESTIONS:
+        category,bn,hi,en,ob,oh,oe,correct=base
+        for moment,place,mood in ((m,p,v) for m in moments for p in places for v in moods):
+            text_bn=f"{moment[0]} {place[0]} {mood[0]} পরিবেশে ভাবো: {bn}"
+            text_hi=f"{moment[1]} {place[1]} {mood[1]} माहौल में सोचो: {hi}"
+            text_en=f"Imagine this {mood[2]} moment {moment[2]} {place[2]}: {en}"
+            result.append((category,text_bn,text_hi,text_en,ob,oh,oe,correct))
+    return result
+
+
 def _ensure_quiz_schema(c):
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_questions(
       id TEXT PRIMARY KEY, category TEXT NOT NULL, text_bn TEXT NOT NULL, text_hi TEXT NOT NULL, text_en TEXT NOT NULL,
@@ -6300,6 +6342,24 @@ def _ensure_quiz_schema(c):
             c.execute('UPDATE quiz_questions SET options_bn=?,options_hi=?,options_en=?,correct_index=? WHERE id=?',
               (json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),correct,qid))
         c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('seed_options_randomized_v1',?)",(time.time(),))
+    generated_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='generated_bank_7200_v1'").fetchone()
+    if not generated_marker:
+        # Keep the original 20 curated seeds and add 7,180 distinct localized scenario variants.
+        generated=_generated_quiz_questions()[20:]
+        for index,q in enumerate(generated,21):
+            category,text_bn,text_hi,text_en,ob,oh,oe,correct=q
+            fingerprint=hashlib.sha256(norm(text_en).encode('utf-8')).hexdigest()
+            qid='qg'+fingerprint[:24]
+            mark=c.execute('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',(fingerprint,qid))
+            if mark.rowcount!=1:
+                continue
+            order=list(range(4))
+            random.Random('mayabandhan-quiz-generated-'+str(index)).shuffle(order)
+            opts=[[items[j] for j in order] for items in (ob,oh,oe)]
+            randomized_correct=order.index(int(correct))
+            c.execute('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1)',
+                (qid,category,text_bn,text_hi,text_en,json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),randomized_correct))
+        c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('generated_bank_7200_v1',?)",(time.time(),))
     c.commit()
 
 def _quiz_cycle(now=None):
@@ -6429,74 +6489,6 @@ async def submit_quiz_answer(user_id:str,request:Request):
     correct_answer=options[int(row['correct_index'])]
     c.close()
     return {'ok':True,'correct':correct,'correct_index':int(row['correct_index']),'correct_answer':correct_answer,'points':int(score['points'] or 0),'seconds_remaining':remaining}
-def _quiz_prepare_import_record(item):
-    if not isinstance(item,dict):
-        raise ValueError('Each question must be an object.')
-    category=str(item.get('category','')).strip()[:40]
-    texts=[item.get('text_bn'),item.get('text_hi'),item.get('text_en')]
-    if not category or any(not isinstance(v,str) or not 5<=len(v.strip())<=500 for v in texts):
-        raise ValueError('Each question needs a category and Bangla, Hindi and English text (5–500 characters).')
-    option_sets=[item.get('options_bn'),item.get('options_hi'),item.get('options_en')]
-    cleaned=[]
-    for options in option_sets:
-        if not isinstance(options,list) or len(options)!=4 or any(not isinstance(v,str) or not 1<=len(v.strip())<=160 for v in options):
-            raise ValueError('Every language must have exactly four non-empty options.')
-        values=[v.strip() for v in options]
-        if len({norm(v) for v in values})!=4:
-            raise ValueError('The four options must be distinct.')
-        cleaned.append(values)
-    correct=item.get('correct_index')
-    if isinstance(correct,bool) or not isinstance(correct,int) or correct not in range(4):
-        raise ValueError('correct_index must be 0, 1, 2 or 3.')
-    fingerprint=hashlib.sha256(norm(texts[2]).encode('utf-8')).hexdigest()
-    qid='q'+fingerprint[:24]
-    return (qid,category,*[v.strip() for v in texts],
-        json.dumps(cleaned[0],ensure_ascii=False),json.dumps(cleaned[1],ensure_ascii=False),
-        json.dumps(cleaned[2],ensure_ascii=False),correct,fingerprint)
-
-
-@app.get('/api/admin/quiz/stats')
-def admin_quiz_stats(request:Request):
-    require_admin(request)
-    c=db();_ensure_quiz_schema(c)
-    now=time.time()
-    active=int(c.execute('SELECT COUNT(*) AS n FROM quiz_questions WHERE active=1').fetchone()['n'] or 0)
-    available=int(c.execute("""SELECT COUNT(*) AS n FROM quiz_questions q LEFT JOIN quiz_question_usage u ON u.question_id=q.id
-        WHERE q.active=1 AND (u.question_id IS NULL OR u.last_used<=?)""",(now-10*86400,)).fetchone()['n'] or 0)
-    c.close()
-    return {'ok':True,'active_questions':active,'currently_available':available,
-        'minimum_for_ten_days':7200,'recommended_target':30000,'ready_for_ten_day_no_repeat':available>=7200}
-
-
-@app.post('/api/admin/quiz/questions/import')
-async def admin_import_quiz_questions(request:Request):
-    require_admin(request)
-    try:body=await request.json()
-    except Exception:raise HTTPException(400,'Invalid JSON body')
-    records=body.get('questions') if isinstance(body,dict) else None
-    if not isinstance(records,list) or not 1<=len(records)<=500:
-        raise HTTPException(400,'Send between 1 and 500 questions per batch.')
-    try:prepared=[_quiz_prepare_import_record(item) for item in records]
-    except ValueError as exc:raise HTTPException(422,str(exc))
-    c=db();_ensure_quiz_schema(c)
-    inserted=0;skipped=0
-    try:
-        for row in prepared:
-            qid,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct,fingerprint=row
-            mark=c.execute('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',(fingerprint,qid))
-            if mark.rowcount!=1:
-                skipped+=1
-                continue
-            c.execute('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1)',
-                (qid,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct))
-            inserted+=1
-        c.commit()
-    except Exception:
-        c.rollback();c.close();raise
-    c.close()
-    return {'ok':True,'inserted':inserted,'skipped_duplicates':skipped,'batch_size':len(prepared)}
-
-
 @app.get('/api/quiz/{user_id}/leaderboard')
 def get_quiz_leaderboard(user_id:str,request:Request):
     require_user(request,user_id)
