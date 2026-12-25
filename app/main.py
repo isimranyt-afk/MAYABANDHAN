@@ -3911,7 +3911,7 @@ def get_referral_dashboard(user_id:str,request:Request):
         SUM(CASE WHEN r.status='paid' THEN 1 ELSE 0 END) AS paid_count
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id
-        GROUP BY u.id,u.name,u.created HAVING COUNT(r.referred_id)>0""")).fetchall()
+        GROUP BY u.id,u.name,u.created HAVING COUNT(r.referred_id)>0""").fetchall()
     ranked=sorted(rows,key=lambda x:(-int(x['referral_count'] or 0),float(x['created'] or 0),str(x['id'])))
     rank=next((i+1 for i,x in enumerate(ranked) if x['id']==user_id),None)
     leaderboard=[]
