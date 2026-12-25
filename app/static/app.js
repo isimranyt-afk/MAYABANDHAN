@@ -349,6 +349,8 @@ function mayaCallEnsureUI(){
   box.querySelector('.maya-live-call-min').onclick=()=>{box.classList.add('hidden');$('#liveUsersModal')?.classList.remove('maya-live-call-expanded');mini.classList.remove('hidden');$('#liveUsersList')?.classList.remove('hidden');document.querySelector('.live-directory-tabs')?.classList.remove('hidden')};
   mini.onclick=()=>{mini.classList.add('hidden');box.classList.remove('hidden');$('#liveUsersModal')?.classList.add('maya-live-call-expanded');$('#liveUsersList')?.classList.add('hidden');document.querySelector('.live-directory-tabs')?.classList.add('hidden')};
   box.querySelector('.maya-live-call-add').onclick=()=>{box.classList.add('hidden');$('#liveUsersModal')?.classList.remove('maya-live-call-expanded');mini.classList.remove('hidden');$('#liveUsersList')?.classList.remove('hidden');document.querySelector('.live-directory-tabs')?.classList.remove('hidden');toast(mayaCallText('অন্য ইউজারের পাশে কল বাটন চাপুন','दूसरे यूज़र के पास कॉल बटन दबाएँ','Tap a call button beside another user to invite them'))};
+  box.querySelector('.maya-live-call-add').textContent='＋ '+mayaCallText('আরও যোগ করুন','व्यक्ति जोड़ें','Add Person');
+  box.querySelector('.maya-live-call-end').textContent=mayaCallText('কল শেষ','कॉल समाप्त करें','End call');
   box.querySelector('.maya-live-call-end').onclick=()=>mayaLiveCallEnd(true);
  }
  return box;
