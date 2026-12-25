@@ -57,6 +57,8 @@
  <section class="referral-panel">
   <header class="referral-head"><div><small id="referralEyebrow">MAYABANDHAN</small><h2 id="referralHeading">Referral and Rewards</h2></div><button id="referralClose" type="button" aria-label="Close">×</button></header>
   <div class="referral-scroll">
+   <nav class="referral-view-tabs" role="tablist" aria-label="Referral views"><button id="refDashboardTab" type="button" class="active" role="tab" aria-selected="true">Dashboard</button><button id="refLeaderboardTab" type="button" role="tab" aria-selected="false">Leaderboard</button></nav>
+   <div id="refDashboardView">
    <section class="referral-tier-card"><div><small id="referralTierLabel">Your membership</small><strong id="referralTier">Light Member</strong></div><span id="referralRankPill">Rank —</span></section>
    <div class="referral-stats">
     <article><small id="refTotalLabel">Total referrals</small><strong id="refTotal">0</strong></article>
@@ -66,7 +68,10 @@
    </div>
    <section class="referral-link-card"><h3 id="refLinkTitle">Your personal referral link</h3><p id="refLinkHint">Share this link. The referral counts only after a new account is successfully registered.</p><div class="referral-link-row"><input id="referralLink" type="text" readonly aria-label="Referral link"><button id="refCopy" type="button">Copy Link</button></div><button id="refShare" class="ref-share-btn" type="button">Share Link</button></section>
    <section class="referral-guide"><h3 id="refGuideTitle">How it works</h3><ol id="refGuideList"></ol><h3 id="refRewardGuideTitle">Subscription rewards</h3><p id="refRewardGuide"></p><h3 id="refTierGuideTitle">Membership levels</h3><div id="refTierList" class="ref-tier-list"></div><p id="refPaymentNotice" class="referral-notice"></p></section>
+   </div>
+   <div id="refLeaderboardView" class="hidden">
    <section class="referral-board"><div class="referral-board-title"><h3 id="refBoardTitle">Top 200 leaderboard</h3><span id="refBoardSubtitle">Top 10 receive the blue verification badge</span></div><div id="refOwnRank" class="ref-own-rank hidden"></div><div id="refLeaderboard" class="ref-leaderboard"><p class="ref-loading">Loading…</p></div></section>
+   </div>
   </div>
   <footer class="referral-footer">Powered by <strong>Trader Imran</strong></footer>
  </section>
