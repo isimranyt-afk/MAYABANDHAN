@@ -400,7 +400,11 @@ async function mayaCallPoll(){
     const pc=mayaLiveCall.peers.get(ev.from);if(pc)await pc.setRemoteDescription(ev.payload.description);
    }else if(ev.kind==='ice'){
     const pc=mayaLiveCall.peers.get(ev.from);if(pc&&ev.payload.candidate)try{await pc.addIceCandidate(ev.payload.candidate)}catch(err){}
-   }else if(ev.kind==='decline'||ev.kind==='end'||ev.kind==='leave'){
+   }else if(ev.kind==='decline'){
+    mayaLiveCall.outgoingInvites?.delete(ev.from);if(mayaLiveCall.peers.size===0&&mayaLiveCall.outgoingInvites.size===0){await mayaLiveCallEnd(false);toast(mayaCallText('কল গ্রহণ করা হয়নি','कॉल स्वीकार नहीं हुई','Call was declined'));return}mayaCallUpdateUI();
+   }else if(ev.kind==='leave'){
+    mayaLiveCall.peers.get(ev.from)?.close();mayaLiveCall.peers.delete(ev.from);mayaLiveCall.participants.delete(ev.from);mayaCallUpdateUI();if(mayaLiveCall.peers.size===0){await mayaLiveCallEnd(false);return}
+   }else if(ev.kind==='end'){
     mayaLiveCall.connected=false;await mayaLiveCallEnd(false);toast(mayaCallText('কল শেষ হয়েছে','कॉल समाप्त हो गई','Call ended'));return;
    }
   }
@@ -426,7 +430,7 @@ async function mayaStartLiveCall(user,kind){
 async function mayaLiveCallEnd(sendEvent){
  const call=mayaLiveCall;if(!call)return;
  mayaLiveCall=null;clearTimeout(call.pollTimer);
- if(sendEvent){for(const id of call.peers.keys())mayaCallSend('end',id,{}).catch(()=>{});if(call.user?.id)mayaCallSend('end',call.user.id,{}).catch(()=>{})}
+ if(sendEvent){const eventKind=call.participants?.size>2?'leave':'end';for(const id of call.peers.keys())mayaCallSend(eventKind,id,{}).catch(()=>{});if(call.user?.id&&!call.peers.has(call.user.id))mayaCallSend(eventKind,call.user.id,{}).catch(()=>{})}
  call.peers.forEach(pc=>pc.close());call.stream?.getTracks().forEach(t=>t.stop());
  const seconds=Math.max(0,Math.floor((Date.now()-call.started)/1000));
  if(call.connected)for(const peerId of new Set([...(call.peers?.keys()||[]),call.user?.id].filter(Boolean)))api('/api/live/calls/log?receiver_id='+encodeURIComponent(peerId)+'&kind='+encodeURIComponent(call.participants?.size>2?'group':call.kind)+'&duration='+seconds+'&call_id='+encodeURIComponent(call.id),{method:'POST'}).catch(()=>{});
