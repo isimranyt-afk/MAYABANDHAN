@@ -3924,7 +3924,7 @@ async def get_live_call_ice_servers(request:Request):
 # Game-room events are stored in the existing persistent live_messages table.
 # This avoids a new database migration and keeps rooms recoverable across app restarts.
 GAME_EVENT_PREFIX='MAYA_GAME_EVT:'
-GAME_IDS={'gun','car','hide','ninja','archer','zombie','bomb','treasure','parkour','power'}
+GAME_IDS={'royale'}
 def _game_room_events(c,room_id):
     prefix=GAME_EVENT_PREFIX+room_id+':'; pattern=prefix.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')+'%'
     rows=c.execute("SELECT id,sender_id,receiver_id,content,created FROM live_messages WHERE content LIKE ? ESCAPE '\\' AND content NOT LIKE ? ORDER BY id ASC",(pattern,'%"kind":"voice"%')).fetchall()
@@ -3967,7 +3967,7 @@ def _game_room_state(c,room_id):
     finished=False
     for ev in events[1:]:
         kind=ev['kind']; actor=ev['actor']; payload=ev['payload']
-        if kind=='state' and actor in members: player_states[actor]={'id':actor,'x':payload.get('x',360),'y':payload.get('y',220),'score':payload.get('score',0),'life':payload.get('life',3),'action':payload.get('action','move'),'updated':ev['created']}
+        if kind=='state' and actor in members: player_states[actor]={'id':actor,'x':payload.get('x',360),'y':payload.get('y',220),'z':payload.get('z',payload.get('y',220)),'rot':payload.get('rot',0),'score':payload.get('score',0),'life':payload.get('life',3),'hp':payload.get('hp',payload.get('life',100)),'alive':payload.get('alive',True),'kills':payload.get('kills',0),'action':payload.get('action','move'),'updated':ev['created']}
         elif kind=='result' and actor in members: results[actor]={'id':actor,'score':payload.get('score',0),'elapsed':payload.get('elapsed',0),'created':ev['created']}
         elif kind=='finish': finished=True
         elif kind=='restart': player_states={}; results={}; finished=False
@@ -4084,8 +4084,8 @@ def game_room_update_state(x:GameRoomAction,request:Request):
     c=db(); state=_game_room_state(c,x.room_id)
     if not state or me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(404,'রুম পাওয়া যায়নি')
     if not state['started_at'] or state['finished']: c.close(); raise HTTPException(409,'ম্যাচ চালু নেই')
-    if x.action not in {'move','attack','jump','boost','hide','reveal','tag','collect','hit'}: c.close(); raise HTTPException(400,'Invalid action')
-    _game_room_add(c,x.room_id,me,state['host_id'],'state',{'x':x.x,'y':x.y,'score':x.score,'life':x.life,'action':x.action})
+    if x.action not in {'move','attack','jump','boost','hide','reveal','tag','collect','hit','shoot','reload','eliminate','heal'}: c.close(); raise HTTPException(400,'Invalid action')
+    _game_room_add(c,x.room_id,me,state['host_id'],'state',{'x':x.x,'y':x.y,'z':x.z,'rot':x.rot,'score':x.score,'life':x.life,'hp':x.hp,'alive':x.alive,'kills':x.kills,'action':x.action})
     c.commit(); c.close(); return {'ok':True}
 
 @app.post('/api/games/rooms/result')
