@@ -6346,19 +6346,21 @@ def _ensure_quiz_schema(c):
     if not generated_marker:
         # Keep the original 20 curated seeds and add 7,180 distinct localized scenario variants.
         generated=_generated_quiz_questions()[20:]
+        fingerprint_rows=[]
+        question_rows=[]
         for index,q in enumerate(generated,21):
             category,text_bn,text_hi,text_en,ob,oh,oe,correct=q
             fingerprint=hashlib.sha256(norm(text_en).encode('utf-8')).hexdigest()
             qid='qg'+fingerprint[:24]
-            mark=c.execute('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',(fingerprint,qid))
-            if mark.rowcount!=1:
-                continue
+            fingerprint_rows.append((fingerprint,qid))
             order=list(range(4))
             random.Random('mayabandhan-quiz-generated-'+str(index)).shuffle(order)
             opts=[[items[j] for j in order] for items in (ob,oh,oe)]
             randomized_correct=order.index(int(correct))
-            c.execute('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1)',
-                (qid,category,text_bn,text_hi,text_en,json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),randomized_correct))
+            question_rows.append((qid,category,text_bn,text_hi,text_en,json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),randomized_correct))
+        # Bulk insert avoids thousands of individual database round trips on first startup.
+        c.executemany('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',fingerprint_rows)
+        c.executemany('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO NOTHING',question_rows)
         c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('generated_bank_7200_v1',?)",(time.time(),))
     c.commit()
 
