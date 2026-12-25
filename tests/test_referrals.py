@@ -8,7 +8,7 @@ import app.main as main
 def test_referral_is_counted_only_after_verified_registration(monkeypatch):
     monkeypatch.setenv("AUTH_SECRET", "ci-referral-secret-that-is-long-enough-for-tests")
     monkeypatch.setattr(main, "require_user", lambda request, user_id: user_id)
-    client = TestClient(main.app, base_url="https://testserver")
+    client = TestClient(main.app, base_url="https://testserver.local")
     referrer = "ref_test_" + uuid.uuid4().hex
     referrer_email = "ref-" + uuid.uuid4().hex + "@example.com"
     identifier = "new-" + uuid.uuid4().hex + "@example.com"
@@ -29,12 +29,12 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         dashboard = client.get(f"/api/referrals/{referrer}")
         assert dashboard.status_code == 200, dashboard.text
         first_link = dashboard.json()["link"]
-        assert first_link.startswith("https://testserver/r/")
+        assert first_link.startswith("https://testserver.local/r/")
         assert client.get(f"/api/referrals/{referrer}").json()["link"] == first_link
         token = first_link.rsplit("/", 1)[-1]
 
         # An invalid stale cookie is replaced by the first valid referral link.
-        client.cookies.set("maya_referral", "invalid-stale-token", domain="testserver", path="/")
+        client.cookies.set("maya_referral", "invalid-stale-token", domain="testserver.local", path="/")
         # Visiting the link alone must not create a referral.
         client.get(f"/r/{token}")
         assert client.cookies.get("maya_referral") == token
