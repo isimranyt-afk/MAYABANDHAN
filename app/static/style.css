@@ -983,3 +983,9 @@ html>#liveUsersModal{z-index:2147483643!important}
 .maya-tier-mini-icon{display:block;width:100%;height:100%;border-radius:50%}
 .live-friend-cluster-avatar .maya-referral-avatar-badge{width:12px!important;min-width:12px!important;height:12px!important;padding:0!important;bottom:-2px!important}
 .ref-leader-avatar-wrap .maya-referral-avatar-badge{width:22px!important;min-width:22px!important;height:22px!important;padding:1px!important;bottom:-5px!important}
+
+/* Tier names pair with their matching circular illustrated membership mark. */
+.maya-member-tier{display:inline-flex!important;align-items:center!important;gap:4px!important;vertical-align:middle!important}
+.maya-member-tier .maya-tier-mini-icon,.user-membership-chip .maya-tier-mini-icon{display:block;width:14px;height:14px;flex:0 0 14px;border-radius:50%}
+.user-membership-chip{gap:5px!important}
+.maya-referral-avatar-badge .maya-tier-mini-icon{width:100%;height:100%;display:block;border-radius:50%}
