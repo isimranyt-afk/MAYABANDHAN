@@ -3839,7 +3839,7 @@ def get_live_call_invites(request:Request):
     if not me: raise HTTPException(401,'লগইন করুন')
     c=db()
     rows=c.execute("SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND created>? ORDER BY id DESC LIMIT 30",(me,CALL_EVENT_PREFIX+'%:%',time.time()-180)).fetchall()
-    c.close();out=[]
+    out=[]
     for row in rows:
         try:
             raw=str(row['content']);payload=json.loads(raw[raw.index('{'):])
@@ -3848,6 +3848,7 @@ def get_live_call_invites(request:Request):
                 if responded: continue
                 payload.update({'id':row['id'],'created':row['created']});out.append(payload)
         except Exception:continue
+    c.close()
     return {'invites':out}
 
 @app.get('/api/live/calls/events')
