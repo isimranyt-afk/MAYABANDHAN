@@ -118,7 +118,8 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL, delivered_at REAL)')
     live_cols=[r[1] for r in con.execute('PRAGMA table_info(live_messages)').fetchall()]
     if 'delivered_at' not in live_cols: con.execute('ALTER TABLE live_messages ADD COLUMN delivered_at REAL')
-    con.execute('CREATE INDEX IF NOT EXISTS idx_live_messages_content_prefix ON live_messages(content)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_live_messages_content_prefix ON live_messages(content COLLATE NOCASE)
+    con.execute('CREATE INDEX IF NOT EXISTS idx_live_messages_receiver_content_prefix ON live_messages(receiver_id,content COLLATE NOCASE,id)')')
     con.execute('CREATE INDEX IF NOT EXISTS idx_live_messages_receiver_created_id ON live_messages(receiver_id,created,id)')
     con.execute('CREATE TABLE IF NOT EXISTS friend_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT "pending", created REAL NOT NULL, responded REAL, UNIQUE(sender_id,receiver_id))')
     con.execute('CREATE INDEX IF NOT EXISTS idx_friend_requests_receiver ON friend_requests(receiver_id,status,id)')
