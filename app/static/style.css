@@ -952,3 +952,13 @@ html>#liveUsersModal{z-index:2147483643!important}
 .ref-leader-avatar-wrap{display:block!important;position:relative!important;flex:0 0 36px!important;width:36px!important;height:36px!important}
 .ref-leader-avatar-wrap .ref-leader-avatar{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
 .ref-leader-avatar-wrap .maya-referral-avatar-badge{bottom:-3px!important}
+
+/* Referral tier badge artwork */
+.ref-badge-item{justify-content:flex-start;min-height:64px}
+.ref-badge-icon{width:42px;height:42px;flex:0 0 42px;filter:drop-shadow(0 3px 5px #0005)}
+.ref-badge-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
+.ref-badge-copy strong{font-size:11px;color:#ffe2f3;line-height:1.25}
+.ref-badge-copy small{font-size:10px;color:#d9c8e2;text-align:left}
+.ref-tier-item{display:flex;align-items:center;gap:9px}
+.ref-tier-item .ref-badge-icon{width:30px;height:30px;flex-basis:30px}
+.ref-tier-item>div{display:flex;flex-direction:column;gap:2px}
