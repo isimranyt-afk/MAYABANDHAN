@@ -3904,19 +3904,19 @@ def _referral_tier(count):
     return next(label for threshold,label in _REFERRAL_TIERS if count>=threshold)
 
 def _referral_public_badges(c):
-    """Return paid-referral tier and rolling Top-10 verification for public avatars."""
-    rows=c.execute("""SELECT u.id,u.created,
+    """Return referral-count tier and rolling Top-10 verification for public profiles."""
+    rows=c.execute("""SELECT u.id,u.created,COUNT(DISTINCT r.referred_id) AS signup_count,
         SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id GROUP BY u.id,u.created""").fetchall()
-    ranked=sorted(rows,key=lambda x:(-int(x['paid_count'] or 0),float(x['created'] or 0),str(x['id'])))
+    ranked=sorted(rows,key=lambda x:(-int(x['signup_count'] or 0),float(x['created'] or 0),str(x['id'])))
     result={}
     for rank,row in enumerate(ranked,1):
-        count=int(row['paid_count'] or 0)
+        count=int(row['signup_count'] or 0)
         result[str(row['id'])]={'membership_tier':_referral_tier(count),
             'referral_rank':rank,
             'referral_verified':bool(count>0 and rank<=10),
-            'referral_count':count,'paid_referrals':count}
+            'referral_count':count,'paid_referrals':int(row['paid_count'] or 0)}
     return result
 
 def _ensure_referral_profile(c,user_id):
@@ -3949,16 +3949,15 @@ def get_referral_dashboard(user_id:str,request:Request):
     _sync_referral_reward_credits(c,user_id,paid_count)
     c.commit()
     earned=c.execute('SELECT COALESCE(SUM(months),0) AS months FROM referral_reward_ledger WHERE user_id=?',(user_id,)).fetchone()
-    # Badge tiers and public rankings are based only on distinct referred accounts
-    # with a verified successful subscription payment. Registrations are shown
-    # separately and never unlock a badge or reward.
-    rows=c.execute("""SELECT u.id,u.name,u.created,COUNT(r.referred_id) AS signup_count,
+    # Membership badges and leaderboard rank are based on verified signups.
+    # Paid subscriptions only unlock the separate 5/10/15-month reward milestones.
+    rows=c.execute("""SELECT u.id,u.name,u.created,COUNT(DISTINCT r.referred_id) AS signup_count,
         SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id
         GROUP BY u.id,u.name,u.created""").fetchall()
-    ranked=sorted(rows,key=lambda x:(-int(x['paid_count'] or 0),float(x['created'] or 0),str(x['id'])))
-    eligible=[row for row in ranked if int(row['paid_count'] or 0)>0]
+    ranked=sorted(rows,key=lambda x:(-int(x['signup_count'] or 0),float(x['created'] or 0),str(x['id'])))
+    eligible=[row for row in ranked if int(row['signup_count'] or 0)>0]
     rank=next((i+1 for i,x in enumerate(eligible) if x['id']==user_id),None)
     def _leader_avatar_url(uid):
         folder,key=_profile_avatar_path(str(uid))
@@ -3966,30 +3965,31 @@ def get_referral_dashboard(user_id:str,request:Request):
         return f"/api/public/profile/{uid}/avatar?v={photo.stat().st_mtime_ns}" if photo else ''
     leaderboard=[]
     for i,row in enumerate(eligible[:200],1):
-        count=int(row['paid_count'] or 0)
+        signup_count=int(row['signup_count'] or 0)
+        paid=int(row['paid_count'] or 0)
         leaderboard.append({'user_id':row['id'],'rank':i,'name':row['name'] or 'বন্ধু',
-            'referrals':count,'paid_subscribers':count,'successful_signups':int(row['signup_count'] or 0),
-            'tier':_referral_tier(count),'verified':i<=10,
+            'referrals':signup_count,'paid_subscribers':paid,'successful_signups':signup_count,
+            'tier':_referral_tier(signup_count),'verified':i<=10,
             'avatar_url':_leader_avatar_url(row['id'])})
     own_row=next((row for row in rows if row['id']==user_id),None)
-    own_tier=_referral_tier(paid_count)
-    own_profile={'user_id':user_id,'name':(own_row['name'] if own_row else '') or 'বন্ধু',
-        'rank':rank,'paid_subscribers':paid_count,'successful_signups':int(own['total'] or 0),
-        'tier':own_tier,'verified':bool(paid_count>0 and rank and rank<=10),
-        'avatar_url':_leader_avatar_url(user_id)}
     signup_count=int(own['total'] or 0)
+    own_tier=_referral_tier(signup_count)
+    own_profile={'user_id':user_id,'name':(own_row['name'] if own_row else '') or 'বন্ধু',
+        'rank':rank,'paid_subscribers':paid_count,'successful_signups':signup_count,
+        'tier':own_tier,'verified':bool(signup_count>0 and rank and rank<=10),
+        'avatar_url':_leader_avatar_url(user_id)}
     thresholds=[0,1,3,5,8,12,15,18,20]
     tier_names=['Starter Member','Light Member','Superstar Member','Silver','Gold','Diamond','Ultra','Premium Ultra','Super Ultra']
-    badges=[{'level':i,'name':tier_names[i],'threshold':threshold,'earned':paid_count>=threshold,
+    badges=[{'level':i,'name':tier_names[i],'threshold':threshold,'earned':signup_count>=threshold,
              'key':tier_names[i].lower().replace(' ','-')}
             for i,threshold in enumerate(thresholds)]
-    next_badge=next((threshold for threshold in thresholds if threshold>paid_count),None)
+    next_badge=next((threshold for threshold in thresholds if threshold>signup_count),None)
     result={'ok':True,'link':f"{str(request.base_url).rstrip('/')}/r/{token}",
             'total_referrals':signup_count,'successful_signups':signup_count,
             'paid_subscribers':paid_count,'reward_months':int(earned['months'] or 0),
             'rank':rank,'tier':own_tier,'verified':own_profile['verified'],
             'me':own_profile,'leaderboard':leaderboard,'own_rank':rank,'badges':badges,
-            'next_badge_at':next_badge,'referrals_to_next_badge':max(0,next_badge-paid_count) if next_badge is not None else 0,
+            'next_badge_at':next_badge,'referrals_to_next_badge':max(0,next_badge-signup_count) if next_badge is not None else 0,
             'payment_rewards_ready':False,'reward_credit_only':True}
     c.close()
     return result
