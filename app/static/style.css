@@ -1134,3 +1134,6 @@ html>#liveUsersModal{z-index:2147483643!important}
 .live-verified-badge.quiz-tick{background:#16a34a!important;box-shadow:0 0 8px #16a34a55!important}
 .live-verified-badge.combined-tick{background:linear-gradient(90deg,#ec4899 0 50%,#16a34a 50% 100%)!important;box-shadow:0 0 8px #ffffff55!important}
 @media(max-width:380px){#quizQuestionText{font-size:16px}.quiz-question-card{padding:14px}}
+
+/* Quiz leaderboard shows quiz/referral verification ticks only; referral membership badges remain exclusive to referral UI. */
+.quiz-board-row .maya-referral-avatar-badge,.quiz-board-row .maya-member-tier{display:none!important}
