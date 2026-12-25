@@ -4076,9 +4076,8 @@ def game_room_respond(x:GameRoomRespond,request:Request):
         row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
         mode=state.get('mode','solo')
         capacity=int(state.get('max_players',10))
-        # Small rooms still need opposing teams: 1v1 DUO below four slots,
-        # and individual SQUAD slots below eight.
-        team_size=(2 if capacity>=4 else 1) if mode=='duo' else (4 if capacity>=8 else 1) if mode=='squad' else 1
+        # Split small rooms into opposing teams while scaling team size to room capacity.
+        team_size=max(1,min(2,capacity//2)) if mode=='duo' else max(1,min(4,capacity//2)) if mode=='squad' else 1
         team_counts={}
         for member in state['members']:
             tid=int(member.get('team_id',1));team_counts[tid]=team_counts.get(tid,0)+1
