@@ -901,3 +901,11 @@ html>#liveUsersModal{z-index:2147483643!important}
 .ref-tier-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 10px;border:1px solid #ffffff18;border-radius:11px;background:#ffffff08}
 .ref-tier-item strong{font-size:11px;color:#ffe0ef}.ref-tier-item small{font-size:10px;color:#d2c1db;text-align:right;white-space:nowrap}
 @media(max-width:360px){.ref-tier-list{grid-template-columns:1fr}}
+
+
+/* Public referral rewards identity, consistent across profile and Live surfaces. */
+.maya-member-tier{display:inline-flex;align-items:center;vertical-align:middle;margin:2px 0 2px 6px;padding:2px 8px;border:1px solid #d8b5ff66;border-radius:999px;background:linear-gradient(110deg,#50346d,#302044);color:#f1dfff;font:700 10px/1.5 'Manrope','Hind Siliguri',sans-serif;white-space:nowrap}
+.live-profile-reward-meta{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;min-height:18px;margin:5px 0 9px;color:#ead9ff;font-size:11px}
+.live-profile-reward-meta .maya-member-tier{margin:0}
+.live-user-name-line .maya-member-tier{font-size:9px;padding:1px 6px}
+#liveChatName .maya-member-tier{font-size:9px}
