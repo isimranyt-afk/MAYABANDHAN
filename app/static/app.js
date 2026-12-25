@@ -357,6 +357,7 @@ function mayaCallUpdateUI(){
  if(mayaLiveCall?.participants)mayaLiveCall.participants.add(mayaLiveCall.user?.id);
  const box=mayaCallEnsureUI();if(!box||!mayaLiveCall)return;
  if(mayaLiveCall.user?.id&&!window.liveCachedUsers?.some(u=>u.id===mayaLiveCall.user.id)){api('/api/live/users').then(r=>{window.liveCachedUsers=r.users||[];mayaCallUpdateUI()}).catch(()=>{})}
+ const cachedUser=(window.liveCachedUsers||[]).find(u=>u.id===mayaLiveCall.user?.id);if(cachedUser)mayaLiveCall.user={...mayaLiveCall.user,...cachedUser};
  const user=mayaLiveCall.user||{},avatar=box.querySelector('.maya-live-call-avatar');
  avatar.replaceChildren();setPublicProfileAvatar(avatar,user,{official:false});appendReferralAvatarBadge(avatar,user);
  const name=box.querySelector('.maya-live-call-name');name.replaceChildren(document.createTextNode(user.name||'Live call'));appendReferralIdentity(name,user);
@@ -365,7 +366,7 @@ function mayaCallUpdateUI(){
  box.querySelector('.maya-live-call-audio').hidden=mayaLiveCall.kind==='video';
  const local=box.querySelector('.maya-live-call-local');local.srcObject=mayaLiveCall.stream||null;
  const people=box.querySelector('.maya-live-call-participants');people.replaceChildren();
- const ids=[...(mayaLiveCall.participants||new Set())];ids.forEach(id=>{const person=(window.liveCachedUsers||[]).find(u=>u.id===id)||({id,name:id===uid?(displayName||'You'):(id===mayaLiveCall.user?.id?mayaLiveCall.user.name:'Participant')});const chip=liveText('div','maya-live-call-participant','');const pic=liveText('span','maya-live-call-participant-avatar','');setPublicProfileAvatar(pic,person);appendReferralAvatarBadge(pic,person);const nm=liveText('span','maya-live-call-participant-name',person.name||'Participant');appendReferralIdentity(nm,person);chip.append(pic,nm);people.appendChild(chip)});
+ const ids=[...(mayaLiveCall.participants||new Set())];ids.forEach(id=>{const person=(id===uid?window.liveCurrentUser:null)||(window.liveCachedUsers||[]).find(u=>u.id===id)||({id,name:id===uid?(displayName||'You'):(id===mayaLiveCall.user?.id?mayaLiveCall.user.name:'Participant')});const chip=liveText('div','maya-live-call-participant','');const pic=liveText('span','maya-live-call-participant-avatar','');setPublicProfileAvatar(pic,person);appendReferralAvatarBadge(pic,person);const nm=liveText('span','maya-live-call-participant-name',person.name||'Participant');appendReferralIdentity(nm,person);chip.append(pic,nm);people.appendChild(chip)});
  box.querySelector('.maya-live-call-media').classList.toggle('audio-only',mayaLiveCall.kind==='audio');
 }
 async function mayaCallSend(kind,to,payload={}){
@@ -439,7 +440,7 @@ async function mayaLiveCallEnd(sendEvent){
 }
 async function mayaPollIncomingCalls(){
  if(mayaIncomingCallTimer)clearTimeout(mayaIncomingCallTimer);
- 
+ if(!uid||(document.hidden&&!mayaLiveCall)){mayaIncomingCallTimer=setTimeout(mayaPollIncomingCalls,6000);return}
  try{
   const data=await api('/api/live/calls/incoming');
   for(const invite of data.invites||[]){
