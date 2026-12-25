@@ -3622,6 +3622,21 @@ class LiveMessageCreate(BaseModel):
     receiver_id:str=Field(min_length=8,max_length=100)
     content:str=Field(min_length=1,max_length=2000)
 
+class GameRoomCreate(BaseModel):
+    game_id:str=Field(min_length=2,max_length=20)
+    max_players:int=Field(default=10,ge=2,le=10)
+
+class GameRoomInvite(BaseModel):
+    room_id:str=Field(min_length=16,max_length=80)
+    receiver_id:str=Field(min_length=8,max_length=100)
+
+class GameRoomRespond(BaseModel):
+    room_id:str=Field(min_length=16,max_length=80)
+    accept:bool
+
+class GameRoomStart(BaseModel):
+    room_id:str=Field(min_length=16,max_length=80)
+
 class LiveCallEventCreate(BaseModel):
     call_id:str=Field(min_length=16,max_length=80)
     receiver_id:str=Field(min_length=8,max_length=100)
@@ -3868,6 +3883,130 @@ async def get_live_call_ice_servers(request:Request):
         _MAYA_TURN_CACHE.update({'expires':now+300,'servers':servers})
     has_turn=any('turn:' in str(server.get('urls','')) or 'turns:' in str(server.get('urls','')) for server in servers if isinstance(server,dict))
     return {'iceServers':servers,'turnAvailable':has_turn}
+
+
+# Game-room events are stored in the existing persistent live_messages table.
+# This avoids a new database migration and keeps rooms recoverable across app restarts.
+GAME_EVENT_PREFIX='MAYA_GAME_EVT:'
+GAME_IDS={'gun','car','hide','ninja','archer','zombie','bomb','treasure','parkour','power'}
+def _game_room_events(c,room_id):
+    rows=c.execute("SELECT sender_id,receiver_id,content,created FROM live_messages WHERE content LIKE ? ORDER BY id ASC",(GAME_EVENT_PREFIX+room_id+':%',)).fetchall()
+    out=[]
+    for row in rows:
+        try:
+            raw=str(row['content']); data=json.loads(raw[len(GAME_EVENT_PREFIX+room_id+':'):])
+            data.update({'actor':row['sender_id'],'target':row['receiver_id'],'created':row['created']})
+            out.append(data)
+        except Exception: pass
+    return out
+
+def _game_room_add(c,room_id,actor,target,kind,payload):
+    body=GAME_EVENT_PREFIX+room_id+':'+json.dumps({'kind':kind,'payload':payload},ensure_ascii=False,separators=(',',':'))
+    c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(actor,target,body,time.time()))
+
+def _game_room_state(c,room_id):
+    events=_game_room_events(c,room_id)
+    if not events or events[0]['kind']!='create': return None
+    first=events[0]; p=first['payload']; members={first['actor']:{'id':first['actor'],'name':p.get('host_name','বন্ধু'),'host':True,'ready':True}}
+    invitations={}
+    started=None
+    for ev in events[1:]:
+        kind=ev['kind']; payload=ev['payload']; actor=ev['actor']
+        if kind=='invite': invitations[ev['target']]={'from':actor,'created':ev['created']}
+        elif kind=='join' and actor in invitations:
+            members[actor]={'id':actor,'name':payload.get('name','বন্ধু'),'host':False,'ready':True}; invitations.pop(actor,None)
+        elif kind=='leave': members.pop(actor,None)
+        elif kind=='start' and actor==first['actor']: started=payload.get('started_at',ev['created'])
+    return {'room_id':room_id,'game_id':p.get('game_id'),'host_id':first['actor'],'max_players':p.get('max_players',10),'members':list(members.values()),'pending_invites':list(invitations.keys()),'started_at':started,'events':events[-30:]}
+
+@app.post('/api/games/rooms')
+def game_room_create(x:GameRoomCreate,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    if x.game_id not in GAME_IDS: raise HTTPException(400,'Invalid game')
+    c=db()
+    row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+    if not row: c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    room_id=secrets.token_urlsafe(24)
+    _game_room_add(c,room_id,me,me,'create',{'game_id':x.game_id,'max_players':x.max_players,'host_name':row['name'] or 'বন্ধু'})
+    c.commit(); state=_game_room_state(c,room_id); c.close()
+    return {'ok':True,'room':state}
+
+@app.post('/api/games/rooms/invite')
+def game_room_invite(x:GameRoomInvite,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db(); state=_game_room_state(c,x.room_id)
+    if not state: c.close(); raise HTTPException(404,'রুম পাওয়া যায়নি')
+    if me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(403,'রুমের সদস্য নন')
+    if len(state['members'])+len(state['pending_invites'])>=state['max_players']: c.close(); raise HTTPException(409,'রুম পূর্ণ')
+    target=c.execute('SELECT name FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
+    if not target or x.receiver_id==me: c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    if x.receiver_id in [m['id'] for m in state['members']] or x.receiver_id in state['pending_invites']: c.close(); return {'ok':True,'already_invited':True}
+    _game_room_add(c,x.room_id,me,x.receiver_id,'invite',{'game_id':state['game_id']})
+    c.commit(); c.close()
+    return {'ok':True}
+
+@app.get('/api/games/incoming')
+def game_room_incoming(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db(); rows=c.execute('SELECT sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND created>? ORDER BY id DESC LIMIT 30',(me,GAME_EVENT_PREFIX+'%',time.time()-1800)).fetchall()
+    invites=[]
+    for row in rows:
+        try:
+            raw=str(row['content']); ix=raw.index(':',len(GAME_EVENT_PREFIX)); room_id=raw[len(GAME_EVENT_PREFIX):ix]
+            state=_game_room_state(c,room_id)
+            if not state or me not in state['pending_invites']: continue
+            host=next((m for m in state['members'] if m['id']==state['host_id']),{})
+            item={'room_id':room_id,'game_id':state['game_id'],'from_id':host.get('id'),'from_name':host.get('name','বন্ধু'),'created':row['created']}
+            if not any(x['room_id']==room_id for x in invites): invites.append(item)
+        except Exception: continue
+    c.close(); return {'invites':invites[:10]}
+
+@app.post('/api/games/rooms/respond')
+def game_room_respond(x:GameRoomRespond,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db(); state=_game_room_state(c,x.room_id)
+    if not state or me not in state['pending_invites']: c.close(); raise HTTPException(404,'আমন্ত্রণ পাওয়া যায়নি')
+    if x.accept:
+        if len(state['members'])>=state['max_players']: c.close(); raise HTTPException(409,'রুম পূর্ণ')
+        row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+        _game_room_add(c,x.room_id,me,state['host_id'],'join',{'name':(row['name'] if row else '') or 'বন্ধু'})
+    else: _game_room_add(c,x.room_id,me,state['host_id'],'decline',{})
+    c.commit(); state=_game_room_state(c,x.room_id); c.close()
+    return {'ok':True,'room':state if x.accept else None}
+
+@app.get('/api/games/rooms/{room_id}')
+def game_room_state(room_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db(); state=_game_room_state(c,room_id)
+    if not state or (me not in [m['id'] for m in state['members']] and me not in state['pending_invites']):
+        c.close(); raise HTTPException(404,'রুম পাওয়া যায়নি')
+    c.close(); return {'room':state}
+
+@app.post('/api/games/rooms/start')
+def game_room_start(x:GameRoomStart,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db(); state=_game_room_state(c,x.room_id)
+    if not state or state['host_id']!=me: c.close(); raise HTTPException(403,'শুধু Host শুরু করতে পারবেন')
+    if len(state['members'])<2: c.close(); raise HTTPException(409,'কমপক্ষে ২ জন খেলোয়াড় দরকার')
+    if state['started_at']: c.close(); return {'ok':True,'room':state}
+    _game_room_add(c,x.room_id,me,me,'start',{'started_at':time.time()})
+    c.commit(); state=_game_room_state(c,x.room_id); c.close()
+    return {'ok':True,'room':state}
+
+@app.post('/api/games/rooms/{room_id}/leave')
+def game_room_leave(room_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db(); state=_game_room_state(c,room_id)
+    if not state or me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(404,'রুম পাওয়া যায়নি')
+    _game_room_add(c,room_id,me,state['host_id'],'leave',{})
+    c.commit(); c.close(); return {'ok':True}
 
 @app.websocket('/ws/live/calls')
 async def live_call_signal_socket(websocket:WebSocket,call_id:str):
