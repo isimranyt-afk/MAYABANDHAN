@@ -3827,12 +3827,16 @@ def send_live_call_event(x:LiveCallEventCreate,request:Request):
     if x.kind=='invite' and not (target['last_seen'] and target['last_seen']>time.time()-90):
         c.close()
         return {'ok':True,'delivered':False,'recipient_online':False}
-    membership=c.execute("SELECT 1 FROM live_messages WHERE content LIKE ? AND (sender_id=? OR receiver_id=?) LIMIT 1",(CALL_EVENT_PREFIX+x.call_id+':%',me,me)).fetchone()
-    if x.kind!='invite' and not membership:
+    call_pattern=CALL_EVENT_PREFIX+x.call_id+':%'
+    membership=c.execute(
+        "SELECT EXISTS(SELECT 1 FROM live_messages WHERE content LIKE ? AND (sender_id=? OR receiver_id=?)) AS is_member, "
+        "EXISTS(SELECT 1 FROM live_messages WHERE content LIKE ?) AS call_exists",
+        (call_pattern,me,me,call_pattern),
+    ).fetchone()
+    if x.kind!='invite' and not membership['is_member']:
         c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
-    if x.kind=='invite' and not membership:
-        prior=c.execute("SELECT 1 FROM live_messages WHERE content LIKE ? LIMIT 1",(CALL_EVENT_PREFIX+x.call_id+':%',)).fetchone()
-        if prior: c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
+    if x.kind=='invite' and not membership['is_member'] and membership['call_exists']:
+        c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
     body=json.dumps({'call_id':x.call_id,'kind':x.kind,'payload':x.payload,'from':me},ensure_ascii=False,separators=(',',':'))
     c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,CALL_EVENT_PREFIX+x.call_id+':'+body,time.time()))
     c.commit();c.close()
@@ -3843,7 +3847,7 @@ def get_live_call_invites(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     c=db()
-    rows=c.execute("SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND created>? ORDER BY id DESC LIMIT 30",(me,CALL_EVENT_PREFIX+'%:%',time.time()-180)).fetchall()
+    rows=c.execute("SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND created>? ORDER BY id DESC LIMIT 10",(me,CALL_EVENT_PREFIX+'%"kind":"invite"%',time.time()-180)).fetchall()
     out=[]
     for row in rows:
         try:
