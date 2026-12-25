@@ -1000,3 +1000,15 @@ html>#liveUsersModal{z-index:2147483643!important}
 .ref-leader-row:nth-child(3){background:linear-gradient(105deg,#bd805326,#ffffff08 72%);border:1px solid #d89a6c99;box-shadow:inset 3px 0 0 #c98250}
 .ref-leader-row:nth-child(3) .ref-leader-rank{width:34px;flex-basis:34px;min-height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,#efbd91,#a95e35);color:#492414;font-size:14px;font-weight:950}
 .ref-leader-row:nth-child(3) .ref-leader-rank:before{content:'🥉';display:block;font-size:11px;line-height:1}
+
+
+/* Referral leaderboard: polished circular podium rank markers for the top three. */
+.ref-leader-row.ref-leader-podium{position:relative;overflow:hidden;border-radius:16px;background:linear-gradient(110deg,#ffffff12,#ffffff07);}
+.ref-leader-row.ref-leader-podium-1{border-color:#ffd76b88;background:linear-gradient(105deg,#8a642b44,#ffffff08 72%);box-shadow:0 5px 18px #e8b84b18;}
+.ref-leader-row.ref-leader-podium-2{border-color:#cbd5e588;background:linear-gradient(105deg,#8795aa33,#ffffff08 72%);}
+.ref-leader-row.ref-leader-podium-3{border-color:#d9956588;background:linear-gradient(105deg,#9b603b33,#ffffff08 72%);}
+.ref-leader-rank.ref-leader-rank-top{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:50%;font:900 14px/1 Manrope,sans-serif;color:#24172b;border:2px solid #fff9;box-shadow:0 3px 12px #0005,inset 0 1px 2px #fff8;}
+.ref-leader-rank.ref-leader-rank-1{background:radial-gradient(circle at 32% 25%,#fff4c0 0,#ffdc72 42%,#c88a22 100%);border-color:#fff0b2;}
+.ref-leader-rank.ref-leader-rank-2{background:radial-gradient(circle at 32% 25%,#fff 0,#dce5ef 43%,#8494a9 100%);border-color:#f5f8ff;}
+.ref-leader-rank.ref-leader-rank-3{background:radial-gradient(circle at 32% 25%,#ffe1c6 0,#d99565 45%,#8d4d2e 100%);border-color:#ffe0c5;}
+@media(max-width:380px){.ref-leader-rank.ref-leader-rank-top{width:30px;height:30px;flex-basis:30px;font-size:12px}.ref-leader-row.ref-leader-podium{gap:8px}}
