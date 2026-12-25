@@ -3931,6 +3931,7 @@ def send_live_message(x:LiveMessageCreate,request:Request):
     if not me: raise HTTPException(401,'লগইন করুন')
     content=x.content.strip()
     if not content: raise HTTPException(400,'মেসেজ লিখুন')
+    if content.startswith(('MAYA_CALL_EVT:','MAYA_CALL_LOG:')): raise HTTPException(400,'Invalid message type')
     if x.receiver_id==me: raise HTTPException(400,'নিজেকে মেসেজ পাঠানো যাবে না')
     c=db()
     if x.receiver_id!=OFFICIAL_LIVE_ID:
