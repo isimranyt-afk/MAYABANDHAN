@@ -1365,3 +1365,17 @@ html>#liveUserProfileModal .live-user-profile-card{margin:4vh auto 0;max-height:
 .maya-live-call-state.is-ringing{display:inline-flex;align-items:center;gap:7px;color:#ffb5c4;font-weight:800}
 .maya-live-call-state.is-ringing:before{content:"";width:8px;height:8px;border-radius:50%;background:#ff405d;box-shadow:0 0 0 0 #ff405d88;animation:mayaCallRingPulse 1.15s infinite}
 @keyframes mayaCallRingPulse{0%{box-shadow:0 0 0 0 #ff405d88;opacity:1}70%{box-shadow:0 0 0 9px #ff405d00;opacity:.85}100%{box-shadow:0 0 0 0 #ff405d00;opacity:1}}
+
+/* App-wide incoming call prompt: remains above every MAYABANDHAN screen. */
+.maya-incoming-call-overlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,10,24,.72);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.maya-incoming-call-card{width:min(100%,360px);border-radius:24px;padding:26px 22px 22px;background:linear-gradient(155deg,#182b48,#101827);color:#fff;text-align:center;box-shadow:0 22px 70px rgba(0,0,0,.48);border:1px solid rgba(255,255,255,.16);animation:mayaIncomingCallPop .22s ease-out}
+.maya-incoming-call-icon{width:76px;height:76px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:34px;background:rgba(44,190,125,.2);animation:mayaIncomingCallPulse 1.4s infinite}
+.maya-incoming-call-card h2{font-size:21px;margin:0 0 10px;font-weight:800}
+.maya-incoming-call-name{display:block;font-size:19px;margin:0 0 5px;overflow-wrap:anywhere}
+.maya-incoming-call-card p{margin:0 0 24px;color:#d5dfed;font-size:14px}
+.maya-incoming-call-actions{display:flex;gap:12px}
+.maya-incoming-call-actions button{flex:1;min-height:48px;border:0;border-radius:14px;color:#fff;font-size:15px;font-weight:800}
+.maya-incoming-call-decline{background:#dc3545}
+.maya-incoming-call-accept{background:#16a36a}
+@keyframes mayaIncomingCallPop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes mayaIncomingCallPulse{50%{transform:scale(1.08);box-shadow:0 0 0 12px rgba(44,190,125,.08)}}
