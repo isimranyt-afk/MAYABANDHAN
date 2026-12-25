@@ -1,4 +1,4 @@
-import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip, base64, difflib
+import os, re, json, random, sqlite3, time, math, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip, base64, difflib
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -4137,6 +4137,10 @@ def game_room_update_state(x:GameRoomAction,request:Request):
         distance=((float(attacker.get('x',0))-float(target.get('x',0)))**2+(float(attacker.get('z',0))-float(target.get('z',0)))**2)**0.5
         if distance>65:
             c.close(); raise HTTPException(409,'গুলি করার দূরত্বের বাইরে')
+        bearing=math.atan2(float(target.get('x',0))-float(attacker.get('x',0)),float(target.get('z',0))-float(attacker.get('z',0)))
+        aim_delta=(bearing-float(attacker.get('rot',0))+math.pi)%(2*math.pi)-math.pi
+        if abs(aim_delta)>0.95:
+            c.close(); raise HTTPException(409,'টার্গেটের দিকে তাক করে গুলি করুন')
         last_hit=c.execute("SELECT created FROM live_messages WHERE sender_id=? AND receiver_id=? AND content LIKE ? AND content LIKE ? ORDER BY id DESC LIMIT 1",(me,state['host_id'],GAME_EVENT_PREFIX+x.room_id+':%','%\"kind\":\"hit\"%')).fetchone()
         if last_hit:
             try:
