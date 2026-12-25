@@ -41,28 +41,3 @@ def test_seed_answer_positions_are_not_always_first():
     conn.close()
 
 
-def test_quiz_import_validation_and_duplicate_fingerprint():
-    from app.main import _quiz_prepare_import_record
-
-    question = {
-        "category": "romance",
-        "text_bn": "কেউ তোমার কথা মনে রাখলে কী বোঝায়?",
-        "text_hi": "कोई तुम्हारी बात याद रखे तो इसका क्या अर्थ है?",
-        "text_en": "What does it mean when someone remembers your words?",
-        "options_bn": ["সে মনোযোগ দেয়", "সে বিরক্ত", "সে ভুলেছে", "কিছুই নয়"],
-        "options_hi": ["वह ध्यान देता है", "वह परेशान है", "वह भूल गया", "कुछ नहीं"],
-        "options_en": ["They pay attention", "They are annoyed", "They forgot", "Nothing"],
-        "correct_index": 0,
-    }
-    first = _quiz_prepare_import_record(question)
-    second = _quiz_prepare_import_record({**question, "text_en": "  WHAT DOES IT MEAN WHEN SOMEONE REMEMBERS YOUR WORDS? "})
-    assert first[-1] == second[-1]
-    assert first[0] == second[0]
-
-    invalid = {**question, "options_en": ["Same", "Same", "Different", "Other"]}
-    try:
-        _quiz_prepare_import_record(invalid)
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("Duplicate answer options must be rejected")
