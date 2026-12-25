@@ -368,15 +368,16 @@ function openLiveUserActions(user){
 function openLiveUserProfile(user){
  const modalNode=$('#liveUserProfileModal');
  if(modalNode){
-  if(modalNode.parentElement!==document.body)document.body.appendChild(modalNode);
-  modalNode.style.setProperty('position','fixed','important');
-  modalNode.style.setProperty('inset','0','important');
-  modalNode.style.setProperty('z-index','2147483647','important');
-  modalNode.style.setProperty('width','100vw','important');
-  modalNode.style.setProperty('height','100dvh','important');
-  modalNode.style.setProperty('min-height','100dvh','important');
-  modalNode.style.setProperty('display','grid','important');
-  modalNode.style.setProperty('place-items','center','important');
+  // Portal as a direct child of <html>, above the separately portalled Live dialog.
+  if(modalNode.parentElement!==document.documentElement)document.documentElement.appendChild(modalNode);
+  modalNode.style.removeProperty('display');
+  modalNode.style.removeProperty('position');
+  modalNode.style.removeProperty('inset');
+  modalNode.style.removeProperty('z-index');
+  modalNode.style.removeProperty('width');
+  modalNode.style.removeProperty('height');
+  modalNode.style.removeProperty('min-height');
+  modalNode.style.removeProperty('place-items');
  }
  api('/api/live/profile/'+encodeURIComponent(user.id)).then(data=>{
   const modal=$('#liveUserProfileModal'),card=modal.querySelector('.live-user-profile-card');let avatar=card.querySelector('.live-profile-avatar');if(!avatar){avatar=document.createElement('div');avatar.className='live-profile-avatar';card.insertBefore(avatar,card.querySelector('h3'))}setPublicProfileAvatar(avatar,{...data.user,id:user.id,avatar_url:data.user.avatar_url||user.avatar_url},{official:!!user.is_official});
