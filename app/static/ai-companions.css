@@ -227,3 +227,32 @@
 .ai-category-item:nth-child(10n+10) .ai-category-short-label{color:#d8b5ff!important}
 .ai-category-item .ai-category-button:focus-visible{outline:3px solid #ffd2e9!important;outline-offset:3px}
 @media(max-width:360px){.ai-category-orbit{gap:14px 4px!important}.ai-category-item .ai-category-button{width:clamp(82px,24vw,98px)!important;height:clamp(82px,24vw,98px)!important}}
+
+/* Full category names below each portrait: bold, colorful, and always a single line. */
+.ai-category-item{overflow:visible!important;gap:8px!important}
+.ai-category-short-label{
+ display:block!important;position:relative!important;inset:auto!important;
+ width:max-content!important;max-width:none!important;min-width:0!important;
+ padding:0!important;margin:0 auto!important;
+ background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+ font-family:inherit!important;font-size:clamp(9px,2.45vw,12px)!important;
+ font-weight:1000!important;line-height:1.2!important;letter-spacing:.15px!important;
+ text-align:center!important;white-space:nowrap!important;word-break:keep-all!important;
+ overflow:visible!important;text-overflow:clip!important;
+ -webkit-text-stroke:.22px currentColor;
+ text-shadow:0 1px 2px #000b,0 0 7px currentColor!important;
+ transform:scaleX(.94);transform-origin:center top;
+}
+.ai-category-item:nth-child(10n+1) .ai-category-short-label{color:#ff79b8!important}
+.ai-category-item:nth-child(10n+2) .ai-category-short-label{color:#55d9ff!important}
+.ai-category-item:nth-child(10n+3) .ai-category-short-label{color:#ff8a72!important}
+.ai-category-item:nth-child(10n+4) .ai-category-short-label{color:#c18aff!important}
+.ai-category-item:nth-child(10n+5) .ai-category-short-label{color:#ffd15c!important}
+.ai-category-item:nth-child(10n+6) .ai-category-short-label{color:#6ee6a1!important}
+.ai-category-item:nth-child(10n+7) .ai-category-short-label{color:#ff9be0!important}
+.ai-category-item:nth-child(10n+8) .ai-category-short-label{color:#57e0d1!important}
+.ai-category-item:nth-child(10n+9) .ai-category-short-label{color:#ff9ca8!important}
+.ai-category-item:nth-child(10n+10) .ai-category-short-label{color:#c7a0ff!important}
+@media(max-width:360px){
+ .ai-category-short-label{font-size:clamp(8px,2.35vw,10px)!important;letter-spacing:0!important;transform:scaleX(.92)}
+}
