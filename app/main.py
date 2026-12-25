@@ -6223,6 +6223,109 @@ def save_chat_event(x:ChatEvent,request:Request):
 # Keep the first registered handler for each HTTP path/method pair. Some historical
 # feature additions duplicated route declarations; FastAPI would otherwise retain
 # unreachable duplicate routes and expose misleading OpenAPI entries.
+# MAYABANDHAN synchronized Quiz system. Questions rotate globally in 5-minute UTC buckets.
+_QUIZ_SEED_QUESTIONS = [
+('romance','তোমার প্রিয় মানুষ হঠাৎ বলল “তোমাকে মিস করছি”—সবচেয়ে মিষ্টি উত্তর কোনটি?','तुम्हारा पसंदीदा इंसान अचानक कहे “तुम्हारी याद आ रही है”—सबसे प्यारा जवाब क्या होगा?','Your special person suddenly says “I miss you”—what is the sweetest reply?',['তুমিও আমার মনে আছো','আচ্ছা','কেন?','পরে কথা বলি'],['तुम भी मेरे ख़यालों में हो','अच्छा','क्यों?','बाद में बात करते हैं'],['You are on my mind too','Okay','Why?','Talk later'],0),
+('fun','বন্ধু বলে “আমি পাঁচ মিনিটে আসছি”—সাধারণত এর মানে কী?','दोस्त कहे “पाँच मिनट में आता हूँ”—आमतौर पर इसका मतलब?','A friend says “I’ll be there in five minutes”—what does it usually mean?',['আরও একটু অপেক্ষা','সে পৌঁছে গেছে','সে দৌড়াচ্ছে','সে ভুলে গেছে'],['थोड़ा और इंतज़ार','वह पहुँच गया','वह दौड़ रहा है','वह भूल गया'],['Wait a little longer','They have arrived','They are running','They forgot'],0),
+('fun','চায়ের সঙ্গে সবচেয়ে জমে কোনটি?','चाय के साथ सबसे अच्छा क्या लगता है?','What pairs best with a cup of tea?',['বন্ধুর গল্প','হোমওয়ার্ক','অ্যালার্ম','ট্রাফিক'],['दोस्तों की बातें','होमवर्क','अलार्म','ट्रैफ़िक'],['A friend’s stories','Homework','An alarm','Traffic'],0),
+('romance','প্রিয় মানুষ রাগ করলে প্রথমে কী করা ভালো?','पसंदीदा इंसान नाराज़ हो तो पहले क्या करना अच्छा है?','When someone you love is upset, what is best to do first?',['মন দিয়ে শোনা','তর্ক বাড়ানো','উপেক্ষা করা','হাসাহাসি করা'],['ध्यान से सुनना','बहस बढ़ाना','अनदेखा करना','मज़ाक उड़ाना'],['Listen carefully','Argue more','Ignore them','Make fun of them'],0),
+('fun','ঘুম থেকে উঠে ফোনে প্রথমে কী খোঁজো?','नींद से उठकर फ़ोन में सबसे पहले क्या देखते हो?','What do you usually check first on your phone after waking up?',['মেসেজ','আবহাওয়া','ক্যালকুলেটর','টর্চ'],['मैसेज','मौसम','कैलकुलेटर','टॉर्च'],['Messages','Weather','Calculator','Flashlight'],0),
+('romance','একটি সুন্দর সম্পর্কের সবচেয়ে জরুরি বিষয় কী?','एक अच्छे रिश्ते की सबसे ज़रूरी बात क्या है?','What matters most in a healthy relationship?',['বিশ্বাস ও সম্মান','দামি উপহার','সব সময় একমত হওয়া','শুধু ছবি তোলা'],['भरोसा और सम्मान','महँगे तोहफ़े','हर बात पर सहमत होना','सिर्फ़ तस्वीरें लेना'],['Trust and respect','Expensive gifts','Always agreeing','Taking photos'],0),
+('fun','বৃষ্টি শুরু হলে জানালার পাশে বসে কী করতে ভালো লাগে?','बारिश शुरू हो तो खिड़की के पास बैठकर क्या करना अच्छा लगता है?','When it starts raining, what is nice to do by the window?',['চা আর গান','জুতো পালিশ','দৌড় প্রতিযোগিতা','বিল জমা'],['चाय और गाने','जूते पॉलिश','दौड़ प्रतियोगिता','बिल जमा करना'],['Tea and music','Polish shoes','A race','Pay bills'],0),
+('romance','কেউ তোমার ছোট্ট পছন্দ মনে রাখলে সেটা কী বোঝায়?','कोई तुम्हारी छोटी पसंद याद रखे तो इसका क्या मतलब है?','What does it mean when someone remembers your little preferences?',['সে মনোযোগ দেয়','সে বিরক্ত','সে ভুলে গেছে','কিছুই না'],['वह ध्यान देता है','वह परेशान है','वह भूल गया','कुछ नहीं'],['They pay attention','They are annoyed','They forgot','Nothing'],0),
+('fun','বন্ধুদের গ্রুপে “আমি আসছি” মেসেজের পর কী হয়?','दोस्तों के ग्रुप में “मैं आ रहा हूँ” के बाद क्या होता है?','What often happens after someone texts “I’m coming” in a group chat?',['সবাই অপেক্ষা করে','সবাই বাড়ি যায়','চ্যাট বন্ধ হয়','বৃষ্টি থামে'],['सब इंतज़ार करते हैं','सब घर चले जाते हैं','चैट बंद हो जाती है','बारिश रुक जाती है'],['Everyone waits','Everyone goes home','The chat closes','The rain stops'],0),
+('romance','ভালোবাসা প্রকাশের সুন্দর উপায় কোনটি?','प्यार जताने का अच्छा तरीका क्या है?','What is a thoughtful way to show affection?',['সময় ও যত্ন দেওয়া','শুধু দামি জিনিস কেনা','কথা না বলা','প্রতিশ্রুতি ভোলা'],['समय और परवाह देना','सिर्फ़ महँगी चीज़ें ख़रीदना','बात न करना','वादे भूलना'],['Giving time and care','Buying only expensive things','Staying silent','Forgetting promises'],0),
+('fun','ফোনের ব্যাটারি ১% হলে সবচেয়ে জরুরি কাজ কী?','फ़ोन की बैटरी 1% हो तो सबसे ज़रूरी काम क्या है?','What is the most urgent thing when your phone battery hits 1%?',['চার্জার খোঁজা','সেলফি তোলা','গেম খোলা','ভিডিও চালানো'],['चार्जर ढूँढना','सेल्फ़ी लेना','गेम खोलना','वीडियो चलाना'],['Find a charger','Take a selfie','Open a game','Play a video'],0),
+('romance','প্রিয় মানুষের দিন খারাপ গেলে কী পাঠানো ভালো?','पसंदीदा इंसान का दिन खराब हो तो क्या भेजना अच्छा है?','What is kind to send when your special person has a rough day?',['সহানুভূতির বার্তা','আরও চাপ','অভিযোগ','নীরবতা'],['सहानुभूति भरा संदेश','और दबाव','शिकायत','चुप्पी'],['A caring message','More pressure','A complaint','Silence'],0),
+('fun','সপ্তাহান্তে সবচেয়ে আনন্দের পরিকল্পনা কী হতে পারে?','वीकेंड पर सबसे मज़ेदार योजना क्या हो सकती है?','What could make a weekend especially enjoyable?',['বন্ধুদের সঙ্গে সময়','অকারণে দুশ্চিন্তা','অ্যালার্মের সঙ্গে ঝগড়া','কাজ জমিয়ে রাখা'],['दोस्तों के साथ समय','बेकार की चिंता','अलार्म से लड़ाई','काम जमा करना'],['Time with friends','Worrying for no reason','Arguing with an alarm','Saving up chores'],0),
+('romance','ক্ষমা চাওয়ার সময় কোনটি সবচেয়ে গুরুত্বপূর্ণ?','माफ़ी माँगते समय सबसे ज़रूरी क्या है?','What matters most when apologizing?',['ভুল স্বীকার করা','অজুহাত বানানো','দোষ চাপানো','বিষয় বদলানো'],['गलती स्वीकार करना','बहाने बनाना','दोष देना','बात बदलना'],['Admit the mistake','Make excuses','Blame others','Change the subject'],0),
+('fun','বন্ধু তোমার খাবার থেকে এক কামড় চাইল—তারপর?','दोस्त तुम्हारे खाने से एक निवाला माँगे—फिर?','A friend asks for one bite of your food—then what?',['আরেক কামড়ও চাইবে','নিজের খাবার আনবে','চলে যাবে','রেসিপি লিখবে'],['एक और निवाला माँगेगा','अपना खाना लाएगा','चला जाएगा','रेसिपी लिखेगा'],['They ask for another bite','They bring their own food','They leave','They write the recipe'],0),
+('romance','দূরে থেকেও সম্পর্ক ভালো রাখতে কী দরকার?','दूर रहकर भी रिश्ता अच्छा रखने के लिए क्या चाहिए?','What helps keep a relationship strong across distance?',['নিয়মিত যোগাযোগ ও বিশ্বাস','শুধু অনলাইন থাকা','সব কথা লুকানো','অকারণে সন্দেহ'],['नियमित बातचीत और भरोसा','सिर्फ़ ऑनलाइन रहना','सब छिपाना','बेवजह शक'],['Regular communication and trust','Just being online','Hiding everything','Unneeded suspicion'],0),
+('fun','সকালে অ্যালার্ম বন্ধ করে “আর পাঁচ মিনিট” বললে কী হয়?','सुबह अलार्म बंद करके “बस पाँच मिनट” कहने पर क्या होता है?','What happens after turning off an alarm and saying “five more minutes”?',['দেরি হয়ে যায়','দিন বড় হয়','ঘড়ি থেমে যায়','ছুটি হয়ে যায়'],['देर हो जाती है','दिन बड़ा हो जाता है','घड़ी रुक जाती है','छुट्टी हो जाती है'],['You run late','The day gets longer','The clock stops','It becomes a holiday'],0),
+('romance','কারও কথা মন দিয়ে শোনা কেন জরুরি?','किसी की बात ध्यान से सुनना क्यों ज़रूरी है?','Why is listening carefully to someone important?',['তাকে গুরুত্ব দেওয়া হয়','সময় নষ্ট হয়','সব সমস্যা মুছে যায়','কথা কমে যায়'],['उसे महत्व मिलता है','समय बर्बाद होता है','सारी समस्या मिटती है','बात कम होती है'],['It shows they matter','It wastes time','It erases every problem','It reduces words'],0),
+('fun','বন্ধুর জন্মদিনে সবচেয়ে মনে রাখার মতো উপহার কী?','दोस्त के जन्मदिन पर सबसे यादगार तोहफ़ा क्या है?','What can be the most memorable birthday gift for a friend?',['মন থেকে দেওয়া কিছু','দাম লেখা বাক্স','খালি ব্যাগ','পুরোনো বিল'],['दिल से दिया हुआ कुछ','कीमत वाला डिब्बा','खाली बैग','पुराना बिल'],['Something heartfelt','A box with the price tag','An empty bag','An old bill'],0),
+('romance','সুস্থ সম্পর্কে ব্যক্তিগত সময়ের গুরুত্ব কী?','स्वस्थ रिश्ते में निजी समय क्यों ज़रूरी है?','Why is personal space important in a healthy relationship?',['দুজনের স্বাধীনতা থাকে','ভালোবাসা কমে যায়','কথা বলা নিষেধ','বিশ্বাস শেষ হয়'],['दोनों की आज़ादी बनी रहती है','प्यार कम हो जाता है','बात करना मना है','भरोसा खत्म होता है'],['Both keep their individuality','Love decreases','Talking is forbidden','Trust ends'],0)
+]
+def _ensure_quiz_schema(c):
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_questions(
+      id TEXT PRIMARY KEY, category TEXT NOT NULL, text_bn TEXT NOT NULL, text_hi TEXT NOT NULL, text_en TEXT NOT NULL,
+      options_bn TEXT NOT NULL, options_hi TEXT NOT NULL, options_en TEXT NOT NULL, correct_index INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_scores(user_id TEXT PRIMARY KEY, points INTEGER NOT NULL DEFAULT 0, updated REAL NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_answers(user_id TEXT NOT NULL, cycle_id INTEGER NOT NULL, question_id TEXT NOT NULL, choice INTEGER NOT NULL, correct INTEGER NOT NULL, created REAL NOT NULL, PRIMARY KEY(user_id,cycle_id,question_id))""")
+    count=c.execute('SELECT COUNT(*) AS n FROM quiz_questions').fetchone()['n']
+    if int(count or 0)==0:
+        for i,q in enumerate(_QUIZ_SEED_QUESTIONS,1):
+            c.execute('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1)',
+              ('q%04d'%i,q[0],q[1],q[2],q[3],json.dumps(q[4],ensure_ascii=False),json.dumps(q[5],ensure_ascii=False),json.dumps(q[6],ensure_ascii=False),q[7]))
+    c.commit()
+def _quiz_cycle(now=None):
+    stamp=int(now or time.time());cycle=stamp//300
+    return cycle,(cycle+1)*300-stamp
+def _quiz_public_rankings(c):
+    rows=c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
+      EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified
+      FROM users u JOIN auth_accounts a ON a.user_id=u.id LEFT JOIN quiz_scores s ON s.user_id=u.id""").fetchall()
+    rows=sorted(rows,key=lambda x:(-int(x['points'] or 0),float(x['created'] or 0),str(x['id'])))
+    return rows
+def _quiz_verified_map(c):
+    rows=_quiz_public_rankings(c);return {str(row['id']):bool(row['admin_verified'] or (int(row['points'] or 0)>=5 and rank<=10)) for rank,row in enumerate(rows,1)}
+@app.get('/api/quiz/{user_id}')
+def get_quiz_questions(user_id:str,request:Request):
+    require_user(request,user_id)
+    lang=request.query_params.get('language','en');lang=lang if lang in ('bn','hi','en') else 'en'
+    c=db();_ensure_quiz_schema(c);cycle,remaining=_quiz_cycle()
+    rows=c.execute('SELECT id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index FROM quiz_questions WHERE active=1 ORDER BY id').fetchall()
+    if not rows:c.close();return {'questions':[],'points':0,'cycle_id':cycle,'seconds_remaining':remaining,'next_index':0}
+    rng=random.Random(cycle);chosen=sorted(rng.sample(list(rows),min(5,len(rows))),key=lambda x:x['id'])
+    score=c.execute('SELECT points FROM quiz_scores WHERE user_id=?',(user_id,)).fetchone()
+    answers=c.execute('SELECT question_id,choice,correct FROM quiz_answers WHERE user_id=? AND cycle_id=?',(user_id,cycle)).fetchall();answer_map={x['question_id']:x for x in answers}
+    langcol={'bn':('text_bn','options_bn'),'hi':('text_hi','options_hi'),'en':('text_en','options_en')}[lang]
+    questions=[]
+    for row in chosen:
+        a=answer_map.get(row['id']);questions.append({'id':row['id'],'text':row[langcol[0]],'options':json.loads(row[langcol[1]]),'answered':bool(a),'was_correct':bool(a['correct']) if a else False,'correct_answer':None})
+    next_index=next((i for i,q in enumerate(questions) if not q['answered']),5)
+    c.close()
+    return {'questions':questions,'points':int(score['points'] or 0) if score else 0,'cycle_id':cycle,'seconds_remaining':remaining,'next_index':next_index}
+@app.post('/api/quiz/{user_id}/answer')
+async def submit_quiz_answer(user_id:str,request:Request):
+    require_user(request,user_id)
+    try:x=await request.json();qid=str(x.get('question_id',''));choice=int(x.get('choice',-1));cycle_id=int(x.get('cycle_id',-1));lang=x.get('language','en')
+    except Exception:raise HTTPException(400,'Invalid answer')
+    if lang not in ('bn','hi','en'):lang='en'
+    current,remaining=_quiz_cycle()
+    if cycle_id!=current:raise HTTPException(409,'This quiz round has ended. New questions are ready.')
+    c=db();_ensure_quiz_schema(c)
+    row=c.execute('SELECT id,correct_index,text_bn,text_hi,text_en,options_bn,options_hi,options_en FROM quiz_questions WHERE id=? AND active=1',(qid,)).fetchone()
+    if not row:c.close();raise HTTPException(404,'Question not found')
+    options=json.loads(row[{'bn':'options_bn','hi':'options_hi','en':'options_en'}[lang]])
+    if choice<0 or choice>=len(options):c.close();raise HTTPException(400,'Invalid option')
+    existing=c.execute('SELECT correct FROM quiz_answers WHERE user_id=? AND cycle_id=? AND question_id=?',(user_id,current,qid)).fetchone()
+    if existing:c.close();raise HTTPException(409,'You have already answered this question.')
+    correct=choice==int(row['correct_index']);now=time.time()
+    c.execute('INSERT INTO quiz_answers(user_id,cycle_id,question_id,choice,correct,created) VALUES(?,?,?,?,?,?)',(user_id,current,qid,choice,int(correct),now))
+    c.execute('INSERT INTO quiz_scores(user_id,points,updated) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET points=quiz_scores.points+excluded.points,updated=excluded.updated',(user_id,5 if correct else 0,now))
+    c.commit();score=c.execute('SELECT points FROM quiz_scores WHERE user_id=?',(user_id,)).fetchone()
+    correct_answer=options[int(row['correct_index'])]
+    c.close()
+    return {'ok':True,'correct':correct,'correct_index':int(row['correct_index']),'correct_answer':correct_answer,'points':int(score['points'] or 0),'seconds_remaining':remaining}
+@app.get('/api/quiz/{user_id}/leaderboard')
+def get_quiz_leaderboard(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db();_ensure_quiz_schema(c);rows=_quiz_public_rankings(c);avatars=_user_avatar_map(c);photos=_profile_photo_versions(c)
+    verified=_quiz_verified_map(c);rank=next((i+1 for i,r in enumerate(rows) if str(r['id'])==user_id),None)
+    def avatar_url(uid):
+        version=photos.get(str(uid))
+        if version is not None:return f"/api/public/profile/{uid}/avatar?v={int(version*1000000)}"
+        folder,key=_profile_avatar_path(str(uid))
+        for ext in ('jpg','png','webp'):
+            p=folder/(key+'.'+ext)
+            if p.is_file():return f"/api/public/profile/{uid}/avatar?v={p.stat().st_mtime_ns}"
+        return ''
+    board=[{'user_id':r['id'],'rank':i+1,'name':r['name'] or 'বন্ধু','points':int(r['points'] or 0),'quiz_verified':verified.get(str(r['id']),False),'avatar':avatars.get(str(r['id'])) or _default_user_avatar(r['id']),'avatar_url':avatar_url(r['id'])} for i,r in enumerate(rows[:200])]
+    own=next((r for r in rows if str(r['id'])==user_id),None)
+    me={'rank':rank,'points':int(own['points'] or 0) if own else 0,'quiz_verified':verified.get(user_id,False)}
+    c.close();return {'ok':True,'me':me,'leaderboard':board}
+
 _seen_route_keys = set()
 _unique_routes = []
 for _route in app.router.routes:
