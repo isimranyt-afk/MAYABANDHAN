@@ -1151,3 +1151,9 @@ html>#liveUsersModal{z-index:2147483643!important}
 
 /* Shared public profile details across Live, Referral and Quiz entry points. */
 .live-profile-public-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:8px 0 14px}.live-profile-public-meta>span{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.13);font-size:12px;font-weight:700}.live-user-profile-card .live-profile-reward-meta{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;margin-top:6px}.live-user-profile-card .live-profile-avatar{cursor:pointer}.live-user-profile-card #liveUserProfileViewStatus{margin-top:12px}
+
+
+/* Shared public profile and story interactions across every user directory. */
+.live-user-name-line{cursor:pointer!important;touch-action:manipulation}
+.live-user-avatar.has-character-status,.live-profile-avatar.has-character-status,.public-friend-avatar.has-character-status{outline:3px solid #168cff!important;outline-offset:3px!important;box-shadow:0 0 0 2px #fff,0 0 10px 4px #168cffb8,0 0 18px 5px #168cff70!important;border-radius:50%!important}
+#userStoryViewer.user-story-viewer{z-index:2147483647!important}
