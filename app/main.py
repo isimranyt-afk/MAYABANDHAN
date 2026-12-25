@@ -4119,7 +4119,7 @@ def game_leaderboard(game_id:str,request:Request):
         board.append(item)
     board.sort(key=lambda x:(-x['wins'],-x['best_score'],-x['score']))
     my_rank=next((i+1 for i,x in enumerate(board) if x['user_id']==me),None)
-    c.close(); return {'game_id':game_id,'top':board[:100],'my_rank':my_rank,'total_players':len(board)}
+    c.close(); return {'game_id':game_id,'top':board[:200],'my_rank':my_rank,'total_players':len(board)}
 
 @app.get('/api/games/rooms/voice/ice-servers')
 def game_voice_ice_servers(request:Request):
