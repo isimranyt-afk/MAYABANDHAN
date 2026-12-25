@@ -1025,3 +1025,18 @@ html>#liveUsersModal{z-index:2147483643!important}
 .ref-leader-row.ref-leader-podium-2{border:1px solid #cbd5e588!important;}
 .ref-leader-row.ref-leader-podium-3{border:1px solid #d9956588!important;}
 @media(max-width:380px){.ref-leader-row.ref-leader-podium-1 .ref-leader-rank.ref-leader-rank-top,.ref-leader-row.ref-leader-podium-2 .ref-leader-rank.ref-leader-rank-top,.ref-leader-row.ref-leader-podium-3 .ref-leader-rank.ref-leader-rank-top{width:30px!important;height:30px!important;min-height:30px!important;flex-basis:30px!important;font-size:12px!important;}}
+
+/* Leaderboard: always render the selected shared avatar choice when no photo exists. */
+.ref-leader-avatar-wrap{overflow:visible!important}
+.ref-leader-avatar-initial{z-index:1}
+.ref-leader-avatar-wrap .ref-leader-avatar{position:absolute;inset:0;z-index:2;width:100%!important;height:100%!important}
+.ref-leader-avatar-wrap .ref-leader-avatar.is-fallback{opacity:0!important}
+.ref-leader-avatar-wrap .maya-referral-avatar-badge{z-index:4!important}
+
+/* Distinct podium label beside the circular rank number (not a membership badge). */
+.ref-leader-rank-group{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0}
+.ref-leader-podium-label{display:inline-flex;align-items:center;justify-content:center;min-height:22px;padding:3px 7px;border:1px solid currentColor;border-radius:999px;font:900 8px/1 Manrope,'Hind Siliguri',sans-serif;letter-spacing:.35px;white-space:nowrap;box-shadow:0 2px 8px #0004}
+.ref-leader-podium-label-1{color:#ffe6a0;background:linear-gradient(120deg,#7d571a,#c48a25);border-color:#ffdf83}
+.ref-leader-podium-label-2{color:#f1f5fb;background:linear-gradient(120deg,#596779,#a8b5c6);border-color:#dbe5f1}
+.ref-leader-podium-label-3{color:#ffe0c9;background:linear-gradient(120deg,#704126,#b9784c);border-color:#e6b18b}
+@media(max-width:380px){.ref-leader-rank-group{gap:4px}.ref-leader-podium-label{font-size:7px;padding:3px 5px;min-height:20px}}

@@ -45,6 +45,7 @@ TABLES = {
     "admin_auth": "app_admin_auth",
     "admin_blue_ticks": "app_admin_blue_ticks",
     "profile_photos": "app_profile_photos",
+    "user_avatar_choices": "app_user_avatar_choices",
     "admin_drafts": "app_admin_drafts",
     "announcements": "app_announcements",
     "qa_features": "app_qa_features",
@@ -61,8 +62,8 @@ GENERATED_ID_TABLES = {
     "live_messages", "friend_requests", "user_statuses", "story_interactions",
     "messages", "unknown", "admin_drafts", "announcements",
 }
-REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger','admin_blue_ticks','profile_photos'})
-OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger','app_admin_blue_ticks')
+REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger','admin_blue_ticks','profile_photos','user_avatar_choices'})
+OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger','app_admin_blue_ticks','app_user_avatar_choices')
 
 
 def postgres_enabled() -> bool:
@@ -278,6 +279,17 @@ def init_postgres():
         conn.execute("""CREATE TABLE IF NOT EXISTS app_profile_photos (
             user_id TEXT PRIMARY KEY, image_data BYTEA NOT NULL,
             content_type TEXT NOT NULL DEFAULT 'image/jpeg', updated DOUBLE PRECISION NOT NULL)""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_user_avatar_choices (
+            user_id TEXT PRIMARY KEY, avatar TEXT NOT NULL, updated DOUBLE PRECISION NOT NULL)""")
+        # Migrate legacy unprefixed choices into the canonical shared table.
+        conn.execute("""DO $ BEGIN
+            IF to_regclass('public.user_avatar_choices') IS NOT NULL THEN
+                EXECUTE 'INSERT INTO app_user_avatar_choices(user_id,avatar,updated)
+                         SELECT user_id,avatar,updated FROM public.user_avatar_choices
+                         ON CONFLICT(user_id) DO UPDATE SET
+                         avatar=EXCLUDED.avatar, updated=GREATEST(app_user_avatar_choices.updated,EXCLUDED.updated)';
+            END IF;
+        END $""")
         conn.execute("ALTER TABLE app_admin_blue_ticks ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_referral_profiles (
             user_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, created DOUBLE PRECISION NOT NULL)""")
