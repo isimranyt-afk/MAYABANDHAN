@@ -6312,7 +6312,9 @@ def _quiz_public_rankings(c):
     rows=sorted(rows,key=lambda x:(-int(x['points'] or 0),float(x['created'] or 0),str(x['id'])))
     return rows
 def _quiz_verified_map(c):
-    rows=_quiz_public_rankings(c);return {str(row['id']):bool(row['admin_verified'] or (int(row['points'] or 0)>=5 and rank<=10)) for rank,row in enumerate(rows,1)}
+    rows=_quiz_public_rankings(c)
+    # Admin/referral verification must not grant the separate Quiz green tick.
+    return {str(row['id']):bool(int(row['points'] or 0)>=5 and rank<=10) for rank,row in enumerate(rows,1)}
 @app.get('/api/quiz/{user_id}')
 def get_quiz_questions(user_id:str,request:Request):
     require_user(request,user_id)
