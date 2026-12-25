@@ -3942,7 +3942,7 @@ def get_referral_dashboard(user_id:str,request:Request):
     require_user(request,user_id)
     c=db()
     token=_ensure_referral_profile(c,user_id)
-    own=c.execute("""SELECT COUNT(*) AS total,
+    own=c.execute("""SELECT COUNT(DISTINCT referred_id) AS total,
         SUM(CASE WHEN status='paid' AND paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid
         FROM referrals WHERE referrer_id=?""",(user_id,)).fetchone()
     paid_count=int(own['paid'] or 0)
