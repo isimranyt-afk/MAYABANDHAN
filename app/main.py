@@ -4077,8 +4077,8 @@ def get_profile(user_id:str,request:Request):
 
 @app.get('/api/public/profile/{user_id}/avatar')
 def get_public_profile_avatar(user_id:str,request:Request):
-    if not _auth_session(request):
-        raise HTTPException(401,'লগইন করুন')
+    # Profile photos are public leaderboard/profile identity assets. The route must
+    # also work for ordinary <img src> requests, which cannot attach the remember header.
     c=db(); _ensure_profile_photo_table(c)
     row=c.execute('SELECT image_data,content_type FROM profile_photos WHERE user_id=?',(str(user_id),)).fetchone()
     c.close()
