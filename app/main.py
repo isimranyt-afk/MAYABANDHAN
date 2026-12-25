@@ -3917,7 +3917,7 @@ def get_referral_dashboard(user_id:str,request:Request):
     leaderboard=[]
     for i,row in enumerate(ranked[:200],1):
         count=int(row['referral_count'] or 0)
-        leaderboard.append({'rank':i,'user_id':row['id'],'name':row['name'] or 'বন্ধু','referrals':count,
+        leaderboard.append({'rank':i,'name':row['name'] or 'বন্ধু','referrals':count,
                             'paid_subscribers':int(row['paid_count'] or 0),'verified':i<=10,
                             'avatar_url':f"/api/public/profile/{row['id']}/avatar"})
     own_count=int(own['total'] or 0)
