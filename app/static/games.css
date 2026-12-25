@@ -10,3 +10,5 @@
 .maya-game-mode{display:flex;gap:8px;margin:10px 0}.maya-game-mode button{flex:1;border:1px solid #52739a;border-radius:12px;padding:10px;background:#172a42;color:#eaf4ff;font-weight:800}.maya-game-mode button.active{background:#2764a8;border-color:#8ac7ff;box-shadow:0 0 0 2px #70baff33}.maya-game-invite-row{cursor:pointer}.maya-game-invite-row:active{transform:scale(.99)}
 
 .maya-game-create-room{display:block;width:100%;margin:10px 0;padding:12px;border:1px solid #75baff;border-radius:12px;background:#1b568f;color:#fff;font-weight:900}
+
+.maya-game-ranking{max-height:48vh;overflow-y:auto;overscroll-behavior:contain;padding:8px}.maya-game-ranking .maya-game-user{min-height:44px}
