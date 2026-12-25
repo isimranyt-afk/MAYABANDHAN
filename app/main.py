@@ -3805,7 +3805,7 @@ def live_users(request:Request):
       EXISTS(SELECT 1 FROM friends f WHERE f.user_id=? AND f.friend_id=u.id) AS is_friend,
       EXISTS(SELECT 1 FROM live_favorites f WHERE f.user_id=? AND f.other_user_id=u.id) AS is_favorite,
       EXISTS(SELECT 1 FROM friend_requests fr WHERE fr.sender_id=? AND fr.receiver_id=u.id AND fr.status='pending' AND fr.created>?) AS is_request_pending,
-      (SELECT count(*) FROM live_messages m WHERE m.sender_id=u.id AND m.receiver_id=? AND m.read_at IS NULL AND substr(m.content,1,14)!='MAYA_CALL_EVT:') AS unread_count,
+      (SELECT count(*) FROM live_messages m WHERE m.sender_id=u.id AND m.receiver_id=? AND m.read_at IS NULL AND (substr(m.content,1,14)!='MAYA_CALL_EVT:' AND substr(m.content,1,14)!='MAYA_GAME_EVT:')) AS unread_count,
       (SELECT max(m.created) FROM live_messages m WHERE ((m.sender_id=u.id AND m.receiver_id=?) OR (m.sender_id=? AND m.receiver_id=u.id)) AND substr(m.content,1,14)!='MAYA_CALL_EVT:') AS last_message_at
       FROM users u JOIN auth_accounts a ON a.user_id=u.id
       LEFT JOIN live_presence p ON p.user_id=u.id
@@ -4129,7 +4129,7 @@ def live_unread_count(request:Request):
     if not me: raise HTTPException(401,'লগইন করুন')
     c=db()
     c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,time.time()))
-    count=c.execute("SELECT count(*) FROM live_messages WHERE receiver_id=? AND read_at IS NULL AND created>? AND substr(content,1,14)!='MAYA_CALL_EVT:'",(me,time.time()-CHAT_RETENTION_SECONDS)).fetchone()[0]
+    count=c.execute("SELECT count(*) FROM live_messages WHERE receiver_id=? AND read_at IS NULL AND created>? AND (substr(content,1,14)!='MAYA_CALL_EVT:' AND substr(content,1,14)!='MAYA_GAME_EVT:')",(me,time.time()-CHAT_RETENTION_SECONDS)).fetchone()[0]
     c.close()
     return {'unread_count':int(count or 0)}
 
