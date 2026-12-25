@@ -3806,7 +3806,7 @@ def live_users(request:Request):
       EXISTS(SELECT 1 FROM live_favorites f WHERE f.user_id=? AND f.other_user_id=u.id) AS is_favorite,
       EXISTS(SELECT 1 FROM friend_requests fr WHERE fr.sender_id=? AND fr.receiver_id=u.id AND fr.status='pending' AND fr.created>?) AS is_request_pending,
       (SELECT count(*) FROM live_messages m WHERE m.sender_id=u.id AND m.receiver_id=? AND m.read_at IS NULL AND (substr(m.content,1,14)!='MAYA_CALL_EVT:' AND substr(m.content,1,14)!='MAYA_GAME_EVT:')) AS unread_count,
-      (SELECT max(m.created) FROM live_messages m WHERE ((m.sender_id=u.id AND m.receiver_id=?) OR (m.sender_id=? AND m.receiver_id=u.id)) AND substr(m.content,1,14)!='MAYA_CALL_EVT:') AS last_message_at
+      (SELECT max(m.created) FROM live_messages m WHERE ((m.sender_id=u.id AND m.receiver_id=?) OR (m.sender_id=? AND m.receiver_id=u.id)) AND (substr(m.content,1,14)!='MAYA_CALL_EVT:' AND substr(m.content,1,14)!='MAYA_GAME_EVT:')) AS last_message_at
       FROM users u JOIN auth_accounts a ON a.user_id=u.id
       LEFT JOIN live_presence p ON p.user_id=u.id
       WHERE u.id<>? ORDER BY last_message_at DESC NULLS LAST, is_favorite DESC, is_friend DESC, CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,me,me,now-1800,me,me,me,me,now-90)).fetchall()
@@ -4148,7 +4148,7 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
     c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=?",(now,now-1800))
     if other_user_id!=OFFICIAL_LIVE_ID:
         presence=c.execute('SELECT last_seen FROM live_presence WHERE user_id=?',(other_user_id,)).fetchone()
-        if presence and presence['last_seen']>now-90:c.execute("UPDATE live_messages SET delivered_at=COALESCE(delivered_at,?) WHERE sender_id=? AND receiver_id=? AND delivered_at IS NULL AND substr(content,1,14)!='MAYA_CALL_EVT:'",(now,me,other_user_id))
+        if presence and presence['last_seen']>now-90:c.execute("UPDATE live_messages SET delivered_at=COALESCE(delivered_at,?) WHERE sender_id=? AND receiver_id=? AND delivered_at IS NULL AND (substr(content,1,14)!='MAYA_CALL_EVT:' AND substr(content,1,14)!='MAYA_GAME_EVT:')",(now,me,other_user_id))
     rows=c.execute("""SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages
       WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>? AND created>? AND substr(content,1,14)!='MAYA_CALL_EVT:'
       ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after),now-CHAT_RETENTION_SECONDS)).fetchall()
@@ -4168,7 +4168,7 @@ def send_live_message(x:LiveMessageCreate,request:Request):
     if not me: raise HTTPException(401,'লগইন করুন')
     content=x.content.strip()
     if not content: raise HTTPException(400,'মেসেজ লিখুন')
-    if content.startswith(('MAYA_CALL_EVT:','MAYA_CALL_LOG:')): raise HTTPException(400,'Invalid message type')
+    if content.startswith(('MAYA_CALL_EVT:','MAYA_CALL_LOG:','MAYA_GAME_EVT:')): raise HTTPException(400,'Invalid message type')
     if x.receiver_id==me: raise HTTPException(400,'নিজেকে মেসেজ পাঠানো যাবে না')
     c=db()
     if x.receiver_id!=OFFICIAL_LIVE_ID:
