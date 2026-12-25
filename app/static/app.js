@@ -129,14 +129,30 @@ function localizedReferralTier(tier){
  };
  return labels[tier]?.[language]||tier;
 }
-function referralTierKey(tier){return String(tier||'Starter Member').toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'')||'light-member'}
-function referralTierShort(tier){return ({'Starter Member':'ST','Light Member':'LM','Superstar Member':'SM','Silver':'SI','Gold':'GO','Diamond':'DI','Ultra':'UL','Premium Ultra':'PU','Super Ultra':'SU'})[tier]||'LM'}
+function referralTierKey(tier){return String(tier||'Starter Member').toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'')||'starter-member'}
+const REFERRAL_BADGE_COLORS=['#a8b0bd','#74c8ff','#d58aff','#c0c8d4','#ffd36b','#8edbff','#a88cff','#f0a6dc','#ffcf66'];
+const REFERRAL_BADGE_SHAPES=[
+ '<path d="M24 8l3.8 9.1 9.8.8-7.5 6.4 2.3 9.5-8.4-5.1-8.4 5.1 2.3-9.5-7.5-6.4 9.8-.8z"/>',
+ '<path d="M24 37S9 28 9 18a8 8 0 0 1 15-4 8 8 0 0 1 15 4c0 10-15 19-15 19z"/>',
+ '<path d="M24 7l4.5 11.5L41 24l-12.5 5.5L24 41l-4.5-11.5L7 24l12.5-5.5z"/>',
+ '<path d="M12 14h24v20H12z M16 10h16v4H16z M16 34h16v4H16z"/><path d="M18 20h12v8H18z" fill="#fff" fill-opacity=".45"/>',
+ '<path d="M9 17l9 5 6-12 6 12 9-5-4 21H13z"/>',
+ '<path d="M24 6l14 18-14 18L10 24z"/><path d="M24 6v36M10 24h28" fill="none" stroke="#fff" stroke-width="2"/>',
+ '<path d="M27 5L13 26h10l-3 17 15-23H25z"/>',
+ '<path d="M24 7l5 7 9 2-6 7 1 10-9-4-9 4 1-10-6-7 9-2z"/>',
+ '<path d="M24 5l4 12 12 4-12 4-4 13-4-13-12-4 12-4z"/>'
+];
+function referralTierIcon(tier){
+ const names=['Starter Member','Light Member','Superstar Member','Silver','Gold','Diamond','Ultra','Premium Ultra','Super Ultra'];
+ const i=Math.max(0,names.indexOf(tier||'Starter Member')),c=REFERRAL_BADGE_COLORS[i],shape=REFERRAL_BADGE_SHAPES[i];
+ return '<svg class="maya-tier-mini-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="'+c+'" stroke="#fff" stroke-width="1"/><g transform="translate(2 2) scale(.333)" fill="#271b36" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">'+shape+'</g></svg>';
+}
 function appendReferralIdentity(container,user,{official=false}={}) {
  if(!container||!user)return;
  if(official){const v=document.createElement('i');v.className='live-verified-badge';v.textContent='✓';v.setAttribute('aria-label','Verified official account');container.appendChild(v);return}
- if(user.referral_verified){const v=document.createElement('i');v.className='live-verified-badge';v.textContent='✓';v.setAttribute('aria-label','Verified referral Top 10 badge');container.appendChild(v);return}
+ if(user.referral_verified){const v=document.createElement('i');v.className='live-verified-badge';v.textContent='✓';v.setAttribute('aria-label','Verified referral Top 10 badge');container.appendChild(v)}
  const tier=String(user.membership_tier||'').trim();
- if(tier&&tier!=='Official'){const tag=document.createElement('span');tag.className='maya-member-tier';tag.textContent=localizedReferralTier(tier);container.appendChild(tag)}
+ if(tier&&tier!=='Official'){const tag=document.createElement('span');tag.className='maya-member-tier';const icon=document.createElement('span');icon.innerHTML=referralTierIcon(tier);const label=document.createElement('span');label.textContent=localizedReferralTier(tier);tag.append(icon,label);container.appendChild(tag)}
 }
 function appendReferralAvatarBadge(avatar,user,{official=false}={}) {
  if(!avatar||!user||official||avatar.querySelector('.maya-referral-avatar-badge'))return;
@@ -145,7 +161,7 @@ function appendReferralAvatarBadge(avatar,user,{official=false}={}) {
  avatar.classList.add('maya-referral-avatar-wrap');
  const badge=document.createElement('span');
  badge.className='maya-referral-avatar-badge maya-tier-'+referralTierKey(tier);
- badge.textContent=referralTierShort(tier);badge.title=localizedReferralTier(tier);
+ badge.innerHTML=referralTierIcon(tier);badge.title=localizedReferralTier(tier);
  badge.setAttribute('aria-label',localizedReferralTier(tier)+' badge');
  avatar.appendChild(badge);
 }
@@ -474,14 +490,14 @@ async function init(){
 const USER_AVATARS=['🦊','🐼','🐯','🦁','🐸','🐵','🐨','🐻','🐰','🐱','🐶','🐺','🦄','🐙','🦋','🐬','🐧','🦉','🐝','🐢','🐳','🦚','🐥','🐹','🐮','🐷','🐲','🌻','🌸','🌈','⭐','💜','💙','💚','🧡','❤️','🌙','🍀','🍓','🍒','🍉','🍇','⚡','🔥','🎧','🎨','🚀','👑'];
 function avatarStorageKey(){return 'maya_profile_avatar_'+uid}
 function avatarForUser(){let chosen=localStorage.getItem(avatarStorageKey());if(!chosen){let hash=0;for(const ch of String(uid))hash=(hash*31+ch.charCodeAt(0))>>>0;chosen=USER_AVATARS[hash%USER_AVATARS.length];localStorage.setItem(avatarStorageKey(),chosen)}return USER_AVATARS.includes(chosen)?chosen:USER_AVATARS[0]}
-function renderUserAvatar(){const chosen=avatarForUser();const profile=window.mayaOwnReferralIdentity||{membership_tier:'Light Member'};['#userProfileAvatar','#userProfilePhotoPreview'].forEach(sel=>{const node=$(sel);if(node){node.replaceChildren(document.createTextNode(chosen));appendReferralAvatarBadge(node,profile)}})}
+function renderUserAvatar(){const chosen=avatarForUser();const profile=window.mayaOwnReferralIdentity||{};['#userProfileAvatar','#userProfilePhotoPreview'].forEach(sel=>{const node=$(sel);if(node){node.replaceChildren(document.createTextNode(chosen));appendReferralAvatarBadge(node,profile)}})}
 async function loadUserProfile(){
  const profile=await api('/api/profile/'+encodeURIComponent(uid));
  displayName=profile.name||displayName;localStorage.maya_name=displayName;
  const name=$('#userProfileName'),phone=$('#userProfilePhone');
  const aboutInput=$('#userAboutInput'),aboutText=$('#userAboutText');if(aboutInput){aboutInput.value=profile.about||'';aboutInput.classList.add('hidden')}if(aboutText){aboutText.textContent=profile.about||window.mayaProfileEmptyAbout||'No About information yet.';aboutText.classList.remove('hidden')}$('#userAboutSave')?.classList.add('hidden')
  if(name)name.textContent=displayName;
- window.mayaOwnReferralIdentity=profile;const ownTier=$('#userMembershipTier'),ownBadge=$('#userReferralVerified');if(ownTier){ownTier.textContent=localizedReferralTier(profile.membership_tier||'Light Member');ownTier.classList.toggle('hidden',!!profile.referral_verified)}if(ownBadge){ownBadge.classList.toggle('hidden',!profile.referral_verified);ownBadge.innerHTML=profile.referral_verified?'<span class="live-verified-badge" aria-label="Verified referral Top 10 badge">✓</span>':''}
+ window.mayaOwnReferralIdentity=profile;const ownTier=$('#userMembershipTier'),ownBadge=$('#userReferralVerified');if(ownTier){ownTier.replaceChildren();const tier=profile.membership_tier||'Starter Member';const icon=document.createElement('span');icon.innerHTML=referralTierIcon(tier);const label=document.createElement('span');label.textContent=localizedReferralTier(tier);ownTier.append(icon,label);ownTier.classList.toggle('hidden',!profile.membership_tier)}if(ownBadge){ownBadge.classList.toggle('hidden',!profile.referral_verified);ownBadge.innerHTML=profile.referral_verified?'<span class="live-verified-badge" aria-label="Verified referral Top 10 badge">✓</span>':''}
  if(phone)phone.textContent=profile.phone||profile.email||'—';
  const uidField=$('#userProfileUid');if(uidField)uidField.textContent=profile.public_uid||'—';
  renderUserAvatar();
