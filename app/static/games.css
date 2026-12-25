@@ -8,3 +8,5 @@
 .maya-game-voice-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}.maya-game-voice-controls button{border:1px solid #8be0bb66;border-radius:9px;padding:8px 11px;background:#174b3b;color:#fff;font-weight:800}.maya-game-voice-controls span{font-size:11px;color:#b9e8d5}
 
 .maya-game-mode{display:flex;gap:8px;margin:10px 0}.maya-game-mode button{flex:1;border:1px solid #52739a;border-radius:12px;padding:10px;background:#172a42;color:#eaf4ff;font-weight:800}.maya-game-mode button.active{background:#2764a8;border-color:#8ac7ff;box-shadow:0 0 0 2px #70baff33}.maya-game-invite-row{cursor:pointer}.maya-game-invite-row:active{transform:scale(.99)}
+
+.maya-game-create-room{display:block;width:100%;margin:10px 0;padding:12px;border:1px solid #75baff;border-radius:12px;background:#1b568f;color:#fff;font-weight:900}
