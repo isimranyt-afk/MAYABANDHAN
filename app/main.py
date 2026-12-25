@@ -3961,6 +3961,7 @@ def game_room_invite(x:GameRoomInvite,request:Request):
     c=db(); state=_game_room_state(c,x.room_id)
     if not state: c.close(); raise HTTPException(404,'রুম পাওয়া যায়নি')
     if me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(403,'রুমের সদস্য নন')
+    if state['started_at'] or state['finished']: c.close(); raise HTTPException(409,'ম্যাচ শুরু হয়ে গেছে')
     if len(state['members'])+len(state['pending_invites'])>=state['max_players']: c.close(); raise HTTPException(409,'রুম পূর্ণ')
     target=c.execute('SELECT name FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
     if not target or x.receiver_id==me: c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
