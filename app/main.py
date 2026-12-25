@@ -3844,6 +3844,8 @@ def get_live_call_invites(request:Request):
         try:
             raw=str(row['content']);payload=json.loads(raw[raw.index('{'):])
             if payload.get('kind')=='invite':
+                responded=c.execute("SELECT 1 FROM live_messages WHERE sender_id=? AND content LIKE ? AND created>? LIMIT 1",(me,CALL_EVENT_PREFIX+payload.get('call_id','')+':%',row['created'])).fetchone()
+                if responded: continue
                 payload.update({'id':row['id'],'created':row['created']});out.append(payload)
         except Exception:continue
     return {'invites':out}
