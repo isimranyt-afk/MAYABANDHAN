@@ -407,7 +407,7 @@ async function mayaCallPoll(){
    }else if(ev.kind==='ice'){
     const pc=mayaLiveCall.peers.get(ev.from);if(pc&&ev.payload.candidate)try{await pc.addIceCandidate(ev.payload.candidate)}catch(err){}
    }else if(ev.kind==='decline'){
-    mayaLiveCall.outgoingInvites?.delete(ev.from);mayaLiveCall.participantStates?.set(ev.from,{status:'declined',invitedBy:uid});mayaCallUpdateUI();if(mayaLiveCall.peers.size===0&&mayaLiveCall.outgoingInvites.size===0){await mayaLiveCallEnd(false);toast(mayaCallText('কল গ্রহণ করা হয়নি','कॉल स्वीकार नहीं हुई','Call was declined'));return}mayaCallUpdateUI();
+    mayaLiveCall.outgoingInvites?.delete(ev.from);mayaLiveCall.participantStates?.set(ev.from,{status:'declined',invitedBy:uid});api('/api/live/calls/log?receiver_id='+encodeURIComponent(ev.from)+'&kind='+encodeURIComponent(mayaLiveCall.kind)+'&duration=0&call_id='+encodeURIComponent(mayaLiveCall.id)+'&outcome=declined',{method:'POST'}).catch(()=>{});mayaCallUpdateUI();if(mayaLiveCall.peers.size===0&&mayaLiveCall.outgoingInvites.size===0){await mayaLiveCallEnd(false);toast(mayaCallText('কল কেটে দেওয়া হয়েছে','कॉल अस्वीकार कर दी गई','Call was declined'));return}mayaCallUpdateUI();
    }else if(ev.kind==='leave'){
     mayaLiveCall.peers.get(ev.from)?.close();mayaLiveCall.peers.delete(ev.from);mayaLiveCall.participantStates?.set(ev.from,{status:'left'});mayaCallUpdateUI();if(mayaLiveCall.peers.size===0){await mayaLiveCallEnd(false);return}
    }else if(ev.kind==='end'){
@@ -420,7 +420,7 @@ async function mayaCallPoll(){
 async function mayaStartLiveCall(user,kind){
  if(!user||user.is_official){toast(mayaCallText('এই অ্যাকাউন্টে কল করা যাবে না','इस अकाउंट पर कॉल नहीं कर सकते','This account cannot receive calls'));return}
  if(mayaLiveCall){
-  try{await mayaCallSend('invite',user.id,{kind:mayaLiveCall.kind,inviter_name:displayName,inviter_id:uid});toast(mayaCallText('কলের আমন্ত্রণ পাঠানো হয়েছে','कॉल आमंत्रण भेजा गया','Call invitation sent'))}catch(e){toast(e.message)}return;
+  try{const result=await mayaCallSend('invite',user.id,{kind:mayaLiveCall.kind,inviter_name:displayName,inviter_id:uid});toast(result?.delivered===false?mayaCallText('ইউজার অফলাইনে আছে','यूज़र ऑफ़लाइन है','User is offline'):mayaCallText('কলের আমন্ত্রণ পাঠানো হয়েছে','कॉल आमंत्रण भेजा गया','Call invitation sent'))}catch(e){toast(e.message)}return;
  }
  if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){toast(mayaCallText('এই ব্রাউজারে কল সমর্থিত নয়','इस ब्राउज़र में कॉल समर्थित नहीं है','Calling is not supported in this browser'));return}
  try{
@@ -431,8 +431,8 @@ async function mayaStartLiveCall(user,kind){
   const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:kind==='video'});
   if(!mayaLiveCall)return;
   mayaLiveCall.stream=stream;mayaCallUpdateUI();
-  await mayaCallSend('invite',user.id,{kind,caller_name:displayName,caller_id:uid});
-  mayaCallPoll();
+  const inviteResult=await mayaCallSend('invite',user.id,{kind,caller_name:displayName,caller_id:uid});
+  if(inviteResult?.delivered===false){mayaLiveCall.participantStates.set(user.id,{status:'offline',invitedBy:uid});mayaLiveCall.outgoingInvites.delete(user.id);mayaCallUpdateUI();toast(mayaCallText('ইউজার অফলাইনে আছে—অনলাইনে এলে কল করা যাবে','यूज़र ऑफ़लाइन है—ऑनलाइन आने पर कॉल कर सकेंगे','User is offline — they can receive a call when online'));}else mayaCallPoll();
  }catch(e){if(mayaLiveCall)await mayaLiveCallEnd(false);toast(e.message||mayaCallText('কল শুরু করা যায়নি','कॉल शुरू नहीं हो सकी','Could not start call'))}
 }
 async function mayaLiveCallEnd(sendEvent){
@@ -555,7 +555,7 @@ function renderLiveMessage(message){
   let log={};try{log=JSON.parse(message.content.slice('MAYA_CALL_LOG:'.length))}catch(e){}
   const kind=log.kind==='video'?mayaCallText('ভিডিও কল','वीडियो कॉल','Video call'):log.kind==='group'?mayaCallText('গ্রুপ কল','ग्रुप कॉल','Group call'):mayaCallText('অডিও কল','ऑडियो कॉल','Audio call');
   const mins=Math.floor((Number(log.duration)||0)/60),secs=(Number(log.duration)||0)%60;
-  row=liveText('div','live-message maya-call-log'+(message.sender_id===uid?' mine':''),'');row.appendChild(liveText('b','', '☎ '+kind));row.appendChild(liveText('small','',mayaCallText('কথা হয়েছে ','बात हुई ','Talked ')+mins+':'+String(secs).padStart(2,'0')));
+  row=liveText('div','live-message maya-call-log'+(message.sender_id===uid?' mine':''),'');const outcome=log.outcome||'completed';const outcomeText=outcome==='declined'?mayaCallText('কল কেটে দিয়েছে','कॉल काट दी','Declined'):outcome==='missed'?mayaCallText('মিসড কল','मिस्ड कॉल','Missed call'):mayaCallText('কথা হয়েছে','बात हुई','Talked');row.appendChild(liveText('b','', (log.kind==='group'?'👥 ':'☎ ')+kind));row.appendChild(liveText('small','',outcomeText+' · '+mins+':'+String(secs).padStart(2,'0')+' · '+new Date(Number(log.called_at||message.created)*1000).toLocaleString()));
  }else if(String(message.content||'').startsWith('MAYA_FRIEND_REQUEST:')){
   let request;try{request=JSON.parse(message.content.slice('MAYA_FRIEND_REQUEST:'.length))}catch{request={}};
   row=liveText('div','live-message friend-request-card'+(message.sender_id===uid?' mine':''),'');row.dataset.requestId=String(request.request_id||'');
