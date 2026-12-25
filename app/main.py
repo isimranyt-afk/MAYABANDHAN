@@ -3820,7 +3820,7 @@ def send_live_call_event(x:LiveCallEventCreate,request:Request):
     if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',x.call_id): raise HTTPException(400,'Invalid call ID')
     if x.receiver_id==me or x.receiver_id==OFFICIAL_LIVE_ID: raise HTTPException(400,'Invalid call participant')
     c=db()
-    target=c.execute('SELECT id,last_seen FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
+    target=c.execute('SELECT u.id,p.last_seen FROM users u LEFT JOIN live_presence p ON p.user_id=u.id WHERE u.id=? AND u.id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
     if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     if x.kind=='invite' and not (target['last_seen'] and target['last_seen']>time.time()-90):
         c.close()
@@ -3871,7 +3871,7 @@ def get_live_call_events(request:Request,call_id:str,after:int=0):
     return {'events':events}
 
 @app.post('/api/live/calls/log')
-def save_live_call_log(request:Request,receiver_id:str,kind:str,duration:int,call_id:str,outcome:str='completed'):
+def save_live_call_log(request:Request,receiver_id:str,kind:str,duration:int,call_id:str,outcome:str='completed',started_at:float=0):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     if receiver_id==me or receiver_id==OFFICIAL_LIVE_ID or kind not in ('audio','video','group') or outcome not in ('completed','declined','missed'):
@@ -3883,9 +3883,12 @@ def save_live_call_log(request:Request,receiver_id:str,kind:str,duration:int,cal
     membership=c.execute("SELECT 1 FROM live_messages WHERE content LIKE ? AND ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) LIMIT 1",(CALL_EVENT_PREFIX+call_id+':%',me,receiver_id,receiver_id,me)).fetchone()
     if not membership and outcome!='missed': c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
     seconds=max(0,min(86400,int(duration)))
-    content='MAYA_CALL_LOG:'+json.dumps({'kind':kind,'duration':seconds,'minutes':seconds//60,'ended':True,'outcome':outcome,'called_at':time.time()},separators=(',',':'))
+    called_at=max(0,min(time.time(),float(started_at or time.time())))
+    content='MAYA_CALL_LOG:'+json.dumps({'kind':kind,'duration':seconds,'minutes':seconds//60,'ended':True,'outcome':outcome,'called_at':called_at},separators=(',',':'))
     cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,receiver_id,content,time.time()))
     row=c.execute('SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
+    # Mirror the call record into the other participant's chat as well.
+    c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(receiver_id,me,content,time.time()))
     c.commit();c.close()
     return {'message':dict(row)}
 
