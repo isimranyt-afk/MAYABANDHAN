@@ -232,6 +232,15 @@ class _Connection:
                 buffered = HybridRow(zip(names, rawrow))
         return _Cursor(cur, self, buffered)
 
+    def executemany(self, sql, seq_of_params):
+        """Execute a batch through the same SQLite-compatible SQL translation."""
+        rewritten, _ = _rewrite_sql(sql, ())
+        if rewritten is None:
+            return _Cursor(None, self)
+        cur = self.raw.cursor()
+        cur.executemany(rewritten, seq_of_params)
+        return _Cursor(cur, self)
+
     def commit(self):
         self.raw.commit()
 
