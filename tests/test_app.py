@@ -594,3 +594,35 @@ def test_royale_solo_winner_is_derived_from_server_hit_events():
 
     assert state["finished"] is True
     assert state["winner_id"] == host_id
+
+
+
+def test_royale_duo_two_slot_lobby_assigns_guests_to_opposing_teams(monkeypatch):
+    import uuid
+    import app.main as main
+
+    token = uuid.uuid4().hex
+    host_id = "ci_duo_host_" + token
+    guest_id = "ci_duo_guest_" + token
+    for uid, name in [(host_id, "DUO Host"), (guest_id, "DUO Guest")]:
+        client.post("/api/setup", json={"user_id": uid, "name": name, "character_id": 0})
+
+    monkeypatch.setattr(main, "_auth_session", lambda request: host_id)
+    created = client.post("/api/games/rooms", json={
+        "game_id": "royale", "max_players": 2, "mode": "duo"
+    })
+    assert created.status_code == 200
+    room_id = created.json()["room"]["room_id"]
+
+    invited = client.post("/api/games/rooms/invite", json={
+        "room_id": room_id, "receiver_id": guest_id
+    })
+    assert invited.status_code == 200
+
+    monkeypatch.setattr(main, "_auth_session", lambda request: guest_id)
+    accepted = client.post("/api/games/rooms/respond", json={
+        "room_id": room_id, "accept": True
+    })
+    assert accepted.status_code == 200
+    teams = {member["id"]: member["team_id"] for member in accepted.json()["room"]["members"]}
+    assert teams[host_id] != teams[guest_id]
