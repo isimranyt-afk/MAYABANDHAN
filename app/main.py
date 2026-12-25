@@ -3824,7 +3824,7 @@ def live_users(request:Request):
     official={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','online':True,'has_status':official_story,'is_friend':False,'is_favorite':False,'is_request_pending':False,'unread_count':int(official_unread or 0),'last_message_at':official_last,'is_official':True,'friend_ids':[],'friend_count':0}
     people.append(official)
     people.sort(key=lambda u:(u.get('last_message_at') is not None,u.get('last_message_at') or 0),reverse=True)
-    return {'users':people,'me':{'id':me,'name':(me_row['name'] if me_row else '') or 'বন্ধু','friend_ids':friend_map.get(me,[]),'friend_count':len(friend_map.get(me,[]))}}
+    return {'users':people,'me':{'id':me,'name':(me_row['name'] if me_row else '') or 'বন্ধু','avatar_url':_public_profile_avatar_url(me),'friend_ids':friend_map.get(me,[]),'friend_count':len(friend_map.get(me,[]))}}
 
 CALL_EVENT_PREFIX='MAYA_CALL_EVT:'
 CALL_EVENT_KINDS={'invite','accept','decline','offer','answer','ice','leave','end','participant','ice-restart-request'}
