@@ -3817,6 +3817,7 @@ def send_live_call_event(x:LiveCallEventCreate,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     if x.kind not in CALL_EVENT_KINDS: raise HTTPException(400,'Invalid call event')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',x.call_id): raise HTTPException(400,'Invalid call ID')
     if x.receiver_id==me or x.receiver_id==OFFICIAL_LIVE_ID: raise HTTPException(400,'Invalid call participant')
     c=db()
     target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
@@ -3909,7 +3910,7 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
         presence=c.execute('SELECT last_seen FROM live_presence WHERE user_id=?',(other_user_id,)).fetchone()
         if presence and presence['last_seen']>now-90:c.execute("UPDATE live_messages SET delivered_at=COALESCE(delivered_at,?) WHERE sender_id=? AND receiver_id=? AND delivered_at IS NULL AND content NOT LIKE 'MAYA_CALL_EVT:%'",(now,me,other_user_id))
     rows=c.execute("""SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages
-      WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>? AND created>?
+      WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>? AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%'
       ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after),now-CHAT_RETENTION_SECONDS)).fetchall()
     c.execute("UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%'",(time.time(),other_user_id,me,now-CHAT_RETENTION_SECONDS))
     receipts=c.execute("SELECT id,read_at,delivered_at FROM live_messages WHERE sender_id=? AND receiver_id=? AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%' ORDER BY id DESC LIMIT 200",(me,other_user_id,now-CHAT_RETENTION_SECONDS)).fetchall()
