@@ -64,7 +64,9 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         assert data["paid_subscribers"] == 0
         assert data["reward_months"] == 0
         assert data["payment_rewards_ready"] is False
-        assert data["rank"] is not None
+        assert data["rank"] is None
+        assert data["me"]["name"] == "Referral Test"
+        assert data["me"]["tier"] == "Starter Member"
         assert data["tier"] == "Starter Member"
         assert data["leaderboard"] == []
 
@@ -76,6 +78,9 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         paid_data = client.get(f"/api/referrals/{referrer}").json()
         assert paid_data["paid_subscribers"] == 1
         assert paid_data["tier"] == "Light Member"
+        assert paid_data["rank"] == 1
+        assert paid_data["me"]["name"] == "Referral Test"
+        assert paid_data["me"]["tier"] == "Light Member"
         paid_row = next(row for row in paid_data["leaderboard"] if row["user_id"] == referrer)
         assert paid_row["name"] == "Referral Test"
         assert paid_row["paid_subscribers"] == 1
