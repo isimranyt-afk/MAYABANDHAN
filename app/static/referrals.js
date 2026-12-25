@@ -25,6 +25,7 @@ function miniBadgeIcon(tier){const i=Math.max(0,tierNames.indexOf(tier||'Starter
 function renderBadges(data,t){const count=Number(data.successful_signups??data.total_referrals??0);const box=$('#refBadgeProgress');if(!box)return;box.innerHTML=tierNames.map((name,i)=>'<div class="ref-badge-item '+(count>=thresholds[i]?'earned':'')+'">'+badgeIcon(i)+'<div class="ref-badge-copy"><strong>'+safe(localTierName(name))+'</strong><small>'+(thresholds[i]===0?'0':thresholds[i])+' '+safe(t.ref)+' · '+(count>=thresholds[i]?safe(t.earned):safe(t.need)+' '+thresholds[i])+'</small></div></div>').join('');}
 function tierKey(tier){return String(tier||'Starter Member').toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'')||'light-member'}
 function tierShort(tier){return miniBadgeIcon(tier)}
+window.mayaReferralTierIcon=miniBadgeIcon;window.mayaReferralTierLabel=localTierName;window.mayaReferralTierKey=tierKey;
 const referralAvatarObjectUrls=new Map();
 async function hydrateReferralAvatars(root){
  if(!root)return;
