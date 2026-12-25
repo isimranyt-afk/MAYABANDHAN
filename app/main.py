@@ -405,6 +405,13 @@ def open_referral_link(referral_token:str,request:Request):
     if not re.fullmatch(r'[A-Za-z0-9_-]{8,80}',referral_token):
         return RedirectResponse('/',status_code=302)
     response=RedirectResponse('/',status_code=302)
+    current_uid=_auth_session(request)
+    existing=request.cookies.get('maya_referral')
+    if existing:
+        return response
+    c=db(); owner=c.execute('SELECT user_id FROM referral_profiles WHERE token=?',(referral_token,)).fetchone(); c.close()
+    if current_uid and owner and owner['user_id']==current_uid:
+        return response
     response.set_cookie('maya_referral',referral_token,max_age=30*24*60*60,httponly=True,
                         secure=request.url.scheme=='https',samesite='lax',path='/')
     return response
@@ -3904,7 +3911,7 @@ def get_referral_dashboard(user_id:str,request:Request):
         SUM(CASE WHEN r.status='paid' THEN 1 ELSE 0 END) AS paid_count
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id
-        GROUP BY u.id,u.name,u.created""").fetchall()
+        GROUP BY u.id,u.name,u.created HAVING COUNT(r.referred_id)>0""")).fetchall()
     ranked=sorted(rows,key=lambda x:(-int(x['referral_count'] or 0),float(x['created'] or 0),str(x['id'])))
     rank=next((i+1 for i,x in enumerate(ranked) if x['id']==user_id),None)
     leaderboard=[]
