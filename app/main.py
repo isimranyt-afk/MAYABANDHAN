@@ -4076,6 +4076,7 @@ def game_room_submit_result(x:GameRoomResult,request:Request):
     c=db(); state=_game_room_state(c,x.room_id)
     if not state or me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(404,'রুম পাওয়া যায়নি')
     if not state['started_at']: c.close(); raise HTTPException(409,'ম্যাচ শুরু হয়নি')
+    if state['finished']: c.close(); raise HTTPException(409,'ম্যাচ ইতিমধ্যে শেষ হয়েছে')
     if me in state['results']: c.close(); return {'ok':True,'already_submitted':True,'ranking':state['ranking']}
     _game_room_add(c,x.room_id,me,state['host_id'],'result',{'score':x.score,'elapsed':x.elapsed,'game_id':state['game_id']})
     c.commit(); state=_game_room_state(c,x.room_id)
