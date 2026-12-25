@@ -3991,7 +3991,7 @@ def _game_room_state(c,room_id):
         elif kind=='finish': finished=True
         elif kind=='restart': player_states={}; results={}; finished=False
     winner_id=None;winner_team_id=None
-    if started and len(members)>=2 and len(player_states)>=len(members):
+    if started and len(members)>=1 and len(player_states)>=len(members):
         survivors=[uid for uid,st in player_states.items() if st.get('alive',True) and int(st.get('hp',100))>0]
         mode=p.get('mode','solo')
         if mode=='solo' and len(survivors)<=1:
