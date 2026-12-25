@@ -79,6 +79,22 @@ body.admin-open #panel{min-height:100svh}
     <div class="qa-stat">ইউজার<strong id="userCount">—</strong></div>
     <div class="qa-stat">অজানা প্রশ্ন<strong id="unknownCount">—</strong></div>
   </div>
+  <section class="qa-card" id="adminBlueTickCard">
+    <h2>Add Blue Tick</h2>
+    <p class="qa-muted">৬ সংখ্যার UID দিয়ে সদস্য খুঁজুন। Continue চাপলে তার অ্যাকাউন্টে অফিসিয়াল ডিজাইনের Blue Tick যুক্ত হবে।</p>
+    <label for="blueTickUid">সদস্যের UID</label>
+    <input id="blueTickUid" inputmode="numeric" maxlength="6" placeholder="৬ সংখ্যার UID লিখুন">
+    <div class="qa-actions"><button id="blueTickSearch" type="button">Search</button></div>
+    <div id="blueTickPreview" class="qa-muted hidden" style="display:flex;align-items:center;gap:12px;margin:12px 0">
+      <img id="blueTickAvatar" alt="" style="width:54px;height:54px;border-radius:50%;object-fit:cover;background:#ffffff22">
+      <div><strong id="blueTickName"></strong><div id="blueTickUidLabel"></div><div id="blueTickAlready"></div></div>
+    </div>
+    <div class="qa-actions"><button id="blueTickContinue" type="button" class="hidden">Continue</button></div>
+    <p class="qa-status" id="blueTickStatus" aria-live="polite"></p>
+    <hr style="border-color:#ffffff22;margin:20px 0">
+    <div class="qa-actions"><button id="blueTickRefresh" type="button">Blue Tick Status দেখুন</button></div>
+    <div id="blueTickList" class="qa-muted" style="margin-top:12px"></div>
+  </section>
   <section class="qa-card">
     <h2>সবার কাছে মেসেজ পাঠান</h2>
     <p class="qa-muted">এখানে পাঠানো মেসেজ প্রত্যেক নিবন্ধিত ইউজারের MAYABANDHAN অফিসিয়াল চ্যাটে পৌঁছাবে।</p>
@@ -120,12 +136,13 @@ body.admin-open #panel{min-height:100svh}
 <script>
 const $=id=>document.getElementById(id);
 let verifiedToken='';
+let selectedBlueTickUser=null;
 async function req(url,opts={}){const r=await fetch(url,{...opts,credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{})}});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'অনুরোধ সফল হয়নি');return j}
 async function loadPanel(){
   try{const s=await req('/api/admin/stats');$('qaCount').textContent=s.qa_records??0;$('userCount').textContent=s.users??0;$('unknownCount').textContent=s.unknown??0}
   catch(e){$('singleStatus').textContent=e.message}
 }
-async function start(){$('loginBtn').disabled=true;$('sendOtp').disabled=true;try{const cfg=await req('/api/admin/config');if(cfg.email){$('email').value=cfg.email;$('setupEmail').value=cfg.email}const configured=!!cfg.password_configured;$('loginBtn').disabled=!configured;$('showSetup').textContent=configured?'পাসওয়ার্ড রিসেট করুন':'প্রথমে অ্যাডমিন পাসওয়ার্ড তৈরি করুন';$('loginMsg').textContent=configured?'অ্যাডমিন ইমেইল যাচাই হয়েছে। পাসওয়ার্ড দিয়ে লগইন করুন।':'এখনও অ্যাডমিন পাসওয়ার্ড সেট করা নেই। প্রথমে OTP যাচাই করে পাসওয়ার্ড তৈরি করুন।';$('sendOtp').disabled=false}catch(e){$('loginMsg').textContent='অ্যাডমিন সেটিংস লোড হয়নি: '+e.message}try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel()}}catch(e){}}
+async function start(){$('loginBtn').disabled=true;$('sendOtp').disabled=true;try{const cfg=await req('/api/admin/config');if(cfg.email){$('email').value=cfg.email;$('setupEmail').value=cfg.email}const configured=!!cfg.password_configured;$('loginBtn').disabled=!configured;$('showSetup').textContent=configured?'পাসওয়ার্ড রিসেট করুন':'প্রথমে অ্যাডমিন পাসওয়ার্ড তৈরি করুন';$('loginMsg').textContent=configured?'অ্যাডমিন ইমেইল যাচাই হয়েছে। পাসওয়ার্ড দিয়ে লগইন করুন।':'এখনও অ্যাডমিন পাসওয়ার্ড সেট করা নেই। প্রথমে OTP যাচাই করে পাসওয়ার্ড তৈরি করুন।';$('sendOtp').disabled=false}catch(e){$('loginMsg').textContent='অ্যাডমিন সেটিংস লোড হয়নি: '+e.message}try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel();await loadBlueTickStatus()}}catch(e){}}
 $('singleQaForm').addEventListener('submit',async e=>{
   e.preventDefault();const status=$('singleStatus');status.textContent='সেভ হচ্ছে…';
   try{const j=await req('/api/admin/answers',{method:'POST',body:JSON.stringify({question:$('singleQuestion').value,answer:$('singleAnswer').value})});status.textContent='সফল! প্রশ্ন–উত্তর যোগ হয়েছে। এই প্রশ্নের মোট উত্তর: '+j.answers_for_question;$('singleQuestion').value='';$('singleAnswer').value='';await loadPanel()}
@@ -152,6 +169,49 @@ $('adminStoryPost').onclick=async()=>{
  try{await req('/api/admin/story',{method:'POST',body:JSON.stringify({content,icon:'💗',theme:0})});status.textContent='স্টোরি পোস্ট হয়েছে। ২৪ ঘণ্টা সবাই দেখতে পাবে।';$('adminStoryText').value=''}
  catch(e){status.textContent=e.message}finally{button.disabled=false}
 };
+
+$('blueTickSearch').onclick=async()=>{
+ const uid=$('blueTickUid').value.trim(),status=$('blueTickStatus');
+ selectedBlueTickUser=null;$('blueTickPreview').classList.add('hidden');$('blueTickContinue').classList.add('hidden');
+ if(!/^\d{6}$/.test(uid)){status.textContent='৬ সংখ্যার UID লিখুন।';return}
+ status.textContent='সদস্য খোঁজা হচ্ছে…';$('blueTickSearch').disabled=true;
+ try{
+  const user=await req('/api/admin/blue-tick/search?uid='+encodeURIComponent(uid));
+  selectedBlueTickUser=user;$('blueTickName').textContent=user.name;$('blueTickUidLabel').textContent='UID: '+user.uid;
+  $('blueTickAlready').textContent=user.already_verified?'এই সদস্যের অ্যাডমিন Blue Tick আগে থেকেই আছে।':'';
+  const avatar=$('blueTickAvatar');avatar.src=user.avatar_url||'/static/maya-logo.svg';avatar.onerror=()=>{avatar.src='/static/maya-logo.svg'};
+  $('blueTickPreview').classList.remove('hidden');if(!user.already_verified)$('blueTickContinue').classList.remove('hidden');
+  status.textContent='সদস্য পাওয়া গেছে। Continue চাপলে Blue Tick দেওয়া হবে।';
+ }catch(e){status.textContent=e.message}
+ finally{$('blueTickSearch').disabled=false}
+};
+$('blueTickContinue').onclick=async()=>{
+ if(!selectedBlueTickUser)return;
+ const button=$('blueTickContinue'),status=$('blueTickStatus');button.disabled=true;status.textContent='Blue Tick যোগ হচ্ছে…';
+ try{
+  await req('/api/admin/blue-tick',{method:'POST',body:JSON.stringify({user_id:selectedBlueTickUser.user_id})});
+  status.textContent=selectedBlueTickUser.name+'-কে Blue Tick দেওয়া হয়েছে।';selectedBlueTickUser.already_verified=true;button.classList.add('hidden');await loadBlueTickStatus();
+ }catch(e){status.textContent=e.message}
+ finally{button.disabled=false}
+};
+async function loadBlueTickStatus(){
+ const list=$('blueTickList');list.textContent='তালিকা লোড হচ্ছে…';
+ try{
+  const data=await req('/api/admin/blue-tick');
+  if(!data.users.length){list.textContent='এখনও কাউকে অ্যাডমিন Blue Tick দেওয়া হয়নি।';return}
+  list.replaceChildren();
+  data.users.forEach(user=>{
+   const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff22';
+   const img=document.createElement('img');img.src=user.avatar_url||'/static/maya-logo.svg';img.onerror=()=>{img.src='/static/maya-logo.svg'};img.style.cssText='width:42px;height:42px;border-radius:50%;object-fit:cover';
+   const info=document.createElement('div');info.style.cssText='flex:1;min-width:0';const name=document.createElement('strong');name.textContent=user.name;const uid=document.createElement('div');uid.textContent='UID: '+user.uid;info.append(name,uid);
+   const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.style.cssText='width:auto;min-width:80px;margin:0;background:linear-gradient(110deg,#ffb1b1,#ff7777)';
+   cancel.onclick=async()=>{if(!confirm(user.name+'-এর Blue Tick তুলে দেবেন?'))return;cancel.disabled=true;try{await req('/api/admin/blue-tick/'+encodeURIComponent(user.user_id),{method:'DELETE'});await loadBlueTickStatus();$('blueTickStatus').textContent=user.name+'-এর Blue Tick বাতিল হয়েছে।'}catch(e){alert(e.message);cancel.disabled=false}};
+   row.append(img,info,cancel);list.append(row);
+  });
+ }catch(e){list.textContent=e.message}
+}
+$('blueTickRefresh').onclick=loadBlueTickStatus;
+
 $('adminLogout').onclick=async()=>{try{await req('/api/admin/logout',{method:'POST'});location.reload()}catch(e){alert(e.message)}};
 
 $('loginBtn').onclick=async()=>{if($('loginBtn').disabled){$('loginMsg').textContent='প্রথমে ইমেইলে OTP নিয়ে অ্যাডমিন পাসওয়ার্ড তৈরি করুন।';return}const button=$('loginBtn');button.disabled=true;try{await req('/api/admin/login',{method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});$('password').value='';$('loginMsg').textContent='';await start()}catch(e){$('loginMsg').textContent=e.message}finally{button.disabled=false}};
