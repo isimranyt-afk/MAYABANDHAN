@@ -44,6 +44,7 @@ TABLES = {
     "learned_match": "app_learned_match",
     "admin_auth": "app_admin_auth",
     "admin_blue_ticks": "app_admin_blue_ticks",
+    "profile_photos": "app_profile_photos",
     "admin_drafts": "app_admin_drafts",
     "announcements": "app_announcements",
     "qa_features": "app_qa_features",
@@ -274,6 +275,9 @@ def init_postgres():
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_status_created ON app_friend_requests(status, created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_sender_receiver_status_created ON app_friend_requests(sender_id, receiver_id, status, created)")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_admin_blue_ticks (user_id TEXT PRIMARY KEY, granted_at DOUBLE PRECISION NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE)""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_profile_photos (
+            user_id TEXT PRIMARY KEY, image_data BYTEA NOT NULL,
+            content_type TEXT NOT NULL DEFAULT 'image/jpeg', updated DOUBLE PRECISION NOT NULL)""")
         conn.execute("ALTER TABLE app_admin_blue_ticks ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_referral_profiles (
             user_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, created DOUBLE PRECISION NOT NULL)""")
