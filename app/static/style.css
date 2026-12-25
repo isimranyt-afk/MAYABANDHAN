@@ -1140,7 +1140,7 @@ html>#liveUsersModal{z-index:2147483643!important}
 
 
 /* Leaderboard profile overlay must be viewport-fixed after it is moved to body. */
-#liveUserProfileModal.live-user-profile-modal{position:fixed!important;inset:0!important;z-index:2147483646!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;overflow-y:auto!important;padding: max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))!important}
+#liveUserProfileModal.live-user-profile-modal{position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;overflow-y:auto!important;padding: max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))!important}
 #liveUserProfileModal.live-user-profile-modal.hidden{display:none!important}
 #liveUserProfileModal .live-user-profile-card{max-height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto!important;margin:auto!important}
 .quiz-board-row .ref-leader-avatar-wrap{position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:36px!important;height:36px!important;flex:0 0 36px!important;overflow:visible!important}
