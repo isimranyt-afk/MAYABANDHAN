@@ -975,3 +975,11 @@ html>#liveUsersModal{z-index:2147483643!important}
 .ref-own-profile>div{display:flex;flex-direction:column;gap:4px;min-width:0}
 .ref-own-profile strong{font-size:13px;color:#fff;overflow-wrap:anywhere}
 .ref-own-profile small{font-size:11px;color:#f0d9eb;line-height:1.5;overflow-wrap:anywhere}
+
+/* Circular illustrated membership badges across profile, leaderboard and avatar surfaces. */
+.ref-badge-icon{display:block;width:42px;height:42px;flex:0 0 42px;border-radius:50%;filter:drop-shadow(0 3px 5px #0006)}
+.ref-tier-item .ref-badge-icon{width:30px;height:30px;flex-basis:30px}
+.maya-referral-avatar-badge{width:20px!important;min-width:20px!important;height:20px!important;padding:1px!important;border:1px solid #fff!important;border-radius:50%!important;background:#251832!important;color:transparent!important;font-size:0!important;line-height:0!important;letter-spacing:0!important;overflow:hidden!important;box-shadow:0 1px 5px #000b!important}
+.maya-tier-mini-icon{display:block;width:100%;height:100%;border-radius:50%}
+.live-friend-cluster-avatar .maya-referral-avatar-badge{width:12px!important;min-width:12px!important;height:12px!important;padding:0!important;bottom:-2px!important}
+.ref-leader-avatar-wrap .maya-referral-avatar-badge{width:22px!important;min-width:22px!important;height:22px!important;padding:1px!important;bottom:-5px!important}
