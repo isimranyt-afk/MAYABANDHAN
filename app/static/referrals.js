@@ -53,6 +53,7 @@ async function hydrateReferralAvatars(root){
   }
  }
 }
+window.mayaHydrateReferralAvatars=hydrateReferralAvatars;
 function referralAvatarMarkup(x){
  const avatar=String(x.avatar||'').trim();
  const initials=Array.from(avatar||x.name||'M').slice(0,2).join('')||'M';
