@@ -41,7 +41,7 @@ async function hydrateReferralAvatars(root){
  }
 }
 function referralAvatarMarkup(x){
- const initials=String(x.name||'M').trim().slice(0,1).toUpperCase()||'M';
+ const initials=String(x.avatar||x.name||'M').trim().slice(0,2)||'M';
  return '<span class="ref-leader-avatar-wrap maya-referral-avatar-wrap"><img class="ref-leader-avatar" data-avatar-url="'+safe(x.avatar_url||'')+'" alt="'+safe(x.name||'Member')+'" loading="lazy"><span class="ref-leader-avatar-initial">'+safe(initials)+'</span><span class="maya-referral-avatar-badge maya-tier-'+tierKey(x.tier)+'" title="'+safe(localTierName(x.tier||'Starter Member'))+'">'+tierShort(x.tier)+'</span></span>';
 }
 function referralLeaderRow(x,labels){
