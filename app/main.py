@@ -14435,48 +14435,59 @@ def _game_room_add(c,room_id,actor,target,kind,payload):
 def _game_room_state(c,room_id):
     events=_game_room_events(c,room_id)
     if not events or events[0]['kind']!='create': return None
-    first=events[0]; p=first['payload']; members={first['actor']:{'id':first['actor'],'name':p.get('host_name','বন্ধু'),'host':True,'ready':True}}
-    host_id=first['actor']; invitations={}
-    started=None; seed=None
+    first=events[0]; p=first['payload']
+    members={first['actor']:{'id':first['actor'],'name':p.get('host_name','বন্ধু'),'host':True,'ready':True,'team_id':1}}
+    host_id=first['actor']; invitations={}; started=None; seed=None
     for ev in events[1:]:
         kind=ev['kind']; payload=ev['payload']; actor=ev['actor']
         if kind=='invite': invitations[ev['target']]={'from':actor,'created':ev['created']}
         elif kind=='decline': invitations.pop(actor,None)
         elif kind=='join' and actor in invitations:
-            members[actor]={'id':actor,'name':payload.get('name','বন্ধু'),'host':False,'ready':True}; invitations.pop(actor,None)
+            members[actor]={'id':actor,'name':payload.get('name','বন্ধু'),'host':False,'ready':True,'team_id':int(payload.get('team_id',len(members)+1))}
+            invitations.pop(actor,None)
         elif kind=='leave':
             members.pop(actor,None)
             if actor==host_id and members:
                 host_id=next(iter(members))
                 for member in members.values(): member['host']=(member['id']==host_id)
-        elif kind in ('start','restart') and actor==host_id: started=payload.get('started_at',ev['created']); seed=payload.get('seed')
-    player_states={}; results={}
-    finished=False
+        elif kind in ('start','restart') and actor==host_id:
+            started=payload.get('started_at',ev['created']); seed=payload.get('seed')
+    def fresh_states():
+        now=time.time()
+        return {uid:{'id':uid,'x':90,'y':220,'z':0,'rot':0,'score':0,'life':100,'hp':100,'alive':True,'kills':0,'action':'idle','updated':now} for uid in members}
+    player_states=fresh_states(); results={}; finished=False
     for ev in events[1:]:
         kind=ev['kind']; actor=ev['actor']; payload=ev['payload']
         if kind=='state' and actor in members:
             previous=player_states.get(actor,{})
-            player_states[actor]={'id':actor,'x':payload.get('x',360),'y':payload.get('y',220),'z':payload.get('z',payload.get('y',220)),'rot':payload.get('rot',0),'score':payload.get('score',0),'life':previous.get('life',payload.get('life',100)),'hp':previous.get('hp',payload.get('hp',payload.get('life',100))),'alive':previous.get('alive',payload.get('alive',True)),'kills':previous.get('kills',payload.get('kills',0)),'action':payload.get('action','move'),'updated':ev['created']}
+            player_states[actor]={'id':actor,'x':payload.get('x',90),'y':payload.get('y',220),'z':payload.get('z',0),'rot':payload.get('rot',0),'score':payload.get('score',0),'life':previous.get('life',100),'hp':previous.get('hp',100),'alive':previous.get('alive',True),'kills':previous.get('kills',0),'action':payload.get('action','move'),'updated':ev['created']}
         elif kind=='hit' and actor in members:
             target=player_states.get(payload.get('target_id'))
             if target and target.get('alive',True):
-                target['hp']=max(0,int(target.get('hp',100))-34)
-                target['life']=target['hp']
+                target['hp']=max(0,int(target.get('hp',100))-34); target['life']=target['hp']
                 if target['hp']<=0:
                     target['alive']=False
-                    player_states[actor]['kills']=int(player_states.get(actor,{}).get('kills',0))+1
-        elif kind=='result' and actor in members: results[actor]={'id':actor,'score':payload.get('score',0),'elapsed':payload.get('elapsed',0),'created':ev['created']}
+                    player_states[actor]['kills']=int(player_states[actor].get('kills',0))+1
+        elif kind=='result' and actor in members:
+            results[actor]={'id':actor,'score':payload.get('score',0),'elapsed':payload.get('elapsed',0),'created':ev['created']}
         elif kind=='finish': finished=True
-        elif kind=='restart': player_states={}; results={}; finished=False
-    winner_id=None
-    if started and len(player_states)>=2:
+        elif kind=='restart':
+            player_states=fresh_states(); results={}; finished=False
+    winner_id=None; winner_team_id=None
+    if started and len(members)>=2 and len(player_states)>=len(members):
         survivors=[uid for uid,st in player_states.items() if st.get('alive',True) and int(st.get('hp',100))>0]
-        if len(survivors)<=1:
-            winner_id=survivors[0] if survivors else None
-            finished=True
+        mode=p.get('mode','solo')
+        if mode=='solo' and len(survivors)<=1:
+            winner_id=survivors[0] if survivors else None; finished=True
+        elif mode in ('duo','squad'):
+            alive_teams={members[uid].get('team_id',1) for uid in survivors if uid in members}
+            if len(alive_teams)<=1:
+                winner_team_id=next(iter(alive_teams)) if alive_teams else None
+                winner_id=next((uid for uid in survivors if members[uid].get('team_id',1)==winner_team_id),None)
+                finished=True
     invitations={uid:invite for uid,invite in invitations.items() if time.time()-float(invite.get('created',0))<1800}
     ranked=sorted([dict(m,score=results.get(m['id'],{}).get('score',player_states.get(m['id'],{}).get('score',0)),elapsed=results.get(m['id'],{}).get('elapsed',0)) for m in members.values()],key=lambda m:(-m['score'],m['elapsed'] if m['elapsed'] else 999999))
-    return {'room_id':room_id,'game_id':p.get('game_id'),'host_id':host_id,'max_players':p.get('max_players',10),'members':list(members.values()),'pending_invites':list(invitations.keys()),'started_at':started,'seed':seed,'finished':finished,'winner_id':winner_id,'player_states':player_states,'results':results,'ranking':ranked,'events':[ev for ev in events if ev['kind']!='voice'][-30:]}
+    return {'room_id':room_id,'game_id':p.get('game_id'),'mode':p.get('mode','solo'),'host_id':host_id,'max_players':p.get('max_players',10),'members':list(members.values()),'pending_invites':list(invitations.keys()),'started_at':started,'seed':seed,'finished':finished,'winner_id':winner_id,'winner_team_id':winner_team_id,'player_states':player_states,'results':results,'ranking':ranked,'events':[ev for ev in events if ev['kind']!='voice'][-30:]}
 
 @app.post('/api/games/rooms')
 def game_room_create(x:GameRoomCreate,request:Request):
@@ -14484,11 +14495,11 @@ def game_room_create(x:GameRoomCreate,request:Request):
     if not me: raise HTTPException(401,'লগইন করুন')
     if x.game_id not in GAME_IDS: raise HTTPException(400,'Invalid game')
     if x.max_players < 2 or x.max_players > 10: raise HTTPException(400,'২ থেকে ১০ জনের মধ্যে খেলোয়াড় বেছে নিন')
-    c=db()
-    row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+    c=db(); row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
     if not row: c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     room_id=secrets.token_urlsafe(24)
-    _game_room_add(c,room_id,me,me,'create',{'game_id':x.game_id,'max_players':x.max_players,'host_name':row['name'] or 'বন্ধু'})
+    mode=x.mode if x.mode in ('solo','duo','squad') else 'solo'
+    _game_room_add(c,room_id,me,me,'create',{'game_id':x.game_id,'max_players':x.max_players,'mode':mode,'host_name':row['name'] or 'বন্ধু'})
     c.commit(); state=_game_room_state(c,room_id); c.close()
     return {'ok':True,'room':state}
 
@@ -14534,13 +14545,15 @@ def game_room_respond(x:GameRoomRespond,request:Request):
     if not state or me not in state['pending_invites']: c.close(); raise HTTPException(404,'আমন্ত্রণ পাওয়া যায়নি')
     if x.accept and state['started_at']: c.close(); raise HTTPException(409,'ম্যাচ ইতিমধ্যে শুরু হয়েছে')
     if x.accept:
-        # A concurrent invite race may leave more pending invitations than
-        # free seats. Let the first valid acceptance fill the room; subsequent
-        # acceptances are rejected by the member-count check.
         if len(state['members'])>=state['max_players']:
             c.close(); raise HTTPException(409,'রুম পূর্ণ')
         row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
-        _game_room_add(c,x.room_id,me,state['host_id'],'join',{'name':(row['name'] if row else '') or 'বন্ধু'})
+        team_size=2 if state.get('mode')=='duo' else 4 if state.get('mode')=='squad' else 1
+        counts={}
+        for member in state['members']:
+            tid=int(member.get('team_id',1)); counts[tid]=counts.get(tid,0)+1
+        team_id=next((tid for tid,count in sorted(counts.items()) if count<team_size),max(counts.keys(),default=0)+1)
+        _game_room_add(c,x.room_id,me,state['host_id'],'join',{'name':(row['name'] if row else '') or 'বন্ধু','team_id':team_id})
     else: _game_room_add(c,x.room_id,me,state['host_id'],'decline',{})
     c.commit(); state=_game_room_state(c,x.room_id); c.close()
     return {'ok':True,'room':state if x.accept else None}
@@ -14587,25 +14600,29 @@ def game_room_update_state(x:GameRoomAction,request:Request):
     c=db(); state=_game_room_state(c,x.room_id)
     if not state or me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(404,'রুম পাওয়া যায়নি')
     if not state['started_at'] or state['finished']: c.close(); raise HTTPException(409,'ম্যাচ চালু নেই')
-    if x.action not in {'move','attack','jump','boost','hide','reveal','tag','collect','hit','shoot','reload','eliminate','heal'}: c.close(); raise HTTPException(400,'Invalid action')
+    if x.action not in {'move','attack','jump','boost','hide','reveal','tag','collect','hit','shoot','reload','eliminate','heal'}:
+        c.close(); raise HTTPException(400,'Invalid action')
+    if x.action=='move':
+        previous=state['player_states'].get(me,{})
+        elapsed=max(0.05,time.time()-float(previous.get('updated',time.time())))
+        distance=((float(x.x-90)-float(previous.get('x',90)-90))**2+(float(x.z)-float(previous.get('z',0)))**2)**0.5
+        if distance>min(80,14*elapsed+3):
+            c.close(); raise HTTPException(429,'খুব দ্রুত অবস্থান পরিবর্তন করা যাচ্ছে না')
     if x.action=='hit':
         target=state['player_states'].get(x.target_id or '')
         attacker=state['player_states'].get(me)
-        if not target or x.target_id==me or not target.get('alive',True) or not attacker or not attacker.get('alive',True):
+        own_team=next((m.get('team_id') for m in state['members'] if m['id']==me),None)
+        target_team=next((m.get('team_id') for m in state['members'] if m['id']==x.target_id),None)
+        if not target or x.target_id==me or not target.get('alive',True) or not attacker or not attacker.get('alive',True) or (state.get('mode') in ('duo','squad') and own_team==target_team):
             c.close(); raise HTTPException(409,'টার্গেট আর ম্যাচে নেই')
-        distance=((float(attacker.get('x',0))-float(target.get('x',0)))**2+(float(attacker.get('z',0))-float(target.get('z',0)))**2)**0.5
+        distance=((float(attacker.get('x',90))-float(target.get('x',90)))**2+(float(attacker.get('z',0))-float(target.get('z',0)))**2)**0.5
         if distance>65:
             c.close(); raise HTTPException(409,'গুলি করার দূরত্বের বাইরে')
-        last_hit=c.execute("SELECT created FROM live_messages WHERE sender_id=? AND receiver_id=? AND content LIKE ? AND content LIKE ? ORDER BY id DESC LIMIT 1",(me,state['host_id'],GAME_EVENT_PREFIX+'%','%\"kind\":\"hit\"%')).fetchone()
-        if last_hit:
-            try:
-                raw=str(last_hit['content']); pos=raw.index(':',len(GAME_EVENT_PREFIX)); event=json.loads(raw[pos+1:])
-                if event.get('kind')=='hit' and time.time()-float(last_hit['created'])<0.35:
-                    c.close(); raise HTTPException(429,'গুলি করার গতি বেশি')
-            except HTTPException: raise
-            except Exception: pass
-    event_payload={'x':x.x,'y':x.y,'z':x.z,'rot':x.rot,'score':x.score,'life':x.life,'hp':x.hp,'alive':x.alive,'kills':x.kills,'action':x.action,'target_id':x.target_id}
-    _game_room_add(c,x.room_id,me,state['host_id'],'hit' if x.action=='hit' else 'state',event_payload)
+        last_hit=c.execute("SELECT created FROM live_messages WHERE sender_id=? AND receiver_id=? AND content LIKE ? AND content LIKE ? ORDER BY id DESC LIMIT 1",(me,state['host_id'],GAME_EVENT_PREFIX+x.room_id+':%','%\\"kind\\":\\"hit\\"%')).fetchone()
+        if last_hit and time.time()-float(last_hit['created'])<0.35:
+            c.close(); raise HTTPException(429,'গুলি করার গতি বেশি')
+    payload={'x':x.x,'y':x.y,'z':x.z,'rot':x.rot,'score':x.score,'life':x.life,'hp':x.hp,'alive':x.alive,'kills':x.kills,'action':x.action,'target_id':x.target_id}
+    _game_room_add(c,x.room_id,me,state['host_id'],'hit' if x.action=='hit' else 'state',payload)
     c.commit(); c.close(); return {'ok':True}
 
 @app.post('/api/games/rooms/result')
