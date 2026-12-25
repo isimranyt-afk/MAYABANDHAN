@@ -33,6 +33,7 @@ def purge_expired_chat_messages():
     try:
         regular=c.execute('DELETE FROM messages WHERE created IS NOT NULL AND created<=?',(cutoff,)).rowcount
         live=c.execute("DELETE FROM live_messages WHERE created<=? AND substr(content,1,14)!='MAYA_GAME_EVT:'",(cutoff,)).rowcount
+        c.execute("DELETE FROM live_messages WHERE substr(content,1,14)='MAYA_GAME_EVT:' AND content LIKE ? AND created<=?",('%\"kind\":\"voice\"%',time.time()-7200))
         c.execute("DELETE FROM live_messages WHERE substr(content,1,14)='MAYA_CALL_EVT:' AND created<=?",(time.time()-7200,))
         # Low-frequency housekeeping: keep writes out of the frequently polled live-users endpoint.
         c.execute("DELETE FROM friends WHERE user_id=? OR friend_id=?", (OFFICIAL_LIVE_ID,OFFICIAL_LIVE_ID))
@@ -3650,6 +3651,12 @@ class GameRoomResult(BaseModel):
     score:int=Field(ge=0,le=100000)
     elapsed:float=Field(ge=0,le=7200)
 
+class GameVoiceSignal(BaseModel):
+    room_id:str=Field(min_length=16,max_length=80)
+    receiver_id:str=Field(min_length=8,max_length=100)
+    kind:str=Field(min_length=2,max_length=12)
+    payload:dict=Field(default_factory=dict)
+
 class LiveCallEventCreate(BaseModel):
     call_id:str=Field(min_length=16,max_length=80)
     receiver_id:str=Field(min_length=8,max_length=100)
@@ -3940,7 +3947,7 @@ def _game_room_state(c,room_id):
         elif kind=='finish': finished=True
         elif kind=='restart' and actor==first['actor']: player_states={}; results={}; finished=False
     ranked=sorted([dict(m,score=results.get(m['id'],{}).get('score',player_states.get(m['id'],{}).get('score',0)),elapsed=results.get(m['id'],{}).get('elapsed',0)) for m in members.values()],key=lambda m:(-m['score'],m['elapsed'] if m['elapsed'] else 999999))
-    return {'room_id':room_id,'game_id':p.get('game_id'),'host_id':first['actor'],'max_players':p.get('max_players',10),'members':list(members.values()),'pending_invites':list(invitations.keys()),'started_at':started,'finished':finished,'player_states':player_states,'results':results,'ranking':ranked,'events':events[-30:]}
+    return {'room_id':room_id,'game_id':p.get('game_id'),'host_id':first['actor'],'max_players':p.get('max_players',10),'members':list(members.values()),'pending_invites':list(invitations.keys()),'started_at':started,'finished':finished,'player_states':player_states,'results':results,'ranking':ranked,'events':[ev for ev in events if ev['kind']!='voice'][-30:]}
 
 @app.post('/api/games/rooms')
 def game_room_create(x:GameRoomCreate,request:Request):
@@ -4097,6 +4104,46 @@ def game_leaderboard(game_id:str,request:Request):
     board.sort(key=lambda x:(-x['wins'],-x['best_score'],-x['score']))
     my_rank=next((i+1 for i,x in enumerate(board) if x['user_id']==me),None)
     c.close(); return {'game_id':game_id,'top':board[:100],'my_rank':my_rank,'total_players':len(board)}
+
+@app.get('/api/games/rooms/voice/ice-servers')
+def game_voice_ice_servers(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    raw=os.getenv('TURN_ICE_SERVERS_JSON','').strip()
+    if raw:
+        try:
+            servers=json.loads(raw)
+            if isinstance(servers,list) and servers:return {'iceServers':servers,'turn_configured':True}
+        except Exception: pass
+    return {'iceServers':[{'urls':'stun:stun.l.google.com:19302'},{'urls':'stun:stun.cloudflare.com:3478'}],'turn_configured':False}
+
+@app.post('/api/games/rooms/voice/signal')
+def game_voice_signal(x:GameVoiceSignal,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    if x.kind not in {'offer','answer','ice','leave'} or x.receiver_id==me: raise HTTPException(400,'Invalid voice signal')
+    if len(json.dumps(x.payload,ensure_ascii=False))>24000: raise HTTPException(413,'Voice signal too large')
+    c=db(); state=_game_room_state(c,x.room_id)
+    members=[m['id'] for m in state['members']] if state else []
+    if me not in members or x.receiver_id not in members: c.close(); raise HTTPException(403,'ভয়েস চ্যাটের সদস্য নন')
+    _game_room_add(c,x.room_id,me,x.receiver_id,'voice',{'signal_type':x.kind,'data':x.payload})
+    c.commit(); c.close(); return {'ok':True}
+
+@app.get('/api/games/rooms/voice/events')
+def game_voice_events(room_id:str,request:Request,after:int=0):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db(); state=_game_room_state(c,room_id)
+    if not state or me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(403,'ভয়েস চ্যাটের সদস্য নন')
+    rows=c.execute('SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND id>? AND created>? ORDER BY id ASC LIMIT 100',(me,GAME_EVENT_PREFIX+room_id+':%',max(0,after),time.time()-7200)).fetchall()
+    c.close(); out=[]
+    for row in rows:
+        try:
+            raw=str(row['content']); event=json.loads(raw[len(GAME_EVENT_PREFIX+room_id+':'):])
+            if event.get('kind')=='voice': out.append({'id':row['id'],'from':row['sender_id'],'kind':event['payload'].get('signal_type'),'data':event['payload'].get('data',{})})
+        except Exception: continue
+    return {'events':out}
+
 @app.post('/api/games/rooms/{room_id}/leave')
 def game_room_leave(room_id:str,request:Request):
     me=_auth_session(request)
