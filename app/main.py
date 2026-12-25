@@ -4003,8 +4003,9 @@ def game_room_incoming(request:Request):
             raw=str(row['content']); ix=raw.index(':',len(GAME_EVENT_PREFIX)); room_id=raw[len(GAME_EVENT_PREFIX):ix]
             state=_game_room_state(c,room_id)
             if not state or me not in state['pending_invites']: continue
-            host=next((m for m in state['members'] if m['id']==state['host_id']),{})
-            item={'room_id':room_id,'game_id':state['game_id'],'from_id':host.get('id'),'from_name':host.get('name','বন্ধু'),'created':row['created']}
+            inviter_id=row['sender_id']
+            inviter=c.execute('SELECT name FROM users WHERE id=?',(inviter_id,)).fetchone()
+            item={'room_id':room_id,'game_id':state['game_id'],'from_id':inviter_id,'from_name':(inviter['name'] if inviter else '') or 'বন্ধু','created':row['created']}
             if not any(x['room_id']==room_id for x in invites): invites.append(item)
         except Exception: continue
     c.close(); return {'invites':invites[:10]}
