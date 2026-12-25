@@ -920,3 +920,9 @@ html>#liveUsersModal{z-index:2147483643!important}
 .live-profile-reward-meta .maya-member-tier{margin:0}
 .live-user-name-line .maya-member-tier{font-size:9px;padding:1px 6px}
 #liveChatName .maya-member-tier{font-size:9px}
+
+/* Referral controls: ensure the generated link remains visible and hidden tabs never overlap. */
+#referralLink{display:block!important;box-sizing:border-box!important;min-height:42px!important;color:#fff!important;-webkit-text-fill-color:#fff!important;background:#100b1c!important;opacity:1!important;caret-color:transparent!important}
+#referralLink::placeholder{color:#bfaecb!important;-webkit-text-fill-color:#bfaecb!important;opacity:1!important}
+#refDashboardView.hidden,#refLeaderboardView.hidden{display:none!important}
+#refLeaderboard button{margin-left:6px;padding:6px 10px;border:1px solid #ffffff35;border-radius:8px;background:#ffffff15;color:#fff;font:inherit}
