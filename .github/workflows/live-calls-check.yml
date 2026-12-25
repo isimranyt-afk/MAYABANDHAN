@@ -1,0 +1,24 @@
+name: Validate MAYABANDHAN Live calling
+
+on:
+  pull_request:
+    paths:
+      - "app/main.py"
+      - "app/static/app.js"
+      - ".github/workflows/live-calls-check.yml"
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile backend
+        run: python -m py_compile app/main.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check frontend JavaScript
+        run: node --check app/static/app.js
