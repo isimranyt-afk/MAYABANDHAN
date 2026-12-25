@@ -3659,7 +3659,12 @@ class GameRoomAction(BaseModel):
     x:float=Field(ge=0,le=720)
     y:float=Field(ge=0,le=440)
     score:int=Field(default=0,ge=0,le=100000)
-    life:int=Field(default=3,ge=0,le=10)
+    life:int=Field(default=100,ge=0,le=100)
+    hp:int=Field(default=100,ge=0,le=100)
+    alive:bool=True
+    kills:int=Field(default=0,ge=0,le=100)
+    z:float=Field(default=220,ge=-10000,le=10000)
+    rot:float=Field(default=0,ge=-7,le=7)
     action:str=Field(default='move',max_length=16)
 
 class GameRoomResult(BaseModel):
@@ -3980,7 +3985,7 @@ def game_room_create(x:GameRoomCreate,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     if x.game_id not in GAME_IDS: raise HTTPException(400,'Invalid game')
-    if x.max_players not in (2,10): raise HTTPException(400,'শুধু Duo (২ জন) অথবা Squad (১০ জন) রুম তৈরি করা যাবে')
+    if x.max_players < 2 or x.max_players > 10: raise HTTPException(400,'২ থেকে ১০ জনের মধ্যে খেলোয়াড় বেছে নিন')
     c=db()
     row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
     if not row: c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
