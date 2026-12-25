@@ -1405,3 +1405,7 @@ html>#liveUserProfileModal .live-user-profile-card{margin:4vh auto 0;max-height:
 #refLeaderboard .ref-leader-row .maya-leader-actions{display:flex!important;flex:0 0 auto!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:2px!important;max-width:none!important;white-space:nowrap!important;}
 #refLeaderboard .ref-leader-row .maya-leader-actions button{flex:0 1 auto!important;min-width:0!important;width:auto!important;padding:3px 4px!important;font-size:8px!important;white-space:nowrap!important;}
 @media(max-width:420px){#refLeaderboard .ref-leader-row .maya-leader-actions button{padding:3px 3px!important;font-size:7px!important;min-height:22px!important}}
+
+/* Hard portal layer for incoming calls: never clipped by app panels or safe-area layouts. */
+html>body>.maya-incoming-call-overlay{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100vh!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow-y:auto!important;overscroll-behavior:contain!important;isolation:isolate!important;}
+.maya-incoming-call-overlay .maya-incoming-call-card{position:relative!important;z-index:1!important;flex:0 1 360px!important;margin:auto!important;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px)!important;overflow-y:auto!important;}
