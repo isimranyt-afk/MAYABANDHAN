@@ -3617,6 +3617,12 @@ class LiveMessageCreate(BaseModel):
     receiver_id:str=Field(min_length=8,max_length=100)
     content:str=Field(min_length=1,max_length=2000)
 
+class LiveCallEventCreate(BaseModel):
+    call_id:str=Field(min_length=16,max_length=80)
+    receiver_id:str=Field(min_length=8,max_length=100)
+    kind:str=Field(min_length=2,max_length=20)
+    payload:dict=Field(default_factory=dict)
+
 class UserStatusCreate(BaseModel):
     content:str=Field(min_length=1,max_length=500)
     icon:str=Field(default='💗',min_length=1,max_length=16)
@@ -3801,6 +3807,61 @@ def live_users(request:Request):
     people.append(official)
     people.sort(key=lambda u:(u.get('last_message_at') is not None,u.get('last_message_at') or 0),reverse=True)
     return {'users':people,'me':{'id':me,'name':(me_row['name'] if me_row else '') or 'বন্ধু','friend_ids':friend_map.get(me,[]),'friend_count':len(friend_map.get(me,[]))}}
+
+CALL_EVENT_PREFIX='MAYA_CALL_EVT:'
+CALL_EVENT_KINDS={'invite','accept','decline','offer','answer','ice','leave','end'}
+
+@app.post('/api/live/calls/events')
+def send_live_call_event(x:LiveCallEventCreate,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    if x.kind not in CALL_EVENT_KINDS: raise HTTPException(400,'Invalid call event')
+    if x.receiver_id==me or x.receiver_id==OFFICIAL_LIVE_ID: raise HTTPException(400,'Invalid call participant')
+    c=db()
+    target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
+    if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    membership=c.execute("SELECT 1 FROM live_messages WHERE content LIKE ? AND (sender_id=? OR receiver_id=?) LIMIT 1",(CALL_EVENT_PREFIX+x.call_id+':%',me,me)).fetchone()
+    if x.kind!='invite' and not membership:
+        c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
+    if x.kind=='invite' and not membership:
+        prior=c.execute("SELECT 1 FROM live_messages WHERE content LIKE ? LIMIT 1",(CALL_EVENT_PREFIX+x.call_id+':%',)).fetchone()
+        if prior: c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
+    body=json.dumps({'call_id':x.call_id,'kind':x.kind,'payload':x.payload,'from':me},ensure_ascii=False,separators=(',',':'))
+    c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,CALL_EVENT_PREFIX+x.call_id+':'+body,time.time()))
+    c.commit();c.close()
+    return {'ok':True}
+
+@app.get('/api/live/calls/events')
+def get_live_call_events(request:Request,call_id:str,after:int=0):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',call_id): raise HTTPException(400,'Invalid call ID')
+    c=db()
+    rows=c.execute('SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND id>? AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%' ORDER BY id ASC LIMIT 100',(me,CALL_EVENT_PREFIX+call_id+':%',max(0,after),time.time()-7200)).fetchall()
+    c.close();events=[]
+    for row in rows:
+        try:
+            item=json.loads(str(row['content'])[len(CALL_EVENT_PREFIX+call_id+':'):])
+            item.update({'id':row['id'],'created':row['created']})
+            events.append(item)
+        except Exception: continue
+    return {'events':events}
+
+@app.post('/api/live/calls/log')
+def save_live_call_log(request:Request,receiver_id:str,kind:str,duration:int):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    if receiver_id==me or receiver_id==OFFICIAL_LIVE_ID or kind not in ('audio','video','group'):
+        raise HTTPException(400,'Invalid call log')
+    c=db()
+    target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(receiver_id,)).fetchone()
+    if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    seconds=max(0,min(86400,int(duration)))
+    content='MAYA_CALL_LOG:'+json.dumps({'kind':kind,'duration':seconds,'minutes':seconds//60,'ended':True},separators=(',',':'))
+    cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,receiver_id,content,time.time()))
+    row=c.execute('SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
+    c.commit();c.close()
+    return {'message':dict(row)}
 
 @app.get('/api/live/unread')
 def live_unread_count(request:Request):
