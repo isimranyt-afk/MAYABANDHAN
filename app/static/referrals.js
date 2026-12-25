@@ -30,14 +30,24 @@ async function hydrateReferralAvatars(root){
  for(const img of root.querySelectorAll('img[data-avatar-url]')){
   const url=img.dataset.avatarUrl;
   if(!url){img.classList.add('is-fallback');continue;}
-  if(referralAvatarObjectUrls.has(url)){img.src=referralAvatarObjectUrls.get(url);continue;}
+  img.onload=()=>img.classList.remove('is-fallback');
+  img.onerror=()=>img.classList.add('is-fallback');
   try{
    const headers=new Headers();if(remember)headers.set('X-Maya-Remember',remember);
    const response=await fetch(url,{credentials:'same-origin',headers,cache:'no-store'});
-   if(!response.ok)throw new Error('Avatar unavailable');
-   const blob=await response.blob();if(!blob.type.startsWith('image/'))throw new Error('Invalid avatar');
-   const objectUrl=URL.createObjectURL(blob);referralAvatarObjectUrls.set(url,objectUrl);img.src=objectUrl;
-  }catch(e){img.classList.add('is-fallback');}
+   if(!response.ok)throw new Error('Avatar unavailable ('+response.status+')');
+   const blob=await response.blob();
+   if(!blob.type.startsWith('image/'))throw new Error('Invalid avatar response');
+   const objectUrl=URL.createObjectURL(blob);
+   const previous=referralAvatarObjectUrls.get(url);
+   if(previous)URL.revokeObjectURL(previous);
+   referralAvatarObjectUrls.set(url,objectUrl);
+   img.classList.remove('is-fallback');
+   img.src=objectUrl;
+  }catch(e){
+   img.classList.add('is-fallback');
+   console.warn('MAYABANDHAN leaderboard avatar unavailable:',url,e);
+  }
  }
 }
 function referralAvatarMarkup(x){
@@ -69,7 +79,7 @@ async function load(){
   if(!uid)throw new Error('Login required');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
   await window.refreshMayaUserAvatars?.();
-  let data;try{data=await api('/api/referrals/'+encodeURIComponent(uid),{signal:controller.signal,cache:'no-store'});}finally{clearTimeout(timer);}
+  let data;try{data=await api('/api/referrals/'+encodeURIComponent(uid)+'?refresh='+Date.now(),{signal:controller.signal,cache:'no-store'});}finally{clearTimeout(timer);}
   if(link){link.value=data.link||'';link.placeholder=data.link?'':'Referral link unavailable';link.title=data.link||'';}
   set('#refTotal',data.total_referrals??0);set('#refSignups',data.successful_signups??0);set('#refPaid',data.paid_subscribers??0);set('#refRewards',data.reward_months??0);set('#referralTier',localTierName(data.tier||'Starter Member'));set('#refRankPill',t.rank+' #'+(data.rank??'—'));
   renderBadges(data,t);
