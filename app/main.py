@@ -4407,6 +4407,17 @@ def stats(request:Request,x_admin_key:Optional[str]=Header(default=None)):
 class AdminBlueTickGrant(BaseModel):
     user_id:str=Field(min_length=1,max_length=200)
 
+@app.get('/api/admin/blue-tick/avatar/{user_id}')
+def admin_blue_tick_avatar(user_id:str,request:Request):
+    require_admin(request)
+    folder,key=_profile_avatar_path(user_id)
+    for ext,media in (('jpg','image/jpeg'),('png','image/png'),('webp','image/webp')):
+        path=folder/(key+'.'+ext)
+        if path.is_file():
+            return FileResponse(path,media_type=media,headers={'Cache-Control':'private, max-age=300'})
+    raise HTTPException(404,'Profile photo not found')
+
+
 @app.get('/api/admin/blue-tick/search')
 def admin_blue_tick_search(request:Request,uid:str):
     require_admin(request)
@@ -4424,7 +4435,7 @@ def admin_blue_tick_search(request:Request,uid:str):
     folder,key=_profile_avatar_path(user_id)
     photo=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
     return {'ok':True,'user_id':user_id,'uid':public_uid,'name':row['name'] or 'বন্ধু',
-            'avatar_url':f'/api/public/profile/{user_id}/avatar?v={photo.stat().st_mtime_ns}' if photo else '',
+            'avatar_url':f'/api/admin/blue-tick/avatar/{user_id}?v={photo.stat().st_mtime_ns}' if photo else '',
             'already_verified':active}
 
 @app.post('/api/admin/blue-tick')
@@ -4450,7 +4461,7 @@ def admin_blue_tick_status(request:Request):
         photo=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
         result.append({'user_id':uid,'uid':uid_map.get(uid,''),'name':row['name'] or 'বন্ধু',
             'granted_at':row['granted_at'],
-            'avatar_url':f'/api/public/profile/{uid}/avatar?v={photo.stat().st_mtime_ns}' if photo else ''})
+            'avatar_url':f'/api/admin/blue-tick/avatar/{uid}?v={photo.stat().st_mtime_ns}' if photo else ''})
     c.close()
     return {'ok':True,'users':result}
 
