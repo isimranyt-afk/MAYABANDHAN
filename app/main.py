@@ -4150,10 +4150,10 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
         presence=c.execute('SELECT last_seen FROM live_presence WHERE user_id=?',(other_user_id,)).fetchone()
         if presence and presence['last_seen']>now-90:c.execute("UPDATE live_messages SET delivered_at=COALESCE(delivered_at,?) WHERE sender_id=? AND receiver_id=? AND delivered_at IS NULL AND (substr(content,1,14)!='MAYA_CALL_EVT:' AND substr(content,1,14)!='MAYA_GAME_EVT:')",(now,me,other_user_id))
     rows=c.execute("""SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages
-      WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>? AND created>? AND substr(content,1,14)!='MAYA_CALL_EVT:'
+      WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>? AND created>? AND (substr(content,1,14)!='MAYA_CALL_EVT:' AND substr(content,1,14)!='MAYA_GAME_EVT:')
       ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after),now-CHAT_RETENTION_SECONDS)).fetchall()
-    c.execute("UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL AND created>? AND substr(content,1,14)!='MAYA_CALL_EVT:'",(time.time(),other_user_id,me,now-CHAT_RETENTION_SECONDS))
-    receipts=c.execute("SELECT id,read_at,delivered_at FROM live_messages WHERE sender_id=? AND receiver_id=? AND created>? AND substr(content,1,14)!='MAYA_CALL_EVT:' ORDER BY id DESC LIMIT 200",(me,other_user_id,now-CHAT_RETENTION_SECONDS)).fetchall()
+    c.execute("UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL AND created>? AND (substr(content,1,14)!='MAYA_CALL_EVT:' AND substr(content,1,14)!='MAYA_GAME_EVT:')",(time.time(),other_user_id,me,now-CHAT_RETENTION_SECONDS))
+    receipts=c.execute("SELECT id,read_at,delivered_at FROM live_messages WHERE sender_id=? AND receiver_id=? AND created>? AND (substr(content,1,14)!='MAYA_CALL_EVT:' AND substr(content,1,14)!='MAYA_GAME_EVT:') ORDER BY id DESC LIMIT 200",(me,other_user_id,now-CHAT_RETENTION_SECONDS)).fetchall()
     c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=? AND ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?))",(now,now-1800,me,other_user_id,other_user_id,me))
     friend_requests=c.execute('SELECT id,status FROM friend_requests WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)',(me,other_user_id,other_user_id,me)).fetchall()
     for fr in friend_requests:
