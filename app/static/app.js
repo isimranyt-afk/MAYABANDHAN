@@ -357,6 +357,7 @@ function mayaCallEnsureUI(){
 }
 function mayaCallUpdateUI(){
  if(mayaLiveCall?.participants)mayaLiveCall.participants.add(mayaLiveCall.user?.id);
+ if(uid&&!window.mayaCallSelfProfileLoaded&&!window.mayaCallSelfProfileLoading){window.mayaCallSelfProfileLoading=true;api('/api/profile/'+encodeURIComponent(uid)).then(profile=>{window.liveCurrentUser={...(window.liveCurrentUser||{}),...profile,id:uid};window.mayaCallSelfProfileLoaded=true;mayaCallUpdateUI()}).catch(()=>{}).finally(()=>{window.mayaCallSelfProfileLoading=false})}
  const box=mayaCallEnsureUI();if(!box||!mayaLiveCall)return;
  if(mayaLiveCall.user?.id&&!window.liveCachedUsers?.some(u=>u.id===mayaLiveCall.user.id)){api('/api/live/users').then(r=>{window.liveCachedUsers=r.users||[];mayaCallUpdateUI()}).catch(()=>{})}
  const cachedUser=(window.liveCachedUsers||[]).find(u=>u.id===mayaLiveCall.user?.id);if(cachedUser)mayaLiveCall.user={...mayaLiveCall.user,...cachedUser};
