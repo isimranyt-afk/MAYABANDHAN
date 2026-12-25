@@ -79,6 +79,7 @@ body.admin-open #panel{min-height:100svh}
     <div class="qa-stat">ইউজার<strong id="userCount">—</strong></div>
     <div class="qa-stat">অজানা প্রশ্ন<strong id="unknownCount">—</strong></div>
   </div>
+
   <section class="qa-card" id="adminBlueTickCard">
     <h2>Add Blue Tick</h2>
     <p class="qa-muted">৬ সংখ্যার UID দিয়ে সদস্য খুঁজুন। Continue চাপলে তার অ্যাকাউন্টে অফিসিয়াল ডিজাইনের Blue Tick যুক্ত হবে।</p>
@@ -211,6 +212,7 @@ async function loadBlueTickStatus(){
  }catch(e){list.textContent=e.message}
 }
 $('blueTickRefresh').onclick=loadBlueTickStatus;
+
 
 $('adminLogout').onclick=async()=>{try{await req('/api/admin/logout',{method:'POST'});location.reload()}catch(e){alert(e.message)}};
 

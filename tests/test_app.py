@@ -368,6 +368,6 @@ def test_natural_conversation_has_selected_language_and_varied_turns():
     en=_natural_conversation_reply(20,"What are you doing?","en",[])
     assert any(ch in bn for ch in "অআইঈউএও")
     assert any(ch in hi for ch in "अआइईउएओ")
-    assert en.isascii() is False  # English response may include emoji punctuation.
+    assert en and any(ch.isalpha() for ch in en)  # English reply must contain readable text; emoji are optional.
     outputs={_natural_conversation_reply(20,"তুমি এখন কী করছো?","bn",[]) for _ in range(12)}
     assert len(outputs)>1
