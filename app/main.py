@@ -118,6 +118,8 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL, delivered_at REAL)')
     live_cols=[r[1] for r in con.execute('PRAGMA table_info(live_messages)').fetchall()]
     if 'delivered_at' not in live_cols: con.execute('ALTER TABLE live_messages ADD COLUMN delivered_at REAL')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_live_messages_content_prefix ON live_messages(content)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_live_messages_receiver_created_id ON live_messages(receiver_id,created,id)')
     con.execute('CREATE TABLE IF NOT EXISTS friend_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT "pending", created REAL NOT NULL, responded REAL, UNIQUE(sender_id,receiver_id))')
     con.execute('CREATE INDEX IF NOT EXISTS idx_friend_requests_receiver ON friend_requests(receiver_id,status,id)')
     con.execute('CREATE TABLE IF NOT EXISTS friends (user_id TEXT NOT NULL, friend_id TEXT NOT NULL, created REAL NOT NULL, PRIMARY KEY(user_id,friend_id))')
@@ -3910,7 +3912,8 @@ async def get_live_call_ice_servers(request:Request):
 GAME_EVENT_PREFIX='MAYA_GAME_EVT:'
 GAME_IDS={'gun','car','hide','ninja','archer','zombie','bomb','treasure','parkour','power'}
 def _game_room_events(c,room_id):
-    rows=c.execute("SELECT sender_id,receiver_id,content,created FROM live_messages WHERE substr(content,1,?)=? ORDER BY id ASC",(len(GAME_EVENT_PREFIX+room_id+':'),GAME_EVENT_PREFIX+room_id+':')).fetchall()
+    prefix=GAME_EVENT_PREFIX+room_id+':'
+    rows=c.execute('SELECT sender_id,receiver_id,content,created FROM live_messages WHERE content>=? AND content<? ORDER BY id ASC',(prefix,prefix+'\uffff')).fetchall()
     out=[]
     for row in rows:
         try:
@@ -4141,10 +4144,10 @@ def game_voice_events(room_id:str,request:Request,after:int=0):
     if not me: raise HTTPException(401,'লগইন করুন')
     c=db(); state=_game_room_state(c,room_id)
     if not state or me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(403,'ভয়েস চ্যাটের সদস্য নন')
-    pattern=GAME_EVENT_PREFIX+room_id+':%'
-    cursor_row=c.execute('SELECT max(id) FROM live_messages WHERE receiver_id=? AND content LIKE ? AND created>?',(me,pattern,time.time()-7200)).fetchone()
+    prefix=GAME_EVENT_PREFIX+room_id+':'; pattern=prefix.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')+'%'
+    cursor_row=c.execute("SELECT max(id) FROM live_messages WHERE receiver_id=? AND content LIKE ? ESCAPE '\\' AND created>?",(me,pattern,time.time()-7200)).fetchone()
     cursor=int(cursor_row[0] or 0)
-    rows=c.execute('SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND id>? AND created>? ORDER BY id ASC LIMIT 100',(me,pattern,max(0,after),time.time()-7200)).fetchall()
+    rows=c.execute("SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? ESCAPE '\\' AND id>? AND created>? ORDER BY id ASC LIMIT 100",(me,pattern,max(0,after),time.time()-7200)).fetchall()
     c.close(); out=[]
     for row in rows:
         try:
