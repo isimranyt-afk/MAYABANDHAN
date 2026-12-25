@@ -4003,11 +4003,12 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
     # Paid subscriptions only unlock the separate 5/10/15-month reward milestones.
     rows=c.execute("""SELECT u.id,u.name,u.created,COUNT(DISTINCT r.referred_id) AS signup_count,
         SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count,
+        EXISTS(SELECT 1 FROM user_statuses s WHERE s.user_id=u.id AND s.expires>?) AS has_status,
         EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified,
         EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND NOT b.active) AS admin_revoked
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id
-        GROUP BY u.id,u.name,u.created""").fetchall()
+        GROUP BY u.id,u.name,u.created""",(time.time(),)).fetchall()
     ranked=sorted(rows,key=lambda x:(-int(x['signup_count'] or 0),float(x['created'] or 0),str(x['id'])))
     # Every registered account is ranked, including users with zero referrals.
     # Blue Tick requires at least one successful referral and an overall Top-10 rank.
@@ -4026,7 +4027,7 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
         paid=int(row['paid_count'] or 0)
         leaderboard.append({'user_id':row['id'],'rank':i,'name':row['name'] or 'বন্ধু',
             'referrals':signup_count,'paid_subscribers':paid,'successful_signups':signup_count,
-            'tier':_referral_tier(signup_count),'verified':bool(row['admin_verified'] or (not bool(row['admin_revoked']) and signup_count>0 and i<=10)),
+            'tier':_referral_tier(signup_count),'has_status':bool(row['has_status']),'verified':bool(row['admin_verified'] or (not bool(row['admin_revoked']) and signup_count>0 and i<=10)),
             'admin_verified':bool(row['admin_verified']),
             'avatar':avatar_map.get(str(row['id'])) or _default_user_avatar(row['id']),'avatar_url':_leader_avatar_url(row['id'])})
     own_row=next((row for row in rows if row['id']==user_id),None)
