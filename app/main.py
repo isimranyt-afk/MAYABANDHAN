@@ -4158,9 +4158,10 @@ def game_voice_events(room_id:str,request:Request,after:int=0):
     c=db(); state=_game_room_state(c,room_id)
     if not state or me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(403,'ভয়েস চ্যাটের সদস্য নন')
     prefix=GAME_EVENT_PREFIX+room_id+':'; pattern=prefix.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')+'%'
-    cursor_row=c.execute("SELECT max(id) FROM live_messages WHERE receiver_id=? AND content LIKE ? ESCAPE '\\' AND created>?",(me,pattern,time.time()-7200)).fetchone()
-    cursor=int(cursor_row[0] or 0)
-    rows=c.execute("SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? ESCAPE '\\' AND id>? AND created>? ORDER BY id ASC LIMIT 100",(me,pattern,max(0,after),time.time()-7200)).fetchall()
+    rows=c.execute("SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? ESCAPE '\\\\' AND id>? AND created>? ORDER BY id ASC LIMIT 100",(me,pattern,max(0,after),time.time()-7200)).fetchall()
+    # Advance only to the last row actually returned. MAX(id) can skip events
+    # when more than 100 signaling rows accumulated between polls.
+    cursor=int(rows[-1]['id']) if rows else max(0,after)
     c.close(); out=[]
     for row in rows:
         try:
