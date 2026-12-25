@@ -4502,6 +4502,9 @@ def delete_account(user_id:str,request:Request):
     c.execute('DELETE FROM photo_state WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM unknown WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM reminder_state WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM referrals WHERE referred_id=? OR referrer_id=?',(user_id,user_id))
+    c.execute('DELETE FROM referral_profiles WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM referral_reward_ledger WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM users WHERE id=?',(user_id,))
     c.commit(); c.close()
     return {'ok':True,'deleted':True}
