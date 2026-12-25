@@ -3527,6 +3527,19 @@ class ProfileUpdate(BaseModel):
 class ProfileAvatarUpload(BaseModel):
     data_url:str=Field(min_length=100,max_length=3500000)
 
+class UserAvatarChoice(BaseModel):
+    avatar:str=Field(min_length=1,max_length=16)
+
+USER_AVATAR_CHOICES=['🦊','🐼','🐯','🦁','🐸','🐵','🐨','🐻','🐰','🐱','🐶','🐺','🦄','🐙','🦋','🐬','🐧','🦉','🐝','🐢','🐳','🦚','🐥','🐹','🐮','🐷','🐲','🌻','🌸','🌈','⭐','💜','💙','💚','🧡','❤️','🌙','🍀','🍓','🍒','🍉','🍇','⚡','🔥','🎧','🎨','🚀','👑']
+
+def _ensure_user_avatar_table(c):
+    c.execute('''CREATE TABLE IF NOT EXISTS user_avatar_choices(
+        user_id TEXT PRIMARY KEY, avatar TEXT NOT NULL, updated REAL NOT NULL)''')
+
+def _user_avatar_map(c):
+    _ensure_user_avatar_table(c)
+    return {str(row['user_id']):str(row['avatar']) for row in c.execute('SELECT user_id,avatar FROM user_avatar_choices').fetchall()}
+
 def _profile_avatar_path(user_id):
     key=hashlib.sha256(user_id.encode('utf-8')).hexdigest()
     folder=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'profile_photos'
@@ -3949,6 +3962,7 @@ def get_referral_dashboard(user_id:str,request:Request):
     _sync_referral_reward_credits(c,user_id,paid_count)
     c.commit()
     earned=c.execute('SELECT COALESCE(SUM(months),0) AS months FROM referral_reward_ledger WHERE user_id=?',(user_id,)).fetchone()
+    avatar_map=_user_avatar_map(c)
     # Membership badges and leaderboard rank are based on verified signups.
     # Paid subscriptions only unlock the separate 5/10/15-month reward milestones.
     rows=c.execute("""SELECT u.id,u.name,u.created,COUNT(DISTINCT r.referred_id) AS signup_count,
@@ -3970,14 +3984,14 @@ def get_referral_dashboard(user_id:str,request:Request):
         leaderboard.append({'user_id':row['id'],'rank':i,'name':row['name'] or 'বন্ধু',
             'referrals':signup_count,'paid_subscribers':paid,'successful_signups':signup_count,
             'tier':_referral_tier(signup_count),'verified':i<=10,
-            'avatar_url':_leader_avatar_url(row['id'])})
+            'avatar':avatar_map.get(str(row['id']),''),'avatar_url':_leader_avatar_url(row['id'])})
     own_row=next((row for row in rows if row['id']==user_id),None)
     signup_count=int(own['total'] or 0)
     own_tier=_referral_tier(signup_count)
     own_profile={'user_id':user_id,'name':(own_row['name'] if own_row else '') or 'বন্ধু',
         'rank':rank,'paid_subscribers':paid_count,'successful_signups':signup_count,
         'tier':own_tier,'verified':bool(signup_count>0 and rank and rank<=10),
-        'avatar_url':_leader_avatar_url(user_id)}
+        'avatar':avatar_map.get(str(user_id),''),'avatar_url':_leader_avatar_url(user_id)}
     thresholds=[0,1,3,5,8,12,15,18,20]
     tier_names=['Starter Member','Light Member','Superstar Member','Silver','Gold','Diamond','Ultra','Premium Ultra','Super Ultra']
     badges=[{'level':i,'name':tier_names[i],'threshold':threshold,'earned':signup_count>=threshold,
@@ -3994,14 +4008,33 @@ def get_referral_dashboard(user_id:str,request:Request):
     c.close()
     return result
 
+@app.get('/api/user-avatars')
+def get_user_avatars(request:Request):
+    if not _auth_session(request):
+        raise HTTPException(401,'লগইন করুন')
+    c=db(); avatars=_user_avatar_map(c); c.close()
+    return {'ok':True,'avatars':avatars}
+
+@app.put('/api/profile/{user_id}/avatar-choice')
+def update_profile_avatar_choice(user_id:str,x:UserAvatarChoice,request:Request):
+    require_user(request,user_id)
+    if x.avatar not in USER_AVATAR_CHOICES:
+        raise HTTPException(400,'সঠিক অ্যাভাটার বেছে নিন')
+    c=db(); _ensure_user_avatar_table(c)
+    c.execute('''INSERT INTO user_avatar_choices(user_id,avatar,updated) VALUES(?,?,?)
+        ON CONFLICT(user_id) DO UPDATE SET avatar=excluded.avatar,updated=excluded.updated''',
+        (user_id,x.avatar,time.time()))
+    c.commit(); c.close()
+    return {'ok':True,'avatar':x.avatar}
+
 @app.get('/api/profile/{user_id}')
 def get_profile(user_id:str,request:Request):
     require_user(request,user_id)
-    c=db(); row=c.execute('SELECT u.name,u.about,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); referral_badges=_referral_public_badges(c).get(str(user_id),{}); c.close()
+    c=db(); row=c.execute('SELECT u.name,u.about,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); referral_badges=_referral_public_badges(c).get(str(user_id),{}); avatar=_user_avatar_map(c).get(str(user_id),''); c.close()
     if not row: raise HTTPException(404,'Profile not found')
     folder,key=_profile_avatar_path(user_id)
     avatar=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
-    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '',**referral_badges,'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
+    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '',**referral_badges,'avatar':avatar,'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
 
 @app.get('/api/public/profile/{user_id}/avatar')
 def get_public_profile_avatar(user_id:str,request:Request):
