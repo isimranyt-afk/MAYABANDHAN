@@ -432,7 +432,7 @@ async function mayaStartLiveCall(user,kind){
   if(!mayaLiveCall)return;
   mayaLiveCall.stream=stream;mayaCallUpdateUI();
   const inviteResult=await mayaCallSend('invite',user.id,{kind,caller_name:displayName,caller_id:uid});
-  if(inviteResult?.delivered===false){mayaLiveCall.participantStates.set(user.id,{status:'offline',invitedBy:uid});mayaLiveCall.outgoingInvites.delete(user.id);mayaCallUpdateUI();toast(mayaCallText('ইউজার অফলাইনে আছে—অনলাইনে এলে কল করা যাবে','यूज़र ऑफ़लाइन है—ऑनलाइन आने पर कॉल कर सकेंगे','User is offline — they can receive a call when online'));}else mayaCallPoll();
+  if(inviteResult?.delivered===false){mayaLiveCall.participantStates.set(user.id,{status:'offline',invitedBy:uid});mayaLiveCall.outgoingInvites.delete(user.id);api('/api/live/calls/log?receiver_id='+encodeURIComponent(user.id)+'&kind='+encodeURIComponent(kind)+'&duration=0&call_id='+encodeURIComponent(mayaLiveCall.id)+'&outcome=missed',{method:'POST'}).catch(()=>{});mayaCallUpdateUI();toast(mayaCallText('ইউজার অফলাইনে—কলটি মিসড হিসেবে চ্যাটে থাকবে','यूज़र ऑफ़लाइन है—मिस्ड कॉल चैट में दिखेगी','User is offline — a missed-call entry will appear in chat'));}else mayaCallPoll();
  }catch(e){if(mayaLiveCall)await mayaLiveCallEnd(false);toast(e.message||mayaCallText('কল শুরু করা যায়নি','कॉल शुरू नहीं हो सकी','Could not start call'))}
 }
 async function mayaLiveCallEnd(sendEvent){
