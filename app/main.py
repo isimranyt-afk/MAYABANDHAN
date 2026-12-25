@@ -7143,6 +7143,20 @@ app.router.routes = _unique_routes
 def health():
     return {'ok': True}
 
+# Keep route registration idempotent, including the health endpoint declared above.
+_seen_route_keys = set()
+_unique_routes = []
+for _route in app.router.routes:
+    _path = getattr(_route, 'path', None)
+    _methods = getattr(_route, 'methods', None)
+    if _path is not None and _methods:
+        _key = (_path, tuple(sorted(_methods)))
+        if _key in _seen_route_keys:
+            continue
+        _seen_route_keys.add(_key)
+    _unique_routes.append(_route)
+app.router.routes = _unique_routes
+
 # Games Zone backend syntax validation checkpoint.
 
 class GameRoomInvite(BaseModel):
