@@ -1398,3 +1398,10 @@ html>#liveUserProfileModal .live-user-profile-card{margin:4vh auto 0;max-height:
  .ref-leader-row .maya-leader-actions{max-width:48%}
  .maya-live-chat-btn,.maya-live-audio-btn,.maya-live-video-btn{min-width:34px!important;font-size:8px!important;padding:0 3px!important}
 }
+
+/* Referral leaderboard rows must match Quiz: all three actions stay on one horizontal line. */
+#refLeaderboard .ref-leader-row{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;}
+#refLeaderboard .ref-leader-row .ref-leader-name{flex:1 1 18px!important;min-width:0!important;}
+#refLeaderboard .ref-leader-row .maya-leader-actions{display:flex!important;flex:0 0 auto!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:2px!important;max-width:none!important;white-space:nowrap!important;}
+#refLeaderboard .ref-leader-row .maya-leader-actions button{flex:0 1 auto!important;min-width:0!important;width:auto!important;padding:3px 4px!important;font-size:8px!important;white-space:nowrap!important;}
+@media(max-width:420px){#refLeaderboard .ref-leader-row .maya-leader-actions button{padding:3px 3px!important;font-size:7px!important;min-height:22px!important}}
