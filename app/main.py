@@ -3675,8 +3675,9 @@ def get_live_profile(user_id:str,request:Request):
         friend=bool(c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,user_id)).fetchone())
         favorite=bool(c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,user_id)).fetchone())
         public_uid=_public_uid_map(c).get(row['id'])
+    referral_badges=_referral_public_badges(c).get(str(user_id),{}) if user_id!=OFFICIAL_LIVE_ID else {'membership_tier':'Official','referral_verified':False,'referral_rank':None}
     now=time.time();statuses=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC',(user_id,now)).fetchall()
-    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'is_friend':friend,'is_favorite':favorite},'statuses':[dict(s) for s in statuses]}
+    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'is_friend':friend,'is_favorite':favorite,**referral_badges},'statuses':[dict(s) for s in statuses]}
 
 @app.get('/api/live/users')
 def live_users(request:Request):
@@ -3707,12 +3708,13 @@ def live_users(request:Request):
     official_last=c.execute('SELECT max(created) FROM live_messages WHERE sender_id=? AND receiver_id=?',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
     official_story=bool(c.execute('SELECT 1 FROM user_statuses WHERE user_id=? AND expires>? LIMIT 1',(OFFICIAL_LIVE_ID,now)).fetchone())
     public_uids=_public_uid_map(c)
+    referral_badges=_referral_public_badges(c)
     official_friend=False
     official_favorite=False
     friend_map={}
     for fr in c.execute('SELECT user_id,friend_id FROM friends').fetchall(): friend_map.setdefault(fr['user_id'],[]).append(fr['friend_id'])
     c.commit();c.close()
-    people=[{'id':r['id'],'public_uid':public_uids.get(r['id']),'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'is_request_pending':bool(r['is_request_pending']),'unread_count':int(r['unread_count'] or 0),'last_message_at':r['last_message_at'],'is_official':False,'friend_ids':friend_map.get(r['id'],[]),'friend_count':len(friend_map.get(r['id'],[]))} for r in rows]
+    people=[{'id':r['id'],'public_uid':public_uids.get(r['id']),'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'is_request_pending':bool(r['is_request_pending']),'unread_count':int(r['unread_count'] or 0),'last_message_at':r['last_message_at'],'is_official':False,'friend_ids':friend_map.get(r['id'],[]),'friend_count':len(friend_map.get(r['id'],[]))},**referral_badges.get(str(r['id']),{})} for r in rows]
     official={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','online':True,'has_status':official_story,'is_friend':False,'is_favorite':False,'is_request_pending':False,'unread_count':int(official_unread or 0),'last_message_at':official_last,'is_official':True,'friend_ids':[],'friend_count':0}
     people.append(official)
     people.sort(key=lambda u:(u.get('last_message_at') is not None,u.get('last_message_at') or 0),reverse=True)
@@ -3788,9 +3790,10 @@ def get_live_status(user_id:str,request:Request):
         if not target:
             c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     now=time.time()
+    referral_badges=_referral_public_badges(c).get(str(user_id),{}) if user_id!=OFFICIAL_LIVE_ID else {'membership_tier':'Official','referral_verified':False,'referral_rank':None}
     rows=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC LIMIT 20',(user_id,now)).fetchall()
     c.close()
-    return {'user':{'id':target['id'],'name':target['name'] or 'বন্ধু'},'statuses':[dict(r) for r in rows]}
+    return {'user':{'id':target['id'],'name':target['name'] or 'বন্ধু',**referral_badges},'statuses':[dict(r) for r in rows]}
 
 @app.post('/api/live/status')
 def create_live_status(x:UserStatusCreate,request:Request):
@@ -3896,6 +3899,20 @@ _REFERRAL_TIERS=((500,'Super Ultra'),(250,'Premium Ultra'),(100,'Ultra'),(50,'Di
 def _referral_tier(count):
     return next(label for threshold,label in _REFERRAL_TIERS if count>=threshold)
 
+def _referral_public_badges(c):
+    """Return the current public tier and rolling Top-10 badge for every account."""
+    rows=c.execute("""SELECT u.id,COUNT(r.referred_id) AS referral_count
+        FROM users u JOIN auth_accounts a ON a.user_id=u.id
+        LEFT JOIN referrals r ON r.referrer_id=u.id GROUP BY u.id""").fetchall()
+    ranked=sorted(rows,key=lambda x:(-int(x['referral_count'] or 0),str(x['id'])))
+    result={}
+    for rank,row in enumerate(ranked,1):
+        count=int(row['referral_count'] or 0)
+        result[str(row['id'])]={'membership_tier':_referral_tier(count),
+            'referral_rank':rank if count>0 else None,
+            'referral_verified':bool(count>0 and rank<=10)}
+    return result
+
 def _ensure_referral_profile(c,user_id):
     row=c.execute('SELECT token FROM referral_profiles WHERE user_id=?',(user_id,)).fetchone()
     if row: return row['token']
@@ -3939,11 +3956,11 @@ def get_referral_dashboard(user_id:str,request:Request):
 @app.get('/api/profile/{user_id}')
 def get_profile(user_id:str,request:Request):
     require_user(request,user_id)
-    c=db(); row=c.execute('SELECT u.name,u.about,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); c.close()
+    c=db(); row=c.execute('SELECT u.name,u.about,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); referral_badges=_referral_public_badges(c).get(str(user_id),{}); c.close()
     if not row: raise HTTPException(404,'Profile not found')
     folder,key=_profile_avatar_path(user_id)
     avatar=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
-    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '', 'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
+    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '',**referral_badges,'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
 
 @app.get('/api/public/profile/{user_id}/avatar')
 def get_public_profile_avatar(user_id:str,request:Request):
