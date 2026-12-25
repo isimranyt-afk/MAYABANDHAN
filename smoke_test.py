@@ -10,9 +10,14 @@ def test_app():
     assert c.get('/').status_code==200
     chars=c.get('/api/characters').json()
     assert chars==[]
-    created=c.post('/api/auth/register',json={
-        'identifier':f"smoke-{uuid.uuid4().hex}@example.com",
-        'password':'smoke-test-password','name':'পরীক্ষা'
+    identifier=f"smoke-{uuid.uuid4().hex}@example.com"
+    otp=c.post('/api/auth/register/request-otp',json={
+        'identifier':identifier,'password':'smoke-test-password',
+        'name':'পরীক্ষা','language':'bn'
+    })
+    assert otp.status_code==200,otp.text
+    created=c.post('/api/auth/register/verify-otp',json={
+        'identifier':identifier,'otp':otp.json()['otp']
     })
     assert created.status_code==200,created.text
     uid=created.json()['user_id']
