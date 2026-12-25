@@ -15,6 +15,9 @@ from pathlib import Path
 
 TABLES = {
     "qa": "app_qa",
+    "referral_profiles": "app_referral_profiles",
+    "referrals": "app_referrals",
+    "referral_reward_ledger": "app_referral_reward_ledger",
     "users": "app_users",
     "auth_accounts": "app_auth_accounts",
     "auth_remember_tokens": "app_auth_remember_tokens",
@@ -56,7 +59,8 @@ GENERATED_ID_TABLES = {
     "live_messages", "friend_requests", "user_statuses", "story_interactions",
     "messages", "unknown", "admin_drafts", "announcements",
 }
-REQUIRED_TABLES = tuple(TABLES.values())
+REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger'})
+OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger')
 
 
 def postgres_enabled() -> bool:
@@ -268,6 +272,15 @@ def init_postgres():
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_receiver_sender_id ON app_live_messages(receiver_id, sender_id, id)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_status_created ON app_friend_requests(status, created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_sender_receiver_status_created ON app_friend_requests(sender_id, receiver_id, status, created)")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_referral_profiles (
+            user_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, created DOUBLE PRECISION NOT NULL)""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_referrals (
+            referrer_id TEXT NOT NULL, referred_id TEXT PRIMARY KEY, created DOUBLE PRECISION NOT NULL,
+            status TEXT NOT NULL DEFAULT 'registered', paid_at DOUBLE PRECISION)""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_referrals_referrer_status ON app_referrals(referrer_id,status)")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_referral_reward_ledger (
+            user_id TEXT NOT NULL, milestone INTEGER NOT NULL, months INTEGER NOT NULL,
+            created DOUBLE PRECISION NOT NULL, PRIMARY KEY(user_id,milestone))""")
 
 
 def create_backup_file(sqlite_path):
@@ -292,7 +305,7 @@ def create_backup_file(sqlite_path):
         with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
                 manifest = {"format": "mayabandhan-postgres-json-v1", "tables": {}}
-                for table in REQUIRED_TABLES:
+                for table in (*REQUIRED_TABLES, *OPTIONAL_BACKUP_TABLES):
                     rows = conn.execute(f'SELECT * FROM "{table}"').fetchall()
                     cols = [d.name for d in conn.execute(f'SELECT * FROM "{table}" LIMIT 0').description]
                     data = [dict(zip(cols, row)) for row in rows]

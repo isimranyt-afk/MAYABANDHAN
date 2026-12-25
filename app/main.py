@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Optional
 import httpx
 from fastapi import FastAPI, HTTPException, Header, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -64,6 +64,10 @@ def init_db():
     user_cols=[r[1] for r in con.execute('PRAGMA table_info(users)').fetchall()]
     if 'about' not in user_cols: con.execute("ALTER TABLE users ADD COLUMN about TEXT NOT NULL DEFAULT ''")
     con.execute('CREATE TABLE IF NOT EXISTS auth_accounts (user_id TEXT PRIMARY KEY, email TEXT UNIQUE, phone TEXT UNIQUE, password_hash TEXT NOT NULL, created REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS referral_profiles (user_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, created REAL NOT NULL)')
+    con.execute("CREATE TABLE IF NOT EXISTS referrals (referrer_id TEXT NOT NULL, referred_id TEXT PRIMARY KEY, created REAL NOT NULL, status TEXT NOT NULL DEFAULT 'registered', paid_at REAL)")
+    con.execute('CREATE INDEX IF NOT EXISTS idx_referrals_referrer_status ON referrals(referrer_id,status)')
+    con.execute('CREATE TABLE IF NOT EXISTS referral_reward_ledger (user_id TEXT NOT NULL, milestone INTEGER NOT NULL, months INTEGER NOT NULL, created REAL NOT NULL, PRIMARY KEY(user_id,milestone))')
     con.execute('CREATE TABLE IF NOT EXISTS auth_remember_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_recovery_devices (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_password_resets (user_id TEXT PRIMARY KEY, phone TEXT NOT NULL, otp_hash TEXT NOT NULL, expires REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, verified_until REAL, created REAL NOT NULL)')
@@ -395,6 +399,30 @@ class AuthRegistrationOtpVerify(BaseModel):
     identifier:str=Field(min_length=5,max_length=254)
     otp:str=Field(min_length=4,max_length=4)
 
+@app.get('/r/{referral_token}')
+def open_referral_link(referral_token:str,request:Request):
+    # The attribution cookie is only consumed after a new account passes OTP verification.
+    if not re.fullmatch(r'[A-Za-z0-9_-]{8,80}',referral_token):
+        return RedirectResponse('/',status_code=302)
+    response=RedirectResponse('/',status_code=302)
+    current_uid=_auth_session(request)
+    existing=request.cookies.get('maya_referral')
+    c=db()
+    owner=c.execute('SELECT user_id FROM referral_profiles WHERE token=?',(referral_token,)).fetchone()
+    existing_owner=c.execute('SELECT user_id FROM referral_profiles WHERE token=?',(existing,)).fetchone() if existing else None
+    c.close()
+    if not owner:
+        return response
+    if current_uid and owner['user_id']==current_uid:
+        return response
+    # Keep the first valid referral attribution, but replace an invalid/stale cookie.
+    if existing_owner:
+        return response
+    response.set_cookie('maya_referral',referral_token,max_age=30*24*60*60,httponly=True,
+                        secure=request.url.scheme=='https',samesite='lax',path='/')
+    return response
+
+
 def _registration_otp_table():
     c=db()
     c.execute("""CREATE TABLE IF NOT EXISTS auth_registration_otps(
@@ -430,7 +458,7 @@ def auth_register_request_otp(x:AuthRegistrationOtpRequest):
     return {'ok':True,'otp':otp,'expires_in':300}
 
 @app.post('/api/auth/register/verify-otp')
-def auth_register_verify_otp(x:AuthRegistrationOtpVerify,response:Response):
+def auth_register_verify_otp(x:AuthRegistrationOtpVerify,response:Response,request:Request):
     kind,ident=_auth_identifier(x.identifier)
     c=_registration_otp_table()
     row=c.execute('SELECT name,password_hash,language,otp_hash,expires,attempts FROM auth_registration_otps WHERE identifier=?',(ident,)).fetchone()
@@ -445,11 +473,17 @@ def auth_register_verify_otp(x:AuthRegistrationOtpVerify,response:Response):
         c.execute('INSERT INTO auth_accounts(user_id,email,phone,password_hash,created) VALUES(?,?,?,?,?)',
             (uid,ident if kind=='email' else None,ident if kind=='phone' else None,row['password_hash'],time.time()))
         _ensure_official_welcome(c,uid,row['name'],row['language'])
+        referral_token=(request.cookies.get('maya_referral') or '').strip()
+        if referral_token and not uid.startswith('guest_'):
+            referrer=c.execute('SELECT user_id FROM referral_profiles WHERE token=?',(referral_token,)).fetchone()
+            if referrer and referrer['user_id']!=uid:
+                c.execute("INSERT INTO referrals(referrer_id,referred_id,created,status) VALUES(?,?,?,'registered') ON CONFLICT(referred_id) DO NOTHING",
+                          (referrer['user_id'],uid,time.time()))
         c.execute('DELETE FROM auth_registration_otps WHERE identifier=?',(ident,))
         c.commit()
     except sqlite3.IntegrityError:
         c.rollback();c.close();raise HTTPException(409,'এই ইমেইল বা মোবাইল নম্বরে অ্যাকাউন্ট আছে। লগইন করুন')
-    c.close();_auth_issue(response,uid)
+    c.close();response.delete_cookie('maya_referral',path='/',secure=request.url.scheme=='https',samesite='lax');_auth_issue(response,uid)
     remember_token=_auth_remember_issue(uid)
     recovery_device_token=_auth_recovery_device_issue(uid)
     return {'ok':True,'user_id':uid,'name':row['name'],'remember_token':remember_token,'recovery_device_token':recovery_device_token}
@@ -3641,8 +3675,9 @@ def get_live_profile(user_id:str,request:Request):
         friend=bool(c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,user_id)).fetchone())
         favorite=bool(c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,user_id)).fetchone())
         public_uid=_public_uid_map(c).get(row['id'])
+    referral_badges=_referral_public_badges(c).get(str(user_id),{}) if user_id!=OFFICIAL_LIVE_ID else {'membership_tier':'Official','referral_verified':False,'referral_rank':None}
     now=time.time();statuses=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC',(user_id,now)).fetchall()
-    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'is_friend':friend,'is_favorite':favorite},'statuses':[dict(s) for s in statuses]}
+    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'is_friend':friend,'is_favorite':favorite,**referral_badges},'statuses':[dict(s) for s in statuses]}
 
 @app.get('/api/live/users')
 def live_users(request:Request):
@@ -3673,12 +3708,13 @@ def live_users(request:Request):
     official_last=c.execute('SELECT max(created) FROM live_messages WHERE sender_id=? AND receiver_id=?',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
     official_story=bool(c.execute('SELECT 1 FROM user_statuses WHERE user_id=? AND expires>? LIMIT 1',(OFFICIAL_LIVE_ID,now)).fetchone())
     public_uids=_public_uid_map(c)
+    referral_badges=_referral_public_badges(c)
     official_friend=False
     official_favorite=False
     friend_map={}
     for fr in c.execute('SELECT user_id,friend_id FROM friends').fetchall(): friend_map.setdefault(fr['user_id'],[]).append(fr['friend_id'])
     c.commit();c.close()
-    people=[{'id':r['id'],'public_uid':public_uids.get(r['id']),'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'is_request_pending':bool(r['is_request_pending']),'unread_count':int(r['unread_count'] or 0),'last_message_at':r['last_message_at'],'is_official':False,'friend_ids':friend_map.get(r['id'],[]),'friend_count':len(friend_map.get(r['id'],[]))} for r in rows]
+    people=[{'id':r['id'],'public_uid':public_uids.get(r['id']),'name':r['name'] or 'বন্ধু','online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'is_request_pending':bool(r['is_request_pending']),'unread_count':int(r['unread_count'] or 0),'last_message_at':r['last_message_at'],'is_official':False,'friend_ids':friend_map.get(r['id'],[]),'friend_count':len(friend_map.get(r['id'],[])),**referral_badges.get(str(r['id']),{})} for r in rows]
     official={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','online':True,'has_status':official_story,'is_friend':False,'is_favorite':False,'is_request_pending':False,'unread_count':int(official_unread or 0),'last_message_at':official_last,'is_official':True,'friend_ids':[],'friend_count':0}
     people.append(official)
     people.sort(key=lambda u:(u.get('last_message_at') is not None,u.get('last_message_at') or 0),reverse=True)
@@ -3754,9 +3790,10 @@ def get_live_status(user_id:str,request:Request):
         if not target:
             c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     now=time.time()
+    referral_badges=_referral_public_badges(c).get(str(user_id),{}) if user_id!=OFFICIAL_LIVE_ID else {'membership_tier':'Official','referral_verified':False,'referral_rank':None}
     rows=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC LIMIT 20',(user_id,now)).fetchall()
     c.close()
-    return {'user':{'id':target['id'],'name':target['name'] or 'বন্ধু'},'statuses':[dict(r) for r in rows]}
+    return {'user':{'id':target['id'],'name':target['name'] or 'বন্ধু',**referral_badges},'statuses':[dict(r) for r in rows]}
 
 @app.post('/api/live/status')
 def create_live_status(x:UserStatusCreate,request:Request):
@@ -3854,14 +3891,76 @@ def _public_uid_map(c):
         used.add(candidate); result[user_id]=f'{candidate:06d}'
     return result
 
+
+# Referral and Rewards foundation. Paid rewards are intentionally driven only by a
+# verified payment event; screenshot uploads or link clicks never count as paid.
+_REFERRAL_TIERS=((500,'Super Ultra'),(250,'Premium Ultra'),(100,'Ultra'),(50,'Diamond'),(30,'Gold'),(15,'Silver'),(5,'Superstar Member'),(0,'Light Member'))
+
+def _referral_tier(count):
+    return next(label for threshold,label in _REFERRAL_TIERS if count>=threshold)
+
+def _referral_public_badges(c):
+    """Return the current public tier and rolling Top-10 badge for every account."""
+    rows=c.execute("""SELECT u.id,u.created,COUNT(r.referred_id) AS referral_count
+        FROM users u JOIN auth_accounts a ON a.user_id=u.id
+        LEFT JOIN referrals r ON r.referrer_id=u.id GROUP BY u.id,u.created""").fetchall()
+    ranked=sorted(rows,key=lambda x:(-int(x['referral_count'] or 0),float(x['created'] or 0),str(x['id'])))
+    result={}
+    for rank,row in enumerate(ranked,1):
+        count=int(row['referral_count'] or 0)
+        result[str(row['id'])]={'membership_tier':_referral_tier(count),
+            'referral_rank':rank if count>0 else None,
+            'referral_verified':bool(count>0 and rank<=10)}
+    return result
+
+def _ensure_referral_profile(c,user_id):
+    row=c.execute('SELECT token FROM referral_profiles WHERE user_id=?',(user_id,)).fetchone()
+    if row: return row['token']
+    token=secrets.token_urlsafe(18)
+    c.execute('INSERT INTO referral_profiles(user_id,token,created) VALUES(?,?,?) ON CONFLICT(user_id) DO NOTHING',
+              (user_id,token,time.time()))
+    row=c.execute('SELECT token FROM referral_profiles WHERE user_id=?',(user_id,)).fetchone()
+    return row['token']
+
+@app.get('/api/referrals/{user_id}')
+def get_referral_dashboard(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db()
+    token=_ensure_referral_profile(c,user_id)
+    c.commit()
+    own=c.execute("SELECT COUNT(*) AS total, SUM(CASE WHEN status='paid' THEN 1 ELSE 0 END) AS paid FROM referrals WHERE referrer_id=?",(user_id,)).fetchone()
+    earned=c.execute('SELECT COALESCE(SUM(months),0) AS months FROM referral_reward_ledger WHERE user_id=?',(user_id,)).fetchone()
+    rows=c.execute("""SELECT u.id,u.name,u.created,COUNT(r.referred_id) AS referral_count,
+        SUM(CASE WHEN r.status='paid' THEN 1 ELSE 0 END) AS paid_count
+        FROM users u JOIN auth_accounts a ON a.user_id=u.id
+        LEFT JOIN referrals r ON r.referrer_id=u.id
+        GROUP BY u.id,u.name,u.created HAVING COUNT(r.referred_id)>0""").fetchall()
+    ranked=sorted(rows,key=lambda x:(-int(x['referral_count'] or 0),float(x['created'] or 0),str(x['id'])))
+    rank=next((i+1 for i,x in enumerate(ranked) if x['id']==user_id),None)
+    leaderboard=[]
+    for i,row in enumerate(ranked[:200],1):
+        count=int(row['referral_count'] or 0)
+        leaderboard.append({'rank':i,'name':row['name'] or 'বন্ধু','referrals':count,
+                            'paid_subscribers':int(row['paid_count'] or 0),'verified':i<=10,
+                            'avatar_url':f"/api/public/profile/{row['id']}/avatar"})
+    own_count=int(own['total'] or 0)
+    result={'ok':True,'link':f"{str(request.base_url).rstrip('/')}/r/{token}",
+            'total_referrals':own_count,'successful_signups':own_count,
+            'paid_subscribers':int(own['paid'] or 0),'reward_months':int(earned['months'] or 0),
+            'rank':rank,'tier':_referral_tier(own_count),'verified':bool(rank and rank<=10),
+            'leaderboard':leaderboard,'own_rank':rank,
+            'payment_rewards_ready':False}
+    c.close()
+    return result
+
 @app.get('/api/profile/{user_id}')
 def get_profile(user_id:str,request:Request):
     require_user(request,user_id)
-    c=db(); row=c.execute('SELECT u.name,u.about,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); c.close()
+    c=db(); row=c.execute('SELECT u.name,u.about,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); referral_badges=_referral_public_badges(c).get(str(user_id),{}); c.close()
     if not row: raise HTTPException(404,'Profile not found')
     folder,key=_profile_avatar_path(user_id)
     avatar=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
-    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '', 'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
+    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '',**referral_badges,'avatar_url':f'/api/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
 
 @app.get('/api/public/profile/{user_id}/avatar')
 def get_public_profile_avatar(user_id:str,request:Request):
@@ -4433,6 +4532,9 @@ def delete_account(user_id:str,request:Request):
     c.execute('DELETE FROM photo_state WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM unknown WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM reminder_state WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM referrals WHERE referred_id=? OR referrer_id=?',(user_id,user_id))
+    c.execute('DELETE FROM referral_profiles WHERE user_id=?',(user_id,))
+    c.execute('DELETE FROM referral_reward_ledger WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM users WHERE id=?',(user_id,))
     c.commit(); c.close()
     return {'ok':True,'deleted':True}
