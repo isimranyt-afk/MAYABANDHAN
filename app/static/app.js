@@ -150,7 +150,8 @@ function referralTierIcon(tier){
 function appendReferralIdentity(container,user,{official=false}={}) {
  if(!container||!user)return;
  if(official){const v=document.createElement('i');v.className='live-verified-badge';v.textContent='✓';v.setAttribute('aria-label','Verified official account');container.appendChild(v);return}
- if(user.referral_verified){const v=document.createElement('i');v.className='live-verified-badge';v.textContent='✓';v.setAttribute('aria-label','Verified referral Top 10 badge');container.appendChild(v)}
+ const referral=!!user.referral_verified,quiz=!!user.quiz_verified;
+ if(referral||quiz){const v=document.createElement('i');v.className='live-verified-badge '+(referral&&quiz?'combined-tick':referral?'referral-tick':'quiz-tick');v.textContent='✓';v.setAttribute('aria-label',referral&&quiz?'Referral and Quiz verified':referral?'Referral verified':'Quiz verified');container.appendChild(v)}
  const tier=String(user.membership_tier||'').trim();
  if(tier&&tier!=='Official'){const tag=document.createElement('span');tag.className='maya-member-tier';const icon=document.createElement('span');icon.innerHTML=referralTierIcon(tier);const label=document.createElement('span');label.textContent=localizedReferralTier(tier);tag.append(icon,label);container.appendChild(tag)}
 }
@@ -509,7 +510,7 @@ async function loadUserProfile(){
  const name=$('#userProfileName'),phone=$('#userProfilePhone');
  const aboutInput=$('#userAboutInput'),aboutText=$('#userAboutText');if(aboutInput){aboutInput.value=profile.about||'';aboutInput.classList.add('hidden')}if(aboutText){aboutText.textContent=profile.about||window.mayaProfileEmptyAbout||'No About information yet.';aboutText.classList.remove('hidden')}$('#userAboutSave')?.classList.add('hidden')
  if(name)name.textContent=displayName;
- window.mayaOwnReferralIdentity=profile;const ownTier=$('#userMembershipTier'),ownBadge=$('#userReferralVerified');if(ownTier){ownTier.replaceChildren();const tier=profile.membership_tier||'Starter Member';const icon=document.createElement('span');icon.innerHTML=referralTierIcon(tier);const label=document.createElement('span');label.textContent=localizedReferralTier(tier);ownTier.append(icon,label);ownTier.classList.toggle('hidden',!profile.membership_tier)}if(ownBadge){ownBadge.classList.toggle('hidden',!profile.referral_verified);ownBadge.innerHTML=profile.referral_verified?'<span class="live-verified-badge" aria-label="Verified referral Top 10 badge">✓</span>':''}
+ window.mayaOwnReferralIdentity=profile;const ownTier=$('#userMembershipTier'),ownBadge=$('#userReferralVerified');if(ownTier){ownTier.replaceChildren();const tier=profile.membership_tier||'Starter Member';const icon=document.createElement('span');icon.innerHTML=referralTierIcon(tier);const label=document.createElement('span');label.textContent=localizedReferralTier(tier);ownTier.append(icon,label);ownTier.classList.toggle('hidden',!profile.membership_tier)}if(ownBadge){const rv=!!profile.referral_verified,qv=!!profile.quiz_verified;ownBadge.classList.toggle('hidden',!rv&&!qv);ownBadge.innerHTML=rv||qv?'<span class="live-verified-badge '+(rv&&qv?'combined-tick':rv?'referral-tick':'quiz-tick')+'" aria-label="Verified">✓</span>':''}
  if(phone)phone.textContent=profile.phone||profile.email||'—';
  const uidField=$('#userProfileUid');if(uidField)uidField.textContent=profile.public_uid||'—';
  renderUserAvatar();
