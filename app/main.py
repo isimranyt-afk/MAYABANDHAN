@@ -3989,9 +3989,15 @@ def _game_room_state(c,room_id):
         elif kind=='result' and actor in members: results[actor]={'id':actor,'score':payload.get('score',0),'elapsed':payload.get('elapsed',0),'created':ev['created']}
         elif kind=='finish': finished=True
         elif kind=='restart': player_states={}; results={}; finished=False
+    winner_id=None
+    if started and len(player_states)>=2:
+        survivors=[uid for uid,st in player_states.items() if st.get('alive',True) and int(st.get('hp',100))>0]
+        if len(survivors)<=1:
+            winner_id=survivors[0] if survivors else None
+            finished=True
     invitations={uid:invite for uid,invite in invitations.items() if time.time()-float(invite.get('created',0))<1800}
     ranked=sorted([dict(m,score=results.get(m['id'],{}).get('score',player_states.get(m['id'],{}).get('score',0)),elapsed=results.get(m['id'],{}).get('elapsed',0)) for m in members.values()],key=lambda m:(-m['score'],m['elapsed'] if m['elapsed'] else 999999))
-    return {'room_id':room_id,'game_id':p.get('game_id'),'host_id':host_id,'max_players':p.get('max_players',10),'members':list(members.values()),'pending_invites':list(invitations.keys()),'started_at':started,'seed':seed,'finished':finished,'player_states':player_states,'results':results,'ranking':ranked,'events':[ev for ev in events if ev['kind']!='voice'][-30:]}
+    return {'room_id':room_id,'game_id':p.get('game_id'),'host_id':host_id,'max_players':p.get('max_players',10),'members':list(members.values()),'pending_invites':list(invitations.keys()),'started_at':started,'seed':seed,'finished':finished,'winner_id':winner_id,'player_states':player_states,'results':results,'ranking':ranked,'events':[ev for ev in events if ev['kind']!='voice'][-30:]}
 
 @app.post('/api/games/rooms')
 def game_room_create(x:GameRoomCreate,request:Request):
@@ -4111,7 +4117,7 @@ def game_room_update_state(x:GameRoomAction,request:Request):
         distance=((float(attacker.get('x',0))-float(target.get('x',0)))**2+(float(attacker.get('z',0))-float(target.get('z',0)))**2)**0.5
         if distance>65:
             c.close(); raise HTTPException(409,'গুলি করার দূরত্বের বাইরে')
-        last_hit=c.execute("SELECT created FROM live_messages WHERE sender_id=? AND receiver_id=? AND content LIKE ? ORDER BY id DESC LIMIT 1",(me,state['host_id'],GAME_EVENT_PREFIX+'%')).fetchone()
+        last_hit=c.execute("SELECT created FROM live_messages WHERE sender_id=? AND receiver_id=? AND content LIKE ? AND content LIKE ? ORDER BY id DESC LIMIT 1",(me,state['host_id'],GAME_EVENT_PREFIX+'%','%\"action\":\"hit\"%')).fetchone()
         if last_hit:
             try:
                 raw=str(last_hit['content']); pos=raw.index(':',len(GAME_EVENT_PREFIX)); event=json.loads(raw[pos+1:])
