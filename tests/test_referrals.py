@@ -88,3 +88,15 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         c.commit()
         c.close()
         client.close()
+
+
+def test_referral_membership_tiers_unlock_every_twenty_referrals():
+    assert main._referral_tier(0) == "Light Member"
+    assert main._referral_tier(19) == "Light Member"
+    assert main._referral_tier(20) == "Superstar Member"
+    assert main._referral_tier(40) == "Silver"
+    assert main._referral_tier(60) == "Gold"
+    assert main._referral_tier(80) == "Diamond"
+    assert main._referral_tier(100) == "Ultra"
+    assert main._referral_tier(120) == "Premium Ultra"
+    assert main._referral_tier(140) == "Super Ultra"
