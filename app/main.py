@@ -3820,7 +3820,7 @@ def send_live_call_event(x:LiveCallEventCreate,request:Request):
     if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',x.call_id): raise HTTPException(400,'Invalid call ID')
     if x.receiver_id==me or x.receiver_id==OFFICIAL_LIVE_ID: raise HTTPException(400,'Invalid call participant')
     c=db()
-    target=c.execute('SELECT id,last_seen FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
+    target=c.execute('SELECT u.id,p.last_seen FROM users u LEFT JOIN live_presence p ON p.user_id=u.id WHERE u.id=? AND u.id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
     if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     if x.kind=='invite' and not (target['last_seen'] and target['last_seen']>time.time()-90):
         c.close()
