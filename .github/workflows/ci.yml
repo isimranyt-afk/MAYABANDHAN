@@ -16,4 +16,5 @@ jobs:
       - run: node --check app/static/app.js
       - run: node --check app/static/referrals.js
       - run: node --check app/static/quiz.js
+      - run: node --check app/static/games.js
       - run: pytest -q
