@@ -346,9 +346,9 @@ function mayaCallEnsureUI(){
   box.innerHTML='<header class="maya-live-call-head"><div class="maya-live-call-person"><div class="maya-live-call-avatar"></div><div><b class="maya-live-call-name"></b><small class="maya-live-call-state"></small></div></div><button type="button" class="maya-live-call-min" aria-label="Minimize call">×</button></header><div class="maya-live-call-media"><video class="maya-live-call-remote" autoplay playsinline></video><video class="maya-live-call-local" autoplay muted playsinline></video><div class="maya-live-call-audio">☎</div></div><div class="maya-live-call-status"></div><div class="maya-live-call-participants"></div><div class="maya-live-call-controls"><button type="button" class="maya-live-call-add">＋ Add Person</button><button type="button" class="maya-live-call-end">End</button></div>';
   panel.appendChild(box);
   const mini=document.createElement('button');mini.id='mayaLiveCallMini';mini.type='button';mini.className='maya-live-call-mini hidden';mini.textContent='☎ '+mayaCallText('কল চলছে','कॉल जारी है','Call active');panel.appendChild(mini);
-  box.querySelector('.maya-live-call-min').onclick=()=>{box.classList.add('hidden');mini.classList.remove('hidden');$('#liveUsersList')?.classList.remove('hidden');document.querySelector('.live-directory-tabs')?.classList.remove('hidden')};
-  mini.onclick=()=>{mini.classList.add('hidden');box.classList.remove('hidden');$('#liveUsersList')?.classList.add('hidden');document.querySelector('.live-directory-tabs')?.classList.add('hidden')};
-  box.querySelector('.maya-live-call-add').onclick=()=>{box.classList.add('hidden');mini.classList.remove('hidden');$('#liveUsersList')?.classList.remove('hidden');document.querySelector('.live-directory-tabs')?.classList.remove('hidden');toast(mayaCallText('অন্য ইউজারের পাশে কল বাটন চাপুন','दूसरे यूज़र के पास कॉल बटन दबाएँ','Tap a call button beside another user to invite them'))};
+  box.querySelector('.maya-live-call-min').onclick=()=>{box.classList.add('hidden');$('#liveUsersModal')?.classList.remove('maya-live-call-expanded');mini.classList.remove('hidden');$('#liveUsersList')?.classList.remove('hidden');document.querySelector('.live-directory-tabs')?.classList.remove('hidden')};
+  mini.onclick=()=>{mini.classList.add('hidden');box.classList.remove('hidden');$('#liveUsersModal')?.classList.add('maya-live-call-expanded');$('#liveUsersList')?.classList.add('hidden');document.querySelector('.live-directory-tabs')?.classList.add('hidden')};
+  box.querySelector('.maya-live-call-add').onclick=()=>{box.classList.add('hidden');$('#liveUsersModal')?.classList.remove('maya-live-call-expanded');mini.classList.remove('hidden');$('#liveUsersList')?.classList.remove('hidden');document.querySelector('.live-directory-tabs')?.classList.remove('hidden');toast(mayaCallText('অন্য ইউজারের পাশে কল বাটন চাপুন','दूसरे यूज़र के पास कॉल बटन दबाएँ','Tap a call button beside another user to invite them'))};
   box.querySelector('.maya-live-call-end').onclick=()=>mayaLiveCallEnd(true);
  }
  return box;
@@ -422,7 +422,7 @@ async function mayaStartLiveCall(user,kind){
   const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:kind==='video'});
   mayaLiveCall={id:crypto.randomUUID().replace(/-/g,''),kind,user,stream,peers:new Map(),outgoingInvites:new Set(),participants:new Set([uid,user.id]),after:0,initiator:true,started:Date.now(),connected:false};
   const box=mayaCallEnsureUI();if(!box)throw new Error('Live call panel unavailable');
-  box.classList.remove('hidden');$('#mayaLiveCallMini')?.classList.add('hidden');$('#liveUsersList')?.classList.add('hidden');document.querySelector('.live-directory-tabs')?.classList.add('hidden');mayaCallUpdateUI();
+  $('#liveUsersModal')?.classList.add('maya-live-call-expanded');box.classList.remove('hidden');$('#liveUsersModal')?.classList.add('maya-live-call-expanded');$('#mayaLiveCallMini')?.classList.add('hidden');$('#liveUsersList')?.classList.add('hidden');document.querySelector('.live-directory-tabs')?.classList.add('hidden');mayaCallUpdateUI();
   await mayaCallSend('invite',user.id,{kind,caller_name:displayName,caller_id:uid});
   mayaCallPoll();
  }catch(e){if(mayaLiveCall)await mayaLiveCallEnd(false);toast(e.message||mayaCallText('কল শুরু করা যায়নি','कॉल शुरू नहीं हो सकी','Could not start call'))}
@@ -434,7 +434,7 @@ async function mayaLiveCallEnd(sendEvent){
  call.peers.forEach(pc=>pc.close());call.stream?.getTracks().forEach(t=>t.stop());
  const seconds=Math.max(0,Math.floor((Date.now()-call.started)/1000));
  if(call.connected)for(const peerId of new Set([...(call.peers?.keys()||[]),call.user?.id].filter(Boolean)))api('/api/live/calls/log?receiver_id='+encodeURIComponent(peerId)+'&kind='+encodeURIComponent(call.participants?.size>2?'group':call.kind)+'&duration='+seconds+'&call_id='+encodeURIComponent(call.id),{method:'POST'}).catch(()=>{});
- const box=$('#mayaLiveCallPanel');box?.classList.add('hidden');$('#mayaLiveCallMini')?.classList.add('hidden');
+ const box=$('#mayaLiveCallPanel');box?.classList.add('hidden');$('#mayaLiveCallMini')?.classList.add('hidden');$('#liveUsersModal')?.classList.remove('maya-live-call-expanded');
  $('#liveUsersList')?.classList.remove('hidden');document.querySelector('.live-directory-tabs')?.classList.remove('hidden');
 }
 async function mayaPollIncomingCalls(){
@@ -452,7 +452,7 @@ async function mayaPollIncomingCalls(){
     const kind=invite.payload?.kind==='video'?'video':'audio',stream=await navigator.mediaDevices.getUserMedia({audio:true,video:kind==='video'});
     $('#liveUsersModal')?.classList.remove('hidden');startLivePolling();
     mayaLiveCall={id:invite.call_id,kind,user:caller,stream,peers:new Map(),outgoingInvites:new Set(),participants:new Set([uid,invite.from]),after:0,initiator:false,started:Date.now(),connected:false};
-    const box=mayaCallEnsureUI();box?.classList.remove('hidden');$('#mayaLiveCallMini')?.classList.add('hidden');$('#liveUsersList')?.classList.add('hidden');document.querySelector('.live-directory-tabs')?.classList.add('hidden');mayaCallUpdateUI();
+    const box=mayaCallEnsureUI();$('#liveUsersModal')?.classList.add('maya-live-call-expanded');box?.classList.remove('hidden');$('#mayaLiveCallMini')?.classList.add('hidden');$('#liveUsersList')?.classList.add('hidden');document.querySelector('.live-directory-tabs')?.classList.add('hidden');mayaCallUpdateUI();
     await mayaCallSend('accept',invite.from,{});mayaCallPoll();break;
    }catch(e){toast(e.message)}
   }
@@ -635,7 +635,7 @@ $('#liveAddFriend')?.addEventListener('click',async()=>{const value=prompt('য�
 $('#liveFriendsToggle')?.addEventListener('click',()=>{window.liveFriendsOnly=!window.liveFriendsOnly;$('#liveFriendsToggle').classList.toggle('active',window.liveFriendsOnly);renderLiveUsers(window.liveCachedUsers||[])});
 $('#liveUserProfileClose')?.addEventListener('click',()=>{liveProfileRequestToken++;$('#liveUserProfileModal').classList.add('hidden')});
 $('#liveUserProfileModal')?.addEventListener('click',e=>{if(e.target.id==='liveUserProfileModal'){liveProfileRequestToken++;e.currentTarget.classList.add('hidden')}});
-$('#liveUsersClose').onclick=()=>{if(mayaLiveCall){$('#mayaLiveCallPanel')?.classList.add('hidden');$('#mayaLiveCallMini')?.classList.remove('hidden');$('#liveUsersModal').classList.remove('hidden');toast(mayaCallText('কল চলছে—ছোট কল বাটন থেকে ফিরুন','कॉल जारी है—छोटे कॉल बटन से लौटें','Call active — return using the mini call button'));return}$('#liveUsersModal').classList.add('hidden');clearInterval(livePollTimer);liveChatEpoch++;liveOtherUser=null;updateLiveUnreadBadge()};
+$('#liveUsersClose').onclick=()=>{if(mayaLiveCall){$('#mayaLiveCallPanel')?.classList.add('hidden');$('#mayaLiveCallMini')?.classList.remove('hidden');$('#liveUsersModal').classList.remove('maya-live-call-expanded');$('#liveUsersModal').classList.remove('hidden');toast(mayaCallText('কল চলছে—ছোট কল বাটন থেকে ফিরুন','कॉल जारी है—छोटे कॉल बटन से लौटें','Call active — return using the mini call button'));return}$('#liveUsersModal').classList.add('hidden');clearInterval(livePollTimer);liveChatEpoch++;liveOtherUser=null;updateLiveUnreadBadge()};
 $('#liveBackToUsers').onclick=()=>{liveChatEpoch++;liveOtherUser=null;$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');document.querySelector('.live-directory-tabs')?.classList.remove('hidden');refreshLiveUsers();refreshLiveUnread()};
 $('#liveChatForm').onsubmit=async e=>{e.preventDefault();const input=$('#liveChatInput'),content=input.value.trim(),target=liveOtherUser?.id,epoch=liveChatEpoch;if(!content||!target)return;input.value='';try{const data=await api('/api/live/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiver_id:target,content})});if(epoch!==liveChatEpoch||liveOtherUser?.id!==target)return;renderLiveMessage(data.message);liveLastMessageId=Math.max(liveLastMessageId,data.message.id)}catch(err){if(epoch===liveChatEpoch&&liveOtherUser?.id===target){input.value=content;toast(err.message)}}};
 $('#liveUsersModal').addEventListener('click',e=>{if(e.target.id==='liveUsersModal')$('#liveUsersClose').click()});
