@@ -466,8 +466,8 @@ async function loadUserProfile(){
  displayName=profile.name||displayName;localStorage.maya_name=displayName;
  const name=$('#userProfileName'),phone=$('#userProfilePhone');
  const aboutInput=$('#userAboutInput'),aboutText=$('#userAboutText');if(aboutInput){aboutInput.value=profile.about||'';aboutInput.classList.add('hidden')}if(aboutText){aboutText.textContent=profile.about||window.mayaProfileEmptyAbout||'No About information yet.';aboutText.classList.remove('hidden')}$('#userAboutSave')?.classList.add('hidden')
- if(name){name.textContent=displayName;let meta=$('#userProfileRewardMeta');if(!meta){meta=document.createElement('span');meta.id='userProfileRewardMeta';meta.className='live-profile-reward-meta';name.insertAdjacentElement('afterend',meta)}meta.replaceChildren();appendReferralIdentity(meta,profile)}
- const ownTier=$('#userMembershipTier'),ownBadge=$('#userReferralVerified');if(ownTier)ownTier.textContent=profile.membership_tier||'';if(ownBadge){ownBadge.classList.toggle('hidden',!profile.referral_verified);ownBadge.innerHTML=profile.referral_verified?'<span class="live-verified-badge" aria-label="Verified">✓</span>':''}
+ if(name)name.textContent=displayName;
+ const ownTier=$('#userMembershipTier'),ownBadge=$('#userReferralVerified');if(ownTier)ownTier.textContent=localizedReferralTier(profile.membership_tier||'Light Member');if(ownBadge){ownBadge.classList.toggle('hidden',!profile.referral_verified);ownBadge.innerHTML=profile.referral_verified?'<span class="live-verified-badge" aria-label="Top 10 referral reward badge">✓</span>':''}
  if(phone)phone.textContent=profile.phone||profile.email||'—';
  const uidField=$('#userProfileUid');if(uidField)uidField.textContent=profile.public_uid||'—';
  renderUserAvatar();
