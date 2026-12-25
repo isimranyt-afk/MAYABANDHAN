@@ -1160,7 +1160,7 @@ html>#liveUsersModal{z-index:2147483643!important}
 
 /* Verification ticks stay visible on every Live identity avatar, alongside tier badges. */
 .live-verification-avatar-wrap{position:relative!important;overflow:visible!important}
-.live-verified-avatar-badge{position:absolute!important;right:-3px!important;bottom:-3px!important;z-index:8!important;display:grid!important;place-items:center!important;width:16px!important;height:16px!important;min-width:16px!important;padding:0!important;border:1.5px solid #fff!important;border-radius:50%!important;color:#fff!important;font:900 10px/1 Arial,sans-serif!important;box-sizing:border-box!important}
+.live-verified-avatar-badge{position:absolute!important;right:-3px!important;top:-3px!important;bottom:auto!important;z-index:8!important;display:grid!important;place-items:center!important;width:16px!important;height:16px!important;min-width:16px!important;padding:0!important;border:1.5px solid #fff!important;border-radius:50%!important;color:#fff!important;font:900 10px/1 Arial,sans-serif!important;box-sizing:border-box!important}
 .live-verified-avatar-badge.referral-tick{background:#ec4899!important;box-shadow:0 0 7px #ec489977!important}
 .live-verified-avatar-badge.quiz-tick{background:#16a34a!important;box-shadow:0 0 7px #16a34a77!important}
 .live-verified-avatar-badge.combined-tick{background:linear-gradient(90deg,#ec4899 0 50%,#16a34a 50% 100%)!important;box-shadow:0 0 7px #ffffff77!important}
