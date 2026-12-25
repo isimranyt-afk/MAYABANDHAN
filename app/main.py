@@ -3625,8 +3625,10 @@ def get_public_friend_list(user_id:str,request:Request):
       COALESCE(u.name,CASE WHEN f.friend_id=? THEN 'MAYABANDHAN' ELSE 'বন্ধু' END) AS name
       FROM friends f LEFT JOIN users u ON u.id=f.friend_id
       WHERE f.user_id=? ORDER BY name""",(OFFICIAL_LIVE_ID,user_id)).fetchall()
+    referral_badges=_referral_public_badges(c)
+    friends=[{'id':r['id'],'name':r['name'] or 'বন্ধু',**referral_badges.get(str(r['id']),{})} for r in rows]
     c.close()
-    return {'user':{'id':owner['id'],'name':owner['name'] or 'বন্ধু'},'friends':[dict(r) for r in rows],'can_manage':me==user_id}
+    return {'user':{'id':owner['id'],'name':owner['name'] or 'বন্ধু'},'friends':friends,'can_manage':me==user_id}
 
 @app.delete('/api/friends/{friend_id}')
 def remove_friend(friend_id:str,request:Request):
@@ -3836,7 +3838,8 @@ def get_story_interactions(status_id:int,request:Request):
     if not story: c.close(); raise HTTPException(404,'স্টোরি পাওয়া যায়নি')
     rows=c.execute("SELECT i.id,i.actor_id,i.kind,i.content,i.created,u.name FROM story_interactions i JOIN users u ON u.id=i.actor_id WHERE i.status_id=? ORDER BY i.id ASC",(status_id,)).fetchall()
     liked=any(r['actor_id']==me and r['kind']=='like' for r in rows)
-    result={'liked':liked,'like_count':sum(1 for r in rows if r['kind']=='like'),'comments':[{'id':r['id'],'user_id':r['actor_id'],'name':r['name'] or 'বন্ধু','content':r['content'],'created':r['created']} for r in rows if r['kind']=='comment']}
+    referral_badges=_referral_public_badges(c)
+    result={'liked':liked,'like_count':sum(1 for r in rows if r['kind']=='like'),'comments':[{'id':r['id'],'user_id':r['actor_id'],'name':r['name'] or 'বন্ধু','content':r['content'],'created':r['created'],**referral_badges.get(str(r['actor_id']),{})} for r in rows if r['kind']=='comment']}
     c.close()
     return result
 
@@ -3873,8 +3876,9 @@ def comment_on_story(status_id:int,x:StoryCommentCreate,request:Request):
     cur=c.execute("INSERT INTO story_interactions(status_id,actor_id,kind,content,created) VALUES(?,?,'comment',?,?)",(status_id,me,content,time.time()))
     c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,story['user_id'],_story_ref_message((actor['name'] if actor else '') or 'বন্ধু','comment',dict(story),content),time.time()))
     row=c.execute('SELECT id,created FROM story_interactions WHERE id=?',(cur.lastrowid,)).fetchone()
+    referral_badges=_referral_public_badges(c).get(str(me),{})
     c.commit();c.close()
-    return {'ok':True,'comment':{'id':row['id'],'user_id':me,'name':(actor['name'] if actor else '') or 'বন্ধু','content':content,'created':row['created']}}
+    return {'ok':True,'comment':{'id':row['id'],'user_id':me,'name':(actor['name'] if actor else '') or 'বন্ধু','content':content,'created':row['created'],**referral_badges}}
 
 
 def _public_uid_map(c):
