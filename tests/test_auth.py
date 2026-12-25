@@ -21,8 +21,12 @@ def test_register_login_session_and_logout(identifier,monkeypatch):
         })
         assert denied.status_code==401
 
-        created=client.post("/api/auth/register",json={
+        otp_request=client.post("/api/auth/register/request-otp",json={
             "identifier":identity,"password":"secure-test-password","name":"Auth Test"
+        })
+        assert otp_request.status_code==200,otp_request.text
+        created=client.post("/api/auth/register/verify-otp",json={
+            "identifier":identity,"otp":otp_request.json()["otp"]
         })
         assert created.status_code==200,created.text
         user_id=created.json()["user_id"]
@@ -33,7 +37,7 @@ def test_register_login_session_and_logout(identifier,monkeypatch):
         })
         assert setup.status_code==200,setup.text
 
-        duplicate=client.post("/api/auth/register",json={
+        duplicate=client.post("/api/auth/register/request-otp",json={
             "identifier":identity,"password":"secure-test-password","name":"Duplicate"
         })
         assert duplicate.status_code==409
