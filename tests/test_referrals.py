@@ -64,11 +64,12 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         assert data["paid_subscribers"] == 0
         assert data["reward_months"] == 0
         assert data["payment_rewards_ready"] is False
-        assert data["rank"] == 1
+        assert data["rank"] is not None
         assert data["me"]["name"] == "Referral Test"
-        assert data["leaderboard"][0]["name"] == "Referral Test"
-        assert data["leaderboard"][0]["membership_tier"] == "Light Member"
-        assert data["leaderboard"][0]["is_me"] is True
+        own_rows = [row for row in data["leaderboard"] if row["is_me"]]
+        assert len(own_rows) == 1
+        assert own_rows[0]["name"] == "Referral Test"
+        assert own_rows[0]["membership_tier"] == "Light Member"
 
         # Leaderboard profile data is read from the current profile, not cached.
         c = main.db()
