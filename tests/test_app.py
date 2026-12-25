@@ -467,3 +467,33 @@ def test_game_voice_event_cursor_does_not_skip_batches_over_100(monkeypatch):
     assert second.status_code == 200
     assert len(second.json()["events"]) == 5
     assert [e["data"]["sequence"] for e in first.json()["events"] + second.json()["events"]] == list(range(105))
+
+
+
+def test_game_room_pending_invites_reserve_capacity_on_accept(monkeypatch):
+    import uuid
+    import app.main as main
+
+    token = uuid.uuid4().hex
+    host_id = "ci_capacity_host_" + token
+    guest_id = "ci_capacity_guest_" + token
+    other_id = "ci_capacity_other_" + token
+    room_id = "ci_capacity_room_" + token
+    client.post("/api/setup", json={"user_id": guest_id, "name": "Guest", "character_id": 0})
+
+    c = main.db()
+    main._game_room_add(c, room_id, host_id, host_id, "create", {
+        "game_id": "gun", "max_players": 2, "host_name": "Host"
+    })
+    main._game_room_add(c, room_id, host_id, guest_id, "invite", {"game_id": "gun"})
+    # Simulate a second pending invite already recorded before this acceptance.
+    main._game_room_add(c, room_id, host_id, other_id, "invite", {"game_id": "gun"})
+    c.commit()
+    c.close()
+
+    monkeypatch.setattr(main, "_auth_session", lambda request: guest_id)
+    response = client.post("/api/games/rooms/respond", json={
+        "room_id": room_id, "accept": True
+    })
+    assert response.status_code == 409
+    assert response.json()["detail"] == "রুম পূর্ণ"
