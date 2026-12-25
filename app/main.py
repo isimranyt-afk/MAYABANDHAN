@@ -33,6 +33,7 @@ def purge_expired_chat_messages():
     try:
         regular=c.execute('DELETE FROM messages WHERE created IS NOT NULL AND created<=?',(cutoff,)).rowcount
         live=c.execute('DELETE FROM live_messages WHERE created<=?',(cutoff,)).rowcount
+        c.execute("DELETE FROM live_messages WHERE content LIKE 'MAYA_CALL_EVT:%' AND created<=?",(time.time()-7200,))
         c.commit()
         return int(regular or 0)+int(live or 0)
     finally:
@@ -3617,6 +3618,12 @@ class LiveMessageCreate(BaseModel):
     receiver_id:str=Field(min_length=8,max_length=100)
     content:str=Field(min_length=1,max_length=2000)
 
+class LiveCallEventCreate(BaseModel):
+    call_id:str=Field(min_length=16,max_length=80)
+    receiver_id:str=Field(min_length=8,max_length=100)
+    kind:str=Field(min_length=2,max_length=20)
+    payload:dict=Field(default_factory=dict)
+
 class UserStatusCreate(BaseModel):
     content:str=Field(min_length=1,max_length=500)
     icon:str=Field(default='💗',min_length=1,max_length=16)
@@ -3781,8 +3788,8 @@ def live_users(request:Request):
       EXISTS(SELECT 1 FROM friends f WHERE f.user_id=? AND f.friend_id=u.id) AS is_friend,
       EXISTS(SELECT 1 FROM live_favorites f WHERE f.user_id=? AND f.other_user_id=u.id) AS is_favorite,
       EXISTS(SELECT 1 FROM friend_requests fr WHERE fr.sender_id=? AND fr.receiver_id=u.id AND fr.status='pending' AND fr.created>?) AS is_request_pending,
-      (SELECT count(*) FROM live_messages m WHERE m.sender_id=u.id AND m.receiver_id=? AND m.read_at IS NULL) AS unread_count,
-      (SELECT max(m.created) FROM live_messages m WHERE (m.sender_id=u.id AND m.receiver_id=?) OR (m.sender_id=? AND m.receiver_id=u.id)) AS last_message_at
+      (SELECT count(*) FROM live_messages m WHERE m.sender_id=u.id AND m.receiver_id=? AND m.read_at IS NULL AND m.content NOT LIKE 'MAYA_CALL_EVT:%') AS unread_count,
+      (SELECT max(m.created) FROM live_messages m WHERE ((m.sender_id=u.id AND m.receiver_id=?) OR (m.sender_id=? AND m.receiver_id=u.id)) AND m.content NOT LIKE 'MAYA_CALL_EVT:%') AS last_message_at
       FROM users u JOIN auth_accounts a ON a.user_id=u.id
       LEFT JOIN live_presence p ON p.user_id=u.id
       WHERE u.id<>? ORDER BY last_message_at DESC NULLS LAST, is_favorite DESC, is_friend DESC, CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,me,me,now-1800,me,me,me,me,now-90)).fetchall()
@@ -3802,13 +3809,90 @@ def live_users(request:Request):
     people.sort(key=lambda u:(u.get('last_message_at') is not None,u.get('last_message_at') or 0),reverse=True)
     return {'users':people,'me':{'id':me,'name':(me_row['name'] if me_row else '') or 'বন্ধু','friend_ids':friend_map.get(me,[]),'friend_count':len(friend_map.get(me,[]))}}
 
+CALL_EVENT_PREFIX='MAYA_CALL_EVT:'
+CALL_EVENT_KINDS={'invite','accept','decline','offer','answer','ice','leave','end','participant'}
+
+@app.post('/api/live/calls/events')
+def send_live_call_event(x:LiveCallEventCreate,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    if x.kind not in CALL_EVENT_KINDS: raise HTTPException(400,'Invalid call event')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',x.call_id): raise HTTPException(400,'Invalid call ID')
+    if x.receiver_id==me or x.receiver_id==OFFICIAL_LIVE_ID: raise HTTPException(400,'Invalid call participant')
+    c=db()
+    target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
+    if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    membership=c.execute("SELECT 1 FROM live_messages WHERE content LIKE ? AND (sender_id=? OR receiver_id=?) LIMIT 1",(CALL_EVENT_PREFIX+x.call_id+':%',me,me)).fetchone()
+    if x.kind!='invite' and not membership:
+        c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
+    if x.kind=='invite' and not membership:
+        prior=c.execute("SELECT 1 FROM live_messages WHERE content LIKE ? LIMIT 1",(CALL_EVENT_PREFIX+x.call_id+':%',)).fetchone()
+        if prior: c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
+    body=json.dumps({'call_id':x.call_id,'kind':x.kind,'payload':x.payload,'from':me},ensure_ascii=False,separators=(',',':'))
+    c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,CALL_EVENT_PREFIX+x.call_id+':'+body,time.time()))
+    c.commit();c.close()
+    return {'ok':True}
+
+@app.get('/api/live/calls/incoming')
+def get_live_call_invites(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db()
+    rows=c.execute("SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND created>? ORDER BY id DESC LIMIT 30",(me,CALL_EVENT_PREFIX+'%:%',time.time()-180)).fetchall()
+    out=[]
+    for row in rows:
+        try:
+            raw=str(row['content']);payload=json.loads(raw[raw.index('{'):])
+            if payload.get('kind')=='invite':
+                responded=c.execute("SELECT 1 FROM live_messages WHERE sender_id=? AND content LIKE ? AND created>? LIMIT 1",(me,CALL_EVENT_PREFIX+payload.get('call_id','')+':%',row['created'])).fetchone()
+                if responded: continue
+                payload.update({'id':row['id'],'created':row['created']});out.append(payload)
+        except Exception:continue
+    c.close()
+    return {'invites':out}
+
+@app.get('/api/live/calls/events')
+def get_live_call_events(request:Request,call_id:str,after:int=0):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',call_id): raise HTTPException(400,'Invalid call ID')
+    c=db()
+    rows=c.execute('SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND id>? AND created>? ORDER BY id ASC LIMIT 100',(me,CALL_EVENT_PREFIX+call_id+':%',max(0,after),time.time()-7200)).fetchall()
+    c.close();events=[]
+    for row in rows:
+        try:
+            item=json.loads(str(row['content'])[len(CALL_EVENT_PREFIX+call_id+':'):])
+            item.update({'id':row['id'],'created':row['created']})
+            events.append(item)
+        except Exception: continue
+    return {'events':events}
+
+@app.post('/api/live/calls/log')
+def save_live_call_log(request:Request,receiver_id:str,kind:str,duration:int,call_id:str):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    if receiver_id==me or receiver_id==OFFICIAL_LIVE_ID or kind not in ('audio','video','group'):
+        raise HTTPException(400,'Invalid call log')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',call_id): raise HTTPException(400,'Invalid call ID')
+    c=db()
+    target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(receiver_id,)).fetchone()
+    if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    membership=c.execute("SELECT 1 FROM live_messages WHERE content LIKE ? AND ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) LIMIT 1",(CALL_EVENT_PREFIX+call_id+':%',me,receiver_id,receiver_id,me)).fetchone()
+    if not membership: c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
+    seconds=max(0,min(86400,int(duration)))
+    content='MAYA_CALL_LOG:'+json.dumps({'kind':kind,'duration':seconds,'minutes':seconds//60,'ended':True},separators=(',',':'))
+    cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,receiver_id,content,time.time()))
+    row=c.execute('SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
+    c.commit();c.close()
+    return {'message':dict(row)}
+
 @app.get('/api/live/unread')
 def live_unread_count(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     c=db()
     c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,time.time()))
-    count=c.execute('SELECT count(*) FROM live_messages WHERE receiver_id=? AND read_at IS NULL AND created>?',(me,time.time()-CHAT_RETENTION_SECONDS)).fetchone()[0]
+    count=c.execute("SELECT count(*) FROM live_messages WHERE receiver_id=? AND read_at IS NULL AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%'",(me,time.time()-CHAT_RETENTION_SECONDS)).fetchone()[0]
     c.close()
     return {'unread_count':int(count or 0)}
 
@@ -3827,12 +3911,12 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
     c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=?",(now,now-1800))
     if other_user_id!=OFFICIAL_LIVE_ID:
         presence=c.execute('SELECT last_seen FROM live_presence WHERE user_id=?',(other_user_id,)).fetchone()
-        if presence and presence['last_seen']>now-90:c.execute('UPDATE live_messages SET delivered_at=COALESCE(delivered_at,?) WHERE sender_id=? AND receiver_id=? AND delivered_at IS NULL',(now,me,other_user_id))
+        if presence and presence['last_seen']>now-90:c.execute("UPDATE live_messages SET delivered_at=COALESCE(delivered_at,?) WHERE sender_id=? AND receiver_id=? AND delivered_at IS NULL AND content NOT LIKE 'MAYA_CALL_EVT:%'",(now,me,other_user_id))
     rows=c.execute("""SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages
-      WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>? AND created>?
+      WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>? AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%'
       ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after),now-CHAT_RETENTION_SECONDS)).fetchall()
-    c.execute('UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL AND created>?',(time.time(),other_user_id,me,now-CHAT_RETENTION_SECONDS))
-    receipts=c.execute('SELECT id,read_at,delivered_at FROM live_messages WHERE sender_id=? AND receiver_id=? AND created>? ORDER BY id DESC LIMIT 200',(me,other_user_id,now-CHAT_RETENTION_SECONDS)).fetchall()
+    c.execute("UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%'",(time.time(),other_user_id,me,now-CHAT_RETENTION_SECONDS))
+    receipts=c.execute("SELECT id,read_at,delivered_at FROM live_messages WHERE sender_id=? AND receiver_id=? AND created>? AND content NOT LIKE 'MAYA_CALL_EVT:%' ORDER BY id DESC LIMIT 200",(me,other_user_id,now-CHAT_RETENTION_SECONDS)).fetchall()
     c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=? AND ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?))",(now,now-1800,me,other_user_id,other_user_id,me))
     friend_requests=c.execute('SELECT id,status FROM friend_requests WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)',(me,other_user_id,other_user_id,me)).fetchall()
     for fr in friend_requests:
@@ -3847,6 +3931,7 @@ def send_live_message(x:LiveMessageCreate,request:Request):
     if not me: raise HTTPException(401,'লগইন করুন')
     content=x.content.strip()
     if not content: raise HTTPException(400,'মেসেজ লিখুন')
+    if content.startswith(('MAYA_CALL_EVT:','MAYA_CALL_LOG:')): raise HTTPException(400,'Invalid message type')
     if x.receiver_id==me: raise HTTPException(400,'নিজেকে মেসেজ পাঠানো যাবে না')
     c=db()
     if x.receiver_id!=OFFICIAL_LIVE_ID:
