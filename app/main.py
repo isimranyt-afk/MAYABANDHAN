@@ -4117,11 +4117,11 @@ def game_room_update_state(x:GameRoomAction,request:Request):
         distance=((float(attacker.get('x',0))-float(target.get('x',0)))**2+(float(attacker.get('z',0))-float(target.get('z',0)))**2)**0.5
         if distance>65:
             c.close(); raise HTTPException(409,'গুলি করার দূরত্বের বাইরে')
-        last_hit=c.execute("SELECT created FROM live_messages WHERE sender_id=? AND receiver_id=? AND content LIKE ? AND content LIKE ? ORDER BY id DESC LIMIT 1",(me,state['host_id'],GAME_EVENT_PREFIX+'%','%\"action\":\"hit\"%')).fetchone()
+        last_hit=c.execute("SELECT created FROM live_messages WHERE sender_id=? AND receiver_id=? AND content LIKE ? AND content LIKE ? ORDER BY id DESC LIMIT 1",(me,state['host_id'],GAME_EVENT_PREFIX+'%','%\"kind\":\"hit\"%')).fetchone()
         if last_hit:
             try:
                 raw=str(last_hit['content']); pos=raw.index(':',len(GAME_EVENT_PREFIX)); event=json.loads(raw[pos+1:])
-                if event.get('kind')=='state' and event.get('payload',{}).get('action')=='hit' and time.time()-float(last_hit['created'])<0.35:
+                if event.get('kind')=='hit' and time.time()-float(last_hit['created'])<0.35:
                     c.close(); raise HTTPException(429,'গুলি করার গতি বেশি')
             except HTTPException: raise
             except Exception: pass
