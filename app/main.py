@@ -3928,7 +3928,7 @@ def _game_room_state(c,room_id):
     events=_game_room_events(c,room_id)
     if not events or events[0]['kind']!='create': return None
     first=events[0]; p=first['payload']; members={first['actor']:{'id':first['actor'],'name':p.get('host_name','বন্ধু'),'host':True,'ready':True}}
-    invitations={}
+    host_id=first['actor']; invitations={}
     started=None
     for ev in events[1:]:
         kind=ev['kind']; payload=ev['payload']; actor=ev['actor']
@@ -3936,8 +3936,12 @@ def _game_room_state(c,room_id):
         elif kind=='decline': invitations.pop(actor,None)
         elif kind=='join' and actor in invitations:
             members[actor]={'id':actor,'name':payload.get('name','বন্ধু'),'host':False,'ready':True}; invitations.pop(actor,None)
-        elif kind=='leave': members.pop(actor,None)
-        elif kind in ('start','restart') and actor==first['actor']: started=payload.get('started_at',ev['created'])
+        elif kind=='leave':
+            members.pop(actor,None)
+            if actor==host_id and members:
+                host_id=next(iter(members))
+                for member in members.values(): member['host']=(member['id']==host_id)
+        elif kind in ('start','restart') and actor==host_id: started=payload.get('started_at',ev['created'])
     player_states={}; results={}
     finished=False
     for ev in events[1:]:
@@ -3945,9 +3949,9 @@ def _game_room_state(c,room_id):
         if kind=='state' and actor in members: player_states[actor]={'id':actor,'x':payload.get('x',360),'y':payload.get('y',220),'score':payload.get('score',0),'life':payload.get('life',3),'action':payload.get('action','move'),'updated':ev['created']}
         elif kind=='result' and actor in members: results[actor]={'id':actor,'score':payload.get('score',0),'elapsed':payload.get('elapsed',0),'created':ev['created']}
         elif kind=='finish': finished=True
-        elif kind=='restart' and actor==first['actor']: player_states={}; results={}; finished=False
+        elif kind=='restart' and actor==host_id: player_states={}; results={}; finished=False
     ranked=sorted([dict(m,score=results.get(m['id'],{}).get('score',player_states.get(m['id'],{}).get('score',0)),elapsed=results.get(m['id'],{}).get('elapsed',0)) for m in members.values()],key=lambda m:(-m['score'],m['elapsed'] if m['elapsed'] else 999999))
-    return {'room_id':room_id,'game_id':p.get('game_id'),'host_id':first['actor'],'max_players':p.get('max_players',10),'members':list(members.values()),'pending_invites':list(invitations.keys()),'started_at':started,'finished':finished,'player_states':player_states,'results':results,'ranking':ranked,'events':[ev for ev in events if ev['kind']!='voice'][-30:]}
+    return {'room_id':room_id,'game_id':p.get('game_id'),'host_id':host_id,'max_players':p.get('max_players',10),'members':list(members.values()),'pending_invites':list(invitations.keys()),'started_at':started,'finished':finished,'player_states':player_states,'results':results,'ranking':ranked,'events':[ev for ev in events if ev['kind']!='voice'][-30:]}
 
 @app.post('/api/games/rooms')
 def game_room_create(x:GameRoomCreate,request:Request):
@@ -4001,6 +4005,7 @@ def game_room_respond(x:GameRoomRespond,request:Request):
     if not me: raise HTTPException(401,'লগইন করুন')
     c=db(); state=_game_room_state(c,x.room_id)
     if not state or me not in state['pending_invites']: c.close(); raise HTTPException(404,'আমন্ত্রণ পাওয়া যায়নি')
+    if x.accept and state['started_at']: c.close(); raise HTTPException(409,'ম্যাচ ইতিমধ্যে শুরু হয়েছে')
     if x.accept:
         if len(state['members'])>=state['max_players']: c.close(); raise HTTPException(409,'রুম পূর্ণ')
         row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
