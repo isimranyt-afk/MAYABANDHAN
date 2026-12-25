@@ -6277,11 +6277,23 @@ def _quiz_cycle(now=None):
     return cycle,(cycle+1)*600-stamp
 
 def _quiz_round_question_ids(c,cycle,now=None):
-    """Persist one global five-question set per 10-minute cycle; never reuse within 10 days."""
+    """Persist one global five-question set per 10-minute cycle; never reuse within 10 days.
+
+    Serialize round creation across app workers so two simultaneous requests cannot
+    reserve the same question for different cycles inside the 10-day cooldown.
+    """
+    if postgres_enabled():
+        c.execute('SELECT pg_advisory_xact_lock(2026122501)')
+    else:
+        c.execute('BEGIN IMMEDIATE')
     existing=c.execute('SELECT question_ids FROM quiz_rounds WHERE cycle_id=?',(cycle,)).fetchone()
     if existing:
-        try:return [str(x) for x in json.loads(existing['question_ids'])]
-        except Exception:return []
+        try:
+            result=[str(x) for x in json.loads(existing['question_ids'])]
+        except Exception:
+            result=[]
+        c.commit()
+        return result
     stamp=float(time.time() if now is None else now)
     cutoff=stamp-(10*24*60*60)
     eligible=c.execute("""SELECT q.id FROM quiz_questions q
@@ -6351,8 +6363,18 @@ def get_quiz_questions(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/answer')
 async def submit_quiz_answer(user_id:str,request:Request):
     require_user(request,user_id)
-    try:x=await request.json();qid=str(x.get('question_id',''));choice=int(x.get('choice',-1));cycle_id=int(x.get('cycle_id',-1));lang=x.get('language','en')
-    except Exception:raise HTTPException(400,'Invalid answer')
+    try:
+        x=await request.json()
+        qid=x.get('question_id','')
+        raw_choice=x.get('choice',-1)
+        raw_cycle=x.get('cycle_id',-1)
+        lang=x.get('language','en')
+    except Exception:
+        raise HTTPException(400,'Invalid answer')
+    if not isinstance(qid,str) or not qid or isinstance(raw_choice,bool) or not isinstance(raw_choice,int) or isinstance(raw_cycle,bool) or not isinstance(raw_cycle,int):
+        raise HTTPException(400,'Invalid answer')
+    choice=raw_choice
+    cycle_id=raw_cycle
     if lang not in ('bn','hi','en'):lang='en'
     current,remaining=_quiz_cycle()
     if cycle_id!=current:raise HTTPException(409,'This quiz round has ended. New questions are ready.')
