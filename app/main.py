@@ -3828,15 +3828,15 @@ def send_live_call_event(x:LiveCallEventCreate,request:Request):
         c.close()
         return {'ok':True,'delivered':False,'recipient_online':False}
     call_pattern=CALL_EVENT_PREFIX+x.call_id+':%'
-    if x.kind=='invite':
-        # A fresh invite must use a new call ID. Avoid the old OR membership scan
-        # on the hot path; the prefix index makes this collision check inexpensive.
-        prior=c.execute("SELECT 1 FROM live_messages WHERE content LIKE ? LIMIT 1",(call_pattern,)).fetchone()
-        if prior: c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
-    else:
-        membership=c.execute("SELECT 1 FROM live_messages WHERE content LIKE ? AND (sender_id=? OR receiver_id=?) LIMIT 1",(call_pattern,me,me)).fetchone()
-        if not membership:
-            c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
+    membership=c.execute(
+        "SELECT EXISTS(SELECT 1 FROM live_messages WHERE content LIKE ? AND (sender_id=? OR receiver_id=?)) AS is_member, "
+        "EXISTS(SELECT 1 FROM live_messages WHERE content LIKE ?) AS call_exists",
+        (call_pattern,me,me,call_pattern),
+    ).fetchone()
+    if x.kind!='invite' and not membership['is_member']:
+        c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
+    if x.kind=='invite' and not membership['is_member'] and membership['call_exists']:
+        c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
     body=json.dumps({'call_id':x.call_id,'kind':x.kind,'payload':x.payload,'from':me},ensure_ascii=False,separators=(',',':'))
     c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,CALL_EVENT_PREFIX+x.call_id+':'+body,time.time()))
     c.commit();c.close()
