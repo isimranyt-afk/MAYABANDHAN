@@ -65,11 +65,19 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         assert data["reward_months"] == 0
         assert data["payment_rewards_ready"] is False
         assert data["rank"] is not None
-        assert data["me"]["name"] == "Referral Test"
-        own_rows = [row for row in data["leaderboard"] if row["is_me"]]
-        assert len(own_rows) == 1
-        assert own_rows[0]["name"] == "Referral Test"
-        assert own_rows[0]["membership_tier"] == "Light Member"
+        assert data["tier"] == "Starter Member"
+        assert data["leaderboard"] == []
+
+        # Registration alone must not unlock paid-referral badges or ranking.
+        c = main.db()
+        c.execute("UPDATE referrals SET status=?,paid_at=? WHERE referred_id=?", ("paid", time.time(), referred_id))
+        c.commit()
+        c.close()
+        paid_data = client.get(f"/api/referrals/{referrer}").json()
+        assert paid_data["paid_subscribers"] == 1
+        assert paid_data["tier"] == "Light Member"
+        assert paid_data["leaderboard"][0]["name"] == "Referral Test"
+        assert paid_data["leaderboard"][0]["paid_subscribers"] == 1
 
         # Leaderboard profile data is read from the current profile, not cached.
         c = main.db()
@@ -105,13 +113,33 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         client.close()
 
 
-def test_referral_membership_tiers_unlock_every_twenty_referrals():
-    assert main._referral_tier(0) == "Light Member"
-    assert main._referral_tier(19) == "Light Member"
-    assert main._referral_tier(20) == "Superstar Member"
-    assert main._referral_tier(40) == "Silver"
-    assert main._referral_tier(60) == "Gold"
-    assert main._referral_tier(80) == "Diamond"
-    assert main._referral_tier(100) == "Ultra"
-    assert main._referral_tier(120) == "Premium Ultra"
-    assert main._referral_tier(140) == "Super Ultra"
+def test_referral_membership_tiers_use_paid_subscriber_thresholds():
+    assert main._referral_tier(0) == "Starter Member"
+    assert main._referral_tier(1) == "Light Member"
+    assert main._referral_tier(2) == "Light Member"
+    assert main._referral_tier(3) == "Superstar Member"
+    assert main._referral_tier(5) == "Silver"
+    assert main._referral_tier(8) == "Gold"
+    assert main._referral_tier(12) == "Diamond"
+    assert main._referral_tier(15) == "Ultra"
+    assert main._referral_tier(18) == "Premium Ultra"
+    assert main._referral_tier(20) == "Super Ultra"
+
+
+def test_referral_reward_credits_are_idempotent_at_paid_milestones():
+    referrer = "reward_test_" + uuid.uuid4().hex
+    c = main.db()
+    c.execute("INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,'friend',0,0,?)", (referrer, "Reward Test", time.time()))
+    c.execute("INSERT INTO auth_accounts(user_id,email,phone,password_hash,created) VALUES(?,?,NULL,?,?)", (referrer, "reward-" + uuid.uuid4().hex + "@example.com", "test-password-hash", time.time()))
+    for i in range(15):
+        c.execute("INSERT INTO referrals(referrer_id,referred_id,created,status,paid_at) VALUES(?,?,?,?,?)", (referrer, "paid-ref-" + uuid.uuid4().hex, time.time(), "paid", time.time()))
+    main._sync_referral_reward_credits(c, referrer, 15)
+    main._sync_referral_reward_credits(c, referrer, 15)
+    earned = c.execute("SELECT COALESCE(SUM(months),0) FROM referral_reward_ledger WHERE user_id=?", (referrer,)).fetchone()[0]
+    assert earned == 3
+    c.execute("DELETE FROM referral_reward_ledger WHERE user_id=?", (referrer,))
+    c.execute("DELETE FROM referrals WHERE referrer_id=?", (referrer,))
+    c.execute("DELETE FROM auth_accounts WHERE user_id=?", (referrer,))
+    c.execute("DELETE FROM users WHERE id=?", (referrer,))
+    c.commit()
+    c.close()
