@@ -3965,6 +3965,15 @@ def _referral_public_badges(c):
             'referral_verified':bool(admin_verified or (not bool(row['admin_revoked']) and count>0 and rank<=10)),
             'admin_verified':admin_verified,
             'referral_count':count,'paid_referrals':int(row['paid_count'] or 0)}
+    _ensure_quiz_schema(c)
+    quiz_rows=c.execute("""SELECT u.id,COALESCE(s.points,0) AS points
+        FROM users u JOIN auth_accounts a ON a.user_id=u.id
+        LEFT JOIN quiz_scores s ON s.user_id=u.id""").fetchall()
+    quiz_ranked=sorted(quiz_rows,key=lambda x:(-int(x['points'] or 0),str(x['id'])))
+    quiz_flags={str(row['id']):bool(int(row['points'] or 0)>=5 and rank<=10)
+        for rank,row in enumerate(quiz_ranked,1)}
+    for uid,item in result.items():
+        item['quiz_verified']=quiz_flags.get(uid,False)
     return result
 
 def _ensure_referral_profile(c,user_id):
@@ -6295,6 +6304,10 @@ async def submit_quiz_answer(user_id:str,request:Request):
     current,remaining=_quiz_cycle()
     if cycle_id!=current:raise HTTPException(409,'This quiz round has ended. New questions are ready.')
     c=db();_ensure_quiz_schema(c)
+    all_rows=c.execute('SELECT id FROM quiz_questions WHERE active=1 ORDER BY id').fetchall()
+    if not all_rows:c.close();raise HTTPException(404,'No quiz questions')
+    rng=random.Random(current);allowed={r['id'] for r in rng.sample(list(all_rows),min(5,len(all_rows)))}
+    if qid not in allowed:c.close();raise HTTPException(403,'Question is not in the current round.')
     row=c.execute('SELECT id,correct_index,text_bn,text_hi,text_en,options_bn,options_hi,options_en FROM quiz_questions WHERE id=? AND active=1',(qid,)).fetchone()
     if not row:c.close();raise HTTPException(404,'Question not found')
     options=json.loads(row[{'bn':'options_bn','hi':'options_hi','en':'options_en'}[lang]])
