@@ -79,6 +79,20 @@ body.admin-open #panel{min-height:100svh}
     <div class="qa-stat">ইউজার<strong id="userCount">—</strong></div>
     <div class="qa-stat">অজানা প্রশ্ন<strong id="unknownCount">—</strong></div>
   </div>
+
+  <section class="qa-card" id="quizBankCard">
+    <h2>Quiz Question Bank</h2>
+    <p class="qa-muted">তিন ভাষার Quiz প্রশ্নের JSON ফাইল এখানে আপলোড করুন। প্রতি ব্যাচে সর্বোচ্চ ৫০০টি প্রশ্ন পাঠানো হবে। এই টুল শুধু অ্যাডমিন সেশনে কাজ করবে।</p>
+    <div class="qa-stats" id="quizBankStats">
+      <div class="qa-stat">সক্রিয় প্রশ্ন<strong id="quizActiveCount">—</strong></div>
+      <div class="qa-stat">এখন ব্যবহারযোগ্য<strong id="quizAvailableCount">—</strong></div>
+      <div class="qa-stat">১০ দিনের প্রস্তুতি<strong id="quizReady">—</strong></div>
+    </div>
+    <label for="quizBankFile">JSON প্রশ্নের ফাইল</label>
+    <input id="quizBankFile" type="file" accept=".json,application/json">
+    <div class="qa-actions"><button id="quizBankImport" type="button">প্রশ্ন ইমপোর্ট করুন</button><button id="quizBankRefresh" type="button">স্ট্যাটাস রিফ্রেশ</button></div>
+    <p class="qa-status" id="quizBankStatus" aria-live="polite"></p>
+  </section>
   <section class="qa-card" id="adminBlueTickCard">
     <h2>Add Blue Tick</h2>
     <p class="qa-muted">৬ সংখ্যার UID দিয়ে সদস্য খুঁজুন। Continue চাপলে তার অ্যাকাউন্টে অফিসিয়াল ডিজাইনের Blue Tick যুক্ত হবে।</p>
@@ -142,7 +156,7 @@ async function loadPanel(){
   try{const s=await req('/api/admin/stats');$('qaCount').textContent=s.qa_records??0;$('userCount').textContent=s.users??0;$('unknownCount').textContent=s.unknown??0}
   catch(e){$('singleStatus').textContent=e.message}
 }
-async function start(){$('loginBtn').disabled=true;$('sendOtp').disabled=true;try{const cfg=await req('/api/admin/config');if(cfg.email){$('email').value=cfg.email;$('setupEmail').value=cfg.email}const configured=!!cfg.password_configured;$('loginBtn').disabled=!configured;$('showSetup').textContent=configured?'পাসওয়ার্ড রিসেট করুন':'প্রথমে অ্যাডমিন পাসওয়ার্ড তৈরি করুন';$('loginMsg').textContent=configured?'অ্যাডমিন ইমেইল যাচাই হয়েছে। পাসওয়ার্ড দিয়ে লগইন করুন।':'এখনও অ্যাডমিন পাসওয়ার্ড সেট করা নেই। প্রথমে OTP যাচাই করে পাসওয়ার্ড তৈরি করুন।';$('sendOtp').disabled=false}catch(e){$('loginMsg').textContent='অ্যাডমিন সেটিংস লোড হয়নি: '+e.message}try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel();await loadBlueTickStatus()}}catch(e){}}
+async function start(){$('loginBtn').disabled=true;$('sendOtp').disabled=true;try{const cfg=await req('/api/admin/config');if(cfg.email){$('email').value=cfg.email;$('setupEmail').value=cfg.email}const configured=!!cfg.password_configured;$('loginBtn').disabled=!configured;$('showSetup').textContent=configured?'পাসওয়ার্ড রিসেট করুন':'প্রথমে অ্যাডমিন পাসওয়ার্ড তৈরি করুন';$('loginMsg').textContent=configured?'অ্যাডমিন ইমেইল যাচাই হয়েছে। পাসওয়ার্ড দিয়ে লগইন করুন।':'এখনও অ্যাডমিন পাসওয়ার্ড সেট করা নেই। প্রথমে OTP যাচাই করে পাসওয়ার্ড তৈরি করুন।';$('sendOtp').disabled=false}catch(e){$('loginMsg').textContent='অ্যাডমিন সেটিংস লোড হয়নি: '+e.message}try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel();await loadBlueTickStatus();await loadQuizBankStats()}}catch(e){}}
 $('singleQaForm').addEventListener('submit',async e=>{
   e.preventDefault();const status=$('singleStatus');status.textContent='সেভ হচ্ছে…';
   try{const j=await req('/api/admin/answers',{method:'POST',body:JSON.stringify({question:$('singleQuestion').value,answer:$('singleAnswer').value})});status.textContent='সফল! প্রশ্ন–উত্তর যোগ হয়েছে। এই প্রশ্নের মোট উত্তর: '+j.answers_for_question;$('singleQuestion').value='';$('singleAnswer').value='';await loadPanel()}
@@ -211,6 +225,32 @@ async function loadBlueTickStatus(){
  }catch(e){list.textContent=e.message}
 }
 $('blueTickRefresh').onclick=loadBlueTickStatus;
+
+
+async function loadQuizBankStats(){
+ const status=$('quizBankStatus');
+ try{const s=await req('/api/admin/quiz/stats');$('quizActiveCount').textContent=Number(s.active_questions||0).toLocaleString();$('quizAvailableCount').textContent=Number(s.currently_available||0).toLocaleString();$('quizReady').textContent=s.ready?'প্রস্তুত':'প্রশ্ন কম';status.textContent='ন্যূনতম প্রয়োজন: '+Number(s.minimum_for_ten_days||7200).toLocaleString()+' | প্রস্তাবিত: '+Number(s.recommended_target||30000).toLocaleString()}
+ catch(e){status.textContent='Quiz bank status: '+e.message}
+}
+$('quizBankRefresh').onclick=loadQuizBankStats;
+$('quizBankImport').onclick=async()=>{
+ const button=$('quizBankImport'),file=$('quizBankFile').files[0],status=$('quizBankStatus');
+ if(!file){status.textContent='আগে JSON ফাইল নির্বাচন করুন।';return}
+ button.disabled=true;let inserted=0,duplicates=0,batches=0;
+ try{
+  const parsed=JSON.parse(await file.text());const questions=Array.isArray(parsed)?parsed:parsed.questions;
+  if(!Array.isArray(questions)||!questions.length)throw Error('JSON-এ questions array পাওয়া যায়নি।');
+  status.textContent='মোট '+questions.length.toLocaleString()+'টি প্রশ্ন যাচাই ও ইমপোর্ট শুরু হয়েছে…';
+  for(let i=0;i<questions.length;i+=500){
+   const batch=questions.slice(i,i+500);const result=await req('/api/admin/quiz/questions/import',{method:'POST',body:JSON.stringify({questions:batch})});
+   inserted+=Number(result.inserted||0);duplicates+=Number(result.skipped_duplicates||0);batches++;
+   status.textContent='ব্যাচ '+batches+' সম্পন্ন | ইমপোর্ট: '+inserted+' | ডুপ্লিকেট বাদ: '+duplicates+' | মোট ব্যাচ: '+Math.ceil(questions.length/500);
+  }
+  status.textContent='ইমপোর্ট সম্পন্ন! নতুন প্রশ্ন: '+inserted+' | ডুপ্লিকেট বাদ: '+duplicates+' | ব্যাচ: '+batches;
+  $('quizBankFile').value='';await loadQuizBankStats();
+ }catch(e){status.textContent='ইমপোর্ট থেমে গেছে: '+e.message+' | আগে সম্পন্ন ব্যাচগুলো ডেটাবেসে সেভ আছে; একই ফাইল আবার দিলে ডুপ্লিকেট বাদ যাবে।';await loadQuizBankStats()}
+ finally{button.disabled=false}
+};
 
 $('adminLogout').onclick=async()=>{try{await req('/api/admin/logout',{method:'POST'});location.reload()}catch(e){alert(e.message)}};
 
