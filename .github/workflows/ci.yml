@@ -18,4 +18,6 @@ jobs:
       - run: node --check app/static/quiz.js
       # Validate Games Zone multiplayer, leaderboard and voice client on every branch push.
       - run: node --check app/static/games.js
+      - run: node --check app/static/battle-royale.js
+      - run: node --check app/static/battle-royale-launcher.js
       - run: pytest -q
