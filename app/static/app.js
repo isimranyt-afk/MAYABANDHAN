@@ -621,6 +621,7 @@ mayaPollIncomingCalls();
 function renderLiveUsers(users){
  const box=$('#liveUsersList');if(!box)return;box.replaceChildren();
  const mine=window.liveCurrentUser;const selected=window.liveDirectoryTab||'all';
+ const middleName=value=>{const s=String(value||'Member');return s.length>14?s.slice(0,7)+'…'+s.slice(-5):s};
  const visible=selected==='friend'?users.filter(u=>u.is_friend&&!u.is_official):selected==='favorite'?users.filter(u=>u.is_favorite&&!u.is_official):users.filter(u=>!u.is_friend||u.is_official);
  if(!visible.length){const emptyText=selected==='friend'?(liveL('noFriends')):selected==='favorite'?(liveL('noFavorites')):liveUiText('empty');box.appendChild(liveText('p','live-empty',emptyText));return}
  visible.forEach(user=>{
@@ -629,7 +630,7 @@ function renderLiveUsers(users){
   setPublicProfileAvatar(avatar,user,{official:!!user.is_official});
   appendReferralAvatarBadge(avatar,user,{official:!!user.is_official});avatar.title=liveUiText('profile');avatar.style.cursor='pointer';avatar.addEventListener('click',e=>{e.stopPropagation();openLiveUserDestination(user)})
   const details=liveText('button','live-user-details','');details.type='button';
-  const nameLine=liveText('span','live-user-name-line','');nameLine.appendChild(liveText('b','',user.name));appendReferralIdentity(nameLine,user,{official:!!user.is_official});nameLine.style.cursor='pointer';nameLine.title=liveL('profile');nameLine.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openLiveUserProfile(user)});details.appendChild(nameLine);
+  const nameLine=liveText('span','live-user-name-line','');const visibleName=liveText('b','',middleName(user.name));visibleName.title=String(user.name||'');nameLine.appendChild(visibleName);appendReferralIdentity(nameLine,user,{official:!!user.is_official});nameLine.style.cursor='pointer';nameLine.title=liveL('profile');nameLine.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openLiveUserProfile(user)});details.appendChild(nameLine);
   details.appendChild(liveText('small',user.is_official?'is-online':user.online?'is-online':'',user.is_official?liveUiText('official'):user.online?liveUiText('online'):liveUiText('offline')));
   // Story presence is shown by the avatar ring; omit the redundant “Story available” label.
   if(user.is_friend)details.appendChild(liveText('small','live-friend-label',liveL('friend')));
