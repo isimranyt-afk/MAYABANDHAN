@@ -614,7 +614,7 @@ async function mayaPollIncomingCalls(){
    }catch(e){mayaCallRingtoneStop();api('/api/live/calls/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({call_id:invite.call_id,receiver_id:invite.from,kind:'decline',payload:{reason:'media_unavailable'}})}).catch(()=>{});if(mayaLiveCall?.id===invite.call_id)await mayaLiveCallEnd(false);toast(e.message)}
   }
  }catch(e){}
- mayaIncomingCallTimer=setTimeout(mayaPollIncomingCalls,document.hidden?1800:150);
+ mayaIncomingCallTimer=setTimeout(mayaPollIncomingCalls,document.hidden?6000:800);
 }
 mayaPollIncomingCalls();
 
