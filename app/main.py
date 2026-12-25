@@ -3980,6 +3980,9 @@ def _game_room_state(c,room_id):
             previous=player_states.get(actor,{})
             player_states[actor]={'id':actor,'x':payload.get('x',360),'y':payload.get('y',220),'z':payload.get('z',payload.get('y',220)),'rot':payload.get('rot',0),'score':payload.get('score',0),'life':previous.get('life',payload.get('life',100)),'hp':previous.get('hp',payload.get('hp',payload.get('life',100))),'alive':previous.get('alive',payload.get('alive',True)),'kills':previous.get('kills',payload.get('kills',0)),'action':payload.get('action','move'),'updated':ev['created']}
         elif kind=='hit' and actor in members:
+            shooter=player_states.get(actor,{})
+            shooter.update({'x':payload.get('x',shooter.get('x',90)),'y':payload.get('y',shooter.get('y',220)),'z':payload.get('z',shooter.get('z',0)),'rot':payload.get('rot',shooter.get('rot',0)),'updated':ev['created'],'action':'shoot'})
+            player_states[actor]=shooter
             target=player_states.get(payload.get('target_id'))
             if target and target.get('alive',True):
                 target['hp']=max(0,int(target.get('hp',100))-34)
@@ -4139,11 +4142,16 @@ def game_room_update_state(x:GameRoomAction,request:Request):
         attacker=state['player_states'].get(me)
         if not target or x.target_id==me or not target.get('alive',True) or not attacker or not attacker.get('alive',True) or (state.get('mode') in ('duo','squad') and next((m.get('team_id') for m in state['members'] if m['id']==x.target_id),None)==next((m.get('team_id') for m in state['members'] if m['id']==me),None)):
             c.close(); raise HTTPException(409,'টার্গেট আর ম্যাচে নেই')
-        distance=((float(attacker.get('x',0))-float(target.get('x',0)))**2+(float(attacker.get('z',0))-float(target.get('z',0)))**2)**0.5
+        elapsed=max(0.05,time.time()-float(attacker.get('updated',time.time())))
+        travel=((float(x.x-90)-float(attacker.get('x',90)-90))**2+(float(x.z)-float(attacker.get('z',0)))**2)**0.5
+        if travel>min(80,14*elapsed+3):
+            c.close(); raise HTTPException(429,'গুলি করার আগে স্বাভাবিক গতিতে চলুন')
+        attacker_x=float(x.x-90);attacker_z=float(x.z)
+        distance=((attacker_x-float(target.get('x',0)))**2+(attacker_z-float(target.get('z',0)))**2)**0.5
         if distance>65:
             c.close(); raise HTTPException(409,'গুলি করার দূরত্বের বাইরে')
-        bearing=math.atan2(float(target.get('x',0))-float(attacker.get('x',0)),float(target.get('z',0))-float(attacker.get('z',0)))
-        aim_delta=(bearing-float(attacker.get('rot',0))+math.pi)%(2*math.pi)-math.pi
+        bearing=math.atan2(float(target.get('x',0))-attacker_x,float(target.get('z',0))-attacker_z)
+        aim_delta=(bearing-float(x.rot)+math.pi)%(2*math.pi)-math.pi
         if abs(aim_delta)>0.95:
             c.close(); raise HTTPException(409,'টার্গেটের দিকে তাক করে গুলি করুন')
         last_hit=c.execute("SELECT created FROM live_messages WHERE sender_id=? AND receiver_id=? AND content LIKE ? AND content LIKE ? ORDER BY id DESC LIMIT 1",(me,state['host_id'],GAME_EVENT_PREFIX+x.room_id+':%','%\"kind\":\"hit\"%')).fetchone()
