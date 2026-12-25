@@ -6265,6 +6265,14 @@ def _ensure_quiz_schema(c):
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_rounds(cycle_id INTEGER PRIMARY KEY, question_ids TEXT NOT NULL, created REAL NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_question_usage(question_id TEXT PRIMARY KEY, last_used REAL NOT NULL, cycle_id INTEGER NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_migrations(name TEXT PRIMARY KEY, applied REAL NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_question_fingerprints(fingerprint TEXT PRIMARY KEY, question_id TEXT NOT NULL)""")
+    fingerprint_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='question_fingerprints_v1'").fetchone()
+    if not fingerprint_marker:
+        existing_questions=c.execute('SELECT id,text_en FROM quiz_questions').fetchall()
+        for existing_question in existing_questions:
+            fingerprint=hashlib.sha256(norm(existing_question['text_en']).encode('utf-8')).hexdigest()
+            c.execute('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',(fingerprint,str(existing_question['id'])))
+        c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('question_fingerprints_v1',?)",(time.time(),))
     count=c.execute('SELECT COUNT(*) AS n FROM quiz_questions').fetchone()['n']
     marker=c.execute("SELECT name FROM quiz_migrations WHERE name='seed_options_randomized_v1'").fetchone()
     if int(count or 0)==0:
@@ -6418,6 +6426,74 @@ async def submit_quiz_answer(user_id:str,request:Request):
     correct_answer=options[int(row['correct_index'])]
     c.close()
     return {'ok':True,'correct':correct,'correct_index':int(row['correct_index']),'correct_answer':correct_answer,'points':int(score['points'] or 0),'seconds_remaining':remaining}
+def _quiz_prepare_import_record(item):
+    if not isinstance(item,dict):
+        raise ValueError('Each question must be an object.')
+    category=str(item.get('category','')).strip()[:40]
+    texts=[item.get('text_bn'),item.get('text_hi'),item.get('text_en')]
+    if not category or any(not isinstance(v,str) or not 5<=len(v.strip())<=500 for v in texts):
+        raise ValueError('Each question needs a category and Bangla, Hindi and English text (5–500 characters).')
+    option_sets=[item.get('options_bn'),item.get('options_hi'),item.get('options_en')]
+    cleaned=[]
+    for options in option_sets:
+        if not isinstance(options,list) or len(options)!=4 or any(not isinstance(v,str) or not 1<=len(v.strip())<=160 for v in options):
+            raise ValueError('Every language must have exactly four non-empty options.')
+        values=[v.strip() for v in options]
+        if len({norm(v) for v in values})!=4:
+            raise ValueError('The four options must be distinct.')
+        cleaned.append(values)
+    correct=item.get('correct_index')
+    if isinstance(correct,bool) or not isinstance(correct,int) or correct not in range(4):
+        raise ValueError('correct_index must be 0, 1, 2 or 3.')
+    fingerprint=hashlib.sha256(norm(texts[2]).encode('utf-8')).hexdigest()
+    qid='q'+fingerprint[:24]
+    return (qid,category,*[v.strip() for v in texts],
+        json.dumps(cleaned[0],ensure_ascii=False),json.dumps(cleaned[1],ensure_ascii=False),
+        json.dumps(cleaned[2],ensure_ascii=False),correct,fingerprint)
+
+
+@app.get('/api/admin/quiz/stats')
+def admin_quiz_stats(request:Request):
+    require_admin(request)
+    c=db();_ensure_quiz_schema(c)
+    now=time.time()
+    active=int(c.execute('SELECT COUNT(*) AS n FROM quiz_questions WHERE active=1').fetchone()['n'] or 0)
+    available=int(c.execute("""SELECT COUNT(*) AS n FROM quiz_questions q LEFT JOIN quiz_question_usage u ON u.question_id=q.id
+        WHERE q.active=1 AND (u.question_id IS NULL OR u.last_used<=?)""",(now-10*86400,)).fetchone()['n'] or 0)
+    c.close()
+    return {'ok':True,'active_questions':active,'currently_available':available,
+        'minimum_for_ten_days':7200,'recommended_target':30000,'ready_for_ten_day_no_repeat':available>=7200}
+
+
+@app.post('/api/admin/quiz/questions/import')
+async def admin_import_quiz_questions(request:Request):
+    require_admin(request)
+    try:body=await request.json()
+    except Exception:raise HTTPException(400,'Invalid JSON body')
+    records=body.get('questions') if isinstance(body,dict) else None
+    if not isinstance(records,list) or not 1<=len(records)<=500:
+        raise HTTPException(400,'Send between 1 and 500 questions per batch.')
+    try:prepared=[_quiz_prepare_import_record(item) for item in records]
+    except ValueError as exc:raise HTTPException(422,str(exc))
+    c=db();_ensure_quiz_schema(c)
+    inserted=0;skipped=0
+    try:
+        for row in prepared:
+            qid,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct,fingerprint=row
+            mark=c.execute('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',(fingerprint,qid))
+            if mark.rowcount!=1:
+                skipped+=1
+                continue
+            c.execute('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1)',
+                (qid,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct))
+            inserted+=1
+        c.commit()
+    except Exception:
+        c.rollback();c.close();raise
+    c.close()
+    return {'ok':True,'inserted':inserted,'skipped_duplicates':skipped,'batch_size':len(prepared)}
+
+
 @app.get('/api/quiz/{user_id}/leaderboard')
 def get_quiz_leaderboard(user_id:str,request:Request):
     require_user(request,user_id)
