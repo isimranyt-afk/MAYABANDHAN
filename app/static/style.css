@@ -1167,3 +1167,8 @@ html>#liveUsersModal{z-index:2147483643!important}
 /* Live user profile must be a top-level sibling of the Live dialog, not trapped inside its stacking context. */
 html>#liveUserProfileModal.live-user-profile-modal{position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;overflow-y:auto!important;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))!important;}
 html>#liveUserProfileModal.live-user-profile-modal.hidden{display:none!important;}
+
+/* Live user profile is a true top layer, independent of the Live list/chat stacking context. */
+html>#liveUserProfileModal.live-user-profile-modal{position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid;align-content:start;justify-items:center;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 20px)!important;box-sizing:border-box;background:#080510ed!important}
+html>#liveUserProfileModal.live-user-profile-modal.hidden{display:none!important}
+html>#liveUserProfileModal .live-user-profile-card{margin:4vh auto 0;max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 36px);overflow-y:auto;overscroll-behavior:contain}
