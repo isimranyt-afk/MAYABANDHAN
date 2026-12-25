@@ -3810,7 +3810,7 @@ def live_users(request:Request):
     return {'users':people,'me':{'id':me,'name':(me_row['name'] if me_row else '') or 'বন্ধু','friend_ids':friend_map.get(me,[]),'friend_count':len(friend_map.get(me,[]))}}
 
 CALL_EVENT_PREFIX='MAYA_CALL_EVT:'
-CALL_EVENT_KINDS={'invite','accept','decline','offer','answer','ice','leave','end'}
+CALL_EVENT_KINDS={'invite','accept','decline','offer','answer','ice','leave','end','participant'}
 
 @app.post('/api/live/calls/events')
 def send_live_call_event(x:LiveCallEventCreate,request:Request):
