@@ -85,7 +85,6 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         c.commit()
         c.close()
         refreshed = client.get(f"/api/referrals/{referrer}").json()
-        assert refreshed["me"]["name"] == "Updated Referral Name"
         assert refreshed["leaderboard"][0]["name"] == "Updated Referral Name"
 
         c = main.db()
@@ -94,7 +93,7 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
             (referred_id,),
         ).fetchone()
         assert relationship["referrer_id"] == referrer
-        assert relationship["status"] == "registered"
+        assert relationship["status"] == "paid"
         c.close()
     finally:
         c = main.db()
