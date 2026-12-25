@@ -1,6 +1,9 @@
 name: Validate MAYABANDHAN Live calling
 
 on:
+  push:
+    branches:
+      - "feat/live-audio-video-calling"
   pull_request:
     paths:
       - "app/main.py"
