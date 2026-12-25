@@ -209,7 +209,7 @@ def test_disabled_external_ai_does_not_generate_or_share_personalized_replies(mo
     async def fake_provider(messages, character):
         calls.append(1)
         return f"personalized AI reply {len(calls)}", "Gemini"
-    monkeypatch.setattr(main, "qa_answer", lambda text: None)
+    monkeypatch.setattr(main, "qa_answer", lambda text, *args, **kwargs: None)
     monkeypatch.setattr(main, "profile_reply", lambda *args, **kwargs: None)
     monkeypatch.setattr(main, "ask_provider", fake_provider)
     question = "unique cross-user cache isolation phrase zqv 20261220"
