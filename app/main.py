@@ -3959,7 +3959,7 @@ def _game_room_state(c,room_id):
     if not events or events[0]['kind']!='create': return None
     first=events[0]; p=first['payload']; members={first['actor']:{'id':first['actor'],'name':p.get('host_name','বন্ধু'),'host':True,'ready':True,'team_id':1}}
     host_id=first['actor']; invitations={}
-    started=None; seed=None
+    started=None; seed=None; match_team_ids=set()
     for ev in events[1:]:
         kind=ev['kind']; payload=ev['payload']; actor=ev['actor']
         if kind=='invite': invitations[ev['target']]={'from':actor,'created':ev['created']}
@@ -3971,7 +3971,9 @@ def _game_room_state(c,room_id):
             if actor==host_id and members:
                 host_id=next(iter(members))
                 for member in members.values(): member['host']=(member['id']==host_id)
-        elif kind in ('start','restart') and actor==host_id: started=payload.get('started_at',ev['created']); seed=payload.get('seed')
+        elif kind in ('start','restart') and actor==host_id:
+            started=payload.get('started_at',ev['created']); seed=payload.get('seed')
+            match_team_ids={member.get('team_id',1) for member in members.values()}
     player_states={uid:{'id':uid,'x':90,'y':220,'z':0,'rot':0,'score':0,'life':100,'hp':100,'alive':True,'kills':0,'action':'idle','updated':time.time()} for uid in members}; results={}
     finished=False
     for ev in events[1:]:
@@ -4001,7 +4003,7 @@ def _game_room_state(c,room_id):
             winner_id=survivors[0] if survivors else None
             finished=True
         elif mode in ('duo','squad'):
-            all_teams={member.get('team_id',1) for member in members.values()}
+            all_teams=match_team_ids
             alive_teams={members[uid].get('team_id',1) for uid in survivors if uid in members}
             # Never award a win before the room has at least two opposing teams.
             if len(all_teams)>=2 and len(alive_teams)<=1:
