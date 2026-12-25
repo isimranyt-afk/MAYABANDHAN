@@ -24,13 +24,46 @@ ALL_CHARS=CHARS
 app=FastAPI(title='মায়া বন্ধন', version='1.0.0')
 app.mount('/static',StaticFiles(directory=str(BASE/'static')),name='static')
 
+CHAT_RETENTION_SECONDS=48*60*60
+_chat_cleanup_task=None
+
+def purge_expired_chat_messages():
+    cutoff=time.time()-CHAT_RETENTION_SECONDS
+    c=db()
+    try:
+        regular=c.execute('DELETE FROM messages WHERE created IS NOT NULL AND created<=?',(cutoff,)).rowcount
+        live=c.execute('DELETE FROM live_messages WHERE created<=?',(cutoff,)).rowcount
+        c.commit()
+        return int(regular or 0)+int(live or 0)
+    finally:
+        c.close()
+
+async def _chat_message_cleanup_loop():
+    while True:
+        try:
+            removed=purge_expired_chat_messages()
+            if removed: print(f'[CHAT_RETENTION] removed {removed} messages older than 48 hours')
+        except Exception as exc:
+            print(f'[CHAT_RETENTION] cleanup failed: {exc}')
+        await asyncio.sleep(300)
+
 @app.on_event('startup')
-def configure_data_dir():
-    global DB
+async def configure_data_dir():
+    global DB,_chat_cleanup_task
     DB=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'maya.db'
     DB.parent.mkdir(parents=True,exist_ok=True)
     init_db()
-    # Startup must be non-destructive: never clear user data or imported datasets.
+    # Only expired rows in the two chat-message tables are pruned.
+    _chat_cleanup_task=asyncio.create_task(_chat_message_cleanup_loop())
+
+@app.on_event('shutdown')
+async def stop_chat_message_cleanup():
+    global _chat_cleanup_task
+    if _chat_cleanup_task:
+        _chat_cleanup_task.cancel()
+        try: await _chat_cleanup_task
+        except asyncio.CancelledError: pass
+        _chat_cleanup_task=None
 
 def norm(s):
     s=unicodedata.normalize('NFC',str(s or '').lower())
@@ -90,6 +123,7 @@ def init_db():
     con.execute('CREATE INDEX IF NOT EXISTS idx_story_interactions_status ON story_interactions(status_id,created,id)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_user_statuses_active ON user_statuses(user_id,expires,id)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_live_messages_pair ON live_messages(sender_id,receiver_id,id)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_live_messages_created ON live_messages(created)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_auth_attempts_time ON auth_attempts(identity,attempted)')
     con.execute('CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, character_id INTEGER NOT NULL DEFAULT 0, role TEXT, content TEXT, created REAL, image_character INTEGER, image_index INTEGER, session_id TEXT NOT NULL DEFAULT "", content_type TEXT NOT NULL DEFAULT \'text\', metadata_json TEXT NOT NULL DEFAULT \'{}\')')
     cols=[r[1] for r in con.execute('PRAGMA table_info(messages)').fetchall()]
@@ -109,6 +143,7 @@ def init_db():
     con.execute('CREATE INDEX IF NOT EXISTS idx_multilingual_qa_lang_key ON multilingual_qa(language,key)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_qa_key ON romantic_qa(key)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_messages_user_character_id ON messages(user_id,character_id,id DESC)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_messages_created ON messages(created)')
     con.execute('CREATE TABLE IF NOT EXISTS dataset_migrations (name TEXT PRIMARY KEY, applied REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS reminder_state (user_id TEXT NOT NULL, character_id INTEGER NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id,character_id))')
     con.execute('CREATE TABLE IF NOT EXISTS input_translation_cache (question TEXT PRIMARY KEY, translation TEXT NOT NULL, created REAL NOT NULL)')
@@ -3247,7 +3282,7 @@ async def chat(x:Chat,request:Request):
     session_id=x.session_id.strip() or 'legacy'
     unknown_reply_used=False
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
-    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 120',(x.user_id,cid)).fetchall()
+    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? AND created>? ORDER BY id DESC LIMIT 120',(x.user_id,cid,time.time()-CHAT_RETENTION_SECONDS)).fetchall()
     cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close(); answer_db=db()
@@ -3408,7 +3443,7 @@ async def chat(x:Chat,request:Request):
 def history(user_id:str,character_id:int,request:Request,session_id:str=''):
     require_user(request,user_id)
     # Conversation continuity is per user + character, not per app-open session.
-    c=db(); rows=c.execute('SELECT role,content,created,image_character,image_index,content_type,metadata_json FROM messages WHERE user_id=? AND character_id=? ORDER BY id',(user_id,character_id)).fetchall(); c.close(); result=[]
+    c=db(); rows=c.execute('SELECT role,content,created,image_character,image_index,content_type,metadata_json FROM messages WHERE user_id=? AND character_id=? AND created>? ORDER BY id',(user_id,character_id,time.time()-CHAT_RETENTION_SECONDS)).fetchall(); c.close(); result=[]
     for row in rows:
         item=dict(row)
         try: item['metadata']=json.loads(item.pop('metadata_json') or '{}')
@@ -3773,7 +3808,7 @@ def live_unread_count(request:Request):
     if not me: raise HTTPException(401,'লগইন করুন')
     c=db()
     c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,time.time()))
-    count=c.execute('SELECT count(*) FROM live_messages WHERE receiver_id=? AND read_at IS NULL',(me,)).fetchone()[0]
+    count=c.execute('SELECT count(*) FROM live_messages WHERE receiver_id=? AND read_at IS NULL AND created>?',(me,time.time()-CHAT_RETENTION_SECONDS)).fetchone()[0]
     c.close()
     return {'unread_count':int(count or 0)}
 
@@ -3794,10 +3829,10 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
         presence=c.execute('SELECT last_seen FROM live_presence WHERE user_id=?',(other_user_id,)).fetchone()
         if presence and presence['last_seen']>now-90:c.execute('UPDATE live_messages SET delivered_at=COALESCE(delivered_at,?) WHERE sender_id=? AND receiver_id=? AND delivered_at IS NULL',(now,me,other_user_id))
     rows=c.execute("""SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages
-      WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>?
-      ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after))).fetchall()
-    c.execute('UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(time.time(),other_user_id,me))
-    receipts=c.execute('SELECT id,read_at,delivered_at FROM live_messages WHERE sender_id=? AND receiver_id=? ORDER BY id DESC LIMIT 200',(me,other_user_id)).fetchall()
+      WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>? AND created>?
+      ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after),now-CHAT_RETENTION_SECONDS)).fetchall()
+    c.execute('UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL AND created>?',(time.time(),other_user_id,me,now-CHAT_RETENTION_SECONDS))
+    receipts=c.execute('SELECT id,read_at,delivered_at FROM live_messages WHERE sender_id=? AND receiver_id=? AND created>? ORDER BY id DESC LIMIT 200',(me,other_user_id,now-CHAT_RETENTION_SECONDS)).fetchall()
     c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=? AND ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?))",(now,now-1800,me,other_user_id,other_user_id,me))
     friend_requests=c.execute('SELECT id,status FROM friend_requests WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)',(me,other_user_id,other_user_id,me)).fetchall()
     for fr in friend_requests:
@@ -5242,7 +5277,7 @@ async def chat_multilingual(x:Chat,request:Request):
         u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
     session_id=x.session_id.strip() or 'legacy'
     user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
-    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? ORDER BY id DESC LIMIT 20',(x.user_id,cid)).fetchall()
+    hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? AND created>? ORDER BY id DESC LIMIT 20',(x.user_id,cid,time.time()-CHAT_RETENTION_SECONDS)).fetchall()
     cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
     user_db.commit(); user_db.close()

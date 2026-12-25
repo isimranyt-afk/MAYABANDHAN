@@ -282,6 +282,8 @@ def init_postgres():
         # and pending-request checks do not scan growing tables.
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_receiver_read ON app_live_messages(receiver_id, read_at)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_receiver_sender_id ON app_live_messages(receiver_id, sender_id, id)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_created ON app_live_messages(created)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_messages_created ON app_messages(created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_status_created ON app_friend_requests(status, created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_sender_receiver_status_created ON app_friend_requests(sender_id, receiver_id, status, created)")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_admin_blue_ticks (user_id TEXT PRIMARY KEY, granted_at DOUBLE PRECISION NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE)""")

@@ -1158,3 +1158,7 @@ html>#liveUsersModal{z-index:2147483643!important}
 .live-user-avatar.has-character-status,.live-profile-avatar.has-character-status,.public-friend-avatar.has-character-status{outline:3px solid #168cff!important;outline-offset:3px!important;box-shadow:0 0 0 2px #fff,0 0 10px 4px #168cffb8,0 0 18px 5px #168cff70!important;border-radius:50%!important}
 #userStoryViewer.user-story-viewer{z-index:2147483647!important}
 
+
+/* Permanent purple verification mark for all AI companion character names. */
+.ai-character-purple-tick{display:inline-grid;place-items:center;flex:0 0 14px;width:14px;height:14px;margin-left:5px;border-radius:50%;background:#8b5cf6;color:#fff;font:900 9px/1 Arial,sans-serif;vertical-align:middle;box-shadow:0 0 0 2px #8b5cf633,0 0 8px #8b5cf655}
+#aiChatName .ai-character-purple-tick{width:15px;height:15px;flex-basis:15px}
