@@ -6307,8 +6307,9 @@ def _quiz_round_question_ids(c,cycle,now=None):
 
 def _quiz_public_rankings(c):
     rows=c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
+      EXISTS(SELECT 1 FROM user_statuses st WHERE st.user_id=u.id AND st.expires>?) AS has_status,
       EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified
-      FROM users u JOIN auth_accounts a ON a.user_id=u.id LEFT JOIN quiz_scores s ON s.user_id=u.id""").fetchall()
+      FROM users u JOIN auth_accounts a ON a.user_id=u.id LEFT JOIN quiz_scores s ON s.user_id=u.id""",(time.time(),)).fetchall()
     rows=sorted(rows,key=lambda x:(-int(x['points'] or 0),float(x['created'] or 0),str(x['id'])))
     return rows
 def _quiz_verified_map(c):
@@ -6385,7 +6386,7 @@ def get_quiz_leaderboard(user_id:str,request:Request):
             p=folder/(key+'.'+ext)
             if p.is_file():return f"/api/public/profile/{uid}/avatar?v={p.stat().st_mtime_ns}"
         return ''
-    board=[{'user_id':r['id'],'rank':i+1,'name':r['name'] or 'বন্ধু','points':int(r['points'] or 0),'quiz_verified':verified.get(str(r['id']),False),'referral_verified':ref_badges.get(str(r['id']),{}).get('referral_verified',False),'membership_tier':ref_badges.get(str(r['id']),{}).get('membership_tier','Starter Member'),'avatar':avatars.get(str(r['id'])) or _default_user_avatar(r['id']),'avatar_url':avatar_url(r['id'])} for i,r in enumerate(rows[:200])]
+    board=[{'user_id':r['id'],'rank':i+1,'name':r['name'] or 'বন্ধু','points':int(r['points'] or 0),'has_status':bool(r['has_status']),'quiz_verified':verified.get(str(r['id']),False),'referral_verified':ref_badges.get(str(r['id']),{}).get('referral_verified',False),'membership_tier':ref_badges.get(str(r['id']),{}).get('membership_tier','Starter Member'),'avatar':avatars.get(str(r['id'])) or _default_user_avatar(r['id']),'avatar_url':avatar_url(r['id'])} for i,r in enumerate(rows[:200])]
     own=next((r for r in rows if str(r['id'])==user_id),None)
     me={'rank':rank,'points':int(own['points'] or 0) if own else 0,'quiz_verified':verified.get(user_id,False),'referral_verified':ref_badges.get(user_id,{}).get('referral_verified',False)}
     c.close();return {'ok':True,'me':me,'leaderboard':board}
