@@ -4121,7 +4121,7 @@ def game_voice_ice_servers(request:Request):
 def game_voice_signal(x:GameVoiceSignal,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    if x.kind not in {'offer','answer','ice','leave'} or x.receiver_id==me: raise HTTPException(400,'Invalid voice signal')
+    if x.kind not in {'offer','answer','ice','leave','hello'} or x.receiver_id==me: raise HTTPException(400,'Invalid voice signal')
     if len(json.dumps(x.payload,ensure_ascii=False))>24000: raise HTTPException(413,'Voice signal too large')
     c=db(); state=_game_room_state(c,x.room_id)
     members=[m['id'] for m in state['members']] if state else []
@@ -4135,14 +4135,17 @@ def game_voice_events(room_id:str,request:Request,after:int=0):
     if not me: raise HTTPException(401,'লগইন করুন')
     c=db(); state=_game_room_state(c,room_id)
     if not state or me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(403,'ভয়েস চ্যাটের সদস্য নন')
-    rows=c.execute('SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND id>? AND created>? ORDER BY id ASC LIMIT 100',(me,GAME_EVENT_PREFIX+room_id+':%',max(0,after),time.time()-7200)).fetchall()
+    pattern=GAME_EVENT_PREFIX+room_id+':%'
+    cursor_row=c.execute('SELECT max(id) FROM live_messages WHERE receiver_id=? AND content LIKE ? AND created>?',(me,pattern,time.time()-7200)).fetchone()
+    cursor=int(cursor_row[0] or 0)
+    rows=c.execute('SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND id>? AND created>? ORDER BY id ASC LIMIT 100',(me,pattern,max(0,after),time.time()-7200)).fetchall()
     c.close(); out=[]
     for row in rows:
         try:
             raw=str(row['content']); event=json.loads(raw[len(GAME_EVENT_PREFIX+room_id+':'):])
             if event.get('kind')=='voice': out.append({'id':row['id'],'from':row['sender_id'],'kind':event['payload'].get('signal_type'),'data':event['payload'].get('data',{})})
         except Exception: continue
-    return {'events':out}
+    return {'events':out,'cursor':cursor}
 
 @app.post('/api/games/rooms/{room_id}/leave')
 def game_room_leave(room_id:str,request:Request):
