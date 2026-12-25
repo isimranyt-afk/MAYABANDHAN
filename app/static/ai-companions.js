@@ -103,7 +103,7 @@ function render(){
    item.append(b,label);orbit.append(item);
   });
  }else{
-  cats.forEach((c,i)=>{const b=orbit.children[i]?.querySelector('.ai-category-button');if(b){b.setAttribute('aria-label',c[l]||c.en);b.title=c[l]||c.en;}});
+  cats.forEach((c,i)=>{const item=orbit.children[i],b=item?.querySelector('.ai-category-button'),label=item?.querySelector('.ai-category-short-label'),name=c[l]||c.en;if(b){b.setAttribute('aria-label',name);b.title=name;}if(label)label.textContent=name;});
  }
  const list=$('#aiGirlList'),screen=$('#aiCompanionScreen');if(screen&&!screen.classList.contains('hidden')){$('#aiScreenTitle').textContent=cats[activeCat][l]||cats[activeCat].en;$('#aiScreenSub').textContent=l==='bn'?'২০ জন চরিত্র':l==='hi'?'२० किरदार':(words[l]||words.en).characters.replace('{n}','20');if(activeGirl){$('#aiChatInput').placeholder=tr('type');$('#aiChatName').setAttribute('aria-label',l==='bn'?'প্রোফাইল খুলুন':l==='hi'?'प्रोफ़ाइल खोलें':(words[l]||words.en).profileOpen);$('#aiChatBack').setAttribute('aria-label',l==='bn'?'ফিরে যাও':l==='hi'?'वापस जाएँ':(words[l]||words.en).back);$('#aiChatSend').setAttribute('aria-label',l==='bn'?'পাঠান':l==='hi'?'भेजें':(words[l]||words.en).send);const online=isOnline(activeGirl);$('#aiChatStatus').textContent=presenceLabel(online);$('#aiChatStatus').className=online?'is-online':'is-offline';if(!$('#aiProfilePane')?.classList.contains('hidden'))openProfile(activeGirl);}}if(list&&screen&&!screen.classList.contains('hidden'))renderGirls();
 }
