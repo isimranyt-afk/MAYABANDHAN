@@ -3894,7 +3894,7 @@ def _public_uid_map(c):
 
 # Referral and Rewards foundation. Paid rewards are intentionally driven only by a
 # verified payment event; screenshot uploads or link clicks never count as paid.
-_REFERRAL_TIERS=((140,'Super Ultra'),(120,'Premium Ultra'),(100,'Ultra'),(80,'Diamond'),(60,'Gold'),(40,'Silver'),(20,'Superstar Member'),(0,'Light Member'))
+_REFERRAL_TIERS=((20,'Super Ultra'),(18,'Premium Ultra'),(15,'Ultra'),(12,'Diamond'),(8,'Gold'),(5,'Silver'),(3,'Superstar Member'),(0,'Light Member'))
 
 def _referral_tier(count):
     return next(label for threshold,label in _REFERRAL_TIERS if count>=threshold)
@@ -3946,7 +3946,7 @@ def get_referral_dashboard(user_id:str,request:Request):
         count=int(row['referral_count'] or 0)
         leaderboard.append({'user_id':row['id'],'rank':i,'name':row['name'] or 'বন্ধু',
             'referrals':count,'paid_subscribers':int(row['paid_count'] or 0),
-            'tier':_referral_tier(count),'membership_tier':_referral_tier(count),'verified':i<=10,
+            'tier':_referral_tier(count),'verified':i<=10,
             'avatar_url':f"/api/public/profile/{row['id']}/avatar"})
     own_count=int(own['total'] or 0)
     thresholds=[1,3,5,8,12,15,18,20]
@@ -3956,7 +3956,7 @@ def get_referral_dashboard(user_id:str,request:Request):
     result={'ok':True,'link':f"{str(request.base_url).rstrip('/')}/r/{token}",
             'total_referrals':own_count,'successful_signups':own_count,
             'paid_subscribers':int(own['paid'] or 0),'reward_months':int(earned['months'] or 0),
-            'rank':rank,'tier':_referral_tier(own_count),'membership_tier':_referral_tier(own_count),'verified':bool(own_count>0 and rank and rank<=10),
+            'rank':rank,'tier':_referral_tier(own_count),'verified':bool(own_count>0 and rank and rank<=10),
             'leaderboard':leaderboard,'own_rank':rank,'badges':badges,
             'next_badge_at':next_badge,'referrals_to_next_badge':max(0,next_badge-own_count) if next_badge else 0,
             'payment_rewards_ready':False}
