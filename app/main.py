@@ -407,10 +407,16 @@ def open_referral_link(referral_token:str,request:Request):
     response=RedirectResponse('/',status_code=302)
     current_uid=_auth_session(request)
     existing=request.cookies.get('maya_referral')
-    if existing:
+    c=db()
+    owner=c.execute('SELECT user_id FROM referral_profiles WHERE token=?',(referral_token,)).fetchone()
+    existing_owner=c.execute('SELECT user_id FROM referral_profiles WHERE token=?',(existing,)).fetchone() if existing else None
+    c.close()
+    if not owner:
         return response
-    c=db(); owner=c.execute('SELECT user_id FROM referral_profiles WHERE token=?',(referral_token,)).fetchone(); c.close()
-    if current_uid and owner and owner['user_id']==current_uid:
+    if current_uid and owner['user_id']==current_uid:
+        return response
+    # Keep the first valid referral attribution, but replace an invalid/stale cookie.
+    if existing_owner:
         return response
     response.set_cookie('maya_referral',referral_token,max_age=30*24*60*60,httponly=True,
                         secure=request.url.scheme=='https',samesite='lax',path='/')
