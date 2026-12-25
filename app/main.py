@@ -3539,6 +3539,14 @@ def _ensure_user_avatar_table(c):
     c.execute('''CREATE TABLE IF NOT EXISTS user_avatar_choices(
         user_id TEXT PRIMARY KEY, avatar TEXT NOT NULL, updated REAL NOT NULL)''')
 
+def _default_user_avatar(user_id):
+    # Match the browser's deterministic fallback so every leaderboard member
+    # has a stable public avatar even before they explicitly choose one.
+    value=0
+    for ch in str(user_id):
+        value=(value*31+ord(ch)) & 0xffffffff
+    return USER_AVATAR_CHOICES[value % len(USER_AVATAR_CHOICES)]
+
 def _user_avatar_map(c):
     _ensure_user_avatar_table(c)
     return {str(row['user_id']):str(row['avatar']) for row in c.execute('SELECT user_id,avatar FROM user_avatar_choices').fetchall()}
@@ -4020,7 +4028,7 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
             'referrals':signup_count,'paid_subscribers':paid,'successful_signups':signup_count,
             'tier':_referral_tier(signup_count),'verified':bool(row['admin_verified'] or (not bool(row['admin_revoked']) and signup_count>0 and i<=10)),
             'admin_verified':bool(row['admin_verified']),
-            'avatar':avatar_map.get(str(row['id']),''),'avatar_url':_leader_avatar_url(row['id'])})
+            'avatar':avatar_map.get(str(row['id'])) or _default_user_avatar(row['id']),'avatar_url':_leader_avatar_url(row['id'])})
     own_row=next((row for row in rows if row['id']==user_id),None)
     signup_count=int(own['total'] or 0)
     own_tier=_referral_tier(signup_count)
@@ -4028,7 +4036,7 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
         'rank':rank,'paid_subscribers':paid_count,'successful_signups':signup_count,
         'tier':own_tier,'verified':bool((own_row and own_row['admin_verified']) or (not bool(own_row and own_row['admin_revoked']) and signup_count>0 and rank and rank<=10)),
         'admin_verified':bool(own_row and own_row['admin_verified']),
-        'avatar':avatar_map.get(str(user_id),''),'avatar_url':_leader_avatar_url(user_id)}
+        'avatar':avatar_map.get(str(user_id)) or _default_user_avatar(user_id),'avatar_url':_leader_avatar_url(user_id)}
     thresholds=[0,1,3,5,8,12,15,18,20]
     tier_names=['Starter Member','Light Member','Superstar Member','Silver','Gold','Diamond','Ultra','Premium Ultra','Super Ultra']
     badges=[{'level':i,'name':tier_names[i],'threshold':threshold,'earned':signup_count>=threshold,
