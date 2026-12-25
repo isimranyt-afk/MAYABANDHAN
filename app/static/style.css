@@ -1456,3 +1456,94 @@ html>body>.maya-incoming-call-overlay{position:fixed!important;inset:0!important
 /* Status/story viewers must be fixed to the viewport and sit above every app page. */
 body>.character-status-viewer{position:fixed!important;inset:0!important;top:0!important;left:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;box-sizing:border-box!important;z-index:2147483646!important;overflow-y:auto!important;overscroll-behavior:contain!important}
 body>#userStoryViewer.user-story-viewer{position:fixed!important;inset:0!important;top:0!important;left:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;box-sizing:border-box!important;z-index:2147483646!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+
+
+/* Unified single-line identity rows: leaderboard, Live directory and chat actions. */
+.ref-leader-row,.ref-leader-row.quiz-board-row{
+ display:flex!important;flex-flow:row nowrap!important;align-items:center!important;
+ gap:clamp(3px,1vw,7px)!important;width:100%!important;min-width:0!important;
+ min-height:48px!important;padding:5px 6px!important;overflow:hidden!important;
+}
+.ref-leader-row>.ref-leader-rank{flex:0 0 25px!important;width:25px!important;min-width:25px!important;
+ height:28px!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ font-size:11px!important;line-height:1!important;margin:0!important}
+.ref-leader-row>.ref-leader-avatar-button{flex:0 0 36px!important;width:36px!important;height:36px!important;
+ min-width:36px!important;min-height:36px!important;align-self:center!important;margin:0!important}
+.ref-leader-row>.ref-leader-avatar-button .ref-leader-avatar-wrap{width:34px!important;height:34px!important;
+ flex:0 0 34px!important;margin:0!important}
+.ref-leader-row .ref-leader-name{
+ display:flex!important;flex:1 1 0!important;flex-flow:row nowrap!important;align-items:center!important;
+ justify-content:flex-start!important;gap:3px!important;min-width:0!important;max-width:none!important;
+ overflow:hidden!important;white-space:nowrap!important;line-height:1.1!important
+}
+.ref-leader-row .ref-leader-profile-link{
+ display:inline-flex!important;align-items:center!important;flex:0 1 auto!important;min-width:0!important;
+ max-width:100%!important;width:auto!important;overflow:hidden!important;text-overflow:ellipsis!important;
+ white-space:nowrap!important;line-height:1.15!important;font-size:clamp(9px,2.7vw,12px)!important
+}
+.ref-leader-row .ref-leader-meta{
+ display:inline!important;flex:0 0 auto!important;width:auto!important;max-width:40%!important;min-width:0!important;
+ margin:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+ font-size:clamp(7px,1.9vw,9px)!important;line-height:1!important
+}
+.ref-leader-row .maya-member-badge-inline,.ref-leader-row .live-verified-badge{
+ flex:0 0 13px!important;width:13px!important;height:13px!important;min-width:13px!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:0 1px!important
+}
+.ref-leader-row .maya-leader-actions{
+ display:flex!important;flex:0 0 auto!important;flex-flow:row nowrap!important;align-items:center!important;
+ justify-content:flex-end!important;gap:3px!important;min-width:0!important;max-width:none!important;white-space:nowrap!important
+}
+.ref-leader-row .maya-leader-actions button{
+ flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:none!important;
+ padding:4px clamp(3px,1vw,6px)!important;font-size:clamp(7px,1.8vw,9px)!important;
+ line-height:1!important;white-space:nowrap!important
+}
+.live-user-row{
+ display:grid!important;grid-template-columns:36px minmax(0,1fr) auto!important;
+ align-items:center!important;gap:5px!important;width:100%!important;min-width:0!important;
+ overflow:hidden!important;padding:7px 5px!important;box-sizing:border-box!important
+}
+.live-user-row>.live-user-avatar{width:36px!important;height:36px!important;min-width:36px!important;
+ min-height:36px!important;align-self:center!important;margin:0!important}
+.live-user-row .live-user-details{
+ display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:4px!important;
+ min-width:0!important;width:100%!important;max-width:100%!important;overflow:hidden!important;
+ white-space:nowrap!important;padding:0!important
+}
+.live-user-row .live-user-name-line{
+ display:inline-flex!important;align-items:center!important;flex:1 1 auto!important;min-width:0!important;
+ max-width:100%!important;overflow:hidden!important;white-space:nowrap!important;line-height:1.1!important
+}
+.live-user-row .live-user-name-line b{
+ display:block!important;flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;
+ text-overflow:ellipsis!important;white-space:nowrap!important;font-size:clamp(10px,2.9vw,13px)!important
+}
+.live-user-row .live-user-details small:not(.live-story-label){
+ display:inline-block!important;flex:0 1 auto!important;min-width:0!important;max-width:36%!important;
+ overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+ font-size:clamp(7px,1.8vw,9px)!important;line-height:1!important;margin:0!important
+}
+.live-user-row .live-story-label{display:none!important}
+.live-user-row .live-user-actions{
+ display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-end!important;
+ gap:3px!important;min-width:0!important;max-width:none!important;white-space:nowrap!important
+}
+.live-user-row .live-user-actions button{
+ flex:0 0 auto!important;min-width:0!important;width:auto!important;max-width:none!important;
+ padding:4px clamp(3px,1vw,6px)!important;font-size:clamp(7px,1.8vw,9px)!important;
+ line-height:1!important;white-space:nowrap!important
+}
+.live-user-row .live-user-arrow{display:none!important}
+@media(max-width:380px){
+ .ref-leader-row,.ref-leader-row.quiz-board-row{gap:3px!important;padding:4px 3px!important}
+ .ref-leader-row>.ref-leader-rank{flex-basis:21px!important;width:21px!important;min-width:21px!important;font-size:9px!important}
+ .ref-leader-row>.ref-leader-avatar-button{flex-basis:31px!important;width:31px!important;height:31px!important;min-width:31px!important;min-height:31px!important}
+ .ref-leader-row>.ref-leader-avatar-button .ref-leader-avatar-wrap{width:29px!important;height:29px!important;flex-basis:29px!important}
+ .ref-leader-row .maya-leader-actions{gap:2px!important}
+ .ref-leader-row .maya-leader-actions button{padding:4px 2px!important;font-size:7px!important}
+ .live-user-row{grid-template-columns:31px minmax(0,1fr) auto!important;gap:3px!important;padding:6px 2px!important}
+ .live-user-row>.live-user-avatar{width:31px!important;height:31px!important;min-width:31px!important;min-height:31px!important}
+ .live-user-row .live-user-actions{gap:2px!important}
+ .live-user-row .live-user-actions button{padding:4px 2px!important;font-size:7px!important}
+}

@@ -621,6 +621,7 @@ mayaPollIncomingCalls();
 function renderLiveUsers(users){
  const box=$('#liveUsersList');if(!box)return;box.replaceChildren();
  const mine=window.liveCurrentUser;const selected=window.liveDirectoryTab||'all';
+ const middleName=value=>{const s=String(value||'Member');return s.length>14?s.slice(0,7)+'…'+s.slice(-5):s};
  const visible=selected==='friend'?users.filter(u=>u.is_friend&&!u.is_official):selected==='favorite'?users.filter(u=>u.is_favorite&&!u.is_official):users.filter(u=>!u.is_friend||u.is_official);
  if(!visible.length){const emptyText=selected==='friend'?(liveL('noFriends')):selected==='favorite'?(liveL('noFavorites')):liveUiText('empty');box.appendChild(liveText('p','live-empty',emptyText));return}
  visible.forEach(user=>{
@@ -629,9 +630,9 @@ function renderLiveUsers(users){
   setPublicProfileAvatar(avatar,user,{official:!!user.is_official});
   appendReferralAvatarBadge(avatar,user,{official:!!user.is_official});avatar.title=liveUiText('profile');avatar.style.cursor='pointer';avatar.addEventListener('click',e=>{e.stopPropagation();openLiveUserDestination(user)})
   const details=liveText('button','live-user-details','');details.type='button';
-  const nameLine=liveText('span','live-user-name-line','');nameLine.appendChild(liveText('b','',user.name));appendReferralIdentity(nameLine,user,{official:!!user.is_official});nameLine.style.cursor='pointer';nameLine.title=liveL('profile');nameLine.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openLiveUserProfile(user)});details.appendChild(nameLine);
+  const nameLine=liveText('span','live-user-name-line','');const visibleName=liveText('b','',middleName(user.name));visibleName.title=String(user.name||'');nameLine.appendChild(visibleName);appendReferralIdentity(nameLine,user,{official:!!user.is_official});nameLine.style.cursor='pointer';nameLine.title=liveL('profile');nameLine.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openLiveUserProfile(user)});details.appendChild(nameLine);
   details.appendChild(liveText('small',user.is_official?'is-online':user.online?'is-online':'',user.is_official?liveUiText('official'):user.online?liveUiText('online'):liveUiText('offline')));
-  if(user.has_status)details.appendChild(liveText('small','live-story-label',liveUiText('storyAvailable')));
+  // Story presence is shown by the avatar ring; omit the redundant “Story available” label.
   if(user.is_friend)details.appendChild(liveText('small','live-friend-label',liveL('friend')));
   if(Number(user.unread_count||0)>0)details.appendChild(liveText('i','live-unread-badge live-user-unread',Number(user.unread_count)>9?'9+':String(user.unread_count)));
   details.onclick=e=>{e.stopPropagation();if(selected==='friend'&&user.is_friend)openFriendCancelDialog(user);else openLiveChat(user)};
@@ -696,7 +697,7 @@ function openLiveUserProfile(user){
 window.openLiveUserProfile=openLiveUserProfile;
 
 function mayaLiveActionEscape(value){return String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")}
-window.mayaLiveActionMarkup=function(user){if(!user?.id||user.is_official)return '';const id=mayaLiveActionEscape(user.id),name=mayaLiveActionEscape(user.name||'Member'),avatar=mayaLiveActionEscape(user.avatar_url||'');return '<div class="maya-leader-actions"><button type="button" data-maya-live-action="chat" data-maya-user-id="'+id+'" data-maya-user-name="'+name+'" data-maya-user-avatar="'+avatar+'">Chat</button><button type="button" data-maya-live-action="audio" data-maya-user-id="'+id+'" data-maya-user-name="'+name+'" data-maya-user-avatar="'+avatar+'">Audio Call</button><button type="button" data-maya-live-action="video" data-maya-user-id="'+id+'" data-maya-user-name="'+name+'" data-maya-user-avatar="'+avatar+'">Video Call</button></div>'};
+window.mayaLiveActionMarkup=function(user){if(!user?.id||user.is_official)return '';const id=mayaLiveActionEscape(user.id),name=mayaLiveActionEscape(user.name||'Member'),avatar=mayaLiveActionEscape(user.avatar_url||'');return '<div class="maya-leader-actions"><button type="button" title="Chat" aria-label="Chat" data-maya-live-action="chat" data-maya-user-id="'+id+'" data-maya-user-name="'+name+'" data-maya-user-avatar="'+avatar+'">Chat</button><button type="button" title="Audio Call" aria-label="Audio Call" data-maya-live-action="audio" data-maya-user-id="'+id+'" data-maya-user-name="'+name+'" data-maya-user-avatar="'+avatar+'">Audio</button><button type="button" title="Video Call" aria-label="Video Call" data-maya-live-action="video" data-maya-user-id="'+id+'" data-maya-user-name="'+name+'" data-maya-user-avatar="'+avatar+'">Video</button></div>'};
 window.mayaOpenLiveChatFromExternal=function(user){if(!user?.id)return;liveChatReturnToOrigin=true;$('#liveUsersModal')?.classList.remove('hidden');$('#liveChatPane')?.classList.add('hidden');$('#liveUsersList')?.classList.remove('hidden');startLivePolling();openLiveChat(user)};
 window.mayaStartLiveCallFromExternal=async function(user,kind){if(!user?.id)return;mayaCallReturnToOrigin=true;await mayaStartLiveCall(user,kind);if(!mayaLiveCall)mayaCallReturnToOrigin=false};
 document.addEventListener('click',e=>{const b=e.target?.closest?.('[data-maya-live-action]');if(!b)return;e.preventDefault();e.stopPropagation();const user={id:b.dataset.mayaUserId,name:b.dataset.mayaUserName||'Member',avatar_url:b.dataset.mayaUserAvatar||''};const action=b.dataset.mayaLiveAction;if(action==='chat')window.mayaOpenLiveChatFromExternal(user);else if(action==='audio')window.mayaStartLiveCallFromExternal(user,'audio');else if(action==='video')window.mayaStartLiveCallFromExternal(user,'video')});
