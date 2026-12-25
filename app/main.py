@@ -4018,7 +4018,10 @@ def game_room_respond(x:GameRoomRespond,request:Request):
     if not state or me not in state['pending_invites']: c.close(); raise HTTPException(404,'আমন্ত্রণ পাওয়া যায়নি')
     if x.accept and state['started_at']: c.close(); raise HTTPException(409,'ম্যাচ ইতিমধ্যে শুরু হয়েছে')
     if x.accept:
-        if len(state['members'])>=state['max_players']: c.close(); raise HTTPException(409,'রুম পূর্ণ')
+        # Pending invitations reserve seats. Keep the reservation invariant
+        # even if multiple invitees accept close together.
+        if len(state['members'])>=state['max_players'] or len(state['members'])+len(state['pending_invites'])>state['max_players']:
+            c.close(); raise HTTPException(409,'রুম পূর্ণ')
         row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
         _game_room_add(c,x.room_id,me,state['host_id'],'join',{'name':(row['name'] if row else '') or 'বন্ধু'})
     else: _game_room_add(c,x.room_id,me,state['host_id'],'decline',{})
