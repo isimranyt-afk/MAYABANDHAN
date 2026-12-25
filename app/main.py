@@ -3971,7 +3971,9 @@ def get_referral_dashboard(user_id:str,request:Request):
         LEFT JOIN referrals r ON r.referrer_id=u.id
         GROUP BY u.id,u.name,u.created""").fetchall()
     ranked=sorted(rows,key=lambda x:(-int(x['signup_count'] or 0),float(x['created'] or 0),str(x['id'])))
-    eligible=[row for row in ranked if int(row['signup_count'] or 0)>0]
+    # Every registered account is ranked, including users with zero referrals.
+    # Blue Tick requires at least one successful referral and an overall Top-10 rank.
+    eligible=ranked
     rank=next((i+1 for i,x in enumerate(eligible) if x['id']==user_id),None)
     def _leader_avatar_url(uid):
         folder,key=_profile_avatar_path(str(uid))
@@ -3983,7 +3985,7 @@ def get_referral_dashboard(user_id:str,request:Request):
         paid=int(row['paid_count'] or 0)
         leaderboard.append({'user_id':row['id'],'rank':i,'name':row['name'] or 'বন্ধু',
             'referrals':signup_count,'paid_subscribers':paid,'successful_signups':signup_count,
-            'tier':_referral_tier(signup_count),'verified':i<=10,
+            'tier':_referral_tier(signup_count),'verified':bool(signup_count>0 and i<=10),
             'avatar':avatar_map.get(str(row['id']),''),'avatar_url':_leader_avatar_url(row['id'])})
     own_row=next((row for row in rows if row['id']==user_id),None)
     signup_count=int(own['total'] or 0)
