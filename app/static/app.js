@@ -343,7 +343,7 @@ function mayaCallEnsureUI(){
  let box=$('#mayaLiveCallPanel');
  if(!box){
   box=document.createElement('section');box.id='mayaLiveCallPanel';box.className='maya-live-call-panel hidden';
-  box.innerHTML='<header class="maya-live-call-head"><div class="maya-live-call-person"><div class="maya-live-call-avatar"></div><div><b class="maya-live-call-name"></b><small class="maya-live-call-state"></small></div></div><button type="button" class="maya-live-call-min" aria-label="Minimize call">×</button></header><div class="maya-live-call-media"><video class="maya-live-call-remote" autoplay playsinline></video><video class="maya-live-call-local" autoplay muted playsinline></video><div class="maya-live-call-audio">☎</div></div><div class="maya-live-call-status"></div><div class="maya-live-call-controls"><button type="button" class="maya-live-call-add">＋ Add Person</button><button type="button" class="maya-live-call-end">End</button></div>';
+  box.innerHTML='<header class="maya-live-call-head"><div class="maya-live-call-person"><div class="maya-live-call-avatar"></div><div><b class="maya-live-call-name"></b><small class="maya-live-call-state"></small></div></div><button type="button" class="maya-live-call-min" aria-label="Minimize call">×</button></header><div class="maya-live-call-media"><video class="maya-live-call-remote" autoplay playsinline></video><video class="maya-live-call-local" autoplay muted playsinline></video><div class="maya-live-call-audio">☎</div></div><div class="maya-live-call-status"></div><div class="maya-live-call-participants"></div><div class="maya-live-call-controls"><button type="button" class="maya-live-call-add">＋ Add Person</button><button type="button" class="maya-live-call-end">End</button></div>';
   panel.appendChild(box);
   const mini=document.createElement('button');mini.id='mayaLiveCallMini';mini.type='button';mini.className='maya-live-call-mini hidden';mini.textContent='☎ '+mayaCallText('কল চলছে','कॉल जारी है','Call active');panel.appendChild(mini);
   box.querySelector('.maya-live-call-min').onclick=()=>{box.classList.add('hidden');mini.classList.remove('hidden');$('#liveUsersList')?.classList.remove('hidden');document.querySelector('.live-directory-tabs')?.classList.remove('hidden')};
@@ -356,6 +356,7 @@ function mayaCallEnsureUI(){
 function mayaCallUpdateUI(){
  if(mayaLiveCall?.participants)mayaLiveCall.participants.add(mayaLiveCall.user?.id);
  const box=mayaCallEnsureUI();if(!box||!mayaLiveCall)return;
+ if(mayaLiveCall.user?.id&&!window.liveCachedUsers?.some(u=>u.id===mayaLiveCall.user.id)){api('/api/live/users').then(r=>{window.liveCachedUsers=r.users||[];mayaCallUpdateUI()}).catch(()=>{})}
  const user=mayaLiveCall.user||{},avatar=box.querySelector('.maya-live-call-avatar');
  avatar.replaceChildren();setPublicProfileAvatar(avatar,user,{official:false});appendReferralAvatarBadge(avatar,user);
  const name=box.querySelector('.maya-live-call-name');name.replaceChildren(document.createTextNode(user.name||'Live call'));appendReferralIdentity(name,user);
@@ -363,11 +364,13 @@ function mayaCallUpdateUI(){
  box.querySelector('.maya-live-call-status').textContent=(mayaLiveCall.connected?mayaCallText('কল সংযুক্ত','कॉल जुड़ गई','Call connected'):mayaCallText('অন্য ইউজারের উত্তর অপেক্ষা করছে','दूसरे यूज़र के जवाब का इंतज़ার','Waiting for the other user'))+' · '+(mayaLiveCall.participants?.size||1)+' '+mayaCallText('জন','लोग','participants');
  box.querySelector('.maya-live-call-audio').hidden=mayaLiveCall.kind==='video';
  const local=box.querySelector('.maya-live-call-local');local.srcObject=mayaLiveCall.stream||null;
+ const people=box.querySelector('.maya-live-call-participants');people.replaceChildren();
+ const ids=[...(mayaLiveCall.participants||new Set())];ids.forEach(id=>{const person=(window.liveCachedUsers||[]).find(u=>u.id===id)||({id,name:id===uid?(displayName||'You'):(id===mayaLiveCall.user?.id?mayaLiveCall.user.name:'Participant')});const chip=liveText('div','maya-live-call-participant','');const pic=liveText('span','maya-live-call-participant-avatar','');setPublicProfileAvatar(pic,person);appendReferralAvatarBadge(pic,person);const nm=liveText('span','maya-live-call-participant-name',person.name||'Participant');appendReferralIdentity(nm,person);chip.append(pic,nm);people.appendChild(chip)});
  box.querySelector('.maya-live-call-media').classList.toggle('audio-only',mayaLiveCall.kind==='audio');
 }
 async function mayaCallSend(kind,to,payload={}){
  if(!mayaLiveCall)throw new Error('No active call');
- if(kind==='invite'){mayaLiveCall.outgoingInvites?.add(to)}
+ if(kind==='invite'){mayaLiveCall.outgoingInvites?.add(to);for(const peerId of mayaLiveCall.peers?.keys()||[]){if(peerId!==to)api('/api/live/calls/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({call_id:mayaLiveCall.id,receiver_id:peerId,kind:'participant',payload:{user_id:to}})}).catch(()=>{})}}
  return api('/api/live/calls/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({call_id:mayaLiveCall.id,receiver_id:to,kind,payload})});
 }
 async function mayaCallMakePeer(peerId){
@@ -389,8 +392,10 @@ async function mayaCallPoll(){
    if(ev.kind==='accept'&&mayaLiveCall.outgoingInvites?.has(ev.from)){
     mayaLiveCall.outgoingInvites.delete(ev.from);mayaLiveCall.participants.add(ev.from);
     const pc=await mayaCallMakePeer(ev.from);const offer=await pc.createOffer();await pc.setLocalDescription(offer);await mayaCallSend('offer',ev.from,{description:pc.localDescription.toJSON()});
+   }else if(ev.kind==='participant'){
+    const newId=ev.payload?.user_id;if(newId&&newId!==uid&&!mayaLiveCall.peers.has(newId)){mayaLiveCall.participants.add(newId);const pc=await mayaCallMakePeer(newId);const offer=await pc.createOffer();await pc.setLocalDescription(offer);await mayaCallSend('offer',newId,{description:pc.localDescription.toJSON()});mayaCallUpdateUI()}
    }else if(ev.kind==='offer'){
-    const pc=await mayaCallMakePeer(ev.from);await pc.setRemoteDescription(ev.payload.description);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await mayaCallSend('answer',ev.from,{description:pc.localDescription.toJSON()});
+    mayaLiveCall.participants.add(ev.from);const pc=await mayaCallMakePeer(ev.from);await pc.setRemoteDescription(ev.payload.description);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await mayaCallSend('answer',ev.from,{description:pc.localDescription.toJSON()});
    }else if(ev.kind==='answer'){
     const pc=mayaLiveCall.peers.get(ev.from);if(pc)await pc.setRemoteDescription(ev.payload.description);
    }else if(ev.kind==='ice'){
@@ -424,7 +429,7 @@ async function mayaLiveCallEnd(sendEvent){
  if(sendEvent){for(const id of call.peers.keys())mayaCallSend('end',id,{}).catch(()=>{});if(call.user?.id)mayaCallSend('end',call.user.id,{}).catch(()=>{})}
  call.peers.forEach(pc=>pc.close());call.stream?.getTracks().forEach(t=>t.stop());
  const seconds=Math.max(0,Math.floor((Date.now()-call.started)/1000));
- for(const peerId of new Set([...(call.peers?.keys()||[]),call.user?.id].filter(Boolean)))api('/api/live/calls/log?receiver_id='+encodeURIComponent(peerId)+'&kind='+encodeURIComponent(call.kind)+'&duration='+seconds,{method:'POST'}).catch(()=>{});
+ if(call.connected)for(const peerId of new Set([...(call.peers?.keys()||[]),call.user?.id].filter(Boolean)))api('/api/live/calls/log?receiver_id='+encodeURIComponent(peerId)+'&kind='+encodeURIComponent(call.participants?.size>2?'group':call.kind)+'&duration='+seconds,{method:'POST'}).catch(()=>{});
  const box=$('#mayaLiveCallPanel');box?.classList.add('hidden');$('#mayaLiveCallMini')?.classList.add('hidden');
  $('#liveUsersList')?.classList.remove('hidden');document.querySelector('.live-directory-tabs')?.classList.remove('hidden');
 }
