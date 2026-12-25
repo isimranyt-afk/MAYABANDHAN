@@ -32,7 +32,7 @@ def purge_expired_chat_messages():
     c=db()
     try:
         regular=c.execute('DELETE FROM messages WHERE created IS NOT NULL AND created<=?',(cutoff,)).rowcount
-        live=c.execute('DELETE FROM live_messages WHERE created<=?',(cutoff,)).rowcount
+        live=c.execute("DELETE FROM live_messages WHERE created<=? AND substr(content,1,14)!='MAYA_GAME_EVT:'",(cutoff,)).rowcount
         c.execute("DELETE FROM live_messages WHERE substr(content,1,14)='MAYA_CALL_EVT:' AND created<=?",(time.time()-7200,))
         # Low-frequency housekeeping: keep writes out of the frequently polled live-users endpoint.
         c.execute("DELETE FROM friends WHERE user_id=? OR friend_id=?", (OFFICIAL_LIVE_ID,OFFICIAL_LIVE_ID))
@@ -3637,6 +3637,19 @@ class GameRoomRespond(BaseModel):
 class GameRoomStart(BaseModel):
     room_id:str=Field(min_length=16,max_length=80)
 
+class GameRoomAction(BaseModel):
+    room_id:str=Field(min_length=16,max_length=80)
+    x:float=Field(ge=0,le=720)
+    y:float=Field(ge=0,le=440)
+    score:int=Field(default=0,ge=0,le=100000)
+    life:int=Field(default=3,ge=0,le=10)
+    action:str=Field(default='move',max_length=16)
+
+class GameRoomResult(BaseModel):
+    room_id:str=Field(min_length=16,max_length=80)
+    score:int=Field(ge=0,le=100000)
+    elapsed:float=Field(ge=0,le=7200)
+
 class LiveCallEventCreate(BaseModel):
     call_id:str=Field(min_length=16,max_length=80)
     receiver_id:str=Field(min_length=8,max_length=100)
@@ -3918,7 +3931,15 @@ def _game_room_state(c,room_id):
             members[actor]={'id':actor,'name':payload.get('name','বন্ধু'),'host':False,'ready':True}; invitations.pop(actor,None)
         elif kind=='leave': members.pop(actor,None)
         elif kind=='start' and actor==first['actor']: started=payload.get('started_at',ev['created'])
-    return {'room_id':room_id,'game_id':p.get('game_id'),'host_id':first['actor'],'max_players':p.get('max_players',10),'members':list(members.values()),'pending_invites':list(invitations.keys()),'started_at':started,'events':events[-30:]}
+    player_states={}; results={}
+    finished=False
+    for ev in events[1:]:
+        kind=ev['kind']; actor=ev['actor']; payload=ev['payload']
+        if kind=='state' and actor in members: player_states[actor]={'id':actor,'x':payload.get('x',360),'y':payload.get('y',220),'score':payload.get('score',0),'life':payload.get('life',3),'action':payload.get('action','move'),'updated':ev['created']}
+        elif kind=='result' and actor in members: results[actor]={'id':actor,'score':payload.get('score',0),'elapsed':payload.get('elapsed',0),'created':ev['created']}
+        elif kind=='finish': finished=True
+    ranked=sorted([dict(m,score=results.get(m['id'],{}).get('score',player_states.get(m['id'],{}).get('score',0)),elapsed=results.get(m['id'],{}).get('elapsed',0)) for m in members.values()],key=lambda m:(-m['score'],m['elapsed'] if m['elapsed'] else 999999))
+    return {'room_id':room_id,'game_id':p.get('game_id'),'host_id':first['actor'],'max_players':p.get('max_players',10),'members':list(members.values()),'pending_invites':list(invitations.keys()),'started_at':started,'finished':finished,'player_states':player_states,'results':results,'ranking':ranked,'events':events[-30:]}
 
 @app.post('/api/games/rooms')
 def game_room_create(x:GameRoomCreate,request:Request):
@@ -3999,6 +4020,75 @@ def game_room_start(x:GameRoomStart,request:Request):
     _game_room_add(c,x.room_id,me,me,'start',{'started_at':time.time()})
     c.commit(); state=_game_room_state(c,x.room_id); c.close()
     return {'ok':True,'room':state}
+
+
+@app.post('/api/games/rooms/state')
+def game_room_update_state(x:GameRoomAction,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db(); state=_game_room_state(c,x.room_id)
+    if not state or me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(404,'রুম পাওয়া যায়নি')
+    if not state['started_at'] or state['finished']: c.close(); raise HTTPException(409,'ম্যাচ চালু নেই')
+    if x.action not in {'move','attack','jump','boost','hide','reveal','tag','collect','hit'}: c.close(); raise HTTPException(400,'Invalid action')
+    _game_room_add(c,x.room_id,me,state['host_id'],'state',{'x':x.x,'y':x.y,'score':x.score,'life':x.life,'action':x.action})
+    c.commit(); c.close(); return {'ok':True}
+
+@app.post('/api/games/rooms/result')
+def game_room_submit_result(x:GameRoomResult,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db(); state=_game_room_state(c,x.room_id)
+    if not state or me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(404,'রুম পাওয়া যায়নি')
+    if not state['started_at']: c.close(); raise HTTPException(409,'ম্যাচ শুরু হয়নি')
+    if me in state['results']: c.close(); return {'ok':True,'already_submitted':True,'ranking':state['ranking']}
+    _game_room_add(c,x.room_id,me,state['host_id'],'result',{'score':x.score,'elapsed':x.elapsed,'game_id':state['game_id']})
+    c.commit(); state=_game_room_state(c,x.room_id)
+    if len(state['results'])>=len(state['members']):
+        _game_room_add(c,x.room_id,state['host_id'],state['host_id'],'finish',{})
+        c.commit(); state=_game_room_state(c,x.room_id)
+    c.close(); return {'ok':True,'room':state}
+
+@app.get('/api/games/leaderboard/{game_id}')
+def game_leaderboard(game_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    if game_id not in GAME_IDS: raise HTTPException(400,'Invalid game')
+    c=db()
+    rows=c.execute('SELECT sender_id,content,created FROM live_messages WHERE content LIKE ? ORDER BY id DESC LIMIT 12000',(GAME_EVENT_PREFIX+'%',)).fetchall()
+    totals={}
+    for row in rows:
+        try:
+            raw=str(row['content']); pos=raw.index(':',len(GAME_EVENT_PREFIX)); rid=raw[len(GAME_EVENT_PREFIX):pos]
+            event=json.loads(raw[pos+1:])
+            if event.get('kind')!='result' or event.get('payload',{}).get('game_id')!=game_id: continue
+            uid=row['sender_id']; item=totals.setdefault(uid,{'user_id':uid,'games':0,'wins':0,'score':0,'best_score':0,'last_played':row['created']})
+            item['games']+=1; item['score']+=int(event['payload'].get('score',0)); item['best_score']=max(item['best_score'],int(event['payload'].get('score',0))); item['last_played']=max(item['last_played'],row['created'])
+        except Exception: continue
+    # A winner is the top score in a completed room.
+    for row in rows:
+        try:
+            raw=str(row['content']); pos=raw.index(':',len(GAME_EVENT_PREFIX)); rid=raw[len(GAME_EVENT_PREFIX):pos]
+            event=json.loads(raw[pos+1:])
+            if event.get('kind')!='finish': continue
+            room_rows=[z for z in rows if str(z['content']).startswith(GAME_EVENT_PREFIX+rid+':')]
+            results=[]
+            for z in room_rows:
+                ev=json.loads(str(z['content']).split(':',2)[2])
+                if ev.get('kind')=='result': results.append((int(ev.get('payload',{}).get('score',0)),z['sender_id']))
+            if results:
+                winner=max(results,key=lambda z:z[0])[1]
+                if winner in totals: totals[winner]['wins']+=1
+        except Exception: continue
+    users={}
+    for uid in totals:
+        row=c.execute('SELECT name FROM users WHERE id=?',(uid,)).fetchone()
+        users[uid]={'name':(row['name'] if row else 'বন্ধু')}
+    board=[]
+    for item in totals.values():
+        item.update(users.get(item['user_id'],{})); board.append(item)
+    board.sort(key=lambda x:(-x['wins'],-x['best_score'],-x['score']))
+    my_rank=next((i+1 for i,x in enumerate(board) if x['user_id']==me),None)
+    c.close(); return {'game_id':game_id,'top':board[:100],'my_rank':my_rank,'total_players':len(board)}
 
 @app.post('/api/games/rooms/{room_id}/leave')
 def game_room_leave(room_id:str,request:Request):
