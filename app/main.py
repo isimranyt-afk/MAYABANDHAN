@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Optional
 import httpx
 from fastapi import FastAPI, HTTPException, Header, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -64,6 +64,10 @@ def init_db():
     user_cols=[r[1] for r in con.execute('PRAGMA table_info(users)').fetchall()]
     if 'about' not in user_cols: con.execute("ALTER TABLE users ADD COLUMN about TEXT NOT NULL DEFAULT ''")
     con.execute('CREATE TABLE IF NOT EXISTS auth_accounts (user_id TEXT PRIMARY KEY, email TEXT UNIQUE, phone TEXT UNIQUE, password_hash TEXT NOT NULL, created REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS referral_profiles (user_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, created REAL NOT NULL)')
+    con.execute("CREATE TABLE IF NOT EXISTS referrals (referrer_id TEXT NOT NULL, referred_id TEXT PRIMARY KEY, created REAL NOT NULL, status TEXT NOT NULL DEFAULT 'registered', paid_at REAL)")
+    con.execute('CREATE INDEX IF NOT EXISTS idx_referrals_referrer_status ON referrals(referrer_id,status)')
+    con.execute('CREATE TABLE IF NOT EXISTS referral_reward_ledger (user_id TEXT NOT NULL, milestone INTEGER NOT NULL, months INTEGER NOT NULL, created REAL NOT NULL, PRIMARY KEY(user_id,milestone))')
     con.execute('CREATE TABLE IF NOT EXISTS auth_remember_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_recovery_devices (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_password_resets (user_id TEXT PRIMARY KEY, phone TEXT NOT NULL, otp_hash TEXT NOT NULL, expires REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, verified_until REAL, created REAL NOT NULL)')
@@ -395,6 +399,17 @@ class AuthRegistrationOtpVerify(BaseModel):
     identifier:str=Field(min_length=5,max_length=254)
     otp:str=Field(min_length=4,max_length=4)
 
+@app.get('/r/{referral_token}')
+def open_referral_link(referral_token:str,request:Request):
+    # The attribution cookie is only consumed after a new account passes OTP verification.
+    if not re.fullmatch(r'[A-Za-z0-9_-]{8,80}',referral_token):
+        return RedirectResponse('/',status_code=302)
+    response=RedirectResponse('/',status_code=302)
+    response.set_cookie('maya_referral',referral_token,max_age=30*24*60*60,httponly=True,
+                        secure=request.url.scheme=='https',samesite='lax',path='/')
+    return response
+
+
 def _registration_otp_table():
     c=db()
     c.execute("""CREATE TABLE IF NOT EXISTS auth_registration_otps(
@@ -430,7 +445,7 @@ def auth_register_request_otp(x:AuthRegistrationOtpRequest):
     return {'ok':True,'otp':otp,'expires_in':300}
 
 @app.post('/api/auth/register/verify-otp')
-def auth_register_verify_otp(x:AuthRegistrationOtpVerify,response:Response):
+def auth_register_verify_otp(x:AuthRegistrationOtpVerify,response:Response,request:Request):
     kind,ident=_auth_identifier(x.identifier)
     c=_registration_otp_table()
     row=c.execute('SELECT name,password_hash,language,otp_hash,expires,attempts FROM auth_registration_otps WHERE identifier=?',(ident,)).fetchone()
@@ -445,11 +460,17 @@ def auth_register_verify_otp(x:AuthRegistrationOtpVerify,response:Response):
         c.execute('INSERT INTO auth_accounts(user_id,email,phone,password_hash,created) VALUES(?,?,?,?,?)',
             (uid,ident if kind=='email' else None,ident if kind=='phone' else None,row['password_hash'],time.time()))
         _ensure_official_welcome(c,uid,row['name'],row['language'])
+        referral_token=(request.cookies.get('maya_referral') or '').strip()
+        if referral_token and not uid.startswith('guest_'):
+            referrer=c.execute('SELECT user_id FROM referral_profiles WHERE token=?',(referral_token,)).fetchone()
+            if referrer and referrer['user_id']!=uid:
+                c.execute("INSERT INTO referrals(referrer_id,referred_id,created,status) VALUES(?,?,?,'registered') ON CONFLICT(referred_id) DO NOTHING",
+                          (referrer['user_id'],uid,time.time()))
         c.execute('DELETE FROM auth_registration_otps WHERE identifier=?',(ident,))
         c.commit()
     except sqlite3.IntegrityError:
         c.rollback();c.close();raise HTTPException(409,'এই ইমেইল বা মোবাইল নম্বরে অ্যাকাউন্ট আছে। লগইন করুন')
-    c.close();_auth_issue(response,uid)
+    c.close();response.delete_cookie('maya_referral',path='/',secure=request.url.scheme=='https',samesite='lax');_auth_issue(response,uid)
     remember_token=_auth_remember_issue(uid)
     recovery_device_token=_auth_recovery_device_issue(uid)
     return {'ok':True,'user_id':uid,'name':row['name'],'remember_token':remember_token,'recovery_device_token':recovery_device_token}
@@ -3852,6 +3873,54 @@ def _public_uid_map(c):
             if candidate==start:
                 raise RuntimeError('Six-digit UID space exhausted')
         used.add(candidate); result[user_id]=f'{candidate:06d}'
+    return result
+
+
+# Referral and Rewards foundation. Paid rewards are intentionally driven only by a
+# verified payment event; screenshot uploads or link clicks never count as paid.
+_REFERRAL_TIERS=((500,'Super Ultra'),(250,'Premium Ultra'),(100,'Ultra'),(50,'Diamond'),(30,'Gold'),(15,'Silver'),(5,'Superstar Member'),(0,'Light Member'))
+
+def _referral_tier(count):
+    return next(label for threshold,label in _REFERRAL_TIERS if count>=threshold)
+
+def _ensure_referral_profile(c,user_id):
+    row=c.execute('SELECT token FROM referral_profiles WHERE user_id=?',(user_id,)).fetchone()
+    if row: return row['token']
+    token=secrets.token_urlsafe(18)
+    c.execute('INSERT INTO referral_profiles(user_id,token,created) VALUES(?,?,?) ON CONFLICT(user_id) DO NOTHING',
+              (user_id,token,time.time()))
+    row=c.execute('SELECT token FROM referral_profiles WHERE user_id=?',(user_id,)).fetchone()
+    return row['token']
+
+@app.get('/api/referrals/{user_id}')
+def get_referral_dashboard(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db()
+    token=_ensure_referral_profile(c,user_id)
+    c.commit()
+    own=c.execute("SELECT COUNT(*) AS total, SUM(CASE WHEN status='paid' THEN 1 ELSE 0 END) AS paid FROM referrals WHERE referrer_id=?",(user_id,)).fetchone()
+    earned=c.execute('SELECT COALESCE(SUM(months),0) AS months FROM referral_reward_ledger WHERE user_id=?',(user_id,)).fetchone()
+    rows=c.execute("""SELECT u.id,u.name,u.created,COUNT(r.referred_id) AS referral_count,
+        SUM(CASE WHEN r.status='paid' THEN 1 ELSE 0 END) AS paid_count
+        FROM users u JOIN auth_accounts a ON a.user_id=u.id
+        LEFT JOIN referrals r ON r.referrer_id=u.id
+        GROUP BY u.id,u.name,u.created""").fetchall()
+    ranked=sorted(rows,key=lambda x:(-int(x['referral_count'] or 0),float(x['created'] or 0),str(x['id'])))
+    rank=next((i+1 for i,x in enumerate(ranked) if x['id']==user_id),None)
+    leaderboard=[]
+    for i,row in enumerate(ranked[:200],1):
+        count=int(row['referral_count'] or 0)
+        leaderboard.append({'rank':i,'user_id':row['id'],'name':row['name'] or 'বন্ধু','referrals':count,
+                            'paid_subscribers':int(row['paid_count'] or 0),'verified':i<=10,
+                            'avatar_url':f"/api/public/profile/{row['id']}/avatar"})
+    own_count=int(own['total'] or 0)
+    result={'ok':True,'link':f"{str(request.base_url).rstrip('/')}/r/{token}",
+            'total_referrals':own_count,'successful_signups':own_count,
+            'paid_subscribers':int(own['paid'] or 0),'reward_months':int(earned['months'] or 0),
+            'rank':rank,'tier':_referral_tier(own_count),'verified':bool(rank and rank<=10),
+            'leaderboard':leaderboard,'own_rank':rank,
+            'payment_rewards_ready':False}
+    c.close()
     return result
 
 @app.get('/api/profile/{user_id}')
