@@ -1,0 +1,1 @@
+(()=>{const b=document.getElementById('mayaGamesButton');if(!b)return;b.addEventListener('click',()=>{window.location.href='/static/battle-royale.html'})})();
