@@ -931,6 +931,7 @@ html>#liveUsersModal{z-index:2147483643!important}
 .maya-referral-avatar-wrap{position:relative!important;overflow:visible!important}
 .maya-referral-avatar-wrap>img{border-radius:50%}
 .maya-referral-avatar-badge{position:absolute!important;left:50%!important;bottom:-3px!important;transform:translateX(-50%)!important;z-index:12!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:18px!important;height:12px!important;padding:0 3px!important;border:1px solid #fff!important;border-radius:8px!important;background:linear-gradient(135deg,#d7c3ff,#8157c7)!important;color:#170d28!important;font:900 7px/1 Arial,sans-serif!important;letter-spacing:-.2px!important;white-space:nowrap!important;box-shadow:0 1px 4px #0009!important;pointer-events:none!important}
+.maya-tier-starter-member{background:linear-gradient(135deg,#b9e8ff,#478ac8)!important;color:#10263d!important}
 .maya-tier-light-member{background:linear-gradient(135deg,#e8e2f0,#a99bb9)!important;color:#251a32!important}
 .maya-tier-superstar-member{background:linear-gradient(135deg,#ffc7ed,#a94acb)!important;color:#2a1030!important}
 .maya-tier-silver{background:linear-gradient(135deg,#f5f7fb,#929eaf)!important;color:#17202b!important}
