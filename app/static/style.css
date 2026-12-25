@@ -1043,3 +1043,9 @@ html>#liveUsersModal{z-index:2147483643!important}
 
 /* Clickable member names in the referral leaderboard */
 .ref-leader-profile-link{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:800;text-align:left;cursor:pointer}.ref-leader-profile-link:focus-visible{outline:2px solid #f6b8df;outline-offset:3px;border-radius:4px}
+
+/* Leaderboard: DP opens active status; active status gets the same blue story ring. */
+.ref-leader-avatar-button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:0;background:transparent;border-radius:50%;cursor:pointer;overflow:visible}
+.ref-leader-avatar-button .ref-leader-avatar-wrap{width:40px;height:40px;flex:0 0 40px;border-radius:50%;box-sizing:border-box}
+.ref-leader-avatar-button.has-user-status .ref-leader-avatar-wrap{outline:3px solid #168cff;outline-offset:2px;box-shadow:0 0 0 2px #fff,0 0 10px 4px #168cffb8,0 0 18px 5px #168cff70}
+.ref-leader-avatar-button:focus-visible{outline:2px solid #fff;outline-offset:5px;border-radius:50%}
