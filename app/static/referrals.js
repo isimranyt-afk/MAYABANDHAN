@@ -29,29 +29,34 @@ window.mayaReferralTierIcon=miniBadgeIcon;window.mayaReferralTierLabel=localTier
 const referralAvatarObjectUrls=new Map();
 async function hydrateReferralAvatars(root){
  if(!root)return;
- const remember=localStorage.getItem('maya_remember_token')||'';
- for(const img of root.querySelectorAll('img[data-avatar-url]')){
-  const url=img.dataset.avatarUrl;
-  if(!url){img.classList.add('is-fallback');continue;}
-  img.onload=()=>img.classList.remove('is-fallback');
-  img.onerror=()=>img.classList.add('is-fallback');
-  try{
-   const headers=new Headers();if(remember)headers.set('X-Maya-Remember',remember);
-   const response=await fetch(url,{credentials:'same-origin',headers,cache:'no-store'});
-   if(!response.ok)throw new Error('Avatar unavailable ('+response.status+')');
-   const blob=await response.blob();
-   if(!blob.type.startsWith('image/'))throw new Error('Invalid avatar response');
-   const objectUrl=URL.createObjectURL(blob);
-   const previous=referralAvatarObjectUrls.get(url);
-   if(previous)URL.revokeObjectURL(previous);
-   referralAvatarObjectUrls.set(url,objectUrl);
-   img.classList.remove('is-fallback');
-   img.src=objectUrl;
-  }catch(e){
-   img.classList.add('is-fallback');
-   console.warn('MAYABANDHAN leaderboard avatar unavailable:',url,e);
+ const images=Array.from(root.querySelectorAll('img[data-avatar-url]'));
+ let cursor=0;
+ async function worker(){
+  while(cursor<images.length){
+   const img=images[cursor++];
+   const url=img.dataset.avatarUrl;
+   if(!url){img.classList.add('is-fallback');continue;}
+   const cached=referralAvatarObjectUrls.get(url);
+   if(cached){if(img.src!==cached)img.src=cached;img.classList.remove('is-fallback');continue;}
+   img.onload=()=>img.classList.remove('is-fallback');
+   img.onerror=()=>img.classList.add('is-fallback');
+   try{
+    const headers=new Headers();const remember=localStorage.getItem('maya_remember_token')||'';
+    if(remember)headers.set('X-Maya-Remember',remember);
+    const response=await fetch(url,{credentials:'same-origin',headers,cache:'force-cache'});
+    if(!response.ok)throw new Error('Avatar unavailable ('+response.status+')');
+    const blob=await response.blob();
+    if(!blob.type.startsWith('image/'))throw new Error('Invalid avatar response');
+    const objectUrl=URL.createObjectURL(blob);
+    referralAvatarObjectUrls.set(url,objectUrl);
+    if(img.isConnected){img.classList.remove('is-fallback');img.src=objectUrl}
+   }catch(e){
+    img.classList.add('is-fallback');
+    console.warn('MAYABANDHAN leaderboard avatar unavailable:',url,e);
+   }
   }
  }
+ await Promise.all(Array.from({length:Math.min(8,images.length)},()=>worker()));
 }
 window.mayaHydrateReferralAvatars=hydrateReferralAvatars;
 function referralAvatarMarkup(x){
