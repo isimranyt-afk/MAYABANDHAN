@@ -64,6 +64,21 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         assert data["paid_subscribers"] == 0
         assert data["reward_months"] == 0
         assert data["payment_rewards_ready"] is False
+        assert data["rank"] is not None
+        assert data["me"]["name"] == "Referral Test"
+        own_rows = [row for row in data["leaderboard"] if row["is_me"]]
+        assert len(own_rows) == 1
+        assert own_rows[0]["name"] == "Referral Test"
+        assert own_rows[0]["membership_tier"] == "Light Member"
+
+        # Leaderboard profile data is read from the current profile, not cached.
+        c = main.db()
+        c.execute("UPDATE users SET name=? WHERE id=?", ("Updated Referral Name", referrer))
+        c.commit()
+        c.close()
+        refreshed = client.get(f"/api/referrals/{referrer}").json()
+        assert refreshed["me"]["name"] == "Updated Referral Name"
+        assert refreshed["leaderboard"][0]["name"] == "Updated Referral Name"
 
         c = main.db()
         relationship = c.execute(
@@ -88,3 +103,15 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         c.commit()
         c.close()
         client.close()
+
+
+def test_referral_membership_tiers_unlock_every_twenty_referrals():
+    assert main._referral_tier(0) == "Light Member"
+    assert main._referral_tier(19) == "Light Member"
+    assert main._referral_tier(20) == "Superstar Member"
+    assert main._referral_tier(40) == "Silver"
+    assert main._referral_tier(60) == "Gold"
+    assert main._referral_tier(80) == "Diamond"
+    assert main._referral_tier(100) == "Ultra"
+    assert main._referral_tier(120) == "Premium Ultra"
+    assert main._referral_tier(140) == "Super Ultra"

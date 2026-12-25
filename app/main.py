@@ -3894,7 +3894,7 @@ def _public_uid_map(c):
 
 # Referral and Rewards foundation. Paid rewards are intentionally driven only by a
 # verified payment event; screenshot uploads or link clicks never count as paid.
-_REFERRAL_TIERS=((500,'Super Ultra'),(250,'Premium Ultra'),(100,'Ultra'),(50,'Diamond'),(30,'Gold'),(15,'Silver'),(5,'Superstar Member'),(0,'Light Member'))
+_REFERRAL_TIERS=((140,'Super Ultra'),(120,'Premium Ultra'),(100,'Ultra'),(80,'Diamond'),(60,'Gold'),(40,'Silver'),(20,'Superstar Member'),(0,'Light Member'))
 
 def _referral_tier(count):
     return next(label for threshold,label in _REFERRAL_TIERS if count>=threshold)
@@ -3940,15 +3940,21 @@ def get_referral_dashboard(user_id:str,request:Request):
     leaderboard=[]
     for i,row in enumerate(ranked[:200],1):
         count=int(row['referral_count'] or 0)
-        leaderboard.append({'rank':i,'name':row['name'] or 'বন্ধু','referrals':count,
-                            'paid_subscribers':int(row['paid_count'] or 0),'verified':i<=10,
+        leaderboard.append({'rank':i,'user_id':row['id'],'name':row['name'] or 'বন্ধু','referrals':count,
+                            'paid_subscribers':int(row['paid_count'] or 0),'membership_tier':_referral_tier(count),
+                            'verified':i<=10,'is_me':row['id']==user_id,
                             'avatar_url':f"/api/public/profile/{row['id']}/avatar"})
     own_count=int(own['total'] or 0)
+    own_row=next((row for row in ranked if row['id']==user_id),None)
+    own_name_row=c.execute('SELECT name FROM users WHERE id=?',(user_id,)).fetchone()
+    own_profile={'name':(own_row['name'] or 'বন্ধু') if own_row else ((own_name_row['name'] or 'বন্ধু') if own_name_row else 'বন্ধু'),
+        'referrals':own_count,'membership_tier':_referral_tier(own_count),
+        'verified':bool(rank and rank<=10),'avatar_url':f"/api/public/profile/{user_id}/avatar"}
     result={'ok':True,'link':f"{str(request.base_url).rstrip('/')}/r/{token}",
             'total_referrals':own_count,'successful_signups':own_count,
             'paid_subscribers':int(own['paid'] or 0),'reward_months':int(earned['months'] or 0),
             'rank':rank,'tier':_referral_tier(own_count),'verified':bool(rank and rank<=10),
-            'leaderboard':leaderboard,'own_rank':rank,
+            'me':own_profile,'leaderboard':leaderboard,'own_rank':rank,
             'payment_rewards_ready':False}
     c.close()
     return result
