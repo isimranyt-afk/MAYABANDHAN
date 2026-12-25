@@ -3914,7 +3914,7 @@ GAME_EVENT_PREFIX='MAYA_GAME_EVT:'
 GAME_IDS={'gun','car','hide','ninja','archer','zombie','bomb','treasure','parkour','power'}
 def _game_room_events(c,room_id):
     prefix=GAME_EVENT_PREFIX+room_id+':'; pattern=prefix.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')+'%'
-    rows=c.execute("SELECT sender_id,receiver_id,content,created FROM live_messages WHERE content LIKE ? ESCAPE '\\' AND content NOT LIKE ?",(pattern,'%"kind":"voice"%')).fetchall()
+    rows=c.execute("SELECT id,sender_id,receiver_id,content,created FROM live_messages WHERE content LIKE ? ESCAPE '\\' AND content NOT LIKE ? ORDER BY id ASC",(pattern,'%"kind":"voice"%')).fetchall()
     out=[]
     for row in rows:
         try:
