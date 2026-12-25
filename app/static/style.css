@@ -1547,3 +1547,48 @@ body>#userStoryViewer.user-story-viewer{position:fixed!important;inset:0!importa
  .live-user-row .live-user-actions{gap:2px!important}
  .live-user-row .live-user-actions button{padding:4px 2px!important;font-size:7px!important}
 }
+
+/* Live Chat avatar badges: match the compact 13px badge used on Quiz leaderboard DPs. */
+#liveUsersModal .maya-referral-avatar-badge,
+#liveChatPane .maya-referral-avatar-badge,
+#liveUserProfileModal .maya-referral-avatar-badge,
+#userStoryViewer #userStoryAvatar .maya-referral-avatar-badge,
+.maya-live-call-avatar .maya-referral-avatar-badge,
+.maya-live-call-placeholder-avatar .maya-referral-avatar-badge,
+.maya-live-call-participant-avatar .maya-referral-avatar-badge,
+.live-user-avatar .maya-referral-avatar-badge,
+.public-friend-avatar .maya-referral-avatar-badge,
+.live-chat-avatar .maya-referral-avatar-badge,
+.live-profile-avatar .maya-referral-avatar-badge {
+  display:grid!important;
+  place-items:center!important;
+  width:13px!important;
+  min-width:13px!important;
+  height:13px!important;
+  padding:0!important;
+  bottom:-2px!important;
+  border-width:1px!important;
+  border-radius:50%!important;
+  font-size:7px!important;
+}
+#liveUsersModal .maya-referral-avatar-badge .maya-tier-mini-icon,
+#liveChatPane .maya-referral-avatar-badge .maya-tier-mini-icon,
+#liveUserProfileModal .maya-referral-avatar-badge .maya-tier-mini-icon,
+#userStoryViewer #userStoryAvatar .maya-referral-avatar-badge .maya-tier-mini-icon,
+.maya-live-call-avatar .maya-referral-avatar-badge .maya-tier-mini-icon,
+.maya-live-call-placeholder-avatar .maya-referral-avatar-badge .maya-tier-mini-icon,
+.maya-live-call-participant-avatar .maya-referral-avatar-badge .maya-tier-mini-icon,
+.live-user-avatar .maya-referral-avatar-badge .maya-tier-mini-icon,
+.public-friend-avatar .maya-referral-avatar-badge .maya-tier-mini-icon,
+.live-chat-avatar .maya-referral-avatar-badge .maya-tier-mini-icon,
+.live-profile-avatar .maya-referral-avatar-badge .maya-tier-mini-icon {
+  width:100%!important;height:100%!important;
+}
+#liveUsersModal .live-verified-badge,
+#liveChatPane .live-verified-badge,
+#liveUserProfileModal .live-verified-badge,
+#userStoryViewer .live-verified-badge,
+.maya-live-call-avatar .live-verified-badge,
+.maya-live-call-participant-avatar .live-verified-badge {
+  width:14px!important;height:14px!important;font-size:9px!important;
+}
