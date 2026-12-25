@@ -489,7 +489,7 @@ function renderLiveUsers(users){
   const actions=liveText('span','live-user-actions','');
   if(!user.is_official){
    const audio=liveText('button','maya-live-call-btn maya-live-audio-btn','☎');audio.type='button';audio.title=mayaCallText('অডিও কল','ऑडियो कॉल','Audio call');audio.setAttribute('aria-label',audio.title);audio.onclick=e=>{e.stopPropagation();mayaStartLiveCall(user,'audio')};
-   const video=liveText('button','maya-live-call-btn maya-live-video-btn','▣');video.type='button';video.title=mayaCallText('ভিডিও কল','वीडियो कॉल','Video call');video.setAttribute('aria-label',video.title);video.onclick=e=>{e.stopPropagation();mayaStartLiveCall(user,'video')};
+   const video=liveText('button','maya-live-call-btn maya-live-video-btn','📹');video.type='button';video.title=mayaCallText('ভিডিও কল','वीडियो कॉल','Video call');video.setAttribute('aria-label',video.title);video.onclick=e=>{e.stopPropagation();mayaStartLiveCall(user,'video')};
    actions.append(audio,video);
   }
   if(!user.is_official&&user.is_friend){const group=liveText('button','live-friend-hug','🫂');group.type='button';group.title=liveL('viewFriends');group.setAttribute('aria-label',group.title);group.onclick=e=>{e.stopPropagation();openFriendCancelDialog(user)};actions.append(group);}else if(selected==='all'&&!user.is_official&&!user.is_friend){
