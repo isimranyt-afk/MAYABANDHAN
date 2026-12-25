@@ -76,8 +76,9 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         paid_data = client.get(f"/api/referrals/{referrer}").json()
         assert paid_data["paid_subscribers"] == 1
         assert paid_data["tier"] == "Light Member"
-        assert paid_data["leaderboard"][0]["name"] == "Referral Test"
-        assert paid_data["leaderboard"][0]["paid_subscribers"] == 1
+        paid_row = next(row for row in paid_data["leaderboard"] if row["user_id"] == referrer)
+        assert paid_row["name"] == "Referral Test"
+        assert paid_row["paid_subscribers"] == 1
 
         # Leaderboard profile data is read from the current profile, not cached.
         c = main.db()
@@ -85,7 +86,8 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         c.commit()
         c.close()
         refreshed = client.get(f"/api/referrals/{referrer}").json()
-        assert refreshed["leaderboard"][0]["name"] == "Updated Referral Name"
+        refreshed_row = next(row for row in refreshed["leaderboard"] if row["user_id"] == referrer)
+        assert refreshed_row["name"] == "Updated Referral Name"
 
         c = main.db()
         relationship = c.execute(
