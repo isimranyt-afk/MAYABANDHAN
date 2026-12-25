@@ -117,5 +117,5 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#referralModal'
 async function refreshProfileTier(){const id=localStorage.getItem('maya_uid')||'';if(!id)return;try{const data=await api('/api/referrals/'+encodeURIComponent(id));const tier=$('#userMembershipTier'),badge=$('#userReferralVerified');const me=data.me||{};if(tier){tier.textContent=localTierName(data.tier||'Starter Member');tier.classList.toggle('hidden',!!data.verified)}if(badge){const rv=!!data.verified,qv=!!me.quiz_verified;badge.classList.toggle('hidden',!rv&&!qv);badge.innerHTML=rv||qv?'<span class="live-verified-badge '+(rv&&qv?'combined-tick':rv?'referral-tick':'quiz-tick')+'" aria-label="Verified">✓</span>':''}}catch(e){}}
 $('#profileMenuToggle')?.addEventListener('click',()=>setTimeout(refreshProfileTier,250));
 window.mayaReferralLanguage=localStorage.getItem('maya_language')||'bn';
-$('#language')?.addEventListener('change',()=>{window.mayaReferralLanguage=$('#language').value;if(!$('#referralModal')?.classList.contains('hidden'))load();if(!$('#userProfileModal')?.classList.contains('hidden'))refreshProfileTier()});
+$('#language')?.addEventListener('change',()=>{window.mayaReferralLanguage=$('#language').value;if(!$('#referralModal')?.classList.contains('hidden'))load(true);if(!$('#userProfileModal')?.classList.contains('hidden'))refreshProfileTier()});
 })();
