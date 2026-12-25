@@ -229,7 +229,7 @@ $('blueTickRefresh').onclick=loadBlueTickStatus;
 
 async function loadQuizBankStats(){
  const status=$('quizBankStatus');
- try{const s=await req('/api/admin/quiz/stats');$('quizActiveCount').textContent=Number(s.active_questions||0).toLocaleString();$('quizAvailableCount').textContent=Number(s.currently_available||0).toLocaleString();$('quizReady').textContent=s.ready?'প্রস্তুত':'প্রশ্ন কম';status.textContent='ন্যূনতম প্রয়োজন: '+Number(s.minimum_for_ten_days||7200).toLocaleString()+' | প্রস্তাবিত: '+Number(s.recommended_target||30000).toLocaleString()}
+ try{const s=await req('/api/admin/quiz/stats');$('quizActiveCount').textContent=Number(s.active_questions||0).toLocaleString();$('quizAvailableCount').textContent=Number(s.currently_available||0).toLocaleString();$('quizReady').textContent=s.ready_for_ten_day_no_repeat?'প্রস্তুত':'প্রশ্ন কম';status.textContent='ন্যূনতম প্রয়োজন: '+Number(s.minimum_for_ten_days||7200).toLocaleString()+' | প্রস্তাবিত: '+Number(s.recommended_target||30000).toLocaleString()}
  catch(e){status.textContent='Quiz bank status: '+e.message}
 }
 $('quizBankRefresh').onclick=loadQuizBankStats;
