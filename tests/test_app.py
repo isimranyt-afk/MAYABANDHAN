@@ -435,3 +435,35 @@ def test_game_invite_popup_names_actual_inviting_member(monkeypatch):
     invite = next(item for item in response.json()["invites"] if item["room_id"] == room_id)
     assert invite["from_id"] == inviter_id
     assert invite["from_name"] == "Actual Inviter"
+
+
+def test_game_voice_event_cursor_does_not_skip_batches_over_100(monkeypatch):
+    import uuid
+    import app.main as main
+
+    token = uuid.uuid4().hex
+    host_id = "ci_voice_host_" + token
+    guest_id = "ci_voice_guest_" + token
+    room_id = "ci_voice_room_" + token
+    c = main.db()
+    main._game_room_add(c, room_id, host_id, host_id, "create", {
+        "game_id": "gun", "max_players": 2, "host_name": "Host"
+    })
+    main._game_room_add(c, room_id, host_id, guest_id, "invite", {"game_id": "gun"})
+    main._game_room_add(c, room_id, guest_id, host_id, "join", {"name": "Guest"})
+    for n in range(105):
+        main._game_room_add(c, room_id, host_id, guest_id, "voice", {
+            "signal_type": "hello", "data": {"sequence": n}
+        })
+    c.commit()
+    c.close()
+
+    monkeypatch.setattr(main, "_auth_session", lambda request: guest_id)
+    first = client.get(f"/api/games/rooms/voice/events?room_id={room_id}&after=0")
+    assert first.status_code == 200
+    assert len(first.json()["events"]) == 100
+    cursor = first.json()["cursor"]
+    second = client.get(f"/api/games/rooms/voice/events?room_id={room_id}&after={cursor}")
+    assert second.status_code == 200
+    assert len(second.json()["events"]) == 5
+    assert [e["data"]["sequence"] for e in first.json()["events"] + second.json()["events"]] == list(range(105))
