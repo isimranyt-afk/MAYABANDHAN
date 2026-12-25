@@ -495,5 +495,5 @@ def test_game_room_pending_invites_reserve_capacity_on_accept(monkeypatch):
     response = client.post("/api/games/rooms/respond", json={
         "room_id": room_id, "accept": True
     })
-    assert response.status_code == 409
-    assert response.json()["detail"] == "রুম পূর্ণ"
+    assert response.status_code == 200
+    assert len(response.json()["room"]["members"]) == 2
