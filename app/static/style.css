@@ -1137,3 +1137,14 @@ html>#liveUsersModal{z-index:2147483643!important}
 
 /* Quiz leaderboard shows quiz/referral verification ticks only; referral membership badges remain exclusive to referral UI. */
 .quiz-board-row .maya-referral-avatar-badge,.quiz-board-row .maya-member-tier{display:none!important}
+
+
+/* Leaderboard profile overlay must be viewport-fixed after it is moved to body. */
+#liveUserProfileModal.live-user-profile-modal{position:fixed!important;inset:0!important;z-index:2147483646!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;overflow-y:auto!important;padding: max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))!important}
+#liveUserProfileModal.live-user-profile-modal.hidden{display:none!important}
+#liveUserProfileModal .live-user-profile-card{max-height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto!important;margin:auto!important}
+.quiz-board-row .ref-leader-avatar-wrap{position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:36px!important;height:36px!important;flex:0 0 36px!important;overflow:visible!important}
+.quiz-board-row .ref-leader-avatar{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important;z-index:2!important}
+.quiz-board-row .ref-leader-avatar.is-fallback{opacity:0!important}
+.quiz-board-row .ref-leader-avatar-initial{position:absolute!important;inset:0!important;display:grid!important;place-items:center!important;border-radius:50%!important;z-index:1!important}
+.quiz-board-row .ref-leader-avatar-button.has-user-status .ref-leader-avatar-wrap{outline:3px solid #168cff!important;outline-offset:2px!important;box-shadow:0 0 0 2px #fff,0 0 10px 4px #168cff88!important}
