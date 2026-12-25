@@ -3864,14 +3864,17 @@ def get_live_call_events(request:Request,call_id:str,after:int=0):
     return {'events':events}
 
 @app.post('/api/live/calls/log')
-def save_live_call_log(request:Request,receiver_id:str,kind:str,duration:int):
+def save_live_call_log(request:Request,receiver_id:str,kind:str,duration:int,call_id:str):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     if receiver_id==me or receiver_id==OFFICIAL_LIVE_ID or kind not in ('audio','video','group'):
         raise HTTPException(400,'Invalid call log')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',call_id): raise HTTPException(400,'Invalid call ID')
     c=db()
     target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(receiver_id,)).fetchone()
     if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
+    membership=c.execute("SELECT 1 FROM live_messages WHERE content LIKE ? AND ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) LIMIT 1",(CALL_EVENT_PREFIX+call_id+':%',me,receiver_id,receiver_id,me)).fetchone()
+    if not membership: c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
     seconds=max(0,min(86400,int(duration)))
     content='MAYA_CALL_LOG:'+json.dumps({'kind':kind,'duration':seconds,'minutes':seconds//60,'ended':True},separators=(',',':'))
     cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,receiver_id,content,time.time()))
