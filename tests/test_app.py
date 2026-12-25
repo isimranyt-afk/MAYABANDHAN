@@ -532,3 +532,65 @@ def test_game_room_events_are_replayed_in_database_order():
     assert state["host_id"] == host_id
     assert {member["id"] for member in state["members"]} == {host_id, guest_id}
     assert state["started_at"] == 1234.0
+
+
+
+def test_royale_duo_two_player_room_has_opposing_teams_and_no_early_winner():
+    import uuid
+    import app.main as main
+
+    token = uuid.uuid4().hex
+    room_id = "ci_royale_duo_" + token
+    host_id = "ci_royale_host_" + token
+    guest_id = "ci_royale_guest_" + token
+    c = main.db()
+    main._game_room_add(c, room_id, host_id, host_id, "create", {
+        "game_id": "royale", "max_players": 2, "mode": "duo", "host_name": "Host"
+    })
+    main._game_room_add(c, room_id, host_id, guest_id, "invite", {"game_id": "royale"})
+    main._game_room_add(c, room_id, guest_id, host_id, "join", {"name": "Guest", "team_id": 2})
+    main._game_room_add(c, room_id, host_id, host_id, "start", {
+        "started_at": 1234.0, "seed": 7
+    })
+    c.commit()
+    state = main._game_room_state(c, room_id)
+    assert state["finished"] is False
+    assert state["winner_team_id"] is None
+
+    for _ in range(3):
+        main._game_room_add(c, room_id, host_id, host_id, "hit", {"target_id": guest_id})
+    c.commit()
+    state = main._game_room_state(c, room_id)
+    c.close()
+
+    assert state["finished"] is True
+    assert state["winner_team_id"] == 1
+    assert state["winner_id"] == host_id
+    assert state["player_states"][guest_id]["alive"] is False
+
+
+def test_royale_solo_winner_is_derived_from_server_hit_events():
+    import uuid
+    import app.main as main
+
+    token = uuid.uuid4().hex
+    room_id = "ci_royale_solo_" + token
+    host_id = "ci_royale_solo_host_" + token
+    guest_id = "ci_royale_solo_guest_" + token
+    c = main.db()
+    main._game_room_add(c, room_id, host_id, host_id, "create", {
+        "game_id": "royale", "max_players": 2, "mode": "solo", "host_name": "Host"
+    })
+    main._game_room_add(c, room_id, host_id, guest_id, "invite", {"game_id": "royale"})
+    main._game_room_add(c, room_id, guest_id, host_id, "join", {"name": "Guest", "team_id": 2})
+    main._game_room_add(c, room_id, host_id, host_id, "start", {
+        "started_at": 1234.0, "seed": 8
+    })
+    for _ in range(3):
+        main._game_room_add(c, room_id, host_id, host_id, "hit", {"target_id": guest_id})
+    c.commit()
+    state = main._game_room_state(c, room_id)
+    c.close()
+
+    assert state["finished"] is True
+    assert state["winner_id"] == host_id
