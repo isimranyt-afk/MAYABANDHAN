@@ -3978,7 +3978,7 @@ def _sync_referral_reward_credits(c,user_id,paid_count):
 
 
 @app.get('/api/referrals/{user_id}')
-def get_referral_dashboard(user_id:str,request:Request):
+def get_referral_dashboard(user_id:str,request:Request,response:Response):
     require_user(request,user_id)
     c=db()
     token=_ensure_referral_profile(c,user_id)
@@ -4043,6 +4043,9 @@ def get_referral_dashboard(user_id:str,request:Request):
             'next_badge_at':next_badge,'referrals_to_next_badge':max(0,next_badge-signup_count) if next_badge is not None else 0,
             'payment_rewards_ready':False,'reward_credit_only':True}
     c.close()
+    # Names and avatar URLs are public leaderboard data; never let a client cache stale profile edits.
+    response.headers['Cache-Control']='no-store, no-cache, must-revalidate, max-age=0'
+    response.headers['Pragma']='no-cache'
     return result
 
 @app.get('/api/user-avatars')
