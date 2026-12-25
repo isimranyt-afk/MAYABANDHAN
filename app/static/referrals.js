@@ -20,7 +20,38 @@ function badgeIcon(i){const colors=['#a8b0bd','#74c8ff','#d58aff','#c0c8d4','#ff
 function renderBadges(data,t){const count=Number(data.paid_subscribers||0);const box=$('#refBadgeProgress');if(!box)return;box.innerHTML=tierNames.map((name,i)=>'<div class="ref-badge-item '+(count>=thresholds[i]?'earned':'')+'">'+badgeIcon(i)+'<div class="ref-badge-copy"><strong>'+safe(localTierName(name))+'</strong><small>'+(thresholds[i]===0?'0':thresholds[i])+' '+safe(t.paidMeta)+' · '+(count>=thresholds[i]?safe(t.earned):safe(t.need)+' '+thresholds[i])+'</small></div></div>').join('');}
 function tierKey(tier){return String(tier||'Light Member').toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'')||'light-member'}
 function tierShort(tier){return ({'Starter Member':'ST','Light Member':'LM','Superstar Member':'SM','Silver':'SI','Gold':'GO','Diamond':'DI','Ultra':'UL','Premium Ultra':'PU','Super Ultra':'SU'})[tier]||'LM'}
-function renderLeaderboard(data,t){const rows=Array.isArray(data.leaderboard)?data.leaderboard:[];const own=$('#refOwnRank');if(own)own.textContent=t.me+': #'+(data.rank??data.own_rank??'—')+' · '+(data.total_referrals??0)+' '+t.ref;const box=$('#refLeaderboard');if(!box)return;box.innerHTML=rows.length?rows.map(x=>'<div class="ref-leader-row"><span class="ref-leader-rank">#'+safe(x.rank)+'</span><span class="ref-leader-avatar-wrap maya-referral-avatar-wrap"><img class="ref-leader-avatar" src="'+safe(x.avatar_url||'')+'" alt="" loading="lazy"><span class="maya-referral-avatar-badge maya-tier-'+tierKey(x.tier)+'" title="'+safe(localTierName(x.tier||'Starter Member'))+'">'+tierShort(x.tier)+'</span></span><div class="ref-leader-name">'+safe(x.name||'Member')+(x.verified?'<span class="live-verified-badge" aria-label="Verified">✓</span>':'')+(!x.verified?'<span class="maya-member-tier">'+safe(x.tier||'Light Member')+'</span>':'')+'<small class="ref-leader-meta">'+safe(x.paid_subscribers??x.referrals??0)+' '+safe(t.paidMeta)+' '+safe(t.ref)+'</small></div></div>').join(''):'<p class="ref-loading">'+safe(t.empty)+'</p>';}
+const referralAvatarObjectUrls=new Map();
+async function hydrateReferralAvatars(root){
+ if(!root)return;
+ const remember=localStorage.getItem('maya_remember_token')||'';
+ for(const img of root.querySelectorAll('img[data-avatar-url]')){
+  const url=img.dataset.avatarUrl;
+  if(!url){img.classList.add('is-fallback');continue;}
+  if(referralAvatarObjectUrls.has(url)){img.src=referralAvatarObjectUrls.get(url);continue;}
+  try{
+   const headers=new Headers();if(remember)headers.set('X-Maya-Remember',remember);
+   const response=await fetch(url,{credentials:'same-origin',headers,cache:'no-store'});
+   if(!response.ok)throw new Error('Avatar unavailable');
+   const blob=await response.blob();if(!blob.type.startsWith('image/'))throw new Error('Invalid avatar');
+   const objectUrl=URL.createObjectURL(blob);referralAvatarObjectUrls.set(url,objectUrl);img.src=objectUrl;
+  }catch(e){img.classList.add('is-fallback');}
+ }
+}
+function referralAvatarMarkup(x){
+ const initials=String(x.name||'M').trim().slice(0,1).toUpperCase()||'M';
+ return '<span class="ref-leader-avatar-wrap maya-referral-avatar-wrap"><img class="ref-leader-avatar" data-avatar-url="'+safe(x.avatar_url||'')+'" alt="'+safe(x.name||'Member')+'" loading="lazy"><span class="ref-leader-avatar-initial">'+safe(initials)+'</span><span class="maya-referral-avatar-badge maya-tier-'+tierKey(x.tier)+'" title="'+safe(localTierName(x.tier||'Starter Member'))+'">'+tierShort(x.tier)+'</span></span>';
+}
+function referralLeaderRow(x,labels){
+ return '<div class="ref-leader-row"><span class="ref-leader-rank">#'+safe(x.rank??'—')+'</span>'+referralAvatarMarkup(x)+'<div class="ref-leader-name">'+safe(x.name||'Member')+(x.verified?'<span class="live-verified-badge" aria-label="Verified">✓</span>':'')+(!x.verified?'<span class="maya-member-tier">'+safe(localTierName(x.tier||'Starter Member'))+'</span>':'')+'<small class="ref-leader-meta">'+safe(x.paid_subscribers??x.referrals??0)+' '+safe(labels.paidMeta)+' '+safe(labels.ref)+'</small></div></div>';
+}
+function renderLeaderboard(data,labels){
+ const rows=Array.isArray(data.leaderboard)?data.leaderboard:[];
+ const own=$('#refOwnRank'),box=$('#refLeaderboard');
+ if(own){const me=data.me||{};own.innerHTML='<div class="ref-own-profile">'+referralAvatarMarkup({...me,rank:data.rank})+'<div><strong>'+safe(me.name||'Member')+(me.verified?'<span class="live-verified-badge" aria-label="Verified">✓</span>':'')+'</strong><small>#'+safe(data.rank??'—')+' · '+safe(me.paid_subscribers??data.paid_subscribers??0)+' '+safe(labels.paidMeta)+' · '+safe(localTierName(me.tier||data.tier||'Starter Member'))+'</small></div></div>';}
+ if(!box)return;
+ box.innerHTML=rows.length?rows.map(x=>referralLeaderRow(x,labels)).join(''):'<p class="ref-loading">'+safe(labels.empty)+'</p>';
+ hydrateReferralAvatars(own);hydrateReferralAvatars(box);
+}
 async function load(){
  const t=tr(),uid=localStorage.getItem('maya_uid')||'';
  const set=(id,v)=>{const e=$(id);if(e)e.textContent=v};
@@ -32,7 +63,7 @@ async function load(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
   let data;try{data=await api('/api/referrals/'+encodeURIComponent(uid),{signal:controller.signal,cache:'no-store'});}finally{clearTimeout(timer);}
   if(link){link.value=data.link||'';link.placeholder=data.link?'':'Referral link unavailable';link.title=data.link||'';}
-  set('#refTotal',data.total_referrals??0);set('#refSignups',data.successful_signups??0);set('#refPaid',data.paid_subscribers??0);set('#refRewards',data.reward_months??0);set('#referralTier',data.tier||'Light Member');set('#refRankPill',t.rank+' #'+(data.rank??'—'));
+  set('#refTotal',data.total_referrals??0);set('#refSignups',data.successful_signups??0);set('#refPaid',data.paid_subscribers??0);set('#refRewards',data.reward_months??0);set('#referralTier',localTierName(data.tier||'Starter Member'));set('#refRankPill',t.rank+' #'+(data.rank??'—'));
   renderBadges(data,t);
   const left=Number(data.referrals_to_next_badge||0);set('#refBadgeNext',data.next_badge_at!==null&&data.next_badge_at!==undefined?t.next+': '+left+' / '+data.next_badge_at+' '+t.paidMeta:(Number(data.paid_subscribers)>=20?'All 9 referral badges earned!':''));
   const tierList=$('#refTierList');if(tierList)tierList.innerHTML=tierNames.map((name,i)=>'<div class="ref-tier-item">'+badgeIcon(i)+'<div><strong>'+safe(localTierName(name))+'</strong><small>'+thresholds[i]+' '+safe(t.paidMeta)+'</small></div></div>').join('');
