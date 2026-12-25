@@ -33,6 +33,7 @@ def purge_expired_chat_messages():
     try:
         regular=c.execute('DELETE FROM messages WHERE created IS NOT NULL AND created<=?',(cutoff,)).rowcount
         live=c.execute('DELETE FROM live_messages WHERE created<=?',(cutoff,)).rowcount
+        c.execute("DELETE FROM live_messages WHERE content LIKE 'MAYA_CALL_EVT:%' AND created<=?",(time.time()-7200,))
         c.commit()
         return int(regular or 0)+int(live or 0)
     finally:
@@ -3830,6 +3831,21 @@ def send_live_call_event(x:LiveCallEventCreate,request:Request):
     c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,CALL_EVENT_PREFIX+x.call_id+':'+body,time.time()))
     c.commit();c.close()
     return {'ok':True}
+
+@app.get('/api/live/calls/incoming')
+def get_live_call_invites(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db()
+    rows=c.execute("SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND created>? ORDER BY id DESC LIMIT 30",(me,CALL_EVENT_PREFIX+'%:%',time.time()-180)).fetchall()
+    c.close();out=[]
+    for row in rows:
+        try:
+            raw=str(row['content']);payload=json.loads(raw[raw.index('{'):])
+            if payload.get('kind')=='invite':
+                payload.update({'id':row['id'],'created':row['created']});out.append(payload)
+        except Exception:continue
+    return {'invites':out}
 
 @app.get('/api/live/calls/events')
 def get_live_call_events(request:Request,call_id:str,after:int=0):
