@@ -219,7 +219,7 @@ let sharedStoryPreviewTimer=null;
 function openSharedStoryPreview(record){
  if(!isSharedStoryLive(record)){removeSharedStoryFromHistory(record.id);return;}
  let modal=$('#aiSharedStoryPreview');if(!modal){modal=document.createElement('section');modal.id='aiSharedStoryPreview';modal.className='ai-shared-story-preview';modal.innerHTML='<div class="ai-shared-story-preview-box"><header><img><b>Story</b></header><div class="ai-shared-story-preview-content"><span></span><p></p></div></div>';document.body.append(modal);modal.addEventListener('click',()=>{modal.classList.remove('is-open');});}
- const p=person(record.cat,record.index),img=modal.querySelector('header img');img.src=record.avatarUrl||p.avatarUrl;img.alt=record.author||p.name;modal.querySelector('header b').textContent=record.author||p.name;modal.querySelector('.ai-shared-story-preview-content span').textContent=record.emoji||'💗';modal.querySelector('.ai-shared-story-preview-content p').textContent=record.text;modal.classList.add('is-open');
+ const p=person(record.cat,record.index),img=modal.querySelector('header img');img.src=record.avatarUrl||p.avatarUrl;img.alt=record.author||p.name;setAiCharacterVerifiedName(modal.querySelector('header b'),record.author||p.name);modal.querySelector('.ai-shared-story-preview-content span').textContent=record.emoji||'💗';modal.querySelector('.ai-shared-story-preview-content p').textContent=record.text;modal.classList.add('is-open');
 }
 function renderStoredStoryCard(record){
  if(!isSharedStoryLive(record))return null;
