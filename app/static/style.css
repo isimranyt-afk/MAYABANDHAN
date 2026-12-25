@@ -1073,3 +1073,10 @@ html>#liveUsersModal{z-index:2147483643!important}
  .ref-leader-name .maya-member-tier{font-size:8px!important;max-width:32%!important}
  .ref-leader-meta{font-size:8px!important;max-width:35%!important}
 }
+
+
+/* Only shrink the membership artwork attached to leaderboard profile photos. */
+#refLeaderboard .ref-leader-avatar-button .maya-referral-avatar-badge,
+#refOwnRank .ref-leader-avatar-button .maya-referral-avatar-badge{width:11px!important;min-width:11px!important;height:11px!important;padding:0!important;bottom:-2px!important;border-width:1px!important;border-radius:50%!important;}
+#refLeaderboard .ref-leader-avatar-button .maya-referral-avatar-badge .maya-tier-mini-icon,
+#refOwnRank .ref-leader-avatar-button .maya-referral-avatar-badge .maya-tier-mini-icon{width:100%!important;height:100%!important;}
