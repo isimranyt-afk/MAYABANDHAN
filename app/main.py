@@ -10626,7 +10626,6 @@ def health():
     return {'ok': True}
 
 # Games Zone backend syntax validation checkpoint.
-)
 
 class GameRoomInvite(BaseModel):
     room_id:str=Field(min_length=16,max_length=80)
@@ -14122,7 +14121,6 @@ def health():
     return {'ok': True}
 
 # Games Zone backend syntax validation checkpoint.
-)
 
 class GameRoomInvite(BaseModel):
     room_id:str=Field(min_length=16,max_length=80)
