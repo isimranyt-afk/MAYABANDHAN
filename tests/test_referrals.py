@@ -64,13 +64,15 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         assert data["paid_subscribers"] == 0
         assert data["reward_months"] == 0
         assert data["payment_rewards_ready"] is False
-        assert data["rank"] is None
+        assert data["rank"] == 1
         assert data["me"]["name"] == "Referral Test"
-        assert data["me"]["tier"] == "Starter Member"
-        assert data["tier"] == "Starter Member"
-        assert data["leaderboard"] == []
+        assert data["me"]["tier"] == "Light Member"
+        assert data["tier"] == "Light Member"
+        signup_row = next(row for row in data["leaderboard"] if row["user_id"] == referrer)
+        assert signup_row["referrals"] == 1
+        assert signup_row["paid_subscribers"] == 0
 
-        # Registration alone must not unlock paid-referral badges or ranking.
+        # A paid subscription changes only the separate subscription reward count.
         c = main.db()
         c.execute("UPDATE referrals SET status=?,paid_at=? WHERE referred_id=?", ("paid", time.time(), referred_id))
         c.commit()
@@ -79,6 +81,7 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         assert paid_data["paid_subscribers"] == 1
         assert paid_data["tier"] == "Light Member"
         assert paid_data["rank"] == 1
+        assert paid_data["reward_months"] == 0
         assert paid_data["me"]["name"] == "Referral Test"
         assert paid_data["me"]["tier"] == "Light Member"
         paid_row = next(row for row in paid_data["leaderboard"] if row["user_id"] == referrer)
@@ -119,7 +122,7 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         client.close()
 
 
-def test_referral_membership_tiers_use_paid_subscriber_thresholds():
+def test_referral_membership_tiers_use_successful_referral_thresholds():
     assert main._referral_tier(0) == "Starter Member"
     assert main._referral_tier(1) == "Light Member"
     assert main._referral_tier(2) == "Light Member"
