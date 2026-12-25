@@ -3894,13 +3894,13 @@ def _public_uid_map(c):
 
 # Referral and Rewards foundation. Paid rewards are intentionally driven only by a
 # verified payment event; screenshot uploads or link clicks never count as paid.
-_REFERRAL_TIERS=((500,'Super Ultra'),(250,'Premium Ultra'),(100,'Ultra'),(50,'Diamond'),(30,'Gold'),(15,'Silver'),(5,'Superstar Member'),(0,'Light Member'))
+_REFERRAL_TIERS=((20,'Super Ultra'),(18,'Premium Ultra'),(15,'Ultra'),(12,'Diamond'),(8,'Gold'),(5,'Silver'),(3,'Superstar Member'),(0,'Light Member'))
 
 def _referral_tier(count):
     return next(label for threshold,label in _REFERRAL_TIERS if count>=threshold)
 
 def _referral_public_badges(c):
-    """Return the current public tier and rolling Top-10 badge for every account."""
+    """Return live referral rank, membership tier and rolling Top-10 verification."""
     rows=c.execute("""SELECT u.id,u.created,COUNT(r.referred_id) AS referral_count
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id GROUP BY u.id,u.created""").fetchall()
@@ -3909,8 +3909,9 @@ def _referral_public_badges(c):
     for rank,row in enumerate(ranked,1):
         count=int(row['referral_count'] or 0)
         result[str(row['id'])]={'membership_tier':_referral_tier(count),
-            'referral_rank':rank if count>0 else None,
-            'referral_verified':bool(count>0 and rank<=10)}
+            'referral_rank':rank,
+            'referral_verified':bool(count>0 and rank<=10),
+            'referral_count':count}
     return result
 
 def _ensure_referral_profile(c,user_id):
@@ -3930,25 +3931,34 @@ def get_referral_dashboard(user_id:str,request:Request):
     c.commit()
     own=c.execute("SELECT COUNT(*) AS total, SUM(CASE WHEN status='paid' THEN 1 ELSE 0 END) AS paid FROM referrals WHERE referrer_id=?",(user_id,)).fetchone()
     earned=c.execute('SELECT COALESCE(SUM(months),0) AS months FROM referral_reward_ledger WHERE user_id=?',(user_id,)).fetchone()
+    # Rank every registered account, including zero-referral users. Only users with
+    # at least one successful signup are eligible to appear in the public Top 200.
     rows=c.execute("""SELECT u.id,u.name,u.created,COUNT(r.referred_id) AS referral_count,
         SUM(CASE WHEN r.status='paid' THEN 1 ELSE 0 END) AS paid_count
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id
-        GROUP BY u.id,u.name,u.created HAVING COUNT(r.referred_id)>0""").fetchall()
+        GROUP BY u.id,u.name,u.created""").fetchall()
     ranked=sorted(rows,key=lambda x:(-int(x['referral_count'] or 0),float(x['created'] or 0),str(x['id'])))
     rank=next((i+1 for i,x in enumerate(ranked) if x['id']==user_id),None)
+    eligible=[row for row in ranked if int(row['referral_count'] or 0)>0]
     leaderboard=[]
-    for i,row in enumerate(ranked[:200],1):
+    for i,row in enumerate(eligible[:200],1):
         count=int(row['referral_count'] or 0)
-        leaderboard.append({'rank':i,'name':row['name'] or 'বন্ধু','referrals':count,
-                            'paid_subscribers':int(row['paid_count'] or 0),'verified':i<=10,
-                            'avatar_url':f"/api/public/profile/{row['id']}/avatar"})
+        leaderboard.append({'user_id':row['id'],'rank':i,'name':row['name'] or 'বন্ধু',
+            'referrals':count,'paid_subscribers':int(row['paid_count'] or 0),
+            'tier':_referral_tier(count),'verified':i<=10,
+            'avatar_url':f"/api/public/profile/{row['id']}/avatar"})
     own_count=int(own['total'] or 0)
+    thresholds=[1,3,5,8,12,15,18,20]
+    badges=[{'level':i+1,'threshold':threshold,'earned':own_count>=threshold}
+            for i,threshold in enumerate(thresholds)]
+    next_badge=next((threshold for threshold in thresholds if own_count<threshold),None)
     result={'ok':True,'link':f"{str(request.base_url).rstrip('/')}/r/{token}",
             'total_referrals':own_count,'successful_signups':own_count,
             'paid_subscribers':int(own['paid'] or 0),'reward_months':int(earned['months'] or 0),
-            'rank':rank,'tier':_referral_tier(own_count),'verified':bool(rank and rank<=10),
-            'leaderboard':leaderboard,'own_rank':rank,
+            'rank':rank,'tier':_referral_tier(own_count),'verified':bool(own_count>0 and rank and rank<=10),
+            'leaderboard':leaderboard,'own_rank':rank,'badges':badges,
+            'next_badge_at':next_badge,'referrals_to_next_badge':max(0,next_badge-own_count) if next_badge else 0,
             'payment_rewards_ready':False}
     c.close()
     return result
