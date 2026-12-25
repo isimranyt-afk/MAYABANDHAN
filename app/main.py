@@ -4147,7 +4147,16 @@ def game_room_update_state(x:GameRoomAction,request:Request):
             except Exception: pass
     event_payload={'x':x.x,'y':x.y,'z':x.z,'rot':x.rot,'score':x.score,'life':x.life,'hp':x.hp,'alive':x.alive,'kills':x.kills,'action':x.action,'target_id':x.target_id}
     _game_room_add(c,x.room_id,me,state['host_id'],'hit' if x.action=='hit' else 'state',event_payload)
-    c.commit(); c.close(); return {'ok':True}
+    c.commit()
+    completed=_game_room_state(c,x.room_id)
+    if completed and completed.get('finished') and not any(ev.get('kind')=='finish' for ev in completed.get('events',[])):
+        elapsed=max(0,time.time()-float(completed.get('started_at') or time.time()))
+        for member in completed['members']:
+            uid=member['id']; st=completed['player_states'].get(uid,{})
+            _game_room_add(c,x.room_id,uid,completed['host_id'],'result',{'score':int(st.get('kills',0)),'elapsed':elapsed,'game_id':completed['game_id'],'winner_id':completed.get('winner_id'),'winner_team_id':completed.get('winner_team_id'),'team_id':member.get('team_id')})
+        _game_room_add(c,x.room_id,completed['host_id'],completed['host_id'],'finish',{'winner_id':completed.get('winner_id'),'winner_team_id':completed.get('winner_team_id')})
+        c.commit()
+    c.close(); return {'ok':True}
 
 @app.post('/api/games/rooms/result')
 def game_room_submit_result(x:GameRoomResult,request:Request):
@@ -4184,17 +4193,20 @@ def game_leaderboard(game_id:str,request:Request):
             event=json.loads(raw[pos+1:]); kind=event.get('kind')
             if kind=='finish': finished_rooms.add(rid)
             elif kind=='result' and event.get('payload',{}).get('game_id')==game_id:
-                room_results.setdefault(rid,[]).append((row['sender_id'],int(event['payload'].get('score',0)),float(event['payload'].get('elapsed',0)),row['created']))
+                payload=event.get('payload',{})
+                room_results.setdefault(rid,[]).append((row['sender_id'],int(payload.get('score',0)),float(payload.get('elapsed',0)),row['created'],payload.get('winner_id'),payload.get('winner_team_id'),payload.get('team_id')))
         except Exception: continue
     totals={}
     for rid in finished_rooms:
         results=room_results.get(rid,[])
         if not results: continue
-        winner=sorted(results,key=lambda z:(-z[1],z[2] if z[2]>0 else 999999))[0][0]
-        for uid,points,elapsed,created in results:
+        explicit_winner=next((z[4] for z in results if z[4]),None)
+        explicit_team=next((z[5] for z in results if z[5] is not None),None)
+        winner=explicit_winner or (sorted(results,key=lambda z:(-z[1],z[2] if z[2]>0 else 999999))[0][0] if results else None)
+        for uid,points,elapsed,created,winner_uid,winner_team,team_id in results:
             item=totals.setdefault(uid,{'user_id':uid,'games':0,'wins':0,'score':0,'best_score':0,'last_played':created})
             item['games']+=1; item['score']+=points; item['best_score']=max(item['best_score'],points); item['last_played']=max(item['last_played'],created)
-            if uid==winner:item['wins']+=1
+            if (winner and uid==winner) or (explicit_team is not None and team_id==explicit_team):item['wins']+=1
     board=[]
     for item in totals.values():
         row=c.execute('SELECT name FROM users WHERE id=?',(item['user_id'],)).fetchone()
