@@ -6326,7 +6326,7 @@ async def submit_quiz_answer(user_id:str,request:Request):
 def get_quiz_leaderboard(user_id:str,request:Request):
     require_user(request,user_id)
     c=db();_ensure_quiz_schema(c);rows=_quiz_public_rankings(c);avatars=_user_avatar_map(c);photos=_profile_photo_versions(c)
-    verified=_quiz_verified_map(c);rank=next((i+1 for i,r in enumerate(rows) if str(r['id'])==user_id),None)
+    verified=_quiz_verified_map(c);ref_badges=_referral_public_badges(c);rank=next((i+1 for i,r in enumerate(rows) if str(r['id'])==user_id),None)
     def avatar_url(uid):
         version=photos.get(str(uid))
         if version is not None:return f"/api/public/profile/{uid}/avatar?v={int(version*1000000)}"
@@ -6335,9 +6335,9 @@ def get_quiz_leaderboard(user_id:str,request:Request):
             p=folder/(key+'.'+ext)
             if p.is_file():return f"/api/public/profile/{uid}/avatar?v={p.stat().st_mtime_ns}"
         return ''
-    board=[{'user_id':r['id'],'rank':i+1,'name':r['name'] or 'বন্ধু','points':int(r['points'] or 0),'quiz_verified':verified.get(str(r['id']),False),'avatar':avatars.get(str(r['id'])) or _default_user_avatar(r['id']),'avatar_url':avatar_url(r['id'])} for i,r in enumerate(rows[:200])]
+    board=[{'user_id':r['id'],'rank':i+1,'name':r['name'] or 'বন্ধু','points':int(r['points'] or 0),'quiz_verified':verified.get(str(r['id']),False),'referral_verified':ref_badges.get(str(r['id']),{}).get('referral_verified',False),'membership_tier':ref_badges.get(str(r['id']),{}).get('membership_tier','Starter Member'),'avatar':avatars.get(str(r['id'])) or _default_user_avatar(r['id']),'avatar_url':avatar_url(r['id'])} for i,r in enumerate(rows[:200])]
     own=next((r for r in rows if str(r['id'])==user_id),None)
-    me={'rank':rank,'points':int(own['points'] or 0) if own else 0,'quiz_verified':verified.get(user_id,False)}
+    me={'rank':rank,'points':int(own['points'] or 0) if own else 0,'quiz_verified':verified.get(user_id,False),'referral_verified':ref_badges.get(user_id,{}).get('referral_verified',False)}
     c.close();return {'ok':True,'me':me,'leaderboard':board}
 
 _seen_route_keys = set()
