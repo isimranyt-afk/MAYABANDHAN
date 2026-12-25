@@ -1360,3 +1360,8 @@ html>#liveUserProfileModal .live-user-profile-card{margin:4vh auto 0;max-height:
 #liveUsersModal.maya-live-call-expanded .maya-live-call-panel{padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 16px)}
 
 .maya-live-call-participant-status{font-size:9px;line-height:1.2;color:#bbaac8;max-width:90px;text-align:center;white-space:normal}
+
+/* Animated indication while a Live call is ringing. */
+.maya-live-call-state.is-ringing{display:inline-flex;align-items:center;gap:7px;color:#ffb5c4;font-weight:800}
+.maya-live-call-state.is-ringing:before{content:"";width:8px;height:8px;border-radius:50%;background:#ff405d;box-shadow:0 0 0 0 #ff405d88;animation:mayaCallRingPulse 1.15s infinite}
+@keyframes mayaCallRingPulse{0%{box-shadow:0 0 0 0 #ff405d88;opacity:1}70%{box-shadow:0 0 0 9px #ff405d00;opacity:.85}100%{box-shadow:0 0 0 0 #ff405d00;opacity:1}}
