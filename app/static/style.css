@@ -931,6 +931,7 @@ html>#liveUsersModal{z-index:2147483643!important}
 .maya-referral-avatar-wrap{position:relative!important;overflow:visible!important}
 .maya-referral-avatar-wrap>img{border-radius:50%}
 .maya-referral-avatar-badge{position:absolute!important;left:50%!important;bottom:-3px!important;transform:translateX(-50%)!important;z-index:12!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:18px!important;height:12px!important;padding:0 3px!important;border:1px solid #fff!important;border-radius:8px!important;background:linear-gradient(135deg,#d7c3ff,#8157c7)!important;color:#170d28!important;font:900 7px/1 Arial,sans-serif!important;letter-spacing:-.2px!important;white-space:nowrap!important;box-shadow:0 1px 4px #0009!important;pointer-events:none!important}
+.maya-tier-starter-member{background:linear-gradient(135deg,#b9e8ff,#478ac8)!important;color:#10263d!important}
 .maya-tier-light-member{background:linear-gradient(135deg,#e8e2f0,#a99bb9)!important;color:#251a32!important}
 .maya-tier-superstar-member{background:linear-gradient(135deg,#ffc7ed,#a94acb)!important;color:#2a1030!important}
 .maya-tier-silver{background:linear-gradient(135deg,#f5f7fb,#929eaf)!important;color:#17202b!important}
@@ -952,3 +953,25 @@ html>#liveUsersModal{z-index:2147483643!important}
 .ref-leader-avatar-wrap{display:block!important;position:relative!important;flex:0 0 36px!important;width:36px!important;height:36px!important}
 .ref-leader-avatar-wrap .ref-leader-avatar{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
 .ref-leader-avatar-wrap .maya-referral-avatar-badge{bottom:-3px!important}
+
+/* Referral tier badge artwork */
+.ref-badge-item{justify-content:flex-start;min-height:64px}
+.ref-badge-icon{width:42px;height:42px;flex:0 0 42px;filter:drop-shadow(0 3px 5px #0005)}
+.ref-badge-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
+.ref-badge-copy strong{font-size:11px;color:#ffe2f3;line-height:1.25}
+.ref-badge-copy small{font-size:10px;color:#d9c8e2;text-align:left}
+.ref-tier-item{display:flex;align-items:center;gap:9px}
+.ref-tier-item .ref-badge-icon{width:30px;height:30px;flex-basis:30px}
+.ref-tier-item>div{display:flex;flex-direction:column;gap:2px}
+
+/* Referral leaderboard: full identity, profile photo and member badge. */
+.ref-leader-avatar-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 44px;overflow:visible}
+.ref-leader-avatar{display:block;width:44px;height:44px;flex:0 0 44px;object-fit:cover;border-radius:50%;background:#473252;border:1px solid #ffffff35}
+.ref-leader-avatar-initial{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;font-size:16px;font-weight:900;color:#fff;background:linear-gradient(135deg,#654b83,#30203f);pointer-events:none}
+.ref-leader-avatar:not(.is-fallback)~.ref-leader-avatar-initial{display:none}
+.ref-leader-avatar.is-fallback{opacity:0}
+.ref-leader-avatar-wrap .maya-referral-avatar-badge{bottom:-5px!important;min-width:24px!important;height:14px!important;font-size:7px!important}
+.ref-own-profile{display:flex;align-items:center;gap:12px;min-width:0}
+.ref-own-profile>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ref-own-profile strong{font-size:13px;color:#fff;overflow-wrap:anywhere}
+.ref-own-profile small{font-size:11px;color:#f0d9eb;line-height:1.5;overflow-wrap:anywhere}

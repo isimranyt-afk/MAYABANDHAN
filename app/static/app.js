@@ -119,6 +119,7 @@ function setSupportedLanguage(selected){
 let liveOtherUser=null,liveLastMessageId=0,livePollTimer=null,liveUnreadTimer=null,liveUnreadTotal=0,liveBadgeDismissed=0,liveChatEpoch=0,liveUsersFetchBusy=false,liveMessagesFetchBusy=false;
 function localizedReferralTier(tier){
  const labels={
+  'Starter Member':{bn:'স্টার্টার মেম্বার',hi:'स्टार्टर मेंबर'},
   'Light Member':{bn:'লাইট মেম্বার',hi:'लाइट मेंबर'},
   'Superstar Member':{bn:'সুপারস্টার মেম্বার',hi:'सुपरस्टार मेंबर'},
   'Silver':{bn:'সিলভার',hi:'सिल्वर'},'Gold':{bn:'গোল্ড',hi:'गोल्ड'},
@@ -128,8 +129,8 @@ function localizedReferralTier(tier){
  };
  return labels[tier]?.[language]||tier;
 }
-function referralTierKey(tier){return String(tier||'Light Member').toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'')||'light-member'}
-function referralTierShort(tier){return ({'Light Member':'LM','Superstar Member':'SM','Silver':'SI','Gold':'GO','Diamond':'DI','Ultra':'UL','Premium Ultra':'PU','Super Ultra':'SU'})[tier]||'LM'}
+function referralTierKey(tier){return String(tier||'Starter Member').toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'')||'light-member'}
+function referralTierShort(tier){return ({'Starter Member':'ST','Light Member':'LM','Superstar Member':'SM','Silver':'SI','Gold':'GO','Diamond':'DI','Ultra':'UL','Premium Ultra':'PU','Super Ultra':'SU'})[tier]||'LM'}
 function appendReferralIdentity(container,user,{official=false}={}) {
  if(!container||!user)return;
  if(official){const v=document.createElement('i');v.className='live-verified-badge';v.textContent='✓';v.setAttribute('aria-label','Verified official account');container.appendChild(v);return}
