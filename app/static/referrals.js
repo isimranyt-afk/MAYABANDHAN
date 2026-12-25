@@ -42,5 +42,5 @@ async function refreshProfileTier(){
 $('#profileMenuToggle')?.addEventListener('click',()=>setTimeout(refreshProfileTier,250));
 
 window.mayaReferralLanguage=localStorage.getItem('maya_language')||'bn';
-const langSelect=$('#language');langSelect?.addEventListener('change',()=>{window.mayaReferralLanguage=langSelect.value;if(!$('#referralModal')?.classList.contains('hidden'))load()});
+const langSelect=$('#language');langSelect?.addEventListener('change',()=>{window.mayaReferralLanguage=langSelect.value;if(!$('#referralModal')?.classList.contains('hidden'))load();if(!$('#userProfileModal')?.classList.contains('hidden'))refreshProfileTier()});
 })();
