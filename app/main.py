@@ -3970,7 +3970,7 @@ def _game_room_state(c,room_id):
                 host_id=next(iter(members))
                 for member in members.values(): member['host']=(member['id']==host_id)
         elif kind in ('start','restart') and actor==host_id: started=payload.get('started_at',ev['created']); seed=payload.get('seed')
-    player_states={}; results={}
+    player_states={uid:{'id':uid,'x':360,'y':220,'z':0,'rot':0,'score':0,'life':100,'hp':100,'alive':True,'kills':0,'action':'idle','updated':time.time()} for uid in members}; results={}
     finished=False
     for ev in events[1:]:
         kind=ev['kind']; actor=ev['actor']; payload=ev['payload']
