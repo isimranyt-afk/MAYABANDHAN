@@ -3642,7 +3642,9 @@ class LiveMessageCreate(BaseModel):
 class GameRoomCreate(BaseModel):
     game_id:str=Field(min_length=2,max_length=20)
     max_players:int=Field(default=10,ge=2,le=10)
-    mode:str=Field(default='solo',pattern='^(solo|duo|squad)
+    mode:str=Field(default='solo',pattern='^(solo|duo|squad)$')
+
+class GameRoomInvite(BaseModel):
     room_id:str=Field(min_length=16,max_length=80)
     receiver_id:str=Field(min_length=8,max_length=100)
 
