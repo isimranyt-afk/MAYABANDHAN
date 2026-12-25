@@ -3925,7 +3925,11 @@ def _game_room_events(c,room_id):
     return out
 
 def _game_room_add(c,room_id,actor,target,kind,payload):
-    body=GAME_EVENT_PREFIX+room_id+':'+json.dumps({'kind':kind,'payload':payload},ensure_ascii=False,separators=(',',':'))
+    prefix=GAME_EVENT_PREFIX+room_id+':'
+    if kind=='state':
+        pattern=prefix.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')+'%'+ '\"kind\":\"state\"' + '%'
+        c.execute("DELETE FROM live_messages WHERE sender_id=? AND content LIKE ? ESCAPE '\\'",(actor,pattern))
+    body=prefix+json.dumps({'kind':kind,'payload':payload},ensure_ascii=False,separators=(',',':'))
     c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(actor,target,body,time.time()))
 
 def _game_room_state(c,room_id):
