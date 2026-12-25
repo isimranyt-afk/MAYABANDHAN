@@ -3914,7 +3914,7 @@ GAME_EVENT_PREFIX='MAYA_GAME_EVT:'
 GAME_IDS={'gun','car','hide','ninja','archer','zombie','bomb','treasure','parkour','power'}
 def _game_room_events(c,room_id):
     prefix=GAME_EVENT_PREFIX+room_id+':'; pattern=prefix.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')+'%'
-    rows=c.execute("SELECT sender_id,receiver_id,content,created FROM live_messages WHERE content LIKE ? ESCAPE '\\' ORDER BY id ASC",(pattern,)).fetchall()
+    rows=c.execute("SELECT sender_id,receiver_id,content,created FROM live_messages WHERE content LIKE ? ESCAPE '\\' AND content NOT LIKE ?",(pattern,'%"kind":"voice"%')).fetchall()
     out=[]
     for row in rows:
         try:
@@ -3996,7 +3996,7 @@ def game_room_invite(x:GameRoomInvite,request:Request):
 def game_room_incoming(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    c=db(); rows=c.execute('SELECT sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND created>? ORDER BY id DESC LIMIT 30',(me,GAME_EVENT_PREFIX+'%',time.time()-1800)).fetchall()
+    c=db(); rows=c.execute('SELECT sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND content LIKE ? AND created>? ORDER BY id DESC LIMIT 30',(me,GAME_EVENT_PREFIX+'%','%"kind":"invite"%',time.time()-1800)).fetchall()
     invites=[]
     for row in rows:
         try:
