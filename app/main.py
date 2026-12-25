@@ -3989,7 +3989,7 @@ def _game_room_state(c,room_id):
                     player_states[actor]['kills']=int(player_states.get(actor,{}).get('kills',0))+1
         elif kind=='result' and actor in members: results[actor]={'id':actor,'score':payload.get('score',0),'elapsed':payload.get('elapsed',0),'created':ev['created']}
         elif kind=='finish': finished=True
-        elif kind=='restart': player_states={}; results={}; finished=False
+        elif kind=='restart': player_states={uid:{'id':uid,'x':90,'y':220,'z':0,'rot':0,'score':0,'life':100,'hp':100,'alive':True,'kills':0,'action':'idle','updated':ev['created']} for uid in members}; results={}; finished=False
     winner_id=None;winner_team_id=None
     if started and len(members)>=1 and len(player_states)>=len(members):
         survivors=[uid for uid,st in player_states.items() if st.get('alive',True) and int(st.get('hp',100))>0]
@@ -4169,6 +4169,7 @@ def game_room_submit_result(x:GameRoomResult,request:Request):
     c=db(); state=_game_room_state(c,x.room_id)
     if not state or me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(404,'রুম পাওয়া যায়নি')
     if not state['started_at']: c.close(); raise HTTPException(409,'ম্যাচ শুরু হয়নি')
+    if state.get('game_id')=='royale': c.close(); raise HTTPException(409,'ROYALE ম্যাচের ফল সার্ভার নিজে হিসাব করে')
     if state['finished']: c.close(); raise HTTPException(409,'ম্যাচ ইতিমধ্যে শেষ হয়েছে')
     if me in state['results']:
         if state['members'] and len(state['results'])>=len(state['members']):
