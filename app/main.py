@@ -3978,14 +3978,14 @@ def _game_room_state(c,room_id):
         if kind=='state' and actor in members:
             previous=player_states.get(actor,{})
             player_states[actor]={'id':actor,'x':payload.get('x',360),'y':payload.get('y',220),'z':payload.get('z',payload.get('y',220)),'rot':payload.get('rot',0),'score':payload.get('score',0),'life':previous.get('life',payload.get('life',100)),'hp':previous.get('hp',payload.get('hp',payload.get('life',100))),'alive':previous.get('alive',payload.get('alive',True)),'kills':previous.get('kills',payload.get('kills',0)),'action':payload.get('action','move'),'updated':ev['created']}
-            if payload.get('action')=='hit':
-                target=player_states.get(payload.get('target_id'))
-                if target and target.get('alive',True):
-                    target['hp']=max(0,int(target.get('hp',100))-34)
-                    target['life']=target['hp']
-                    if target['hp']<=0:
-                        target['alive']=False
-                        player_states[actor]['kills']=int(player_states[actor].get('kills',0))+1
+        elif kind=='hit' and actor in members:
+            target=player_states.get(payload.get('target_id'))
+            if target and target.get('alive',True):
+                target['hp']=max(0,int(target.get('hp',100))-34)
+                target['life']=target['hp']
+                if target['hp']<=0:
+                    target['alive']=False
+                    player_states[actor]['kills']=int(player_states.get(actor,{}).get('kills',0))+1
         elif kind=='result' and actor in members: results[actor]={'id':actor,'score':payload.get('score',0),'elapsed':payload.get('elapsed',0),'created':ev['created']}
         elif kind=='finish': finished=True
         elif kind=='restart': player_states={}; results={}; finished=False
@@ -4125,7 +4125,8 @@ def game_room_update_state(x:GameRoomAction,request:Request):
                     c.close(); raise HTTPException(429,'গুলি করার গতি বেশি')
             except HTTPException: raise
             except Exception: pass
-    _game_room_add(c,x.room_id,me,state['host_id'],'state',{'x':x.x,'y':x.y,'z':x.z,'rot':x.rot,'score':x.score,'life':x.life,'hp':x.hp,'alive':x.alive,'kills':x.kills,'action':x.action,'target_id':x.target_id})
+    event_payload={'x':x.x,'y':x.y,'z':x.z,'rot':x.rot,'score':x.score,'life':x.life,'hp':x.hp,'alive':x.alive,'kills':x.kills,'action':x.action,'target_id':x.target_id}
+    _game_room_add(c,x.room_id,me,state['host_id'],'hit' if x.action=='hit' else 'state',event_payload)
     c.commit(); c.close(); return {'ok':True}
 
 @app.post('/api/games/rooms/result')
