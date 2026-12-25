@@ -504,3 +504,31 @@ def test_game_room_pending_invites_reserve_capacity_on_accept(monkeypatch):
     })
     assert rejected.status_code == 409
     assert rejected.json()["detail"] == "রুম পূর্ণ"
+
+
+def test_game_room_events_are_replayed_in_database_order():
+    import uuid
+    import app.main as main
+
+    token = uuid.uuid4().hex
+    room_id = "ci_order_room_" + token
+    host_id = "ci_order_host_" + token
+    guest_id = "ci_order_guest_" + token
+    c = main.db()
+    main._game_room_add(c, room_id, host_id, host_id, "create", {
+        "game_id": "gun", "max_players": 2, "host_name": "Host"
+    })
+    main._game_room_add(c, room_id, host_id, guest_id, "invite", {"game_id": "gun"})
+    main._game_room_add(c, room_id, guest_id, host_id, "join", {"name": "Guest"})
+    main._game_room_add(c, room_id, host_id, host_id, "start", {
+        "started_at": 1234.0, "seed": 99
+    })
+    c.commit()
+    events = main._game_room_events(c, room_id)
+    state = main._game_room_state(c, room_id)
+    c.close()
+
+    assert [event["kind"] for event in events] == ["create", "invite", "join", "start"]
+    assert state["host_id"] == host_id
+    assert {member["id"] for member in state["members"]} == {host_id, guest_id}
+    assert state["started_at"] == 1234.0
