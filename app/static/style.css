@@ -926,3 +926,21 @@ html>#liveUsersModal{z-index:2147483643!important}
 #referralLink::placeholder{color:#bfaecb!important;-webkit-text-fill-color:#bfaecb!important;opacity:1!important}
 #refDashboardView.hidden,#refLeaderboardView.hidden{display:none!important}
 #refLeaderboard button{margin-left:6px;padding:6px 10px;border:1px solid #ffffff35;border-radius:8px;background:#ffffff15;color:#fff;font:inherit}
+
+/* Small referral membership badge pinned to the bottom of every user avatar. */
+.maya-referral-avatar-wrap{position:relative!important;overflow:visible!important}
+.maya-referral-avatar-wrap>img{border-radius:50%}
+.maya-referral-avatar-badge{position:absolute!important;left:50%!important;bottom:-3px!important;transform:translateX(-50%)!important;z-index:12!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:18px!important;height:12px!important;padding:0 3px!important;border:1px solid #fff!important;border-radius:8px!important;background:linear-gradient(135deg,#d7c3ff,#8157c7)!important;color:#170d28!important;font:900 7px/1 Arial,sans-serif!important;letter-spacing:-.2px!important;white-space:nowrap!important;box-shadow:0 1px 4px #0009!important;pointer-events:none!important}
+.maya-tier-light-member{background:linear-gradient(135deg,#e8e2f0,#a99bb9)!important;color:#251a32!important}
+.maya-tier-superstar-member{background:linear-gradient(135deg,#ffc7ed,#a94acb)!important;color:#2a1030!important}
+.maya-tier-silver{background:linear-gradient(135deg,#f5f7fb,#929eaf)!important;color:#17202b!important}
+.maya-tier-gold{background:linear-gradient(135deg,#fff0a8,#d49a22)!important;color:#392500!important}
+.maya-tier-diamond{background:linear-gradient(135deg,#baf5ff,#58a9df)!important;color:#06304a!important}
+.maya-tier-ultra{background:linear-gradient(135deg,#e1c5ff,#8351dc)!important;color:#210c42!important}
+.maya-tier-premium-ultra{background:linear-gradient(135deg,#ffe0a6,#d879c5)!important;color:#3b1231!important}
+.maya-tier-super-ultra{background:linear-gradient(135deg,#fff,#8be8e4)!important;color:#063d42!important}
+.live-friend-cluster-avatar .maya-referral-avatar-badge{min-width:10px!important;height:8px!important;padding:0 1px!important;font-size:5px!important;bottom:-2px!important}
+.user-profile-photo-preview.maya-referral-avatar-wrap{overflow:visible!important}
+#userProfileAvatar.maya-referral-avatar-wrap{overflow:visible!important}
+#liveChatAvatar.maya-referral-avatar-wrap{overflow:visible!important}
+#userStoryAvatar.maya-referral-avatar-wrap{overflow:visible!important}
