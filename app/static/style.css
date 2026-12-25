@@ -1148,3 +1148,6 @@ html>#liveUsersModal{z-index:2147483643!important}
 .quiz-board-row .ref-leader-avatar.is-fallback{opacity:0!important}
 .quiz-board-row .ref-leader-avatar-initial{position:absolute!important;inset:0!important;display:grid!important;place-items:center!important;border-radius:50%!important;z-index:1!important}
 .quiz-board-row .ref-leader-avatar-button.has-user-status .ref-leader-avatar-wrap{outline:3px solid #168cff!important;outline-offset:2px!important;box-shadow:0 0 0 2px #fff,0 0 10px 4px #168cff88!important}
+
+/* Shared public profile details across Live, Referral and Quiz entry points. */
+.live-profile-public-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:8px 0 14px}.live-profile-public-meta>span{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.13);font-size:12px;font-weight:700}.live-user-profile-card .live-profile-reward-meta{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;margin-top:6px}.live-user-profile-card .live-profile-avatar{cursor:pointer}.live-user-profile-card #liveUserProfileViewStatus{margin-top:12px}
