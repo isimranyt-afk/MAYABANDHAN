@@ -944,3 +944,7 @@ html>#liveUsersModal{z-index:2147483643!important}
 #userProfileAvatar.maya-referral-avatar-wrap{overflow:visible!important}
 #liveChatAvatar.maya-referral-avatar-wrap{overflow:visible!important}
 #userStoryAvatar.maya-referral-avatar-wrap{overflow:visible!important}
+
+/* Top-10 referral verification is shown as a compact blue tick on avatars. */
+.maya-referral-verified-avatar-badge{min-width:14px!important;width:14px!important;height:14px!important;padding:0!important;bottom:-3px!important;border:1.5px solid #fff!important;border-radius:50%!important;background:linear-gradient(145deg,#48b5ff,#0866d5)!important;color:#fff!important;font:900 10px/1 Arial,sans-serif!important;letter-spacing:0!important;box-shadow:0 1px 5px #000a,0 0 5px #168cff99!important}
+.live-profile-avatar.maya-referral-avatar-wrap{overflow:visible!important}
