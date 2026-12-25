@@ -3946,7 +3946,8 @@ def get_referral_dashboard(user_id:str,request:Request):
                             'avatar_url':f"/api/public/profile/{row['id']}/avatar"})
     own_count=int(own['total'] or 0)
     own_row=next((row for row in ranked if row['id']==user_id),None)
-    own_profile={'name':(own_row['name'] or 'বন্ধু') if own_row else 'বন্ধু',
+    own_name_row=c.execute('SELECT name FROM users WHERE id=?',(user_id,)).fetchone()
+    own_profile={'name':(own_row['name'] or 'বন্ধু') if own_row else ((own_name_row['name'] or 'বন্ধু') if own_name_row else 'বন্ধু'),
         'referrals':own_count,'membership_tier':_referral_tier(own_count),
         'verified':bool(rank and rank<=10),'avatar_url':f"/api/public/profile/{user_id}/avatar"}
     result={'ok':True,'link':f"{str(request.base_url).rstrip('/')}/r/{token}",
