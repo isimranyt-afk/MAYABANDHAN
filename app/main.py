@@ -34,6 +34,10 @@ def purge_expired_chat_messages():
         regular=c.execute('DELETE FROM messages WHERE created IS NOT NULL AND created<=?',(cutoff,)).rowcount
         live=c.execute('DELETE FROM live_messages WHERE created<=?',(cutoff,)).rowcount
         c.execute("DELETE FROM live_messages WHERE substr(content,1,14)='MAYA_CALL_EVT:' AND created<=?",(time.time()-7200,))
+        # Low-frequency housekeeping: keep writes out of the frequently polled live-users endpoint.
+        c.execute("DELETE FROM friends WHERE user_id=? OR friend_id=?", (OFFICIAL_LIVE_ID,OFFICIAL_LIVE_ID))
+        c.execute("DELETE FROM live_favorites WHERE user_id=? OR other_user_id=?", (OFFICIAL_LIVE_ID,OFFICIAL_LIVE_ID))
+        c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=?", (time.time(),time.time()-1800))
         c.commit()
         return int(regular or 0)+int(live or 0)
     finally:
@@ -3774,10 +3778,8 @@ def live_users(request:Request):
     if not me: raise HTTPException(401,'লগইন করুন')
     now=time.time()
     c=db()
-    # The official MAYABANDHAN account is a chat-only account, never a friend or favorite.
-    c.execute('DELETE FROM friends WHERE user_id=? OR friend_id=?',(OFFICIAL_LIVE_ID,OFFICIAL_LIVE_ID))
-    c.execute('DELETE FROM live_favorites WHERE user_id=? OR other_user_id=?',(OFFICIAL_LIVE_ID,OFFICIAL_LIVE_ID))
-    c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=?",(now,now-1800))
+    # The official account is excluded from friend/favorite UI; housekeeping runs on the
+    # low-frequency retention task instead of every live-directory poll.
     me_row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
     requested_language=request.query_params.get('language','en')
     _ensure_official_welcome(c,me,me_row['name'] if me_row else 'বন্ধু',requested_language)
