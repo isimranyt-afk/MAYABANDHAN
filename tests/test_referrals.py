@@ -33,6 +33,8 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         assert client.get(f"/api/referrals/{referrer}").json()["link"] == first_link
         token = first_link.rsplit("/", 1)[-1]
 
+        # An invalid stale cookie is replaced by the first valid referral link.
+        client.cookies.set("maya_referral", "invalid-stale-token", domain="testserver", path="/")
         # Visiting the link alone must not create a referral.
         client.get(f"/r/{token}")
         assert client.cookies.get("maya_referral") == token
