@@ -4162,7 +4162,7 @@ def game_voice_events(room_id:str,request:Request,after:int=0):
     c=db(); state=_game_room_state(c,room_id)
     if not state or me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(403,'ভয়েস চ্যাটের সদস্য নন')
     prefix=GAME_EVENT_PREFIX+room_id+':'
-    rows=c.execute("SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND substr(content,1,?)=? AND id>? ORDER BY id ASC LIMIT 100",(me,len(prefix),prefix,max(0,after))).fetchall()
+    rows=c.execute("SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND substr(content,1,?)=? AND content LIKE ? AND id>? ORDER BY id ASC LIMIT 100",(me,len(prefix),prefix,'%\\"kind\\":\\"voice\\"%',max(0,after))).fetchall()
     # Advance only to the last row actually returned. MAX(id) can skip events
     # when more than 100 signaling rows accumulated between polls.
     cursor=int(rows[-1]['id']) if rows else max(0,after)
