@@ -1040,3 +1040,6 @@ html>#liveUsersModal{z-index:2147483643!important}
 .ref-leader-podium-label-2{color:#f1f5fb;background:linear-gradient(120deg,#596779,#a8b5c6);border-color:#dbe5f1}
 .ref-leader-podium-label-3{color:#ffe0c9;background:linear-gradient(120deg,#704126,#b9784c);border-color:#e6b18b}
 @media(max-width:380px){.ref-leader-rank-group{gap:4px}.ref-leader-podium-label{font-size:7px;padding:3px 5px;min-height:20px}}
+
+/* Clickable member names in the referral leaderboard */
+.ref-leader-profile-link{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:800;text-align:left;cursor:pointer}.ref-leader-profile-link:focus-visible{outline:2px solid #f6b8df;outline-offset:3px;border-radius:4px}
