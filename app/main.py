@@ -4049,6 +4049,7 @@ def game_room_submit_result(x:GameRoomResult,request:Request):
         c.commit(); state=_game_room_state(c,x.room_id)
     c.close(); return {'ok':True,'room':state}
 
+
 @app.get('/api/games/leaderboard/{game_id}')
 def game_leaderboard(game_id:str,request:Request):
     me=_auth_session(request)
@@ -4056,41 +4057,33 @@ def game_leaderboard(game_id:str,request:Request):
     if game_id not in GAME_IDS: raise HTTPException(400,'Invalid game')
     c=db()
     rows=c.execute('SELECT sender_id,content,created FROM live_messages WHERE content LIKE ? ORDER BY id DESC LIMIT 12000',(GAME_EVENT_PREFIX+'%',)).fetchall()
+    room_results={}; finished_rooms=set()
+    for row in rows:
+        try:
+            raw=str(row['content']); pos=raw.index(':',len(GAME_EVENT_PREFIX)); rid=raw[len(GAME_EVENT_PREFIX):pos]
+            event=json.loads(raw[pos+1:]); kind=event.get('kind')
+            if kind=='finish': finished_rooms.add(rid)
+            elif kind=='result' and event.get('payload',{}).get('game_id')==game_id:
+                room_results.setdefault(rid,[]).append((row['sender_id'],int(event['payload'].get('score',0)),float(event['payload'].get('elapsed',0)),row['created']))
+        except Exception: continue
     totals={}
-    for row in rows:
-        try:
-            raw=str(row['content']); pos=raw.index(':',len(GAME_EVENT_PREFIX)); rid=raw[len(GAME_EVENT_PREFIX):pos]
-            event=json.loads(raw[pos+1:])
-            if event.get('kind')!='result' or event.get('payload',{}).get('game_id')!=game_id: continue
-            uid=row['sender_id']; item=totals.setdefault(uid,{'user_id':uid,'games':0,'wins':0,'score':0,'best_score':0,'last_played':row['created']})
-            item['games']+=1; item['score']+=int(event['payload'].get('score',0)); item['best_score']=max(item['best_score'],int(event['payload'].get('score',0))); item['last_played']=max(item['last_played'],row['created'])
-        except Exception: continue
-    # A winner is the top score in a completed room.
-    for row in rows:
-        try:
-            raw=str(row['content']); pos=raw.index(':',len(GAME_EVENT_PREFIX)); rid=raw[len(GAME_EVENT_PREFIX):pos]
-            event=json.loads(raw[pos+1:])
-            if event.get('kind')!='finish': continue
-            room_rows=[z for z in rows if str(z['content']).startswith(GAME_EVENT_PREFIX+rid+':')]
-            results=[]
-            for z in room_rows:
-                ev=json.loads(str(z['content']).split(':',2)[2])
-                if ev.get('kind')=='result': results.append((int(ev.get('payload',{}).get('score',0)),z['sender_id']))
-            if results:
-                winner=max(results,key=lambda z:z[0])[1]
-                if winner in totals: totals[winner]['wins']+=1
-        except Exception: continue
-    users={}
-    for uid in totals:
-        row=c.execute('SELECT name FROM users WHERE id=?',(uid,)).fetchone()
-        users[uid]={'name':(row['name'] if row else 'বন্ধু')}
+    for rid in finished_rooms:
+        results=room_results.get(rid,[])
+        if not results: continue
+        winner=sorted(results,key=lambda z:(-z[1],z[2] if z[2]>0 else 999999))[0][0]
+        for uid,points,elapsed,created in results:
+            item=totals.setdefault(uid,{'user_id':uid,'games':0,'wins':0,'score':0,'best_score':0,'last_played':created})
+            item['games']+=1; item['score']+=points; item['best_score']=max(item['best_score'],points); item['last_played']=max(item['last_played'],created)
+            if uid==winner:item['wins']+=1
     board=[]
     for item in totals.values():
-        item.update(users.get(item['user_id'],{})); board.append(item)
+        row=c.execute('SELECT name FROM users WHERE id=?',(item['user_id'],)).fetchone()
+        item['name']=(row['name'] if row else 'বন্ধু')
+        item['avatar_url']=_public_profile_avatar_url(item['user_id'])
+        board.append(item)
     board.sort(key=lambda x:(-x['wins'],-x['best_score'],-x['score']))
     my_rank=next((i+1 for i,x in enumerate(board) if x['user_id']==me),None)
     c.close(); return {'game_id':game_id,'top':board[:100],'my_rank':my_rank,'total_players':len(board)}
-
 @app.post('/api/games/rooms/{room_id}/leave')
 def game_room_leave(room_id:str,request:Request):
     me=_auth_session(request)
