@@ -430,7 +430,7 @@ async function mayaStartLiveCall(user,kind){
 async function mayaLiveCallEnd(sendEvent){
  const call=mayaLiveCall;if(!call)return;
  mayaLiveCall=null;clearTimeout(call.pollTimer);
- if(sendEvent){const eventKind=call.participants?.size>2?'leave':'end';for(const id of call.peers.keys())mayaCallSend(eventKind,id,{}).catch(()=>{});if(call.user?.id&&!call.peers.has(call.user.id))mayaCallSend(eventKind,call.user.id,{}).catch(()=>{})}
+ if(sendEvent){const eventKind=call.participants?.size>2?'leave':'end';const recipients=new Set([...(call.peers?.keys()||[]),call.user?.id].filter(Boolean));for(const id of recipients)api('/api/live/calls/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({call_id:call.id,receiver_id:id,kind:eventKind,payload:{}})}).catch(()=>{})}
  call.peers.forEach(pc=>pc.close());call.stream?.getTracks().forEach(t=>t.stop());
  const seconds=Math.max(0,Math.floor((Date.now()-call.started)/1000));
  if(call.connected)for(const peerId of new Set([...(call.peers?.keys()||[]),call.user?.id].filter(Boolean)))api('/api/live/calls/log?receiver_id='+encodeURIComponent(peerId)+'&kind='+encodeURIComponent(call.participants?.size>2?'group':call.kind)+'&duration='+seconds+'&call_id='+encodeURIComponent(call.id),{method:'POST'}).catch(()=>{});
