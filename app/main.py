@@ -3998,8 +3998,10 @@ def _game_room_state(c,room_id):
             winner_id=survivors[0] if survivors else None
             finished=True
         elif mode in ('duo','squad'):
+            all_teams={member.get('team_id',1) for member in members.values()}
             alive_teams={members[uid].get('team_id',1) for uid in survivors if uid in members}
-            if len(alive_teams)<=1:
+            # Never award a win before the room has at least two opposing teams.
+            if len(all_teams)>=2 and len(alive_teams)<=1:
                 winner_team_id=next(iter(alive_teams)) if alive_teams else None
                 winner_id=next((uid for uid in survivors if members[uid].get('team_id',1)==winner_team_id),None)
                 finished=True
@@ -4070,7 +4072,10 @@ def game_room_respond(x:GameRoomRespond,request:Request):
             c.close(); raise HTTPException(409,'রুম পূর্ণ')
         row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
         mode=state.get('mode','solo')
-        team_size=2 if mode=='duo' else 4 if mode=='squad' else 1
+        capacity=int(state.get('max_players',10))
+        # Small rooms still need opposing teams: 1v1 DUO below four slots,
+        # and individual SQUAD slots below eight.
+        team_size=(2 if capacity>=4 else 1) if mode=='duo' else (4 if capacity>=8 else 1) if mode=='squad' else 1
         team_counts={}
         for member in state['members']:
             tid=int(member.get('team_id',1));team_counts[tid]=team_counts.get(tid,0)+1
