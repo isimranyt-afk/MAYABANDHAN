@@ -4019,6 +4019,7 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
         LEFT JOIN referrals r ON r.referrer_id=u.id
         GROUP BY u.id,u.name,u.created""",(time.time(),)).fetchall()
     ranked=sorted(rows,key=lambda x:(-int(x['signup_count'] or 0),float(x['created'] or 0),str(x['id'])))
+    quiz_flags=_quiz_verified_map(c)
     # Every registered account is ranked, including users with zero referrals.
     # Blue Tick requires at least one successful referral and an overall Top-10 rank.
     eligible=ranked
@@ -4037,7 +4038,7 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
         leaderboard.append({'user_id':row['id'],'rank':i,'name':row['name'] or 'বন্ধু',
             'referrals':signup_count,'paid_subscribers':paid,'successful_signups':signup_count,
             'tier':_referral_tier(signup_count),'has_status':bool(row['has_status']),'verified':bool(row['admin_verified'] or (not bool(row['admin_revoked']) and signup_count>0 and i<=10)),
-            'admin_verified':bool(row['admin_verified']),
+            'admin_verified':bool(row['admin_verified']),'quiz_verified':quiz_flags.get(str(row['id']),False),
             'avatar':avatar_map.get(str(row['id'])) or _default_user_avatar(row['id']),'avatar_url':_leader_avatar_url(row['id'])})
     own_row=next((row for row in rows if row['id']==user_id),None)
     signup_count=int(own['total'] or 0)
@@ -4045,7 +4046,7 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
     own_profile={'user_id':user_id,'name':(own_row['name'] if own_row else '') or 'বন্ধু',
         'rank':rank,'paid_subscribers':paid_count,'successful_signups':signup_count,
         'tier':own_tier,'verified':bool((own_row and own_row['admin_verified']) or (not bool(own_row and own_row['admin_revoked']) and signup_count>0 and rank and rank<=10)),
-        'admin_verified':bool(own_row and own_row['admin_verified']),
+        'admin_verified':bool(own_row and own_row['admin_verified']),'quiz_verified':quiz_flags.get(str(user_id),False),
         'avatar':avatar_map.get(str(user_id)) or _default_user_avatar(user_id),'avatar_url':_leader_avatar_url(user_id)}
     thresholds=[0,1,3,5,8,12,15,18,20]
     tier_names=['Starter Member','Light Member','Superstar Member','Silver','Gold','Diamond','Ultra','Premium Ultra','Super Ultra']
