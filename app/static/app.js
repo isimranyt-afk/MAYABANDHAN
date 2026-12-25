@@ -407,7 +407,7 @@ async function mayaCallPoll(){
    }else if(ev.kind==='ice'){
     const pc=mayaLiveCall.peers.get(ev.from);if(pc&&ev.payload.candidate)try{await pc.addIceCandidate(ev.payload.candidate)}catch(err){}
    }else if(ev.kind==='decline'){
-    mayaLiveCall.outgoingInvites?.delete(ev.from);mayaLiveCall.participantStates?.set(ev.from,{status:'declined',invitedBy:uid});api('/api/live/calls/log?receiver_id='+encodeURIComponent(ev.from)+'&kind='+encodeURIComponent(mayaLiveCall.kind)+'&duration=0&call_id='+encodeURIComponent(mayaLiveCall.id)+'&outcome=declined',{method:'POST'}).catch(()=>{});mayaCallUpdateUI();if(mayaLiveCall.peers.size===0&&mayaLiveCall.outgoingInvites.size===0){await mayaLiveCallEnd(false);toast(mayaCallText('কল কেটে দেওয়া হয়েছে','कॉल अस्वीकार कर दी गई','Call was declined'));return}mayaCallUpdateUI();
+    mayaLiveCall.outgoingInvites?.delete(ev.from);mayaLiveCall.participantStates?.set(ev.from,{status:'declined',invitedBy:uid});api('/api/live/calls/log?receiver_id='+encodeURIComponent(ev.from)+'&kind='+encodeURIComponent(mayaLiveCall.kind)+'&duration=0&call_id='+encodeURIComponent(mayaLiveCall.id)+'&outcome=declined&started_at='+Math.floor(mayaLiveCall.started/1000),{method:'POST'}).catch(()=>{});mayaCallUpdateUI();if(mayaLiveCall.peers.size===0&&mayaLiveCall.outgoingInvites.size===0){await mayaLiveCallEnd(false);toast(mayaCallText('কল কেটে দেওয়া হয়েছে','कॉल अस्वीकार कर दी गई','Call was declined'));return}mayaCallUpdateUI();
    }else if(ev.kind==='leave'){
     mayaLiveCall.peers.get(ev.from)?.close();mayaLiveCall.peers.delete(ev.from);mayaLiveCall.participantStates?.set(ev.from,{status:'left'});mayaCallUpdateUI();if(mayaLiveCall.peers.size===0){await mayaLiveCallEnd(false);return}
    }else if(ev.kind==='end'){
@@ -432,7 +432,7 @@ async function mayaStartLiveCall(user,kind){
   if(!mayaLiveCall)return;
   mayaLiveCall.stream=stream;mayaCallUpdateUI();
   const inviteResult=await mayaCallSend('invite',user.id,{kind,caller_name:displayName,caller_id:uid});
-  if(inviteResult?.delivered===false){mayaLiveCall.participantStates.set(user.id,{status:'offline',invitedBy:uid});mayaLiveCall.outgoingInvites.delete(user.id);api('/api/live/calls/log?receiver_id='+encodeURIComponent(user.id)+'&kind='+encodeURIComponent(kind)+'&duration=0&call_id='+encodeURIComponent(mayaLiveCall.id)+'&outcome=missed',{method:'POST'}).catch(()=>{});mayaCallUpdateUI();toast(mayaCallText('ইউজার অফলাইনে—কলটি মিসড হিসেবে চ্যাটে থাকবে','यूज़र ऑफ़लाइन है—मिस्ड कॉल चैट में दिखेगी','User is offline — a missed-call entry will appear in chat'));}else mayaCallPoll();
+  if(inviteResult?.delivered===false){mayaLiveCall.participantStates.set(user.id,{status:'offline',invitedBy:uid});mayaLiveCall.outgoingInvites.delete(user.id);api('/api/live/calls/log?receiver_id='+encodeURIComponent(user.id)+'&kind='+encodeURIComponent(kind)+'&duration=0&call_id='+encodeURIComponent(mayaLiveCall.id)+'&outcome=missed&started_at='+Math.floor(mayaLiveCall.started/1000),{method:'POST'}).catch(()=>{});mayaCallUpdateUI();toast(mayaCallText('ইউজার অফলাইনে—কলটি মিসড হিসেবে চ্যাটে থাকবে','यूज़र ऑफ़लाइन है—मिस्ड कॉल चैट में दिखेगी','User is offline — a missed-call entry will appear in chat'));}else mayaCallPoll();
  }catch(e){if(mayaLiveCall)await mayaLiveCallEnd(false);toast(e.message||mayaCallText('কল শুরু করা যায়নি','कॉल शुरू नहीं हो सकी','Could not start call'))}
 }
 async function mayaLiveCallEnd(sendEvent){
@@ -441,7 +441,7 @@ async function mayaLiveCallEnd(sendEvent){
  if(sendEvent){const eventKind=call.participants?.size>2?'leave':'end';const recipients=new Set([...(call.peers?.keys()||[]),call.user?.id].filter(Boolean));for(const id of recipients)api('/api/live/calls/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({call_id:call.id,receiver_id:id,kind:eventKind,payload:{}})}).catch(()=>{})}
  call.peers.forEach(pc=>pc.close());call.stream?.getTracks().forEach(t=>t.stop());
  const seconds=Math.max(0,Math.floor((Date.now()-call.started)/1000));
- if(call.connected){const connectedPeers=[...(call.participantStates?.entries()||[])].filter(([id,state])=>id!==uid&&state.status==='connected').map(([id])=>id);const logKind=connectedPeers.length>1?'group':call.kind;for(const peerId of connectedPeers.filter(id=>String(uid)<String(id)))api('/api/live/calls/log?receiver_id='+encodeURIComponent(peerId)+'&kind='+encodeURIComponent(logKind)+'&duration='+seconds+'&call_id='+encodeURIComponent(call.id),{method:'POST'}).catch(()=>{})}
+ if(call.connected){const connectedPeers=[...(call.participantStates?.entries()||[])].filter(([id,state])=>id!==uid&&state.status==='connected').map(([id])=>id);const logKind=connectedPeers.length>1?'group':call.kind;for(const peerId of connectedPeers.filter(id=>String(uid)<String(id)))api('/api/live/calls/log?receiver_id='+encodeURIComponent(peerId)+'&kind='+encodeURIComponent(logKind)+'&duration='+seconds+'&call_id='+encodeURIComponent(call.id)+'&started_at='+Math.floor(call.started/1000),{method:'POST'}).catch(()=>{})}
  const box=$('#mayaLiveCallPanel');box?.classList.add('hidden');$('#mayaLiveCallMini')?.classList.add('hidden');$('#liveUsersModal')?.classList.remove('maya-live-call-expanded');
  $('#liveUsersList')?.classList.remove('hidden');document.querySelector('.live-directory-tabs')?.classList.remove('hidden');
 }
