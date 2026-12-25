@@ -462,6 +462,27 @@ async function mayaLiveCallEnd(sendEvent){
  const box=$('#mayaLiveCallPanel');box?.classList.add('hidden');$('#mayaLiveCallMini')?.classList.add('hidden');$('#liveUsersModal')?.classList.remove('maya-live-call-expanded');
  $('#liveUsersList')?.classList.remove('hidden');document.querySelector('.live-directory-tabs')?.classList.remove('hidden');
 }
+function mayaShowIncomingCallPrompt(caller,kind){
+ return new Promise(resolve=>{
+  document.getElementById('mayaIncomingCallPrompt')?.remove();
+  const overlay=document.createElement('div');overlay.id='mayaIncomingCallPrompt';overlay.className='maya-incoming-call-overlay';overlay.setAttribute('role','alertdialog');overlay.setAttribute('aria-modal','true');
+  const card=document.createElement('section');card.className='maya-incoming-call-card';
+  const icon=document.createElement('div');icon.className='maya-incoming-call-icon';icon.textContent=kind==='video'?'📹':'☎';
+  const title=document.createElement('h2');title.textContent=mayaCallText('ইনকামিং কল','आने वाली कॉल','Incoming call');
+  const name=document.createElement('b');name.className='maya-incoming-call-name';name.textContent=caller?.name||'User';
+  const detail=document.createElement('p');detail.textContent=kind==='video'?mayaCallText('ভিডিও কল করছেন','वीडियो कॉल कर रहे हैं','is calling you by video'):mayaCallText('অডিও কল করছেন','ऑडियो कॉल कर रहे हैं','is calling you');
+  const actions=document.createElement('div');actions.className='maya-incoming-call-actions';
+  const decline=document.createElement('button');decline.type='button';decline.className='maya-incoming-call-decline';decline.textContent=mayaCallText('কেটে দিন','अस्वीकार करें','Decline');
+  const accept=document.createElement('button');accept.type='button';accept.className='maya-incoming-call-accept';accept.textContent=mayaCallText('রিসিভ করুন','स्वीकार करें','Answer');
+  let settled=false;const finish=value=>{if(settled)return;settled=true;overlay.remove();resolve(value)};
+  decline.onclick=()=>{mayaCallRingtoneStop();finish(false)};
+  accept.onclick=()=>{try{mayaCallAudioContext?.resume?.().catch(()=>{});navigator.vibrate?.(0)}catch(e){}mayaCallRingtoneStop();finish(true)};
+  actions.append(decline,accept);card.append(icon,title,name,detail,actions);overlay.appendChild(card);
+  overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();decline.click()}});
+  document.documentElement.appendChild(overlay);accept.focus();
+  try{navigator.vibrate?.([250,120,250,120,500])}catch(e){}
+ });
+}
 async function mayaPollIncomingCalls(){
  if(mayaIncomingCallTimer)clearTimeout(mayaIncomingCallTimer);
  if(!uid||(document.hidden&&!mayaLiveCall)){mayaIncomingCallTimer=setTimeout(mayaPollIncomingCalls,6000);return}
@@ -471,7 +492,8 @@ async function mayaPollIncomingCalls(){
    if(invite.from===uid||window.mayaSeenCallInvites?.has(invite.id))continue;
    window.mayaSeenCallInvites=window.mayaSeenCallInvites||new Set();window.mayaSeenCallInvites.add(invite.id);
    const caller=(window.liveCachedUsers||[]).find(u=>u.id===invite.from)||{id:invite.from,name:invite.payload?.caller_name||'User'};
-   mayaCallRingtoneStart();const yes=confirm((caller.name||'User')+' '+mayaCallText('তোমাকে ','आपको ',' is calling you for a ')+(invite.payload?.kind==='video'?'video':'audio')+' call. '+mayaCallText('গ্রহণ করবে?','स्वीकार करें?','Accept?'));
+   mayaCallRingtoneStart();
+   const yes=await mayaShowIncomingCallPrompt(caller,invite.payload?.kind==='video'?'video':'audio');
    if(!yes){mayaCallRingtoneStop();api('/api/live/calls/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({call_id:invite.call_id,receiver_id:invite.from,kind:'decline',payload:{}})}).catch(()=>{});continue}
    try{
     mayaCallRingtoneStop();const kind=invite.payload?.kind==='video'?'video':'audio',stream=await navigator.mediaDevices.getUserMedia({audio:true,video:kind==='video'});
