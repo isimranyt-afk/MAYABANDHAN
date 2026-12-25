@@ -4069,9 +4069,8 @@ def get_profile(user_id:str,request:Request):
     require_user(request,user_id)
     c=db(); row=c.execute('SELECT u.name,u.about,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); referral_badges=_referral_public_badges(c).get(str(user_id),{}); avatar_choice=_user_avatar_map(c).get(str(user_id),''); c.close()
     if not row: raise HTTPException(404,'Profile not found')
-    folder,key=_profile_avatar_path(user_id)
-    avatar=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
-    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '',**referral_badges,'avatar':avatar_choice,'avatar_url':f'/api/public/profile/{user_id}/avatar?v={avatar.stat().st_mtime_ns}' if avatar else ''}
+    avatar_url=_public_profile_avatar_url(user_id)
+    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '',**referral_badges,'avatar':avatar_choice,'avatar_url':avatar_url}
 
 @app.get('/api/public/profile/{user_id}/avatar')
 def get_public_profile_avatar(user_id:str,request:Request):
