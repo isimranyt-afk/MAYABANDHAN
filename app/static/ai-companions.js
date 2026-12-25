@@ -13,8 +13,24 @@ const cats=[
  {icon:'🧸',bn:'কিউট বেবি টক',hi:'क्यूट बेबी टॉक',en:'Cute Baby Talk',role:['আদুরে সঙ্গী','प्यारी साथी','Sweet Companion']},
  {icon:'💋',bn:'ডেটিং পার্টনার',hi:'डेटिंग पार्टनर',en:'Dating Partner',role:['ডেটিং সঙ্গী','डेटिंग साथी','Dating Partner']},
  {icon:'🌻',bn:'ছোটবেলার বন্ধু',hi:'बचपन की दोस्त',en:'Childhood Friend',role:['শৈশবের বন্ধু','बचपन की दोस्त','Childhood Friend']},
- {icon:'🥺',bn:'মিসিং ইউ পার্টনার',hi:'मिस यू पार्टनर',en:'Missing You Partner',role:['অপেক্ষার সঙ্গী','याद करने वाली साथी','Missing You Partner']}
+ {icon:'🥺',bn:'মিসিং ইউ পার্টনার',hi:'मिस यू पार्टनर',en:'Missing You Partner',role:['অপেক্ষার সঙ্গী','याद करने वाली साथी','Missing You Partner']},
+ {icon:'📚',bn:'স্টাডি পার্টনার',hi:'स्टडी पार्टनर',en:'Study Partner',role:['পড়ার সঙ্গী','पढ़ाई की साथी','Study Companion']},
+ {icon:'✈️',bn:'ট্রাভেল পার্টনার',hi:'ट्रैवल पार्टनर',en:'Travel Partner',role:['ভ্রমণের সঙ্গী','सफ़र की साथी','Travel Companion']}
 ];
+const extraCharacterNames={
+ bn:[
+  ['আদ্রিতা সেন','ঋতাভরী দাস','মৌরী চক্রবর্তী','সায়ন্তিকা ঘোষ','ইন্দ্রাণী মিত্র','অর্পিতা বসু','সৃজিতা রায়','তিথি মুখার্জি','দেবলীনা সাহা','কুহেলি দত্ত','অন্বেষা পাল','মৈত্রী ধর','রূপসা নন্দী','শ্রাবণী কুণ্ডু','ঐশী মল্লিক','প্রীতমা ভৌমিক','সুচরিতা গুহ','মালবিকা লাহিড়ী','ইশানী বন্দ্যোপাধ্যায়','তনুশ্রী ভট্টাচার্য'],
+  ['রোদেলা সেনগুপ্ত','মেঘদূতি সরকার','অদ্রিজা রায়চৌধুরী','সুহাসিনী দে','কৌশিকী ভট্টাচার্য','ঊর্মিলা ঘোষাল','তিসা বন্দ্যোপাধ্যায়','প্রত্যুষা কর','মৃণালিনী বসাক','সায়রা আলম','ইরা খান','নবনীতা মজুমদার','পল্লবী দাশগুপ্ত','ঋজুতা শর্মা','অহনা চৌধুরী','দীপান্বিতা মণ্ডল','সোহাগী দে','অমৃতা সান্যাল','নন্দিতা আচার্য','শ্রেয়সী রেড্ডি']
+ ],
+ hi:[
+  ['अद्रिता सेन','ऋताभरी दास','मौरी चक्रवर्ती','सायंतिका घोष','इंद्राणी मित्रा','अर्पिता बोस','सृजिता रॉय','तिथि मुखर्जी','देबलीना साहा','कुहेली दत्ता','अन्वेषा पाल','मैत्री धर','रूपसा नंदी','श्राबणी कुंडू','ऐशी मल्लिक','प्रीतमा भूमिक','सुचरिता गुहा','मालविका लाहिड़ी','इशानी बनर्जी','तनुश्री भट्टाचार्य'],
+  ['रोदेला सेनगुप्ता','मेघदूती सरकार','अद्रिजा रायचौधरी','सुहासिनी डे','कौशिकी भट्टाचार्य','ऊर्मिला घोषाल','तिसा बनर्जी','प्रत्युषा कर','मृणालिनी बसाक','सायरा आलम','इरा खान','नवनीता मजूमदार','पल्लवी दासगुप्ता','ऋजुता शर्मा','अहाना चौधरी','दीपान्विता मंडल','सोहागी डे','अमृता सान्याल','नंदिता आचार्य','श्रेयोसी रेड्डी']
+ ],
+ en:[
+  ['Adrita Sen','Ritabhari Das','Mouri Chakraborty','Sayantika Ghosh','Indrani Mitra','Arpita Bose','Srijita Roy','Tithi Mukherjee','Debolina Saha','Kuheli Dutta','Anwesha Pal','Maitri Dhar','Rupsa Nandi','Shrabani Kundu','Aishi Mallick','Pritama Bhowmik','Sucharita Guha','Malabika Lahiri','Ishani Banerjee','Tanushree Bhattacharya'],
+  ['Rodela Sengupta','Meghdooti Sarkar','Adrija Raychaudhuri','Suhasini De','Kaushiki Bhattacharya','Urmila Ghoshal','Tisa Banerjee','Pratyusha Kar','Mrinalini Basak','Saira Alam','Ira Khan','Nabanita Majumdar','Pallavi Dasgupta','Rijuta Sharma','Ahana Chowdhury','Dipanwita Mondal','Sohagi Dey','Amrita Sanyal','Nandita Acharya','Shreyoshi Reddy']
+ ]
+};
 const first={
  bn:["রিয়া","তৃষা","মেঘলা","ইশিতা","সোহিনী","পায়েল","নন্দিনী","অনন্যা","মৌ","দিশা","পূজা","স্নেহা","তানিয়া","অদিতি","কেয়া","মিমি","শ্রেয়া","প্রিয়া","ঋতু","জুঁই","আর্না","আরোহী","আশনা","আস্থা","আয়ুষী","আভা","অভিলাষা","অদ্রিজা","অহনা","আয়েশা","আকাঙ্ক্ষা","অক্ষরা","আলিশা","অমৃতা","অনামিকা","আনিকা","অঞ্জলি","অংশিকা","অনুষ্কা","অপর্ণা","অর্পিতা","আরুশি","আশিমা","অবনী","অবন্তিকা","বাণী","বরখা","ভাবনা","ভূমিকা","বৃন্দা","চৈতালি","চান্দনি","চারু","দামিনী","দীপা","দীপিকা","দেবিকা","ধারা","ধৃতি","দিয়া","ঈশা","একতা","এলিনা","ঈশানী","ফাল্গুনী","গরিমা","গৌরী","গায়ত্রী","গীত","গীতালি","হেমা","হিমানি","হীরল","ইনা","ইভা","জয়া","ঝানভি","জিজ্ঞাসা","কল্যাণী","কাম্যা","কণিকা","করিশ্মা","কাশিশ","কবিতা","খুশি","কৃতি","কুহু","লক্ষ্মী","লাবণ্য","লীনা","লিপিকা","মাহি","মহিমা","মালিনী","মনীষা","মঞ্জরী","মেধা","মিহিকা","মৃণাল","নয়না","নম্রতা","নব্যা","নেহা","নিহারিকা","নিশা","নিত্যা","নূর","ঐন্দ্রিলা","ওজস্বী","পার্নিকা","পারুল","প্রণতি","প্রার্থনা","প্রিশা","রচনা","রাধিকা","রাগিণী","রাইনা","রাজনন্দিনী","রাখী","রাশি","রেহা","ঋদ্ধি","রিমা","ঋষিকা","ঋতিকা","রোশনি","রুহি","সানভি","সাহানা","সাক্ষী","সালোনি","সামাইরা","সমীক্ষা","সঞ্জনা","সারিকা","সেজল","শালিনী","শানায়া","শর্মিলা","শিবানী","শুভাঙ্গী","সিমরন","স্মিতা","সোনাল","সোনম","সৃষ্টি","সুহানি","সুকন্যা","স্বরা","তানিশা","তন্বী","তারা","তিস্তা","তৃণা","উর্মি","উর্বশী","বৈদেহী","বৈশালী","বর্তিকা","বংশিকা","বর্ষা","বেদিকা","বিধি","যামিনী","যশিকা","জারা","জোয়া","অপেক্ষা","অন্বিতা","আরাধ্যা","অস্মিতা","ভক্তি","ছবি","দময়ন্তী","গার্গী","হারিণী","ইলা","ইন্দিরা","ইরা","জীবিকা","জ্যোতি","কাঞ্চন","কিরণ","কোমল","কুসুম","মাধবী","মধুরা","মানসী","মিতালী","মৃদুলা","মুক্তা","নূপুর","পল্লবী","পিহু","পূনম","প্রণবী","প্রীতি","পূর্বী","সানিকা"] ,
  hi:["रिया","तृषा","मेघा","इशिता","सोहिनी","पायल","नंदिनी","अनन्या","मौ","दिशा","पूजा","स्नेहा","तान्या","अदिति","काया","मिमी","श्रेया","प्रिया","ऋतु","जूही","आरना","आरोही","आशना","आस्था","आयुषी","आभा","अभिलाषा","अद्रिजा","अहाना","आयशा","आकांक्षा","अक्षरा","अलीशा","अमृता","अनामिका","अनिका","अंजलि","अंशिका","अनुष्का","अपर्णा","अर्पिता","आरुषि","असीमा","अवनि","अवंतिका","बानी","बरखा","भावना","भूमिका","वृंदा","चैताली","चांदनी","चारु","दामिनी","दीपा","दीपिका","देविका","धारा","धृति","दिया","ईशा","एकता","एलिना","ईशानी","फाल्गुनी","गरिमा","गौरी","गायत्री","गीत","गीताली","हेमा","हिमानी","हीरल","इना","इवा","जया","जाह्नवी","जिज्ञासा","कल्याणी","काम्या","कनिका","करिश्मा","कशिश","कविता","खुशी","कृति","कुहू","लक्ष्मी","लावण्या","लीना","लिपिका","माही","महिमा","मालिनी","मनीषा","मंजरी","मेधा","मिहिका","मृणाल","नैना","नम्रता","नव्या","नेहा","निहारिका","निशा","नित्या","नूर","ऐंद्रिला","ओजस्वी","पार्णिका","पारुल","प्रणति","प्रार्थना","प्रिशा","रचना","राधिका","रागिनी","रैना","राजनंदिनी","राखी","राशि","रेहा","ऋद्धि","रीमा","ऋषिका","ऋतिका","रोशनी","रूही","सान्वी","सहाना","साक्षी","सलोनी","समायरा","समीक्षा","संजना","सारिका","सेजल","शालिनी","शनाया","शर्मिला","शिवानी","शुभांगी","सिमरन","स्मिता","सोनल","सोनम","सृष्टि","सुहानी","सुकन्या","स्वरा","तनिषा","तन्वी","तारा","तीस्ता","तृणा","उर्मी","उर्वशी","वैदेही","वैशाली","वर्तिका","वंशिका","वर्षा","वेदिका","विधि","यामिनी","यशिका","ज़ारा","ज़ोया","अपेक्षा","अन्विता","आराध्या","अस्मिता","भक्ति","छवि","दमयंती","गार्गी","हारिणी","इला","इंदिरा","इरा","जीविका","ज्योति","कंचन","किरण","कोमल","कुसुम","माधवी","मधुरा","मानसी","मिताली","मृदुला","मुक्ता","नूपुर","पल्लवी","पिहू","पूनम","प्रणवी","प्रीति","पूर्वी","सानिका"] ,
@@ -42,7 +58,7 @@ function transliterateSurname(value,l){
 function localizedSurname(value,l){const clean=String(value||'').trim();return l==='en'?clean:(localizedSurnameMap[l]?.[clean]||transliterateSurname(clean,l));}
 const aiFullNames={};
 function setAiCharacterVerifiedName(el,name){if(!el)return;el.replaceChildren(document.createTextNode(String(name||'')));const tick=document.createElement('span');tick.className='ai-character-purple-tick';tick.textContent='✓';tick.setAttribute('aria-label','Verified character');tick.title='Verified character';el.append(tick);}
-function person(cat,i){const l=lang(),globalIndex=cat*20+i,n=(first[l]||first.en)[globalIndex],surname=localizedSurname(surnameLists.en[globalIndex],l),portrait=(globalIndex*37+13)%100;return {id:20+globalIndex,name:aiFullNames[l]?.[globalIndex]||n+' '+surname,cat,i,title:cats[cat][l]||cats[cat].en,avatar:'👩🏻',avatarUrl:'https://randomuser.me/api/portraits/women/'+portrait+'.jpg',tone:(cat*7+i*3)%12};}
+function person(cat,i){const l=lang(),globalIndex=cat*20+i,extraName=cat>=10?extraCharacterNames[l]?.[cat-10]?.[i]:null,n=(first[l]||first.en)[globalIndex],surname=localizedSurname(surnameLists.en[globalIndex]||surnameLists.en[i],l),portrait=(globalIndex*37+13)%100;return {id:20+globalIndex,name:aiFullNames[l]?.[globalIndex]||extraName||n+' '+surname,cat,i,title:cats[cat][l]||cats[cat].en,avatar:'👩🏻',avatarUrl:'https://randomuser.me/api/portraits/women/'+portrait+'.jpg',tone:(cat*7+i*3)%12};}
 function setPersonAvatar(el,p){if(!el||!p)return;el.replaceChildren();const img=document.createElement('img');img.className='ai-person-avatar-img';img.src=p.avatarUrl||person(p.cat,p.i).avatarUrl;img.alt=p.name||'';img.loading='eager';img.decoding='async';img.referrerPolicy='no-referrer';img.fetchPriority='high';img.onerror=()=>{img.remove();el.textContent=p.avatar||'👩🏻';};el.append(img);}
 
 const chatWallpaperMotifs=[
@@ -60,9 +76,9 @@ const chatWallpaperMotifs=[
 const wallpaperHues=[338,176,258,348,42,28,292,12,145,224];
 function applyChatWallpaper(p){
  const el=$('#aiChatMessages');if(!el||!p)return;
- const variant=p.i%10,hue=(wallpaperHues[p.cat]+variant*6)%360;
+ const variant=p.i%10,hue=(wallpaperHues[p.cat%wallpaperHues.length]+variant*6)%360;
  const tile=64+variant*7,rotation=(variant*17+p.cat*11)%360;
- const svg='<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><g transform="rotate('+rotation+' 50 50)" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="'+(0.13+(variant%4)*0.025)+'">'+chatWallpaperMotifs[p.cat]+'</g></svg>';
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><g transform="rotate('+rotation+' 50 50)" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="'+(0.13+(variant%4)*0.025)+'">'+chatWallpaperMotifs[p.cat%chatWallpaperMotifs.length]+'</g></svg>';
  const pattern='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
  el.dataset.wallpaperCategory=String(p.cat);el.dataset.wallpaperVariant=String(variant);
  el.style.backgroundColor='hsl('+hue+' 36% 15%)';
@@ -165,7 +181,7 @@ function statusSequence(p){
  const k=((slot%5)+5)%5,l=statusLanguage(p.cat,slot);
  const tags=statusTags[l]||statusTags.en;
  const emojis=[['💗','🌸','✨','🦋'],['🫶','😄','🌈','💬'],['💔','🌧️','🌱','🕊️'],['🌹','💞','🌙','💌'],['😂','🤣','🎉','😜'],['🏡','🍵','🌷','💐'],['🧸','🎀','🥰','☁️'],['💋','☕','🌆','💘'],['📚','🎒','🌻','🪁'],['🥺','💌','🌙','🫧']];
- return Array.from({length:4},(_,index)=>({text:statusLines[l][p.cat][(k+p.i+index)%5]+' · '+tags[p.i]+' '+(p.i+1)+' · '+(index+1)+'/4',slot,index,emoji:emojis[p.cat][index],expiresAt:slot*600000+600000}));
+ return Array.from({length:4},(_,index)=>({text:statusLines[l][p.cat%statusLines[l].length][(k+p.i+index)%5]+' · '+tags[p.i]+' '+(p.i+1)+' · '+(index+1)+'/4',slot,index,emoji:emojis[p.cat%emojis.length][index],expiresAt:slot*600000+600000}));
 }
 let statusCloseTimer=null,statusSession=null,statusShareSelected=new Set(),storyShareDraft=null;const storyShareProcessing=new Set();
 function showStatus(p){
@@ -411,6 +427,19 @@ const personalNotes={
  hi:['फुर्सत में छत पर बैठकर आसमान देखना पसंद है।','नई कैफ़े जगहें ढूँढ़ना उसका छोटा-सा शौक है।','डायरी में रोज़ की सुंदर यादें लिखती है।','बारिश में खिड़की के पास बैठकर गाने सुनती है।','पौधों की देखभाल और फूल सजाना पसंद है।','दोस्तों के लिए छोटे सरप्राइज़ बनाना अच्छा लगता है।','खाने में नई रेसिपी आज़माना पसंद है।','शाम को टहलने जाना उसकी प्यारी आदत है।','रंगों से छोटी-छोटी तस्वीरें बनाती है।','पुराने गाने सुनकर यादों में खो जाती है।','नई भाषा के शब्द सीखने में दिलचस्पी है।','समुद्र की लहरें और पहाड़ी रास्ते दोनों पसंद हैं।','हाथ से बने उपहार देना उसे खुशी देता है।','छुट्टी में किताब और एक कप चाय पसंद है।','पालतू जानवरों और प्रकृति की बातें पसंद हैं।','छोटे लक्ष्य बनाकर धीरे-धीरे पूरे करती है।','रोशनी की तस्वीरें और नई जगहें पसंद हैं।','मज़ेदार पहेलियाँ और शब्दों के खेल पसंद हैं।','परिवार के साथ समय बिताना उसके लिए खास है।','हर दिन कुछ नया सीखने की कोशिश करती है।'],
  en:['Enjoys sitting on the rooftop and watching the evening sky.','Has a little hobby of discovering cosy cafés around town.','Keeps a diary of small, beautiful everyday moments.','Loves listening to music beside the window on rainy days.','Finds joy in caring for plants and arranging fresh flowers.','Likes making thoughtful little surprises for friends.','Enjoys trying a new recipe whenever she has free time.','An evening walk is one of her favourite daily rituals.','Often sketches tiny pictures with coloured pencils.','Old songs can easily take her on a trip down memory lane.','Enjoys learning useful words from new languages.','Loves both the sound of ocean waves and quiet hill paths.','Feels happy giving people small handmade gifts.','A good book and a cup of tea make her ideal day off.','Enjoys stories about pets, wildlife, and the outdoors.','Sets small personal goals and works toward them steadily.','Likes capturing warm light and exploring unfamiliar places.','Enjoys playful riddles and clever word games.','Making time for family is especially important to her.','Tries to learn one new little thing every day.']
 };
+const extraCategoryTopics={
+ bn:[['গণিত ও বিজ্ঞান','পরীক্ষার প্রস্তুতি','নতুন ভাষা শেখা','ইতিহাস ও আবিষ্কার','পড়ার রুটিন'],['পাহাড় ও সমুদ্র','নতুন শহর দেখা','স্থানীয় খাবার','ভ্রমণ পরিকল্পনা','ছবি ও স্মৃতি']],
+ hi:[['गणित और विज्ञान','परीक्षा की तैयारी','नई भाषा सीखना','इतिहास और खोज','पढ़ाई की दिनचर्या'],['पहाड़ और समुद्र','नए शहर देखना','स्थानीय खाना','यात्रा की योजना','तस्वीरें और यादें']],
+ en:[['maths and science','exam preparation','learning new languages','history and discoveries','study routines'],['mountains and beaches','exploring new cities','local food','trip planning','photos and memories']]
+};
+const extraCategoryAbout={
+ bn:['পড়াশোনায় উৎসাহ দেয়, কঠিন বিষয় সহজ করে বুঝতে ভালোবাসে এবং একসঙ্গে লক্ষ্য পূরণের পরিকল্পনা করে।','নতুন জায়গা আবিষ্কার, নিরাপদ ভ্রমণ পরিকল্পনা ও স্থানীয় সংস্কৃতি জানার আনন্দ ভাগ করে নিতে ভালোবাসে।'],
+ hi:['पढ़ाई के लिए प्रेरित करती है, कठिन विषयों को आसान बनाकर समझना और साथ मिलकर लक्ष्य तय करना पसंद करती है।','नई जगहें खोजना, सुरक्षित यात्रा की योजना बनाना और स्थानीय संस्कृति जानना पसंद करती है।'],
+ en:['A motivating study companion who enjoys making difficult subjects easier and planning achievable learning goals together.','An adventurous travel companion who enjoys discovering places, planning safe trips, and sharing local culture.']
+};
+const extraCategoryStreets={
+ bn:['জ্ঞানদীপ সরণি','নীলপথ ভ্রমণ লেন'],hi:['ज्ञानदीप मार्ग','नीलयात्रा लेन'],en:['Gyan Deep Avenue','Blue Route Lane']
+};
 const profileTopics={bn:['সিনেমা ও গান','বই ও কফি','ভ্রমণ ও প্রকৃতি','রান্না ও নতুন স্বাদ','খেলা ও মজার স্মৃতি'],hi:['फिल्में और संगीत','किताबें और कॉफी','यात्रा और प्रकृति','खाना और नए स्वाद','खेल और मज़ेदार यादें'],en:['films and music','books and coffee','travel and nature','food and new flavours','sports and funny memories']};
 const likes={bn:['রবীন্দ্রসঙ্গীত ও বৃষ্টির বিকেল','বই, কফি ও শান্ত ক্যাফে','সমুদ্র, পাহাড় ও লম্বা ভ্রমণ','নতুন রান্না ও স্ট্রিট ফুড','ফুটবল ও বন্ধুর সঙ্গে আড্ডা','ফুল, বাগান ও ছবি তোলা','পুরোনো সিনেমা ও নাটক','নাচ, গান ও উৎসব','চা, গল্প ও সন্ধ্যার হাঁটা','পোষা প্রাণী ও প্রকৃতি','হাতে আঁকা ও কারুশিল্প','নতুন ভাষা শেখা','কমেডি ও ধাঁধা','ফটোগ্রাফি ও সূর্যাস্ত','পরিবারের সঙ্গে সময়','ভ্রমণ ডায়েরি লেখা','লাইভ মিউজিক','বোর্ড গেম ও পাজল','বইমেলা ও নতুন লেখক','ঘর সাজানো ও গাছপালা'],
  hi:['रवीन्द्र संगीत और बारिश की शाम','किताबें, कॉफी और शांत कैफ़े','समुद्र, पहाड़ और लंबी यात्राएँ','नई रेसिपी और स्ट्रीट फूड','फुटबॉल और दोस्तों की महफ़िल','फूल, बागवानी और तस्वीरें','पुरानी फ़िल्में और नाटक','नाच, गाने और त्योहार','चाय, बातें और शाम की सैर','पालतू जानवर और प्रकृति','स्केचिंग और हस्तकला','नई भाषाएँ सीखना','कॉमेडी और पहेलियाँ','फ़ोटोग्राफ़ी और सूर्यास्त','परिवार के साथ समय','यात्रा डायरी लिखना','लाइव संगीत','बोर्ड गेम और पज़ल','किताब मेले और नए लेखक','घर सजाना और पौधे'],
@@ -419,12 +448,12 @@ en:['Rabindra music and rainy evenings','Books, coffee, and quiet cafés','The s
  hi:['बेवजह देर करना','बहुत तेज़ शोर','बिखरा हुआ कमरा','बहुत तीखा खाना','बात बीच में काटना','बेईमानी','बहुत भीड़','संसाधनों की बर्बादी','नकारात्मक गपशप','बिना योजना की जल्दबाज़ी','धूल भरी जगहें','एक जैसी दिनचर्या','दूसरों की निजता में दखल','बदतमीज़ी','खाना बर्बाद करना','आख़िरी समय पर रद्द करना','बहुत ज़्यादा गर्मी','बेवजह बहस','गंदी सड़कें','सोते समय परेशान करना'],
 en:['Unnecessary delays','Very loud noise','Cluttered spaces','Food that is too spicy','Being interrupted','Dishonesty','Overcrowded places','Wastefulness','Negative gossip','Rushed, unplanned schedules','Dusty rooms','The same routine every day','Intruding on personal boundaries','Disrespectful behaviour','Wasting food','Last-minute cancellations','Extreme heat','Arguments for no reason','Littered streets','Being disturbed during sleep']};
 function profileDetails(p){
- const l=lang(),dataLang=profileWords[l]?l:'en',idx=p.cat*20+p.i,labels=profileWords[dataLang],cat=cats[p.cat][l]||cats[p.cat].en,house=idx+1,street=(homeStreets[dataLang]||homeStreets.en)[p.cat]+' '+(p.i+1);
- const topic=profileTopics[dataLang][p.i%5],extra=l==='bn'?'তার পছন্দের আড্ডার বিষয় '+topic+'।':l==='hi'?'उसे '+topic+' पर बातें करना अच्छा लगता है。':((words[l]||words.en).profileExtra||words.en.profileExtra).replace('{topic}',topic);
+ const l=lang(),dataLang=profileWords[l]?l:'en',idx=p.cat*20+p.i,labels=profileWords[dataLang],cat=cats[p.cat][l]||cats[p.cat].en,house=idx+1,street=(p.cat>=10?extraCategoryStreets[dataLang][p.cat-10]:(homeStreets[dataLang]||homeStreets.en)[p.cat])+' '+(p.i+1);
+ const topic=p.cat>=10?extraCategoryTopics[dataLang][p.cat-10][p.i%5]:profileTopics[dataLang][p.i%5],extra=l==='bn'?'তার পছন্দের আড্ডার বিষয় '+topic+'।':l==='hi'?'उसे '+topic+' पर बातें करना अच्छा लगता है。':((words[l]||words.en).profileExtra||words.en.profileExtra).replace('{topic}',topic);
  const address=l==='bn'?'বাড়ি নং '+house+', '+street+', কলকাতা':l==='hi'?'मकान नं. '+house+', '+street+', कोलकাতা':((words[l]||words.en).addressTemplate||words.en.addressTemplate).replace('{house}',house).replace('{street}',street);
 
  const like=cat+' · '+(likes[dataLang]||likes.en)[p.i],dislike=cat+' · '+(dislikes[dataLang]||dislikes.en)[(p.i*7+p.cat)%20];
- return {labels,cat,phone:'4848'+String(10000000+p.id).slice(-8),address,about:(aboutLines[dataLang]||aboutLines.en)[p.cat]+' '+extra+' '+(personalNotes[dataLang]||personalNotes.en)[p.i],like,dislike};
+ return {labels,cat,phone:'4848'+String(10000000+p.id).slice(-8),address,about:(p.cat>=10?extraCategoryAbout[dataLang][p.cat-10]:(aboutLines[dataLang]||aboutLines.en)[p.cat])+' '+extra+' '+(personalNotes[dataLang]||personalNotes.en)[p.i],like,dislike};
 }
 
 const aiLanguageLoads=new Set(),aiLanguageFailures=new Map();
