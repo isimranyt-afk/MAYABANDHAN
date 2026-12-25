@@ -117,12 +117,23 @@ function setSupportedLanguage(selected){
 // All listed app languages can be selected; translated interface copy is cached per language.
 
 let liveOtherUser=null,liveLastMessageId=0,livePollTimer=null,liveUnreadTimer=null,liveUnreadTotal=0,liveBadgeDismissed=0,liveChatEpoch=0,liveUsersFetchBusy=false,liveMessagesFetchBusy=false;
+function localizedReferralTier(tier){
+ const labels={
+  'Light Member':{bn:'লাইট মেম্বার',hi:'लाइट मेंबर'},
+  'Superstar Member':{bn:'সুপারস্টার মেম্বার',hi:'सुपरस्टार मेंबर'},
+  'Silver':{bn:'সিলভার',hi:'सिल्वर'},'Gold':{bn:'গোল্ড',hi:'गोल्ड'},
+  'Diamond':{bn:'ডায়মন্ড',hi:'डायमंड'},'Ultra':{bn:'আল্ট্রা',hi:'अल्ट्रा'},
+  'Premium Ultra':{bn:'প্রিমিয়াম আল্ট্রা',hi:'प्रीमियम अल्ट्रा'},
+  'Super Ultra':{bn:'সুপার আল্ট্রা',hi:'सुपर अल्ट्रा'}
+ };
+ return labels[tier]?.[language]||tier;
+}
 function appendReferralIdentity(container,user,{official=false}={}) {
  if(!container||!user)return;
  if(official){const v=document.createElement('i');v.className='live-verified-badge';v.textContent='✓';v.setAttribute('aria-label','Verified official account');container.appendChild(v);return}
  if(user.referral_verified){const v=document.createElement('i');v.className='live-verified-badge';v.textContent='✓';v.setAttribute('aria-label','Top 10 referral reward badge');container.appendChild(v)}
  const tier=String(user.membership_tier||'').trim();
- if(tier&&tier!=='Official'){const tag=document.createElement('span');tag.className='maya-member-tier';tag.textContent=tier;container.appendChild(tag)}
+ if(tier&&tier!=='Official'){const tag=document.createElement('span');tag.className='maya-member-tier';tag.textContent=localizedReferralTier(tier);container.appendChild(tag)}
 }
 function liveText(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=value;return el}
 const LIVE_COPY={
