@@ -55,7 +55,7 @@ def test_quiz_import_validation_and_duplicate_fingerprint():
         "correct_index": 0,
     }
     first = _quiz_prepare_import_record(question)
-    second = _quiz_prepare_import_record({**question, "text_en": "  WHAT DOES IT MEAN WHEN SOMEONE REMEMBERS THEIR WORDS? "})
+    second = _quiz_prepare_import_record({**question, "text_en": "  WHAT DOES IT MEAN WHEN SOMEONE REMEMBERS YOUR WORDS? "})
     assert first[-1] == second[-1]
     assert first[0] == second[0]
 
