@@ -371,3 +371,38 @@ def test_natural_conversation_has_selected_language_and_varied_turns():
     assert en and any(ch.isalpha() for ch in en)  # English reply must contain readable text; emoji are optional.
     outputs={_natural_conversation_reply(20,"তুমি এখন কী করছো?","bn",[]) for _ in range(12)}
     assert len(outputs)>1
+
+
+def test_game_room_finishes_when_unfinished_player_leaves_after_result(monkeypatch):
+    import uuid
+    import app.main as main
+
+    token = uuid.uuid4().hex
+    room_id = "ci_game_room_" + token
+    host_id = "ci_game_host_" + token
+    guest_id = "ci_game_guest_" + token
+    c = main.db()
+    main._game_room_add(c, room_id, host_id, host_id, "create", {
+        "game_id": "gun", "max_players": 2, "host_name": "Host"
+    })
+    main._game_room_add(c, room_id, host_id, guest_id, "invite", {"game_id": "gun"})
+    main._game_room_add(c, room_id, guest_id, host_id, "join", {"name": "Guest"})
+    main._game_room_add(c, room_id, host_id, host_id, "start", {
+        "started_at": 1000.0, "seed": 123
+    })
+    # Host has submitted, but guest exits before submitting.
+    main._game_room_add(c, room_id, host_id, host_id, "result", {
+        "score": 10, "elapsed": 30, "game_id": "gun"
+    })
+    c.commit()
+    c.close()
+
+    monkeypatch.setattr(main, "_auth_session", lambda request: guest_id)
+    response = client.post(f"/api/games/rooms/{room_id}/leave")
+    assert response.status_code == 200
+
+    c = main.db()
+    state = main._game_room_state(c, room_id)
+    c.close()
+    assert state["finished"] is True
+    assert [member["id"] for member in state["members"]] == [host_id]
