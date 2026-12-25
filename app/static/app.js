@@ -489,11 +489,12 @@ async function init(){
 }
 const USER_AVATARS=['🦊','🐼','🐯','🦁','🐸','🐵','🐨','🐻','🐰','🐱','🐶','🐺','🦄','🐙','🦋','🐬','🐧','🦉','🐝','🐢','🐳','🦚','🐥','🐹','🐮','🐷','🐲','🌻','🌸','🌈','⭐','💜','💙','💚','🧡','❤️','🌙','🍀','🍓','🍒','🍉','🍇','⚡','🔥','🎧','🎨','🚀','👑'];
 window.mayaUserAvatarMap=window.mayaUserAvatarMap||{};
-async function refreshMayaUserAvatars(){try{const data=await api('/api/user-avatars');window.mayaUserAvatarMap=data.avatars||{};if(uid&&window.mayaUserAvatarMap[uid])localStorage.setItem('maya_profile_avatar_'+uid,window.mayaUserAvatarMap[uid]);return window.mayaUserAvatarMap}catch(e){return window.mayaUserAvatarMap}}
+async function refreshMayaUserAvatars(){try{const data=await api('/api/user-avatars');window.mayaUserAvatarMap=data.avatars||{};const local=uid?localStorage.getItem('maya_profile_avatar_'+uid):'';if(uid&&local&&USER_AVATARS.includes(local)&&!window.mayaUserAvatarMap[uid]){await api('/api/profile/'+encodeURIComponent(uid)+'/avatar-choice',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({avatar:local})});window.mayaUserAvatarMap[uid]=local}if(uid&&window.mayaUserAvatarMap[uid])localStorage.setItem('maya_profile_avatar_'+uid,window.mayaUserAvatarMap[uid]);return window.mayaUserAvatarMap}catch(e){return window.mayaUserAvatarMap}}
 function avatarStorageKey(){return 'maya_profile_avatar_'+uid}
 function avatarForUser(){let chosen=window.mayaUserAvatarMap?.[uid]||localStorage.getItem(avatarStorageKey());if(!chosen){let hash=0;for(const ch of String(uid))hash=(hash*31+ch.charCodeAt(0))>>>0;chosen=USER_AVATARS[hash%USER_AVATARS.length]}return USER_AVATARS.includes(chosen)?chosen:USER_AVATARS[0]}
 function renderUserAvatar(){const chosen=avatarForUser();const profile=window.mayaOwnReferralIdentity||{};['#userProfileAvatar','#userProfilePhotoPreview'].forEach(sel=>{const node=$(sel);if(node){node.replaceChildren(document.createTextNode(chosen));appendReferralAvatarBadge(node,profile)}})}
 async function loadUserProfile(){
+ await refreshMayaUserAvatars();
  const profile=await api('/api/profile/'+encodeURIComponent(uid));
  if(profile.avatar&&USER_AVATARS.includes(profile.avatar)){window.mayaUserAvatarMap=window.mayaUserAvatarMap||{};window.mayaUserAvatarMap[uid]=profile.avatar;localStorage.setItem(avatarStorageKey(),profile.avatar)}
  displayName=profile.name||displayName;localStorage.maya_name=displayName;
