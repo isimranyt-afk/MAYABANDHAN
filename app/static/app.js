@@ -631,7 +631,7 @@ function renderLiveUsers(users){
   const details=liveText('button','live-user-details','');details.type='button';
   const nameLine=liveText('span','live-user-name-line','');nameLine.appendChild(liveText('b','',user.name));appendReferralIdentity(nameLine,user,{official:!!user.is_official});nameLine.style.cursor='pointer';nameLine.title=liveL('profile');nameLine.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openLiveUserProfile(user)});details.appendChild(nameLine);
   details.appendChild(liveText('small',user.is_official?'is-online':user.online?'is-online':'',user.is_official?liveUiText('official'):user.online?liveUiText('online'):liveUiText('offline')));
-  if(user.has_status)details.appendChild(liveText('small','live-story-label',liveUiText('storyAvailable')));
+  // Story presence is shown by the avatar ring; omit the redundant “Story available” label.
   if(user.is_friend)details.appendChild(liveText('small','live-friend-label',liveL('friend')));
   if(Number(user.unread_count||0)>0)details.appendChild(liveText('i','live-unread-badge live-user-unread',Number(user.unread_count)>9?'9+':String(user.unread_count)));
   details.onclick=e=>{e.stopPropagation();if(selected==='friend'&&user.is_friend)openFriendCancelDialog(user);else openLiveChat(user)};
