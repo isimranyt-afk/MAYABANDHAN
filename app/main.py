@@ -3666,6 +3666,7 @@ class GameRoomAction(BaseModel):
     z:float=Field(default=220,ge=-10000,le=10000)
     rot:float=Field(default=0,ge=-7,le=7)
     action:str=Field(default='move',max_length=16)
+    target_id:str|None=None
 
 class GameRoomResult(BaseModel):
     room_id:str=Field(min_length=16,max_length=80)
@@ -3974,7 +3975,17 @@ def _game_room_state(c,room_id):
     finished=False
     for ev in events[1:]:
         kind=ev['kind']; actor=ev['actor']; payload=ev['payload']
-        if kind=='state' and actor in members: player_states[actor]={'id':actor,'x':payload.get('x',360),'y':payload.get('y',220),'z':payload.get('z',payload.get('y',220)),'rot':payload.get('rot',0),'score':payload.get('score',0),'life':payload.get('life',3),'hp':payload.get('hp',payload.get('life',100)),'alive':payload.get('alive',True),'kills':payload.get('kills',0),'action':payload.get('action','move'),'updated':ev['created']}
+        if kind=='state' and actor in members:
+            previous=player_states.get(actor,{})
+            player_states[actor]={'id':actor,'x':payload.get('x',360),'y':payload.get('y',220),'z':payload.get('z',payload.get('y',220)),'rot':payload.get('rot',0),'score':payload.get('score',0),'life':previous.get('life',payload.get('life',100)),'hp':previous.get('hp',payload.get('hp',payload.get('life',100))),'alive':previous.get('alive',payload.get('alive',True)),'kills':previous.get('kills',payload.get('kills',0)),'action':payload.get('action','move'),'updated':ev['created']}
+            if payload.get('action')=='hit':
+                target=player_states.get(payload.get('target_id'))
+                if target and target.get('alive',True):
+                    target['hp']=max(0,int(target.get('hp',100))-34)
+                    target['life']=target['hp']
+                    if target['hp']<=0:
+                        target['alive']=False
+                        player_states[actor]['kills']=int(player_states[actor].get('kills',0))+1
         elif kind=='result' and actor in members: results[actor]={'id':actor,'score':payload.get('score',0),'elapsed':payload.get('elapsed',0),'created':ev['created']}
         elif kind=='finish': finished=True
         elif kind=='restart': player_states={}; results={}; finished=False
@@ -4092,7 +4103,23 @@ def game_room_update_state(x:GameRoomAction,request:Request):
     if not state or me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(404,'রুম পাওয়া যায়নি')
     if not state['started_at'] or state['finished']: c.close(); raise HTTPException(409,'ম্যাচ চালু নেই')
     if x.action not in {'move','attack','jump','boost','hide','reveal','tag','collect','hit','shoot','reload','eliminate','heal'}: c.close(); raise HTTPException(400,'Invalid action')
-    _game_room_add(c,x.room_id,me,state['host_id'],'state',{'x':x.x,'y':x.y,'z':x.z,'rot':x.rot,'score':x.score,'life':x.life,'hp':x.hp,'alive':x.alive,'kills':x.kills,'action':x.action})
+    if x.action=='hit':
+        target=state['player_states'].get(x.target_id or '')
+        attacker=state['player_states'].get(me)
+        if not target or x.target_id==me or not target.get('alive',True) or not attacker or not attacker.get('alive',True):
+            c.close(); raise HTTPException(409,'টার্গেট আর ম্যাচে নেই')
+        distance=((float(attacker.get('x',0))-float(target.get('x',0)))**2+(float(attacker.get('z',0))-float(target.get('z',0)))**2)**0.5
+        if distance>65:
+            c.close(); raise HTTPException(409,'গুলি করার দূরত্বের বাইরে')
+        last_hit=c.execute("SELECT created FROM live_messages WHERE sender_id=? AND receiver_id=? AND content LIKE ? ORDER BY id DESC LIMIT 1",(me,state['host_id'],GAME_EVENT_PREFIX+'%')).fetchone()
+        if last_hit:
+            try:
+                raw=str(last_hit['content']); pos=raw.index(':',len(GAME_EVENT_PREFIX)); event=json.loads(raw[pos+1:])
+                if event.get('kind')=='state' and event.get('payload',{}).get('action')=='hit' and time.time()-float(last_hit['created'])<0.35:
+                    c.close(); raise HTTPException(429,'গুলি করার গতি বেশি')
+            except HTTPException: raise
+            except Exception: pass
+    _game_room_add(c,x.room_id,me,state['host_id'],'state',{'x':x.x,'y':x.y,'z':x.z,'rot':x.rot,'score':x.score,'life':x.life,'hp':x.hp,'alive':x.alive,'kills':x.kills,'action':x.action,'target_id':x.target_id})
     c.commit(); c.close(); return {'ok':True}
 
 @app.post('/api/games/rooms/result')
