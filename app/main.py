@@ -4171,7 +4171,14 @@ def game_room_leave(room_id:str,request:Request):
     c=db(); state=_game_room_state(c,room_id)
     if not state or me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(404,'রুম পাওয়া যায়নি')
     _game_room_add(c,room_id,me,state['host_id'],'leave',{})
-    c.commit(); c.close(); return {'ok':True}
+    c.commit()
+    # If a player leaves after submitting a result, re-evaluate completion
+    # against the remaining members so the room cannot get stuck unfinished.
+    updated=_game_room_state(c,room_id)
+    if updated and updated['started_at'] and not updated['finished'] and updated['members'] and len(updated['results'])>=len(updated['members']):
+        _game_room_add(c,room_id,updated['host_id'],updated['host_id'],'finish',{})
+        c.commit()
+    c.close(); return {'ok':True}
 
 @app.websocket('/ws/live/calls')
 async def live_call_signal_socket(websocket:WebSocket,call_id:str):
