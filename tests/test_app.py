@@ -626,3 +626,31 @@ def test_royale_duo_two_slot_lobby_assigns_guests_to_opposing_teams(monkeypatch)
     assert accepted.status_code == 200
     teams = {member["id"]: member["team_id"] for member in accepted.json()["room"]["members"]}
     assert teams[host_id] != teams[guest_id]
+
+
+
+def test_royale_duo_leaving_opponent_finishes_match_for_remaining_team():
+    import uuid
+    import app.main as main
+
+    token = uuid.uuid4().hex
+    room_id = "ci_royale_leave_" + token
+    host_id = "ci_royale_leave_host_" + token
+    guest_id = "ci_royale_leave_guest_" + token
+    c = main.db()
+    main._game_room_add(c, room_id, host_id, host_id, "create", {
+        "game_id": "royale", "max_players": 2, "mode": "duo", "host_name": "Host"
+    })
+    main._game_room_add(c, room_id, host_id, guest_id, "invite", {"game_id": "royale"})
+    main._game_room_add(c, room_id, guest_id, host_id, "join", {"name": "Guest", "team_id": 2})
+    main._game_room_add(c, room_id, host_id, host_id, "start", {
+        "started_at": 1234.0, "seed": 9
+    })
+    main._game_room_add(c, room_id, guest_id, host_id, "leave", {})
+    c.commit()
+    state = main._game_room_state(c, room_id)
+    c.close()
+
+    assert state["finished"] is True
+    assert state["winner_id"] == host_id
+    assert state["winner_team_id"] == 1
