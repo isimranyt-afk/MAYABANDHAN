@@ -64,6 +64,7 @@ async function load(){
  try{
   if(!uid)throw new Error('Login required');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  await window.refreshMayaUserAvatars?.();
   let data;try{data=await api('/api/referrals/'+encodeURIComponent(uid),{signal:controller.signal,cache:'no-store'});}finally{clearTimeout(timer);}
   if(link){link.value=data.link||'';link.placeholder=data.link?'':'Referral link unavailable';link.title=data.link||'';}
   set('#refTotal',data.total_referrals??0);set('#refSignups',data.successful_signups??0);set('#refPaid',data.paid_subscribers??0);set('#refRewards',data.reward_months??0);set('#referralTier',localTierName(data.tier||'Starter Member'));set('#refRankPill',t.rank+' #'+(data.rank??'—'));
