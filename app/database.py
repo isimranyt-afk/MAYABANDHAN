@@ -43,6 +43,7 @@ TABLES = {
     "input_translation_cache": "app_input_translation_cache",
     "learned_match": "app_learned_match",
     "admin_auth": "app_admin_auth",
+    "admin_blue_ticks": "app_admin_blue_ticks",
     "admin_drafts": "app_admin_drafts",
     "announcements": "app_announcements",
     "qa_features": "app_qa_features",
@@ -59,7 +60,7 @@ GENERATED_ID_TABLES = {
     "live_messages", "friend_requests", "user_statuses", "story_interactions",
     "messages", "unknown", "admin_drafts", "announcements",
 }
-REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger'})
+REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger','admin_blue_ticks'})
 OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger')
 
 
@@ -272,6 +273,7 @@ def init_postgres():
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_receiver_sender_id ON app_live_messages(receiver_id, sender_id, id)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_status_created ON app_friend_requests(status, created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_sender_receiver_status_created ON app_friend_requests(sender_id, receiver_id, status, created)")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_admin_blue_ticks (user_id TEXT PRIMARY KEY, granted_at DOUBLE PRECISION NOT NULL)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_referral_profiles (
             user_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, created DOUBLE PRECISION NOT NULL)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_referrals (
