@@ -60,6 +60,7 @@ GENERATED_ID_TABLES = {
     "messages", "unknown", "admin_drafts", "announcements",
 }
 REQUIRED_TABLES = tuple(TABLES.values())
+OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger')
 
 
 def postgres_enabled() -> bool:
@@ -304,7 +305,7 @@ def create_backup_file(sqlite_path):
         with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
                 manifest = {"format": "mayabandhan-postgres-json-v1", "tables": {}}
-                for table in REQUIRED_TABLES:
+                for table in (*REQUIRED_TABLES, *OPTIONAL_BACKUP_TABLES):
                     rows = conn.execute(f'SELECT * FROM "{table}"').fetchall()
                     cols = [d.name for d in conn.execute(f'SELECT * FROM "{table}" LIMIT 0').description]
                     data = [dict(zip(cols, row)) for row in rows]
