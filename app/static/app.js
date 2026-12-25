@@ -429,7 +429,7 @@ async function mayaLiveCallEnd(sendEvent){
  if(sendEvent){for(const id of call.peers.keys())mayaCallSend('end',id,{}).catch(()=>{});if(call.user?.id)mayaCallSend('end',call.user.id,{}).catch(()=>{})}
  call.peers.forEach(pc=>pc.close());call.stream?.getTracks().forEach(t=>t.stop());
  const seconds=Math.max(0,Math.floor((Date.now()-call.started)/1000));
- if(call.connected)for(const peerId of new Set([...(call.peers?.keys()||[]),call.user?.id].filter(Boolean)))api('/api/live/calls/log?receiver_id='+encodeURIComponent(peerId)+'&kind='+encodeURIComponent(call.participants?.size>2?'group':call.kind)+'&duration='+seconds,{method:'POST'}).catch(()=>{});
+ if(call.connected)for(const peerId of new Set([...(call.peers?.keys()||[]),call.user?.id].filter(Boolean)))api('/api/live/calls/log?receiver_id='+encodeURIComponent(peerId)+'&kind='+encodeURIComponent(call.participants?.size>2?'group':call.kind)+'&duration='+seconds+'&call_id='+encodeURIComponent(call.id),{method:'POST'}).catch(()=>{});
  const box=$('#mayaLiveCallPanel');box?.classList.add('hidden');$('#mayaLiveCallMini')?.classList.add('hidden');
  $('#liveUsersList')?.classList.remove('hidden');document.querySelector('.live-directory-tabs')?.classList.remove('hidden');
 }
