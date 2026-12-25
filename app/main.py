@@ -6262,15 +6262,49 @@ def _ensure_quiz_schema(c):
       options_bn TEXT NOT NULL, options_hi TEXT NOT NULL, options_en TEXT NOT NULL, correct_index INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_scores(user_id TEXT PRIMARY KEY, points INTEGER NOT NULL DEFAULT 0, updated REAL NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_answers(user_id TEXT NOT NULL, cycle_id INTEGER NOT NULL, question_id TEXT NOT NULL, choice INTEGER NOT NULL, correct INTEGER NOT NULL, created REAL NOT NULL, PRIMARY KEY(user_id,cycle_id,question_id))""")
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_rounds(cycle_id INTEGER PRIMARY KEY, question_ids TEXT NOT NULL, created REAL NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_question_usage(question_id TEXT PRIMARY KEY, last_used REAL NOT NULL, cycle_id INTEGER NOT NULL)""")
     count=c.execute('SELECT COUNT(*) AS n FROM quiz_questions').fetchone()['n']
     if int(count or 0)==0:
         for i,q in enumerate(_QUIZ_SEED_QUESTIONS,1):
             c.execute('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1)',
               ('q%04d'%i,q[0],q[1],q[2],q[3],json.dumps(q[4],ensure_ascii=False),json.dumps(q[5],ensure_ascii=False),json.dumps(q[6],ensure_ascii=False),q[7]))
     c.commit()
+
 def _quiz_cycle(now=None):
-    stamp=int(now or time.time());cycle=stamp//300
-    return cycle,(cycle+1)*300-stamp
+    stamp=int(time.time() if now is None else now)
+    cycle=stamp//600
+    return cycle,(cycle+1)*600-stamp
+
+def _quiz_round_question_ids(c,cycle,now=None):
+    """Persist one global five-question set per 10-minute cycle; never reuse within 10 days."""
+    existing=c.execute('SELECT question_ids FROM quiz_rounds WHERE cycle_id=?',(cycle,)).fetchone()
+    if existing:
+        try:return [str(x) for x in json.loads(existing['question_ids'])]
+        except Exception:return []
+    stamp=float(time.time() if now is None else now)
+    cutoff=stamp-(10*24*60*60)
+    eligible=c.execute("""SELECT q.id FROM quiz_questions q
+        LEFT JOIN quiz_question_usage u ON u.question_id=q.id
+        WHERE q.active=1 AND (u.question_id IS NULL OR u.last_used<=?)
+        ORDER BY q.id""",(cutoff,)).fetchall()
+    ids=[str(x['id']) for x in eligible]
+    if len(ids)>=5:
+        chosen=sorted(random.Random(cycle).sample(ids,5))
+    else:
+        chosen=[]
+    payload=json.dumps(chosen,separators=(',',':'))
+    c.execute('INSERT INTO quiz_rounds(cycle_id,question_ids,created) VALUES(?,?,?) ON CONFLICT(cycle_id) DO NOTHING',(cycle,payload,stamp))
+    saved=c.execute('SELECT question_ids FROM quiz_rounds WHERE cycle_id=?',(cycle,)).fetchone()
+    try:chosen=[str(x) for x in json.loads(saved['question_ids'])] if saved else []
+    except Exception:chosen=[]
+    if chosen:
+        for qid in chosen:
+            c.execute("""INSERT INTO quiz_question_usage(question_id,last_used,cycle_id) VALUES(?,?,?)
+                ON CONFLICT(question_id) DO UPDATE SET last_used=excluded.last_used,cycle_id=excluded.cycle_id""",(qid,stamp,cycle))
+    c.commit()
+    return chosen
+
 def _quiz_public_rankings(c):
     rows=c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
       EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified
@@ -6284,18 +6318,33 @@ def get_quiz_questions(user_id:str,request:Request):
     require_user(request,user_id)
     lang=request.query_params.get('language','en');lang=lang if lang in ('bn','hi','en') else 'en'
     c=db();_ensure_quiz_schema(c);cycle,remaining=_quiz_cycle()
-    rows=c.execute('SELECT id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index FROM quiz_questions WHERE active=1 ORDER BY id').fetchall()
-    if not rows:c.close();return {'questions':[],'points':0,'cycle_id':cycle,'seconds_remaining':remaining,'next_index':0}
-    rng=random.Random(cycle);chosen=sorted(rng.sample(list(rows),min(5,len(rows))),key=lambda x:x['id'])
+    chosen_ids=_quiz_round_question_ids(c,cycle)
+    if not chosen_ids:
+        available=c.execute("""SELECT COUNT(*) AS n FROM quiz_questions q
+            LEFT JOIN quiz_question_usage u ON u.question_id=q.id
+            WHERE q.active=1 AND (u.question_id IS NULL OR u.last_used<=?)""",(time.time()-10*24*60*60,)).fetchone()['n']
+        score=c.execute('SELECT points FROM quiz_scores WHERE user_id=?',(user_id,)).fetchone()
+        c.close()
+        return {'questions':[],'points':int(score['points'] or 0) if score else 0,'cycle_id':cycle,
+            'seconds_remaining':remaining,'next_index':0,'bank_shortage':True,'available_question_count':int(available or 0)}
+    marks=','.join(['?']*len(chosen_ids))
+    rows=c.execute('SELECT id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en FROM quiz_questions WHERE active=1 AND id IN ('+marks+')',(tuple(chosen_ids))).fetchall()
+    row_map={str(x['id']):x for x in rows}
+    ordered=[row_map[qid] for qid in chosen_ids if qid in row_map]
     score=c.execute('SELECT points FROM quiz_scores WHERE user_id=?',(user_id,)).fetchone()
-    answers=c.execute('SELECT question_id,choice,correct FROM quiz_answers WHERE user_id=? AND cycle_id=?',(user_id,cycle)).fetchall();answer_map={x['question_id']:x for x in answers}
+    answers=c.execute('SELECT question_id,choice,correct FROM quiz_answers WHERE user_id=? AND cycle_id=?',(user_id,cycle)).fetchall()
+    answer_map={x['question_id']:x for x in answers}
     langcol={'bn':('text_bn','options_bn'),'hi':('text_hi','options_hi'),'en':('text_en','options_en')}[lang]
     questions=[]
-    for row in chosen:
-        a=answer_map.get(row['id']);questions.append({'id':row['id'],'text':row[langcol[0]],'options':json.loads(row[langcol[1]]),'answered':bool(a),'was_correct':bool(a['correct']) if a else False,'correct_answer':None})
-    next_index=next((i for i,q in enumerate(questions) if not q['answered']),5)
+    for row in ordered:
+        a=answer_map.get(row['id'])
+        questions.append({'id':row['id'],'text':row[langcol[0]],'options':json.loads(row[langcol[1]]),
+            'answered':bool(a),'was_correct':bool(a['correct']) if a else False,'correct_answer':None})
+    next_index=next((i for i,q in enumerate(questions) if not q['answered']),len(questions))
     c.close()
-    return {'questions':questions,'points':int(score['points'] or 0) if score else 0,'cycle_id':cycle,'seconds_remaining':remaining,'next_index':next_index}
+    return {'questions':questions,'points':int(score['points'] or 0) if score else 0,'cycle_id':cycle,
+        'seconds_remaining':remaining,'next_index':next_index,'bank_shortage':False}
+
 @app.post('/api/quiz/{user_id}/answer')
 async def submit_quiz_answer(user_id:str,request:Request):
     require_user(request,user_id)
@@ -6305,9 +6354,8 @@ async def submit_quiz_answer(user_id:str,request:Request):
     current,remaining=_quiz_cycle()
     if cycle_id!=current:raise HTTPException(409,'This quiz round has ended. New questions are ready.')
     c=db();_ensure_quiz_schema(c)
-    all_rows=c.execute('SELECT id FROM quiz_questions WHERE active=1 ORDER BY id').fetchall()
-    if not all_rows:c.close();raise HTTPException(404,'No quiz questions')
-    rng=random.Random(current);allowed={r['id'] for r in rng.sample(list(all_rows),min(5,len(all_rows)))}
+    allowed=set(_quiz_round_question_ids(c,current))
+    if not allowed:c.close();raise HTTPException(409,'This round has no questions available yet.')
     if qid not in allowed:c.close();raise HTTPException(403,'Question is not in the current round.')
     row=c.execute('SELECT id,correct_index,text_bn,text_hi,text_en,options_bn,options_hi,options_en FROM quiz_questions WHERE id=? AND active=1',(qid,)).fetchone()
     if not row:c.close();raise HTTPException(404,'Question not found')
