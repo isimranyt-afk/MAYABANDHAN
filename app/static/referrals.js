@@ -13,8 +13,10 @@ const tr=()=>copy[window.mayaReferralLanguage||'en']||copy.en;
 function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function view(which){const dash=which==='dashboard';$('#refDashboardView')?.classList.toggle('hidden',!dash);$('#refLeaderboardView')?.classList.toggle('hidden',dash);$('#refDashboardTab')?.classList.toggle('active',dash);$('#refLeaderboardTab')?.classList.toggle('active',!dash);$('#refDashboardTab')?.setAttribute('aria-selected',String(dash));$('#refLeaderboardTab')?.setAttribute('aria-selected',String(!dash));$('#referralScroll')?.scrollTo?.({top:0,behavior:'instant'});}
 function toastMessage(s){if(typeof toast==='function')toast(s);else if(typeof window.showToast==='function')window.showToast(s);else alert(s)}
-function showModal(){const m=$('#referralModal');if(!m)return;m.classList.remove('hidden');document.body.style.overflow='hidden';view('dashboard');load()}
-function hideModal(){const m=$('#referralModal');m?.classList.add('hidden');document.body.style.overflow=''}
+let referralLiveRefreshTimer=null,referralLoadInProgress=false;
+function startReferralLiveRefresh(){if(referralLiveRefreshTimer)clearInterval(referralLiveRefreshTimer);referralLiveRefreshTimer=setInterval(()=>{const modal=$('#referralModal');if(!modal||modal.classList.contains('hidden')||document.hidden||referralLoadInProgress)return;load(true)},3000)}
+function showModal(){const m=$('#referralModal');if(!m)return;m.classList.remove('hidden');document.body.style.overflow='hidden';view('dashboard');load();startReferralLiveRefresh()}
+function hideModal(){const m=$('#referralModal');m?.classList.add('hidden');document.body.style.overflow='';if(referralLiveRefreshTimer){clearInterval(referralLiveRefreshTimer);referralLiveRefreshTimer=null}}
 function localTierName(name){const i=tierNames.indexOf(name);return i<0?(name||tierNames[0]):(tierNamesByLanguage[window.mayaReferralLanguage||'en']||tierNames)[i];}
 const badgeColors=['#a8b0bd','#74c8ff','#d58aff','#c0c8d4','#ffd36b','#8edbff','#a88cff','#f0a6dc','#ffcf66'];
 const badgeShapes=['<path d="M24 8l3.8 9.1 9.8.8-7.5 6.4 2.3 9.5-8.4-5.1-8.4 5.1 2.3-9.5-7.5-6.4 9.8-.8z"/>','<path d="M24 37S9 28 9 18a8 8 0 0 1 15-4 8 8 0 0 1 15 4c0 10-15 19-15 19z"/>','<path d="M24 7l4.5 11.5L41 24l-12.5 5.5L24 41l-4.5-11.5L7 24l12.5-5.5z"/>','<path d="M12 14h24v20H12z M16 10h16v4H16z M16 34h16v4H16z"/><path d="M18 20h12v8H18z" fill="#fff" fill-opacity=".45"/>','<path d="M9 17l9 5 6-12 6 12 9-5-4 21H13z"/>','<path d="M24 6l14 18-14 18L10 24z"/><path d="M24 6v36M10 24h28" fill="none" stroke="#fff" stroke-width="2"/>','<path d="M27 5L13 26h10l-3 17 15-23H25z"/>','<path d="M24 7l5 7 9 2-6 7 1 10-9-4-9 4 1-10-6-7 9-2z"/>','<path d="M24 5l4 12 12 4-12 4-4 13-4-13-12-4 12-4z"/>'];
@@ -69,12 +71,14 @@ function renderLeaderboard(data,labels){
  box.innerHTML=rows.length?rows.map(x=>referralLeaderRow(x,labels)).join(''):'<p class="ref-loading">'+safe(labels.empty)+'</p>';
  hydrateReferralAvatars(own);hydrateReferralAvatars(box);
 }
-async function load(){
+async function load(silent=false){
+ if(referralLoadInProgress)return;
+ referralLoadInProgress=true;
  const t=tr(),uid=localStorage.getItem('maya_uid')||'';
  const set=(id,v)=>{const e=$(id);if(e)e.textContent=v};
  set('#referralHeading',t.heading);set('#refTierGuideTitle',t.levels);set('#refLinkTitle',t.linkTitle);set('#refLinkHint',t.linkHint);set('#refGuideTitle',t.guide);set('#refRewardGuideTitle',t.badges);set('#refBoardTitle',t.board);set('#refBoardSubtitle',t.top);set('#refCopy',t.copy);set('#refShare',t.share);$('#referralClose')?.setAttribute('aria-label',t.close);set('#refDashboardTab',t.dashboard);set('#refLeaderboardTab',t.leaderboard);set('#refGuideList','');const guide=$('#refGuideList');if(guide)guide.innerHTML=t.steps.map(x=>'<li>'+safe(x)+'</li>').join('');set('#refTotalLabel',t.total);set('#refSignupLabel',t.signups);set('#refPaidLabel',t.paid);set('#refRewardLabel',t.months);set('#refTierLabel',t.tier);set('#refPaymentNotice',t.rewardInfo+' '+t.planInfo);
- const board=$('#refLeaderboard');if(board)board.innerHTML='<p class="ref-loading">'+safe(t.loading)+'</p>';
- const link=$('#referralLink');if(link){link.value='';link.placeholder='Loading referral link…';}
+ const board=$('#refLeaderboard');if(!silent&&board)board.innerHTML='<p class="ref-loading">'+safe(t.loading)+'</p>';
+ const link=$('#referralLink');if(!silent&&link){link.value='';link.placeholder='Loading referral link…';}
  try{
   if(!uid)throw new Error('Login required');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
@@ -87,12 +91,14 @@ async function load(){
   const tierList=$('#refTierList');if(tierList)tierList.innerHTML=tierNames.map((name,i)=>'<div class="ref-tier-item">'+badgeIcon(i)+'<div><strong>'+safe(localTierName(name))+'</strong><small>'+thresholds[i]+' '+safe(t.paidMeta)+'</small></div></div>').join('');
   renderLeaderboard(data,t);
  }catch(e){
-  if(link){link.value='';link.placeholder=t.error;}
-  if(board)board.innerHTML='<p class="ref-loading">'+safe(t.error)+' <button type="button" id="refRetry">'+safe(t.retry)+'</button></p>';
-  $('#refRetry')?.addEventListener('click',load);
-  const own=$('#refOwnRank');if(own)own.textContent=t.me+': unavailable';
+  if(!silent){
+   if(link){link.value='';link.placeholder=t.error;}
+   if(board)board.innerHTML='<p class="ref-loading">'+safe(t.error)+' <button type="button" id="refRetry">'+safe(t.retry)+'</button></p>';
+   $('#refRetry')?.addEventListener('click',load);
+   const own=$('#refOwnRank');if(own)own.textContent=t.me+': unavailable';
+  }
   console.error('MAYABANDHAN referral load failed:',e);
- }
+ }finally{referralLoadInProgress=false}
 }
 async function copyText(value){if(!value)throw new Error('No referral link');if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);return;}const area=document.createElement('textarea');area.value=value;area.readOnly=true;area.style.position='fixed';area.style.opacity='0';area.style.left='-9999px';document.body.appendChild(area);area.focus();area.select();area.setSelectionRange(0,area.value.length);const ok=document.execCommand('copy');area.remove();if(!ok)throw new Error('Copy failed');}
 async function copyLink(){const value=$('#referralLink')?.value?.trim();if(!value){toastMessage(tr().error);return;}try{await copyText(value);toastMessage(tr().copied);}catch(e){toastMessage(tr().error);}}
