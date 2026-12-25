@@ -139,14 +139,19 @@ function appendReferralIdentity(container,user,{official=false}={}) {
 }
 function appendReferralAvatarBadge(avatar,user,{official=false}={}) {
  if(!avatar||!user||official||avatar.querySelector('.maya-referral-avatar-badge'))return;
+ const verified=!!(user.referral_verified||user.verified);
  const tier=String(user.membership_tier||'').trim();
- if(!tier||tier==='Official')return;
+ if(!verified&&(!tier||tier==='Official'))return;
  avatar.classList.add('maya-referral-avatar-wrap');
  const badge=document.createElement('span');
- badge.className='maya-referral-avatar-badge maya-tier-'+referralTierKey(tier);
- badge.textContent=referralTierShort(tier);
- badge.title=localizedReferralTier(tier);
- badge.setAttribute('aria-label',localizedReferralTier(tier)+' badge');
+ if(verified){
+  badge.className='maya-referral-avatar-badge maya-referral-verified-avatar-badge';
+  badge.textContent='✓';badge.title='Verified';badge.setAttribute('aria-label','Verified blue tick badge');
+ }else{
+  badge.className='maya-referral-avatar-badge maya-tier-'+referralTierKey(tier);
+  badge.textContent=referralTierShort(tier);badge.title=localizedReferralTier(tier);
+  badge.setAttribute('aria-label',localizedReferralTier(tier)+' badge');
+ }
  avatar.appendChild(badge);
 }
 function liveText(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=value;return el}
@@ -348,7 +353,7 @@ function openLiveUserActions(user){
 function openLiveUserProfile(user){
  api('/api/live/profile/'+encodeURIComponent(user.id)).then(data=>{
   const modal=$('#liveUserProfileModal'),card=modal.querySelector('.live-user-profile-card');let avatar=card.querySelector('.live-profile-avatar');if(!avatar){avatar=document.createElement('div');avatar.className='live-profile-avatar';card.insertBefore(avatar,card.querySelector('h3'))}avatar.replaceChildren();if(user.is_official){const img=document.createElement('img');img.src=liveAvatarFor(user.id);img.alt='MAYABANDHAN';avatar.appendChild(img)}else avatar.textContent=liveAvatarFor(user.id);
-  $('#liveUserProfileName').textContent=data.user.name;let rewardMeta=card.querySelector('.live-profile-reward-meta');if(!rewardMeta){rewardMeta=document.createElement('div');rewardMeta.className='live-profile-reward-meta';$('#liveUserProfileName').insertAdjacentElement('afterend',rewardMeta)}rewardMeta.replaceChildren();appendReferralIdentity(rewardMeta,data.user,{official:!!user.is_official});$('#liveUserProfileUid').textContent=data.user.public_uid||'—';const uidField=$('#liveUserProfileUid')?.closest('.uid');if(uidField)uidField.hidden=!!user.is_official;
+  $('#liveUserProfileName').textContent=data.user.name;let rewardMeta=card.querySelector('.live-profile-reward-meta');if(!rewardMeta){rewardMeta=document.createElement('div');rewardMeta.className='live-profile-reward-meta';$('#liveUserProfileName').insertAdjacentElement('afterend',rewardMeta)}rewardMeta.replaceChildren();appendReferralIdentity(rewardMeta,data.user,{official:!!user.is_official});appendReferralAvatarBadge(avatar,data.user,{official:!!user.is_official});$('#liveUserProfileUid').textContent=data.user.public_uid||'—';const uidField=$('#liveUserProfileUid')?.closest('.uid');if(uidField)uidField.hidden=!!user.is_official;
   const about=$('#liveUserProfileAbout');if(about){about.textContent=data.user.about||(words[language]?.noAbout|| (language==='bn'?'এখনো About লেখা হয়নি':language==='hi'?'अभी About जानकारी नहीं है':'No About information yet.'));}
   const view=$('#liveUserProfileViewStatus');if(view)view.remove();avatar.classList.toggle('has-character-status',Array.isArray(data.statuses)&&data.statuses.length>0);avatar.style.cursor=Array.isArray(data.statuses)&&data.statuses.length?'pointer':'default';avatar.onclick=()=>{if(Array.isArray(data.statuses)&&data.statuses.length)openUserStories(user.id,user.name,data)};
   $('#liveUserProfileOpenChat').onclick=()=>{modal.classList.add('hidden');openLiveChat(user)};modal.onclick=e=>{if(e.target===modal)modal.classList.add('hidden')};modal.classList.remove('hidden');
