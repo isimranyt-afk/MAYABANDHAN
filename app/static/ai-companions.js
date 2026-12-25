@@ -99,7 +99,7 @@ function render(){
     mosaic.append(img);
    }
    b.append(mosaic);b.setAttribute('data-category',String(i));b.setAttribute('aria-label',c[l]||c.en);b.title=c[l]||c.en;b.onclick=()=>openCategory(i);
-   const label=document.createElement('b');label.className='ai-category-short-label';label.textContent=shortLabels[i];
+   const label=document.createElement('b');label.className='ai-category-short-label';label.textContent=c[l]||c.en;
    item.append(b,label);orbit.append(item);
   });
  }else{
