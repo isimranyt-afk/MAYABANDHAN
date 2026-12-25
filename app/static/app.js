@@ -214,7 +214,7 @@ async function renderUserStoryActions(item){
  $('#userStoryLike').textContent=storyUiText('like');$('#userStoryLike').style.background='white';$('#userStoryLikeCount').textContent='';$('#userStoryComments').textContent='';
  try{const data=await api('/api/live/status/item/'+item.id+'/interactions');if(!userStoryItems[userStoryIndex]||userStoryItems[userStoryIndex].id!==item.id)return;
  userStoryLikedCurrent=!!data.liked;$('#userStoryLike').textContent=data.liked?storyUiText('liked'):storyUiText('like');$('#userStoryLike').style.background=data.liked?'#ffd3e8':'white';$('#userStoryLikeCount').textContent='♥ '+data.like_count;
- $('#userStoryComments').textContent=(data.comments||[]).slice(-3).map(c=>c.name+': '+c.content).join('  •  ');
+ const comments=$('#userStoryComments');comments.replaceChildren();(data.comments||[]).slice(-3).forEach((c,i)=>{if(i)comments.appendChild(document.createTextNode('  •  '));const line=liveText('span','','');const name=liveText('b','',c.name+': ');appendReferralIdentity(name,c);line.append(name,document.createTextNode(c.content));comments.appendChild(line)});
  }catch(e){console.warn('Story interactions unavailable',e)}
 }
 async function toggleCurrentStoryLike(){
@@ -225,7 +225,7 @@ async function toggleCurrentStoryLike(){
 async function commentCurrentStory(){
  const item=userStoryItems[userStoryIndex];if(!item||userStoryOwner?.id===uid)return;
  const text=prompt(language==='bn'?'স্টোরিতে কমেন্ট লিখুন':language==='hi'?'स्टोरी पर कमेंट लिखें':'Write a comment on this story');if(!text||!text.trim())return;
- try{const data=await api('/api/live/status/'+item.id+'/comment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:text.trim()})});const line=liveText('div','',data.comment.name+': '+data.comment.content);$('#userStoryComments').appendChild(line);toast(language==='bn'?'কমেন্ট পাঠানো হয়েছে':language==='hi'?'कमेंट भेज दिया गया':'Comment sent')}
+ try{const data=await api('/api/live/status/'+item.id+'/comment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:text.trim()})});const line=liveText('div','','');const name=liveText('b','',data.comment.name+': ');appendReferralIdentity(name,data.comment);line.append(name,document.createTextNode(data.comment.content));$('#userStoryComments').appendChild(line);toast(language==='bn'?'কমেন্ট পাঠানো হয়েছে':language==='hi'?'कमेंट भेज दिया गया':'Comment sent')}
  catch(e){toast(e.message)}
 }
 async function shareCurrentStory(){
@@ -265,7 +265,7 @@ function openPublicFriendList(user){
   data.friends.forEach(friend=>{
    const row=liveText('div','public-friend-row',''),avatar=liveText('span','public-friend-avatar','');
    if(friend.id==='maya_official_love_everything'){const img=document.createElement('img');img.src=liveAvatarFor(friend.id);img.alt='MAYABANDHAN';avatar.appendChild(img)}else{const img=document.createElement('img');img.src='/api/public/profile/'+encodeURIComponent(friend.id)+'/avatar?fresh='+Date.now();img.alt='';img.onerror=()=>{img.remove();avatar.textContent=liveAvatarFor(friend.id)};avatar.appendChild(img)}
-   appendReferralAvatarBadge(avatar,friend,{official:friend.id==='maya_official_love_everything'});row.append(avatar,liveText('b','public-friend-name',friend.name));
+   appendReferralAvatarBadge(avatar,friend,{official:friend.id==='maya_official_love_everything'});const friendName=liveText('b','public-friend-name',friend.name);appendReferralIdentity(friendName,friend,{official:friend.id==='maya_official_love_everything'});row.append(avatar,friendName);
    if(data.can_manage){
     const remove=liveText('button','public-friend-remove',liveL('cancel'));remove.type='button';remove.title=language==='bn'?'বন্ধুত্ব বাতিল করুন':language==='hi'?'दोस्ती रद्द करें':'Cancel friendship';remove.setAttribute('aria-label',remove.title);
     remove.onclick=async()=>{const ok=window.confirm(language==='bn'?'এই বন্ধুত্বটি বাতিল করতে চান? OK করলে দুজনের Friend List থেকেই চলে যাবে।':language==='hi'?'क्या आप इस दोस्ती को हटाना चाहते हैं? OK करने पर दोनों की Friend List से हट जाएगा।':'Remove this friendship? It will disappear from both Friend Lists.');if(!ok)return;remove.disabled=true;try{await api('/api/friends/'+encodeURIComponent(friend.id),{method:'DELETE'});row.remove();const friendCached=(window.liveCachedUsers||[]).find(x=>x.id===friend.id);if(friendCached){friendCached.is_friend=false;friendCached.friend_ids=(friendCached.friend_ids||[]).filter(id=>id!==user.id);friendCached.friend_count=friendCached.friend_ids.length}if(window.liveCurrentUser?.id===user.id){window.liveCurrentUser.friend_ids=(window.liveCurrentUser.friend_ids||[]).filter(id=>id!==friend.id);window.liveCurrentUser.friend_count=window.liveCurrentUser.friend_ids.length}await refreshLiveUsers();if(!list.children.length)list.appendChild(liveText('p','public-friend-empty',liveL('noFriends')));}catch(e){remove.disabled=false;toast(e.message)}};
