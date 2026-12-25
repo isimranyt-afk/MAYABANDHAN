@@ -779,8 +779,8 @@ function startLivePolling(){
  livePollTimer=setInterval(()=>{
   if(document.visibilityState!=='visible')return;
   if(liveOtherUser)pollLiveMessages();
-  else refreshLiveUsers();
- },4000);
+  else if(++directoryTick>=4){directoryTick=0;refreshLiveUsers();}
+ },1000);
 }
 function enableLiveButtonDrag(){
  const button=$('#liveUsersButton');if(!button||button.dataset.dragReady)return;button.dataset.dragReady='1';
