@@ -3930,7 +3930,7 @@ def _game_room_state(c,room_id):
         elif kind=='join' and actor in invitations:
             members[actor]={'id':actor,'name':payload.get('name','বন্ধু'),'host':False,'ready':True}; invitations.pop(actor,None)
         elif kind=='leave': members.pop(actor,None)
-        elif kind=='start' and actor==first['actor']: started=payload.get('started_at',ev['created'])
+        elif kind in ('start','restart') and actor==first['actor']: started=payload.get('started_at',ev['created'])
     player_states={}; results={}
     finished=False
     for ev in events[1:]:
@@ -3938,6 +3938,7 @@ def _game_room_state(c,room_id):
         if kind=='state' and actor in members: player_states[actor]={'id':actor,'x':payload.get('x',360),'y':payload.get('y',220),'score':payload.get('score',0),'life':payload.get('life',3),'action':payload.get('action','move'),'updated':ev['created']}
         elif kind=='result' and actor in members: results[actor]={'id':actor,'score':payload.get('score',0),'elapsed':payload.get('elapsed',0),'created':ev['created']}
         elif kind=='finish': finished=True
+        elif kind=='restart' and actor==first['actor']: player_states={}; results={}; finished=False
     ranked=sorted([dict(m,score=results.get(m['id'],{}).get('score',player_states.get(m['id'],{}).get('score',0)),elapsed=results.get(m['id'],{}).get('elapsed',0)) for m in members.values()],key=lambda m:(-m['score'],m['elapsed'] if m['elapsed'] else 999999))
     return {'room_id':room_id,'game_id':p.get('game_id'),'host_id':first['actor'],'max_players':p.get('max_players',10),'members':list(members.values()),'pending_invites':list(invitations.keys()),'started_at':started,'finished':finished,'player_states':player_states,'results':results,'ranking':ranked,'events':events[-30:]}
 
@@ -4022,6 +4023,18 @@ def game_room_start(x:GameRoomStart,request:Request):
     c.commit(); state=_game_room_state(c,x.room_id); c.close()
     return {'ok':True,'room':state}
 
+
+
+@app.post('/api/games/rooms/restart')
+def game_room_restart(x:GameRoomStart,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db(); state=_game_room_state(c,x.room_id)
+    if not state or state['host_id']!=me: c.close(); raise HTTPException(403,'শুধু Host আবার ম্যাচ শুরু করতে পারবেন')
+    if len(state['members'])<2: c.close(); raise HTTPException(409,'কমপক্ষে ২ জন খেলোয়াড় দরকার')
+    if not state['finished']: c.close(); raise HTTPException(409,'আগের ম্যাচ শেষ হয়নি')
+    _game_room_add(c,x.room_id,me,me,'restart',{'started_at':time.time()})
+    c.commit(); state=_game_room_state(c,x.room_id); c.close(); return {'ok':True,'room':state}
 
 @app.post('/api/games/rooms/state')
 def game_room_update_state(x:GameRoomAction,request:Request):
