@@ -1308,3 +1308,11 @@ html>#liveUserProfileModal .live-user-profile-card{margin:4vh auto 0;max-height:
   .ref-leader-row .ref-leader-name .maya-member-tier{font-size:8px!important;max-width:35%!important;padding:2px 5px!important}
   .ref-leader-row .ref-leader-meta{font-size:9px!important}
 }
+
+
+/* Quiz and Referral leaderboards: keep membership icon beside the name, never the tier-name text. */
+.ref-leader-name .maya-member-tier{display:none!important}
+.ref-leader-name .maya-member-badge-inline{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 17px!important;width:17px!important;height:17px!important;min-width:17px!important;margin:0 2px!important;vertical-align:middle!important;overflow:visible!important}
+.ref-leader-name .maya-member-badge-inline .maya-tier-mini-icon{display:block!important;width:17px!important;height:17px!important;max-width:17px!important;max-height:17px!important}
+.quiz-board-row .maya-referral-avatar-badge{display:grid!important;width:13px!important;min-width:13px!important;height:13px!important;padding:0!important;font-size:7px!important}
+@media(max-width:380px){.ref-leader-name .maya-member-badge-inline,.ref-leader-name .maya-member-badge-inline .maya-tier-mini-icon{width:15px!important;height:15px!important;min-width:15px!important;flex-basis:15px!important}}
