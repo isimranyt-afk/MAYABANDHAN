@@ -3958,15 +3958,25 @@ def get_referral_dashboard(user_id:str,request:Request):
         LEFT JOIN referrals r ON r.referrer_id=u.id
         GROUP BY u.id,u.name,u.created""").fetchall()
     ranked=sorted(rows,key=lambda x:(-int(x['paid_count'] or 0),float(x['created'] or 0),str(x['id'])))
-    rank=next((i+1 for i,x in enumerate(ranked) if x['id']==user_id),None)
     eligible=[row for row in ranked if int(row['paid_count'] or 0)>0]
+    rank=next((i+1 for i,x in enumerate(eligible) if x['id']==user_id),None)
+    def _leader_avatar_url(uid):
+        folder,key=_profile_avatar_path(str(uid))
+        photo=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
+        return f"/api/public/profile/{uid}/avatar?v={photo.stat().st_mtime_ns}" if photo else ''
     leaderboard=[]
     for i,row in enumerate(eligible[:200],1):
         count=int(row['paid_count'] or 0)
         leaderboard.append({'user_id':row['id'],'rank':i,'name':row['name'] or 'বন্ধু',
             'referrals':count,'paid_subscribers':count,'successful_signups':int(row['signup_count'] or 0),
             'tier':_referral_tier(count),'verified':i<=10,
-            'avatar_url':f"/api/public/profile/{row['id']}/avatar"})
+            'avatar_url':_leader_avatar_url(row['id'])})
+    own_row=next((row for row in rows if row['id']==user_id),None)
+    own_tier=_referral_tier(paid_count)
+    own_profile={'user_id':user_id,'name':(own_row['name'] if own_row else '') or 'বন্ধু',
+        'rank':rank,'paid_subscribers':paid_count,'successful_signups':int(own['total'] or 0),
+        'tier':own_tier,'verified':bool(paid_count>0 and rank and rank<=10),
+        'avatar_url':_leader_avatar_url(user_id)}
     signup_count=int(own['total'] or 0)
     thresholds=[0,1,3,5,8,12,15,18,20]
     tier_names=['Starter Member','Light Member','Superstar Member','Silver','Gold','Diamond','Ultra','Premium Ultra','Super Ultra']
@@ -3977,8 +3987,8 @@ def get_referral_dashboard(user_id:str,request:Request):
     result={'ok':True,'link':f"{str(request.base_url).rstrip('/')}/r/{token}",
             'total_referrals':signup_count,'successful_signups':signup_count,
             'paid_subscribers':paid_count,'reward_months':int(earned['months'] or 0),
-            'rank':rank,'tier':_referral_tier(paid_count),'verified':bool(paid_count>0 and rank and rank<=10),
-            'leaderboard':leaderboard,'own_rank':rank,'badges':badges,
+            'rank':rank,'tier':own_tier,'verified':own_profile['verified'],
+            'me':own_profile,'leaderboard':leaderboard,'own_rank':rank,'badges':badges,
             'next_badge_at':next_badge,'referrals_to_next_badge':max(0,next_badge-paid_count) if next_badge is not None else 0,
             'payment_rewards_ready':False,'reward_credit_only':True}
     c.close()
