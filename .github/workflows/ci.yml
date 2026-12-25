@@ -16,4 +16,6 @@ jobs:
       - run: node --check app/static/app.js
       - run: node --check app/static/referrals.js
       - run: node --check app/static/quiz.js
+      # Validate Games Zone multiplayer, leaderboard and voice client on every branch push.
+      - run: node --check app/static/games.js
       - run: pytest -q

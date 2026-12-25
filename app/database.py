@@ -287,6 +287,7 @@ def init_postgres():
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_receiver_id ON app_live_messages(receiver_id, id)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_sender_created ON app_live_messages(sender_id, created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_content_prefix ON app_live_messages(content text_pattern_ops)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_receiver_content_prefix ON app_live_messages(receiver_id, content text_pattern_ops, id)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_created ON app_live_messages(created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_messages_created ON app_messages(created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_status_created ON app_friend_requests(status, created)")

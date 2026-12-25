@@ -371,3 +371,164 @@ def test_natural_conversation_has_selected_language_and_varied_turns():
     assert en and any(ch.isalpha() for ch in en)  # English reply must contain readable text; emoji are optional.
     outputs={_natural_conversation_reply(20,"তুমি এখন কী করছো?","bn",[]) for _ in range(12)}
     assert len(outputs)>1
+
+
+def test_game_room_finishes_when_unfinished_player_leaves_after_result(monkeypatch):
+    import uuid
+    import app.main as main
+
+    token = uuid.uuid4().hex
+    room_id = "ci_game_room_" + token
+    host_id = "ci_game_host_" + token
+    guest_id = "ci_game_guest_" + token
+    c = main.db()
+    main._game_room_add(c, room_id, host_id, host_id, "create", {
+        "game_id": "gun", "max_players": 2, "host_name": "Host"
+    })
+    main._game_room_add(c, room_id, host_id, guest_id, "invite", {"game_id": "gun"})
+    main._game_room_add(c, room_id, guest_id, host_id, "join", {"name": "Guest"})
+    main._game_room_add(c, room_id, host_id, host_id, "start", {
+        "started_at": 1000.0, "seed": 123
+    })
+    # Host has submitted, but guest exits before submitting.
+    main._game_room_add(c, room_id, host_id, host_id, "result", {
+        "score": 10, "elapsed": 30, "game_id": "gun"
+    })
+    c.commit()
+    c.close()
+
+    monkeypatch.setattr(main, "_auth_session", lambda request: guest_id)
+    response = client.post(f"/api/games/rooms/{room_id}/leave")
+    assert response.status_code == 200
+
+    c = main.db()
+    state = main._game_room_state(c, room_id)
+    c.close()
+    assert state["finished"] is True
+    assert [member["id"] for member in state["members"]] == [host_id]
+
+
+def test_game_invite_popup_names_actual_inviting_member(monkeypatch):
+    import uuid
+    import app.main as main
+
+    token = uuid.uuid4().hex
+    host_id = "ci_game_host_" + token
+    inviter_id = "ci_game_inviter_" + token
+    target_id = "ci_game_target_" + token
+    room_id = "ci_game_invite_" + token
+    for uid, name in [(host_id, "Room Host"), (inviter_id, "Actual Inviter"), (target_id, "Invite Target")]:
+        client.post("/api/setup", json={"user_id": uid, "name": name, "character_id": 0})
+    c = main.db()
+    main._game_room_add(c, room_id, host_id, host_id, "create", {
+        "game_id": "gun", "max_players": 10, "host_name": "Room Host"
+    })
+    main._game_room_add(c, room_id, host_id, inviter_id, "invite", {"game_id": "gun"})
+    main._game_room_add(c, room_id, inviter_id, host_id, "join", {"name": "Actual Inviter"})
+    main._game_room_add(c, room_id, inviter_id, target_id, "invite", {"game_id": "gun"})
+    c.commit()
+    c.close()
+
+    monkeypatch.setattr(main, "_auth_session", lambda request: target_id)
+    response = client.get("/api/games/incoming")
+    assert response.status_code == 200
+    invite = next(item for item in response.json()["invites"] if item["room_id"] == room_id)
+    assert invite["from_id"] == inviter_id
+    assert invite["from_name"] == "Actual Inviter"
+
+
+def test_game_voice_event_cursor_does_not_skip_batches_over_100(monkeypatch):
+    import uuid
+    import app.main as main
+
+    token = uuid.uuid4().hex
+    host_id = "ci_voice_host_" + token
+    guest_id = "ci_voice_guest_" + token
+    room_id = "ci_voice_room_" + token
+    c = main.db()
+    main._game_room_add(c, room_id, host_id, host_id, "create", {
+        "game_id": "gun", "max_players": 2, "host_name": "Host"
+    })
+    main._game_room_add(c, room_id, host_id, guest_id, "invite", {"game_id": "gun"})
+    main._game_room_add(c, room_id, guest_id, host_id, "join", {"name": "Guest"})
+    for n in range(105):
+        main._game_room_add(c, room_id, host_id, guest_id, "voice", {
+            "signal_type": "hello", "data": {"sequence": n}
+        })
+    c.commit()
+    c.close()
+
+    monkeypatch.setattr(main, "_auth_session", lambda request: guest_id)
+    first = client.get(f"/api/games/rooms/voice/events?room_id={room_id}&after=0")
+    assert first.status_code == 200
+    assert len(first.json()["events"]) == 100
+    cursor = first.json()["cursor"]
+    second = client.get(f"/api/games/rooms/voice/events?room_id={room_id}&after={cursor}")
+    assert second.status_code == 200
+    assert len(second.json()["events"]) == 5
+    assert [e["data"]["sequence"] for e in first.json()["events"] + second.json()["events"]] == list(range(105))
+
+
+
+def test_game_room_pending_invites_reserve_capacity_on_accept(monkeypatch):
+    import uuid
+    import app.main as main
+
+    token = uuid.uuid4().hex
+    host_id = "ci_capacity_host_" + token
+    guest_id = "ci_capacity_guest_" + token
+    other_id = "ci_capacity_other_" + token
+    room_id = "ci_capacity_room_" + token
+    client.post("/api/setup", json={"user_id": guest_id, "name": "Guest", "character_id": 0})
+
+    c = main.db()
+    main._game_room_add(c, room_id, host_id, host_id, "create", {
+        "game_id": "gun", "max_players": 2, "host_name": "Host"
+    })
+    main._game_room_add(c, room_id, host_id, guest_id, "invite", {"game_id": "gun"})
+    # Simulate a second pending invite already recorded before this acceptance.
+    main._game_room_add(c, room_id, host_id, other_id, "invite", {"game_id": "gun"})
+    c.commit()
+    c.close()
+
+    monkeypatch.setattr(main, "_auth_session", lambda request: guest_id)
+    response = client.post("/api/games/rooms/respond", json={
+        "room_id": room_id, "accept": True
+    })
+    assert response.status_code == 200
+    assert len(response.json()["room"]["members"]) == 2
+
+    monkeypatch.setattr(main, "_auth_session", lambda request: other_id)
+    rejected = client.post("/api/games/rooms/respond", json={
+        "room_id": room_id, "accept": True
+    })
+    assert rejected.status_code == 409
+    assert rejected.json()["detail"] == "রুম পূর্ণ"
+
+
+def test_game_room_events_are_replayed_in_database_order():
+    import uuid
+    import app.main as main
+
+    token = uuid.uuid4().hex
+    room_id = "ci_order_room_" + token
+    host_id = "ci_order_host_" + token
+    guest_id = "ci_order_guest_" + token
+    c = main.db()
+    main._game_room_add(c, room_id, host_id, host_id, "create", {
+        "game_id": "gun", "max_players": 2, "host_name": "Host"
+    })
+    main._game_room_add(c, room_id, host_id, guest_id, "invite", {"game_id": "gun"})
+    main._game_room_add(c, room_id, guest_id, host_id, "join", {"name": "Guest"})
+    main._game_room_add(c, room_id, host_id, host_id, "start", {
+        "started_at": 1234.0, "seed": 99
+    })
+    c.commit()
+    events = main._game_room_events(c, room_id)
+    state = main._game_room_state(c, room_id)
+    c.close()
+
+    assert [event["kind"] for event in events] == ["create", "invite", "join", "start"]
+    assert state["host_id"] == host_id
+    assert {member["id"] for member in state["members"]} == {host_id, guest_id}
+    assert state["started_at"] == 1234.0
