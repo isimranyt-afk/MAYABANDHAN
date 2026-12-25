@@ -443,7 +443,7 @@ function startLivePolling(){
  livePollTimer=setInterval(()=>{
   if(document.visibilityState!=='visible')return;
   if(liveOtherUser)pollLiveMessages();
-  else if(++directoryTick%2===0)refreshLiveUsers();
+  else refreshLiveUsers();
  },4000);
 }
 function enableLiveButtonDrag(){
