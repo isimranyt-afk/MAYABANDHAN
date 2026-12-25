@@ -1379,3 +1379,22 @@ html>#liveUserProfileModal .live-user-profile-card{margin:4vh auto 0;max-height:
 .maya-incoming-call-accept{background:#16a36a}
 @keyframes mayaIncomingCallPop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes mayaIncomingCallPulse{50%{transform:scale(1.08);box-shadow:0 0 0 12px rgba(44,190,125,.08)}}
+
+
+/* Shared compact actions for Live directory and both leaderboards */
+.maya-leader-actions{display:flex;align-items:center;justify-content:flex-end;gap:3px;flex:0 0 auto;min-width:0}
+.maya-leader-actions button{min-height:25px;padding:3px 5px;border:1px solid #ffffff30;border-radius:7px;background:#ffffff12;color:#fff;font-size:8px;font-weight:800;line-height:1;white-space:nowrap;cursor:pointer}
+.maya-leader-actions button:first-child{background:#ffffff1c}
+.ref-leader-row .ref-leader-name{flex:1 1 65px;min-width:0}
+.ref-leader-row .maya-leader-actions{max-width:44%;flex-wrap:wrap}
+.maya-live-chat-btn{width:auto!important;min-width:38px!important;padding:0 5px!important;font-size:9px!important;font-weight:850!important}
+.maya-live-audio-btn,.maya-live-video-btn{width:auto!important;min-width:39px!important;padding:0 5px!important;font-size:9px!important;font-weight:850!important}
+.live-profile-call-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin-top:5px}
+.live-user-profile-card .live-profile-call-actions .live-profile-call-button{min-height:34px;margin:2px;padding:7px 10px;font-size:11px}
+.live-user-profile-card .live-profile-call-actions[hidden]{display:none!important}
+@media(max-width:420px){
+ .maya-leader-actions{gap:2px}
+ .maya-leader-actions button{font-size:7px;padding:3px 4px;min-height:23px}
+ .ref-leader-row .maya-leader-actions{max-width:48%}
+ .maya-live-chat-btn,.maya-live-audio-btn,.maya-live-video-btn{min-width:34px!important;font-size:8px!important;padding:0 3px!important}
+}
