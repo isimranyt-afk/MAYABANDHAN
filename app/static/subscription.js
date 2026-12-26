@@ -6,7 +6,7 @@ const names=["MAYABANDHAN","IMRAN SHOP","IMRAN SEKH"];
 const I18N={
 bn:{choose:"আপনার প্ল্যান বেছে নিন",wait:"একটু অপেক্ষা করুন…",qrIntro:"QR কোড স্ক্যান করে যেকোনো UPI অ্যাপ থেকে পেমেন্ট করুন। তারপর পেমেন্টের স্ক্রিনশট আপলোড করুন। স্ক্রিনশটে নির্বাচিত প্ল্যানের সঠিক Amount স্পষ্ট দেখা যেতে হবে।",qr:"পেমেন্ট QR",download:"QR ডাউনলোড",swipe:"QR বদলাতে ডানে বা বামে সোয়াইপ করুন",upload:"পেমেন্টের প্রমাণ বেছে নিন",camera:"ক্যামেরা",gallery:"গ্যালারি",files:"ফাইলস",preview:"নির্বাচিত ছবি",confirmUpload:"ছবি আপলোড করুন ও যাচাই করুন",changePhoto:"অন্য ছবি বেছে নিন",congrats:"অভিনন্দন!",subscriptionSuccess:"আপনার সাবস্ক্রিপশন সফলভাবে চালু হয়েছে।",closeSuccess:"ঠিক আছে",back:"ফিরে যান",update:"প্ল্যান আপডেট",days:"দিন",remaining:"দিন বাকি",save:"সাশ্রয়",pleaseLogin:"আগে লগইন করুন",readScreenshot:"একটু অপেক্ষা করুন… স্ক্রিনশট পড়া হচ্ছে",verify:"পেমেন্টের তথ্য যাচাই হচ্ছে",uploading:"একটু অপেক্ষা করুন… আপলোড হচ্ছে",done:"সম্পন্ন",activated:"সাবস্ক্রিপশন চালু হয়েছে",retry:"আবার চেষ্টা করুন",uploadFailed:"আপলোড ব্যর্থ হয়েছে",uploadedPending:"স্ক্রিনশট সার্ভারে আপলোড হয়েছে",uploadedPendingMessage:"স্ক্রিনশটের Amount স্বয়ংক্রিয়ভাবে পড়া যায়নি। Amount স্পষ্ট দেখা যায় এমন ছবি দিয়ে আবার চেষ্টা করুন।",plansFailed:"প্ল্যান লোড করা যায়নি",loginAgain:"আবার লগইন করুন",paymentFailed:"পেমেন্ট যাচাই করা যায়নি",ocrFailed:"OCR লোড করা যায়নি",qrLabel:"পেমেন্ট QR"},
 hi:{choose:"अपना प्लान चुनें",wait:"कृपया प्रतीक्षा करें…",qrIntro:"QR कोड स्कैन करके किसी भी UPI ऐप से भुगतान करें। फिर भुगतान का स्क्रीनशॉट अपलोड करें। स्क्रीनशॉट में चुने गए प्लान का सही Amount साफ़ दिखना चाहिए।",qr:"पेमेंट QR",download:"QR डाउनलोड करें",swipe:"QR बदलने के लिए दाएँ या बाएँ स्वाइप करें",upload:"भुगतान का प्रमाण चुनें",camera:"कैमरा",gallery:"गैलरी",files:"फ़ाइलें",preview:"चुनी गई तस्वीर",confirmUpload:"तस्वीर अपलोड करें और जाँचें",changePhoto:"दूसरी तस्वीर चुनें",congrats:"बधाई हो!",subscriptionSuccess:"आपका सब्सक्रिप्शन सफलतापूर्वक सक्रिय हो गया है।",closeSuccess:"ठीक है",back:"वापस जाएँ",update:"प्लान अपडेट करें",days:"दिन",remaining:"दिन बाकी",save:"बचत",pleaseLogin:"कृपया पहले लॉगिन करें",readScreenshot:"कृपया प्रतीक्षा करें… स्क्रीनशॉट पढ़ा जा रहा है",verify:"भुगतान की जानकारी जाँची जा रही है",uploading:"कृपया प्रतीक्षा करें… अपलोड हो रहा है",done:"पूरा हुआ",activated:"सब्सक्रिप्शन सक्रिय हो गया है",retry:"फिर से कोशिश करें",uploadFailed:"अपलोड विफल हुआ",uploadedPending:"स्क्रीनशॉट सर्वर पर अपलोड हो गया",uploadedPendingMessage:"स्क्रीनशॉट का Amount अपने आप नहीं पढ़ा जा सका। सही Amount साफ़ दिखने वाली तस्वीर से फिर कोशिश करें।",plansFailed:"प्लान लोड नहीं हो सके",loginAgain:"कृपया फिर से लॉगिन करें",paymentFailed:"भुगतान सत्यापित नहीं हो सका",ocrFailed:"OCR लोड नहीं हो सका",qrLabel:"पेमेंट QR"},
-en:{choose:"Choose your plan",wait:"Please wait…",qrIntro:"Scan the QR code with any UPI app to pay. Then upload your payment screenshot. The exact amount for the selected subscription plan must be clearly visible.",qr:"Payment QR",download:"Download QR",swipe:"Swipe left or right to change the QR code",upload:"Choose payment proof",camera:"Camera",gallery:"Gallery",files:"Files",preview:"Selected image",confirmUpload:"Upload image and verify",changePhoto:"Choose another image",congrats:"Congratulations!",subscriptionSuccess:"Your subscription has been activated successfully.",closeSuccess:"OK",back:"Back",update:"Update Plan",days:"days",remaining:"days left",save:"Save",pleaseLogin:"Please log in first",readScreenshot:"Please wait… Reading screenshot",verify:"Verifying payment details",uploading:"Please wait… Uploading",done:"Done",activated:"Subscription activated",retry:"Please try again",uploadFailed:"Upload failed",uploadedPending:"Screenshot uploaded to server",uploadedPendingMessage:"The amount could not be read automatically. Please retry with a clear screenshot showing the exact selected-plan amount.",plansFailed:"Could not load plans",loginAgain:"Please log in again",paymentFailed:"Payment could not be verified",ocrFailed:"OCR could not be loaded",qrLabel:"Payment QR"}};
+en:{choose:"Choose your plan",wait:"Please wait…",qrIntro:"Scan the QR code with any UPI app to pay. Then upload your payment screenshot. The exact amount for the selected subscription plan must be clearly visible.",payExact:"Pay exactly this amount for the selected plan:",qr:"Payment QR",download:"Download QR",swipe:"Swipe left or right to change the QR code",upload:"Choose payment proof",camera:"Camera",gallery:"Gallery",files:"Files",preview:"Selected image",confirmUpload:"Upload image and verify",changePhoto:"Choose another image",congrats:"Congratulations!",subscriptionSuccess:"Your subscription has been activated successfully.",closeSuccess:"OK",back:"Back",update:"Update Plan",days:"days",remaining:"days left",save:"Save",pleaseLogin:"Please log in first",readScreenshot:"Please wait… Reading screenshot",verify:"Verifying payment details",uploading:"Please wait… Uploading",done:"Done",activated:"Subscription activated",retry:"Please try again",uploadFailed:"Upload failed",uploadedPending:"Screenshot uploaded to server",uploadedPendingMessage:"The amount could not be read automatically. Please retry with a clear screenshot showing the exact selected-plan amount.",plansFailed:"Could not load plans",loginAgain:"Please log in again",paymentFailed:"Payment could not be verified",ocrFailed:"OCR could not be loaded",qrLabel:"Payment QR"}};
 const LANG=()=>{const v=localStorage.getItem("maya_language")||"bn";return I18N[v]?v:"en"};
 const T=k=>I18N[LANG()][k]||I18N.en[k]||k;
 const PLAN_NAMES={
@@ -35,6 +35,7 @@ function applyPaymentLanguage(){
  const modal=$("#mayaSubscriptionModal");if(!modal)return;
  $("#mayaSubTitle").textContent=T("choose");
  $("#mayaSubQrIntro").textContent=T("qrIntro");
+ const amountLabel=$("#mayaSubAmountLabel");if(amountLabel)amountLabel.textContent=T("payExact");
  const hint=modal.querySelector(".maya-sub-qr-hint");if(hint)hint.textContent=T("swipe");
  const caption=$("#mayaSubQrCaption");if(caption){const n=(caption.textContent.split(" ")[1]||"1").replace(/[^0-9]/g,"");caption.textContent=T("qrLabel")+" "+n+" / "+QR_DATA.length;}
  $("#mayaSubQrDownload").textContent=T("download");
@@ -58,6 +59,7 @@ function ensureModal(){
   <div id="mayaSubPlans" class="maya-sub-plans"><p>${T("wait")}</p></div>
   <section id="mayaSubPayment" class="maya-sub-payment hidden">
    <h3 id="mayaSubSelected"></h3>
+   <div class="maya-sub-amount-highlight"><span id="mayaSubAmountLabel">${T("payExact")}</span><strong id="mayaSubAmountValue">₹0</strong></div>
    <p id="mayaSubQrIntro">${T("qrIntro")}</p>
    <div class="maya-sub-qr-slider" id="mayaSubQrSlider" aria-label="Payment QR codes">
     <button type="button" class="maya-sub-qr-arrow" id="mayaSubQrPrev" aria-label="Previous QR">‹</button>
@@ -103,7 +105,9 @@ async function loadPlans(){
 async function selectPlan(p){
  selectedPlanId=p.id;
  $("#mayaSubPlans").classList.add("hidden");$("#mayaSubPayment").classList.remove("hidden");
- $("#mayaSubSelected").textContent=planName(p)+" — ₹"+p.amount;
+ $("#mayaSubSelected").textContent=planName(p);
+ $("#mayaSubAmountLabel").textContent=T("payExact");
+ $("#mayaSubAmountValue").textContent="₹"+Number(p.amount).toLocaleString("en-IN");
  $("#mayaSubMessage").textContent="";selectedFile=null;["#mayaSubCamera","#mayaSubGallery","#mayaSubFiles"].forEach(s=>{const el=$(s);el.value="";el.disabled=false;});$("#mayaSubPreview").classList.add("hidden");$("#mayaSubProgress").classList.add("hidden");$("#mayaSubPickerActions").classList.remove("hidden");$("#mayaSubBack").classList.remove("hidden");const ok=$("#mayaSubConfirmUpload");ok.textContent=T("confirmUpload");ok.onclick=()=>submit(selectedFile);ok.disabled=false;
  try{const uid=localStorage.getItem("maya_uid")||"";const r=await fetch("/api/subscription/session/"+encodeURIComponent(uid),{method:"POST",credentials:"same-origin",headers:authHeaders()});if(!r.ok)throw new Error("Please log in again");}
  catch(e){$("#mayaSubMessage").textContent=e.message;}
@@ -125,6 +129,48 @@ async function loadTesseract(){
  }
  throw lastError||new Error(T("ocrFailed"));
 }
+function makeOcrCanvases(file){
+ return new Promise((resolve,reject)=>{
+  const load=async()=>{
+   let source=null,ownedUrl="";
+   try{
+    if(window.createImageBitmap) source=await createImageBitmap(file);
+    else {
+     const img=new Image();ownedUrl=URL.createObjectURL(file);
+     await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=ownedUrl;});
+     source=img;
+    }
+    const width=source.width||source.naturalWidth,height=source.height||source.naturalHeight;
+    if(!width||!height)throw new Error("Image dimensions unavailable");
+    const scale=Math.min(3,Math.max(2,2200/Math.max(width,height)));
+    const canvas=document.createElement("canvas");canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(source,0,0,canvas.width,canvas.height);
+    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),data=pixels.data;
+    const histogram=new Uint32Array(256);let count=0;
+    for(let i=0;i<data.length;i+=4){const gray=Math.round(.299*data[i]+.587*data[i+1]+.114*data[i+2]);histogram[gray]++;count++;}
+    let low=0,high=255,seen=0;
+    for(let i=0;i<256;i++){seen+=histogram[i];if(seen>=count*.02){low=i;break;}}
+    seen=0;for(let i=255;i>=0;i--){seen+=histogram[i];if(seen>=count*.02){high=i;break;}}
+    const range=Math.max(80,high-low);
+    const threshold=new Uint8ClampedArray(data.length);
+    for(let i=0;i<data.length;i+=4){
+     const gray=Math.round(.299*data[i]+.587*data[i+1]+.114*data[i+2]);
+     const adjusted=Math.max(0,Math.min(255,((gray-low)*255/range-128)*1.35+128));
+     data[i]=data[i+1]=data[i+2]=adjusted;data[i+3]=255;
+     const bw=adjusted>170?255:adjusted<105?0:adjusted>137?255:0;
+     threshold[i]=threshold[i+1]=threshold[i+2]=bw;threshold[i+3]=255;
+    }
+    ctx.putImageData(pixels,0,0);
+    const clean=document.createElement("canvas");clean.width=canvas.width;clean.height=canvas.height;
+    clean.getContext("2d").putImageData(new ImageData(threshold,canvas.width,canvas.height),0,0);
+    if(source.close)source.close();if(ownedUrl)URL.revokeObjectURL(ownedUrl);
+    resolve([file,canvas,clean]);
+   }catch(e){if(source&&source.close)source.close();if(ownedUrl)URL.revokeObjectURL(ownedUrl);reject(e);}
+  };
+  load().catch(reject);
+ });
+}
 async function ocr(file){
  await loadTesseract();
  const hosts=["https://cdn.jsdelivr.net/npm","https://unpkg.com"];
@@ -137,10 +183,18 @@ async function ocr(file){
     corePath:host+"/tesseract.js-core@5/tesseract-core.wasm.js",
     langPath:"https://tessdata.projectnaptha.com/4.0.0"
    });
-   const result=await worker.recognize(file);
-   const text=String(result?.data?.text||"").trim();
-   if(!text)throw new Error("OCR could not read screenshot");
-   return text;
+   const images=await makeOcrCanvases(file),results=[];
+   for(let i=0;i<images.length;i++){
+    for(const psm of (i===0?["6","11"]:["6","11"])){
+     await worker.setParameters({tessedit_pageseg_mode:psm,preserve_interword_spaces:"1"});
+     const result=await worker.recognize(images[i]);
+     const recognized=String(result?.data?.text||"").trim();
+     if(recognized)results.push(recognized);
+    }
+   }
+   const combined=[...new Set(results)].join("\n");
+   if(!combined)throw new Error("OCR could not read screenshot");
+   return combined;
   }catch(e){lastError=e}
   finally{if(worker){try{await worker.terminate()}catch(e){}}}
  }
