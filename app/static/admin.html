@@ -195,7 +195,7 @@ async function loadSubscriptions(){
 let selectedGrantMember=null,selectedCancelMember=null;
 $('subGrantButton').onclick=async()=>{
  const uid=$('subGrantUid').value.trim();$('subGrantPreview').classList.add('hidden');selectedGrantMember=null;
- if(!/^\\d{6}$/.test(uid)){$('subGrantStatus').textContent='৬ সংখ্যার UID লিখুন।';return}
+ if(!/^\d{6}$/.test(uid)){$('subGrantStatus').textContent='৬ সংখ্যার UID লিখুন।';return}
  $('subGrantButton').disabled=true;$('subGrantStatus').textContent='সদস্য খোঁজা হচ্ছে…';
  try{const m=await req('/api/admin/subscriptions/search?uid='+encodeURIComponent(uid));selectedGrantMember=m;
  $('subGrantName').textContent=m.name;$('subGrantUidLabel').textContent='UID: '+m.uid;
@@ -212,7 +212,7 @@ $('subGrantConfirm').onclick=async()=>{
 };
 $('subCancelButton').onclick=async()=>{
  const uid=$('subCancelUid').value.trim();$('subCancelPreview').classList.add('hidden');selectedCancelMember=null;
- if(!/^\\d{6}$/.test(uid)){$('subCancelStatus').textContent='৬ সংখ্যার UID লিখুন।';return}
+ if(!/^\d{6}$/.test(uid)){$('subCancelStatus').textContent='৬ সংখ্যার UID লিখুন।';return}
  $('subCancelButton').disabled=true;$('subCancelStatus').textContent='সদস্য খোঁজা হচ্ছে…';
  try{const m=await req('/api/admin/subscriptions/search?uid='+encodeURIComponent(uid));selectedCancelMember=m;
  $('subCancelName').textContent=m.name;$('subCancelUidLabel').textContent='UID: '+m.uid;
