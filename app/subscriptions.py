@@ -134,9 +134,11 @@ def create_router(db, require_user, require_admin):
         if not amount_match:
             amount_match = re.search(r"(?:amount|paid|total)\s*[:#-]?\s*(?:₹|rs\.?|inr)?\s*([0-9,]+(?:\.\d{1,2})?)", text, re.I)
         if not amount_match: raise HTTPException(422, "স্ক্রিনশট থেকে Amount পড়া যায়নি")
-        amount = int(float((amount_match.group(1) or amount_match.group(2)).replace(",","")))
-        if amount != int(plan["amount"]): raise HTTPException(422, "পেমেন্টের Amount নির্বাচিত Plan-এর Amount-এর সঙ্গে মেলেনি")
+        amount_value = float((amount_match.group(1) or amount_match.group(2)).replace(",",""))
+        if round(amount_value,2) != float(plan["amount"]): raise HTTPException(422, "পেমেন্টের Amount নির্বাচিত Plan-এর Amount-এর সঙ্গে মেলেনি")
+        amount = int(round(amount_value))
         c=db();now=time.time()
+        file_path=None
         try:
             ref="AMOUNT-"+secrets.token_hex(12)
             digest=hashlib.sha256(raw+secrets.token_bytes(16)).hexdigest()
@@ -153,8 +155,9 @@ def create_router(db, require_user, require_admin):
             return {"ok":True,"status":"Done","plan":plan,"expires_at":expiry,"message":"Subscription চালু হয়েছে"}
         except Exception:
             c.rollback()
-            try: file_path.unlink(missing_ok=True)
-            except Exception: pass
+            if file_path:
+                try: file_path.unlink(missing_ok=True)
+                except Exception: pass
             raise
         finally:
             c.close()
@@ -219,10 +222,11 @@ def create_router(db, require_user, require_admin):
                 amount_match = re.search(r"(?:amount|paid|total)\s*[:#-]?\s*(?:₹|rs\.?|inr)?\s*([0-9,]+(?:\.\d{1,2})?)", text, re.I)
             if not amount_match:
                 raise HTTPException(422, "স্ক্রিনশট থেকে Amount পড়া যায়নি")
-            amount = int(float((amount_match.group(1) or amount_match.group(2)).replace(",","")))
-            if amount != int(plan["amount"]):
+            amount_value = float((amount_match.group(1) or amount_match.group(2)).replace(",",""))
+            if round(amount_value,2) != float(plan["amount"]):
                 raise HTTPException(422, "পেমেন্টের Amount নির্বাচিত Plan-এর Amount-এর সঙ্গে মেলেনি")
             # No payer-name, SUCCESS-label, UTR, or time-window checks: the selected plan amount is the sole receipt criterion.
+            amount = int(round(amount_value))
             payment_ref = "AMOUNT-" + upload_id
             payment_hash = hashlib.sha256((str(upload["screenshot_hash"]) + ":" + upload_id).encode()).hexdigest()
             c.execute("""INSERT INTO subscription_payments
