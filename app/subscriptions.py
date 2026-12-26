@@ -8,6 +8,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
 from fastapi.responses import Response
+from app.database import postgres_enabled
 
 PLANS = [
     {"id":"monthly","label":"1 Month","days":30,"amount":99},
