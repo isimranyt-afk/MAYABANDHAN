@@ -1605,9 +1605,15 @@ body>#userStoryViewer.user-story-viewer{position:fixed!important;inset:0!importa
 .maya-sub-plan{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0;padding:16px 13px;border:1px solid #e6b3df66;border-radius:16px;background:linear-gradient(135deg,#57345f,#30203f);color:#fff;text-align:left}
 .maya-sub-plan strong{font-size:25px;color:#ffe0a8}.maya-sub-plan small{color:#e5cce5}
 .maya-sub-payment{padding:4px 2px}.maya-sub-payment h3{text-align:center;color:#ffe0f2}.maya-sub-payment p{font-size:13px;line-height:1.7;color:#f3e7f3}
-.maya-sub-qr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
-.maya-sub-qr-grid figure{margin:0;min-width:0;padding:8px;border:1px solid #ffffff25;border-radius:12px;background:#fff;color:#28172e;text-align:center}
-.maya-sub-qr-grid img{display:block;width:100%;aspect-ratio:1;object-fit:contain}.maya-sub-qr-grid figcaption{font-size:10px;font-weight:800;overflow-wrap:anywhere;padding-top:5px}
+.maya-sub-qr-slider{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px auto 8px;max-width:480px;touch-action:pan-y;user-select:none}
+.maya-sub-qr-card{flex:1;min-width:0;max-width:360px;margin:0;padding:12px;border:1px solid #ffffff35;border-radius:18px;background:#fff;color:#28172e;text-align:center;box-shadow:0 8px 28px #0004}
+.maya-sub-qr-card img{display:block;width:100%;max-width:330px;margin:auto;aspect-ratio:1;object-fit:contain}
+.maya-sub-qr-card figcaption{font-size:13px;font-weight:900;padding-top:8px}
+.maya-sub-qr-arrow{flex:0 0 38px;width:38px;height:44px;border:1px solid #ffffff55;border-radius:12px;background:#ffffff18;color:#fff;font-size:30px;line-height:1}
+.maya-sub-qr-dots{display:flex;justify-content:center;gap:10px;margin:10px auto}
+.maya-sub-qr-dots button{width:9px;height:9px;min-width:9px;padding:0;border:0;border-radius:50%;background:#ffffff60}
+.maya-sub-qr-dots button.active{background:#ffe0a8;transform:scale(1.35)}
+.maya-sub-qr-hint{text-align:center;font-size:11px!important;color:#e9d5e8!important;margin:4px 0 14px!important}
 .maya-sub-upload{display:block;padding:15px;border-radius:13px;background:linear-gradient(100deg,#f0b8df,#ffe0b4);color:#321a37;text-align:center;font-weight:900}
 .maya-sub-upload input{display:block;width:100%;margin-top:8px;font-size:12px}
 .maya-sub-progress{margin:14px 0;color:#ffe4f3;font-size:13px;font-weight:750}.maya-sub-progress>div{height:9px;margin-top:8px;border-radius:20px;background:#ffffff2c;overflow:hidden}.maya-sub-progress i{display:block;width:0;height:100%;background:linear-gradient(90deg,#e99bce,#ffe0a8);transition:width .2s}
@@ -1617,6 +1623,6 @@ body>#userStoryViewer.user-story-viewer{position:fixed!important;inset:0!importa
 .user-story-section .user-story-title{flex:0 0 100%}
 .user-story-section #userAddStatus,.user-story-section #userUpdatePlan{flex:1 1 calc(50% - 4px);width:auto;min-width:0;box-sizing:border-box}
 .user-story-section #userUpdatePlan{background:linear-gradient(100deg,#654078,#3d2755);border:1px solid #e7b8df;color:#fff}
-@media(max-width:360px){.maya-sub-plans{grid-template-columns:1fr}.maya-sub-panel{padding:18px 11px}.maya-sub-qr-grid{gap:5px}.maya-sub-qr-grid figure{padding:5px}.maya-sub-qr-grid figcaption{font-size:8px}}
+@media(max-width:360px){.maya-sub-plans{grid-template-columns:1fr}.maya-sub-panel{padding:18px 11px}.maya-sub-qr-slider{gap:5px}.maya-sub-qr-arrow{flex-basis:30px;width:30px;height:38px}.maya-sub-qr-card{padding:7px}}
 
-.maya-sub-qr-grid a{display:block;margin-top:6px;color:#315a2e;font-size:10px;font-weight:850;text-decoration:underline}
+.maya-sub-qr-card a{display:block;margin-top:7px;color:#315a2e;font-size:12px;font-weight:900;text-decoration:underline}
