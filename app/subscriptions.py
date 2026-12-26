@@ -64,11 +64,11 @@ def _extract_payment_amount(text):
     valid = {int(plan["amount"]) for plan in PLANS}
     candidates = []
     label = re.compile(
-        r"(?:\\b(?:amount|paid|you paid|payment|transaction amount|total paid|sent|transferred|debit)\\b|राशि|भुगतान|कुल|जमा|পেমেন্ট|টাকা|পরিমাণ|মোট|দেওয়া হয়েছে)",
+        r"(?:\b(?:amount|paid|you paid|payment|transaction amount|total paid|sent|transferred|debit)\b|राशि|भुगतान|कुल|जमा|পেমেন্ট|টাকা|পরিমাণ|মোট|দেওয়া হয়েছে)",
         re.I)
     currency = re.compile(
-        r"(?:₹|rs\\.?|inr|rupees?|रु\\.?|रुपये|৳|টাকা)\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?)|"
-        r"([0-9][0-9,]*(?:\\.[0-9]{1,2})?)\\s*(?:inr|rs\\.?|rupees?|रु\\.?|रुपये|৳|টাকা)", re.I)
+        r"(?:₹|rs\.?|inr|rupees?|रु\.?|रुपये|৳|টাকা)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|"
+        r"([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:inr|rs\.?|rupees?|रु\.?|रुपये|৳|টাকা)", re.I)
     for i, line in enumerate(lines):
         if label.search(line):
             section = " ".join(lines[max(0,i-1):min(len(lines),i+3)])
@@ -110,10 +110,10 @@ def _extract_utr(text):
 
 def _has_success_status(text):
     value=str(text or "").lower()
-    if re.search(r"\\b(pending|processing|failed|failure|declined|cancelled|canceled)\\b|लंबित|प्रक्रिया में|विफल|असफल|ব্যর্থ|অপেক্ষমাণ|প্রক্রিয়াধীন",value,re.I):
+    if re.search(r"\b(pending|processing|failed|failure|declined|cancelled|canceled)\b|लंबित|प्रक्रिया में|विफल|असफल|ব্যর্থ|অপেক্ষমাণ|প্রক্রিয়াধীন",value,re.I):
         return False
     return bool(re.search(
-        r"(?:\\b(success(?:ful(?:ly)?)?|completed|paid(?:\\s+successfully)?|payment\\s+done|sent\\s+successfully|transaction\\s+successful)\\b|सफल|सफलतापूर्वक|भुगतान हो गया|भुगतान सफल|সম্পন্ন|সফল|সফলভাবে|পেমেন্ট সম্পন্ন|পেমেন্ট সফল|টাকা পাঠানো হয়েছে)",
+        r"(?:\b(success(?:ful(?:ly)?)?|completed|paid(?:\s+successfully)?|payment\s+done|sent\s+successfully|transaction\s+successful)\b|सफल|सफलतापूर्वक|भुगतान हो गया|भुगतान सफल|সম্পন্ন|সফল|সফলভাবে|পেমেন্ট সম্পন্ন|পেমেন্ট সফল|টাকা পাঠানো হয়েছে)",
         value,re.I))
 
 def _receipt_payment_timestamp(text):
