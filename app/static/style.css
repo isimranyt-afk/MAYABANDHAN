@@ -1130,7 +1130,7 @@ html>#liveUsersModal{z-index:2147483643!important}
 .quiz-rules{font-size:12px;color:#c3d9d1;text-align:center;margin:13px 0}
 .quiz-board-row .ref-leader-meta{color:#c8e7da}
 .quiz-green-tick{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:5px;border-radius:50%;background:#16a34a;color:#fff;font:900 10px Arial;vertical-align:middle}
-.live-verified-badge.referral-tick{background:#ec4899!important;box-shadow:0 0 8px #ec489955!important}
+.live-verified-badge.referral-tick{background:#1d9bf0!important;box-shadow:0 0 0 2px #1d9bf030!important}
 .live-verified-badge.quiz-tick{background:#16a34a!important;box-shadow:0 0 8px #16a34a55!important}
 .live-verified-badge.combined-tick{background:linear-gradient(90deg,#ec4899 0 50%,#16a34a 50% 100%)!important;box-shadow:0 0 8px #ffffff55!important}
 @media(max-width:380px){#quizQuestionText{font-size:16px}.quiz-question-card{padding:14px}}
