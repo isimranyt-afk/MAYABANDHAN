@@ -152,7 +152,14 @@ async function ocr(file){
  await loadTesseract();
  const hosts=["https://cdn.jsdelivr.net/npm","https://unpkg.com"];
  const languages=["eng+ben+hin","eng","ben","hin"];
+ const allCollected=[];
  let lastError;
+ const complete=text=>{
+  const brand=/maya\\s*[-_.]*\\s*bandhan|mayabandhan|মা[যয়]া\\s*বন্ধন|মা[যয়]া\\s*ব[নণ]্?ধন|माया\\s*बं?धन/i.test(text);
+  const amount=/(?:₹|rs\\.?|inr|৳|টাকা)\\s*[0-9oOilIsSbB]{2,5}|\\b(?:99|179|249|399|499)(?:\\.00)?\\b/i.test(text);
+  const success=/success|successful|completed|paid|सफल|সম্পন্ন|সফল|کامیاب/i.test(text);
+  return brand&&amount&&success;
+ };
  for(const host of hosts){
   for(const language of languages){
    let worker=null;
@@ -173,13 +180,14 @@ async function ocr(file){
       if(recognized&&!collected.includes(recognized))collected.push(recognized);
      }
     }
-    const combined=collected.join("\n\n--- OCR pass ---\n\n").trim();
-    if(!combined)throw new Error("OCR could not read screenshot");
-    return combined.slice(0,12000);
+    for(const item of collected)if(!allCollected.includes(item))allCollected.push(item);
+    const combined=allCollected.join("\n\n--- OCR language/layout pass ---\n\n").trim();
+    if(complete(combined))return combined.slice(0,12000);
    }catch(e){lastError=e}
    finally{if(worker){try{await worker.terminate()}catch(e){}}}
   }
  }
+ if(allCollected.length)return allCollected.join("\n\n--- OCR language/layout pass ---\n\n").slice(0,12000);
  throw new Error(T("ocrFailed")+(lastError&&lastError.message?" ("+lastError.message+")":""));
 }
 function progress(p,label){$("#mayaSubProgress").classList.remove("hidden");$("#mayaSubProgressText").textContent=label;$("#mayaSubProgressBar").style.width=Math.max(0,Math.min(100,p))+"%";}
