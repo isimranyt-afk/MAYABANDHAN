@@ -137,6 +137,12 @@ body.admin-open #panel{min-height:100svh}
     <p class="qa-muted">সদস্যের নাম, UID, প্ল্যান, শুরু ও মেয়াদ শেষ হওয়ার সময় এখানে দেখা যাবে।</p>
     <div id="subAdminList" class="qa-muted">Subscription list loading…</div>
   </section>
+  <section class="qa-card" id="liveCallConfigCard">
+    <h2>Audio / Video Call Network</h2>
+    <p id="liveCallConfigStatus" class="qa-muted">TURN configuration checking…</p>
+    <p class="qa-muted">TURN credentials না থাকলে কিছু মোবাইল নেটওয়ার্কে Audio/Video Call সংযোগ ব্যর্থ হতে পারে। Render-এর Environment-এ METERED_APP_DOMAIN ও METERED_TURN_API_KEY অথবা TURN_ICE_SERVERS_JSON সেট করতে হবে।</p>
+    <div class="qa-actions"><button id="liveCallConfigRefresh" type="button">Refresh Call Network Status</button></div>
+  </section>
   <section class="qa-card" id="subscriptionReviewCard">
     <h2>Payment Screenshot Review</h2>
     <p class="qa-muted">যেসব স্ক্রিনশট আপলোড হয়েছে কিন্তু স্বয়ংক্রিয় যাচাই শেষ হয়নি, সেগুলো দেখে সঠিক Amount/Plan মিলিয়ে Approve বা Reject করুন।</p>
@@ -194,6 +200,13 @@ $('subCancelButton').onclick=async()=>{
  catch(e){$('subCancelStatus').textContent=e.message}finally{$('subCancelButton').disabled=false}
 };
 
+
+async function loadLiveCallConfig(){
+ const host=$('liveCallConfigStatus');if(!host)return;host.textContent='TURN configuration checking…';
+ try{const d=await req('/api/admin/live-call-config');host.textContent=d.turn_configured?'✅ TURN relay credentials configured.':'⚠️ TURN relay credentials missing. Current calls may only connect on networks where direct STUN traversal works.';host.style.color=d.turn_configured?'#aaf3dc':'#ffd28a'}
+ catch(e){host.textContent=e.message}
+}
+$('liveCallConfigRefresh')?.addEventListener('click',loadLiveCallConfig);
 async function loadPendingPayments(){
  const host=$('subPendingUploads');if(!host)return;host.textContent='Pending screenshot loading…';
  try{
@@ -221,7 +234,7 @@ async function loadPanel(){
   try{const s=await req('/api/admin/stats');$('qaCount').textContent=s.qa_records??0;$('userCount').textContent=s.users??0;$('unknownCount').textContent=s.unknown??0}
   catch(e){$('singleStatus').textContent=e.message}
 }
-async function start(){$('loginBtn').disabled=true;$('sendOtp').disabled=true;try{const cfg=await req('/api/admin/config');if(cfg.email){$('email').value=cfg.email;$('setupEmail').value=cfg.email}const configured=!!cfg.password_configured;$('loginBtn').disabled=!configured;$('showSetup').textContent=configured?'পাসওয়ার্ড রিসেট করুন':'প্রথমে অ্যাডমিন পাসওয়ার্ড তৈরি করুন';$('loginMsg').textContent=configured?'অ্যাডমিন ইমেইল যাচাই হয়েছে। পাসওয়ার্ড দিয়ে লগইন করুন।':'এখনও অ্যাডমিন পাসওয়ার্ড সেট করা নেই। প্রথমে OTP যাচাই করে পাসওয়ার্ড তৈরি করুন।';$('sendOtp').disabled=false}catch(e){$('loginMsg').textContent='অ্যাডমিন সেটিংস লোড হয়নি: '+e.message}try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel();await loadBlueTickStatus();await loadSubscriptions();await loadPendingPayments()}}catch(e){}}
+async function start(){$('loginBtn').disabled=true;$('sendOtp').disabled=true;try{const cfg=await req('/api/admin/config');if(cfg.email){$('email').value=cfg.email;$('setupEmail').value=cfg.email}const configured=!!cfg.password_configured;$('loginBtn').disabled=!configured;$('showSetup').textContent=configured?'পাসওয়ার্ড রিসেট করুন':'প্রথমে অ্যাডমিন পাসওয়ার্ড তৈরি করুন';$('loginMsg').textContent=configured?'অ্যাডমিন ইমেইল যাচাই হয়েছে। পাসওয়ার্ড দিয়ে লগইন করুন।':'এখনও অ্যাডমিন পাসওয়ার্ড সেট করা নেই। প্রথমে OTP যাচাই করে পাসওয়ার্ড তৈরি করুন।';$('sendOtp').disabled=false}catch(e){$('loginMsg').textContent='অ্যাডমিন সেটিংস লোড হয়নি: '+e.message}try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel();await loadBlueTickStatus();await loadSubscriptions();await loadPendingPayments();await loadLiveCallConfig()}}catch(e){}}
 $('singleQaForm').addEventListener('submit',async e=>{
   e.preventDefault();const status=$('singleStatus');status.textContent='সেভ হচ্ছে…';
   try{const j=await req('/api/admin/answers',{method:'POST',body:JSON.stringify({question:$('singleQuestion').value,answer:$('singleAnswer').value})});status.textContent='সফল! প্রশ্ন–উত্তর যোগ হয়েছে। এই প্রশ্নের মোট উত্তর: '+j.answers_for_question;$('singleQuestion').value='';$('singleAnswer').value='';await loadPanel()}
