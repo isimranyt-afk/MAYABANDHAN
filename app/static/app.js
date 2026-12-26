@@ -2082,3 +2082,54 @@ async function bootAuth(){
  $('#homeView').classList.add('hidden');$('#mayaHomeUpdateLine')?.classList.add('hidden');
  $('#logoutBtn').classList.add('hidden');
 }
+
+
+/* MAYABANDHAN notification inbox — localized to the selected app language. */
+(function(){
+ let lastUnread=0,audio=null,timer=null;
+ const el=id=>document.getElementById(id);
+ const words={
+  bn:{heading:'🔔 নোটিফিকেশন',mark:'সব পড়া হয়েছে',empty:'এখনো কোনো নোটিফিকেশন নেই',loading:'লোড হচ্ছে…',friend_request:'নতুন Friend Request',friend_accepted:'Friend Request গ্রহণ করা হয়েছে',message:'নতুন Live Message',story_like:'আপনার Story-তে Like',story_comment:'আপনার Story-তে Comment',call:'Incoming Call',subscription:'Subscription চালু হয়েছে',subscription_reminder:'Subscription নিন',referral_reward:'Referral Reward পেয়েছেন',announcement:'MAYABANDHAN-এর নতুন আপডেট'},
+  hi:{heading:'🔔 सूचनाएँ',mark:'सभी पढ़ें',empty:'अभी कोई सूचना नहीं है',loading:'लोड हो रहा है…',friend_request:'नई Friend Request',friend_accepted:'Friend Request स्वीकार हुई',message:'नया Live Message',story_like:'आपकी Story को Like मिला',story_comment:'आपकी Story पर Comment',call:'आने वाली Call',subscription:'Subscription चालू हो गया',subscription_reminder:'Subscription लें',referral_reward:'Referral Reward मिला',announcement:'MAYABANDHAN का नया अपडेट'},
+  en:{heading:'🔔 Notifications',mark:'Mark all read',empty:'No notifications yet',loading:'Loading…',friend_request:'New Friend Request',friend_accepted:'Friend Request Accepted',message:'New Live Message',story_like:'Your Story received a Like',story_comment:'New Story Comment',call:'Incoming Call',subscription:'Subscription Activated',subscription_reminder:'Get a Subscription',referral_reward:'Referral Reward Unlocked',announcement:'New MAYABANDHAN Update'}
+ };
+ const lang=()=>words[window.language||'bn']?window.language:'en';
+ function unlock(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=audio||new C();if(audio.state==='suspended')audio.resume().catch(()=>{})}catch(e){}}
+ function beep(){try{unlock();if(!audio||audio.state!=='running')return;const n=audio.currentTime;[0,.16].forEach((d,i)=>{const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(i?1046:784,n+d);g.gain.setValueAtTime(.0001,n+d);g.gain.exponentialRampToValueAtTime(.12,n+d+.025);g.gain.exponentialRampToValueAtTime(.0001,n+d+.2);o.connect(g);g.connect(audio.destination);o.start(n+d);o.stop(n+d+.22)})}catch(e){}}
+ document.addEventListener('pointerdown',unlock,{once:true,passive:true});
+ function localized(item){
+  const L=lang(),w=words[L],title=w[item.kind]||item.title||w.announcement;let body=item.body||'';
+  if(item.kind==='subscription')body=L==='bn'?'অভিনন্দন! আপনার নির্বাচিত Subscription Plan সফলভাবে চালু হয়েছে।':L==='hi'?'बधाई हो! आपका चुना हुआ Subscription Plan सफलतापूर्वक चालू हो गया है।':'Congratulations! Your selected subscription plan is now active.';
+  else if(item.kind==='subscription_reminder')body=L==='bn'?'MAYABANDHAN-এর সব সুবিধা ব্যবহার করতে একটি Subscription Plan নিন।':L==='hi'?'MAYABANDHAN की सुविधाएँ जारी रखने के लिए Subscription Plan लें।':'Choose a subscription plan to continue using MAYABANDHAN features.';
+  else if(item.kind==='friend_request'){const name=body.split(' আপনাকে')[0]||'বন্ধু';body=L==='bn'?name+' আপনাকে Friend Request পাঠিয়েছেন।':L==='hi'?name+' ने आपको Friend Request भेजी है।':name+' sent you a Friend Request.'}
+  else if(item.kind==='friend_accepted')body=L==='bn'?'আপনার Friend Request গ্রহণ করা হয়েছে।':L==='hi'?'आपकी Friend Request स्वीकार कर ली गई है।':'Your Friend Request was accepted.';
+  else if(item.kind==='message'){const p=body.split(':');body=p.length>1?p[0]+': '+p.slice(1).join(':').trim():body}
+  else if(item.kind==='call'){const name=body.split(' আপনাকে')[0]||'বন্ধু';body=L==='bn'?name+' আপনাকে কল করছেন।':L==='hi'?name+' आपको Call कर रहे हैं।':name+' is calling you.'}
+  else if(item.kind==='story_like'){const name=body.split(' আপনার Story')[0]||'বন্ধু';body=L==='bn'?name+' আপনার Story-তে Like দিয়েছেন।':L==='hi'?name+' ने आपकी Story को Like किया।':name+' liked your Story.'}
+  else if(item.kind==='story_comment'){const p=body.split(':');body=p.length>1?p[0]+': '+p.slice(1).join(':').trim():body}
+  else if(item.kind==='referral_reward')body=L==='bn'?'আপনার Referral Reward যোগ হয়েছে। বিস্তারিত দেখতে Referral পেজ খুলুন।':L==='hi'?'आपका Referral Reward जोड़ दिया गया है। विवरण के लिए Referral पेज खोलें।':'Your referral reward has been added. Open the Referral page for details.';
+  return {title,body};
+ }
+ function render(items){
+  const box=el('notificationList');if(!box)return;box.replaceChildren();
+  if(!items.length){const p=document.createElement('p');p.className='notification-empty';p.textContent=words[lang()].empty;box.append(p);return}
+  const icons={message:'💬',friend_request:'👥',friend_accepted:'🤝',story_like:'❤️',story_comment:'💬',call:'📞',subscription:'🎉',subscription_reminder:'⭐',referral_reward:'🎁',announcement:'📢'};
+  items.forEach(item=>{const row=document.createElement('article');row.className='notification-item'+(item.read_at?'':' unread');const icon=document.createElement('span');icon.textContent=icons[item.kind]||'🔔';const content=document.createElement('div'),title=document.createElement('b'),body=document.createElement('div'),time=document.createElement('small');const t=localized(item);title.textContent=t.title;body.textContent=t.body;time.textContent=new Date(Number(item.created)*1000).toLocaleString();content.append(title,body,time);row.append(icon,content);box.append(row)});
+ }
+ async function refresh(playSound=false){
+  if(!window.uid||window.uid==='undefined'||window.uid==='null')return;
+  try{const d=await api('/api/notifications/'+encodeURIComponent(window.uid));const count=Number(d.unread_count||0),badge=el('notificationBadge');if(badge){badge.textContent=count>99?'99+':String(count);badge.classList.toggle('hidden',count<1)}if(playSound&&count>lastUnread)beep();lastUnread=count;if(!el('notificationPanel')?.classList.contains('hidden'))render(d.notifications||[])}catch(e){}
+ }
+ async function open(){
+  const panel=el('notificationPanel');if(!panel||!window.uid)return;panel.classList.toggle('hidden');
+  if(!panel.classList.contains('hidden')){try{const d=await api('/api/notifications/'+encodeURIComponent(window.uid));render(d.notifications||[]);await api('/api/notifications/'+encodeURIComponent(window.uid)+'/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all:true})});await refresh(false)}catch(e){}}
+ }
+ function labels(){const w=words[lang()];if(el('notificationHeading'))el('notificationHeading').textContent=w.heading;if(el('notificationMarkAll'))el('notificationMarkAll').textContent=w.mark;if(el('notificationPanel')&&!el('notificationPanel').classList.contains('hidden'))refresh(false)}
+ el('notificationButton')?.addEventListener('click',open);
+ el('notificationClose')?.addEventListener('click',()=>el('notificationPanel')?.classList.add('hidden'));
+ el('notificationMarkAll')?.addEventListener('click',async()=>{try{await api('/api/notifications/'+encodeURIComponent(window.uid)+'/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all:true})});await refresh(false)}catch(e){}});
+ el('language')?.addEventListener('change',labels);
+ const init=()=>{labels();refresh(false);if(timer)clearInterval(timer);timer=setInterval(()=>refresh(true),20000)};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+ window.mayaRefreshNotifications=()=>refresh(false);
+})();
