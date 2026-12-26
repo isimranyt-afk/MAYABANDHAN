@@ -316,8 +316,6 @@ def create_router(db, require_user, require_admin):
             raise HTTPException(422, "Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি")
         screenshot_hash = hashlib.sha256(raw).hexdigest()
         receipt_fingerprint = _receipt_fingerprint(text, matched_name, amount)
-        if not receipt_fingerprint:
-            raise HTTPException(422, "পেমেন্টের তারিখ ও সময় পড়া যায়নি")
         # UTR is not part of verification; keep a synthetic reference only for
         # the legacy NOT NULL/UNIQUE database column.
         receipt_ref = "RECEIPT-" + screenshot_hash
@@ -325,8 +323,7 @@ def create_router(db, require_user, require_admin):
         now = time.time()
         try:
             _cleanup(c, None)
-            session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
-                        existing = c.execute("SELECT 1 FROM subscription_payments WHERE screenshot_hash=? OR utr=? OR receipt_fingerprint=? LIMIT 1",
+            existing = c.execute("SELECT 1 FROM subscription_payments WHERE screenshot_hash=? OR utr=? OR receipt_fingerprint=? LIMIT 1",
                                   (screenshot_hash, receipt_ref, receipt_fingerprint)).fetchone()
             if existing:
                 raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
@@ -443,9 +440,6 @@ def create_router(db, require_user, require_admin):
             # UTR is not checked; this synthetic value satisfies the legacy unique DB column.
             utr = "RECEIPT-" + upload["screenshot_hash"]
             receipt_fingerprint = _receipt_fingerprint(text, matched_name, amount)
-            if not receipt_fingerprint:
-                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্টের তারিখ ও সময় পড়া যায়নি",upload_id)); c.commit()
-                raise HTTPException(422, "পেমেন্টের তারিখ ও সময় পড়া যায়নি")
             duplicate = c.execute("SELECT 1 FROM subscription_payments WHERE utr=? OR screenshot_hash=? OR receipt_fingerprint=?",
                                   (utr,upload["screenshot_hash"],receipt_fingerprint)).fetchone()
             if duplicate:
