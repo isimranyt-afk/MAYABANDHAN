@@ -480,9 +480,27 @@ def create_router(db, require_user, require_admin):
             FROM subscriptions s LEFT JOIN users u ON u.id=s.user_id
             ORDER BY s.expires_at DESC""").fetchall()
         active = sum(1 for row in rows if float(row["expires_at"] or 0) > now)
+        uid_rows = c.execute("SELECT id FROM users WHERE id IN (SELECT user_id FROM auth_accounts) ORDER BY id").fetchall()
+        used = set()
+        public_uids = {}
+        for user in uid_rows:
+            uid = str(user["id"])
+            candidate = 100000 + (int(hashlib.sha256(("maya-public-uid:" + uid).encode()).hexdigest()[:12], 16) % 900000)
+            start = candidate
+            while candidate in used:
+                candidate = 100000 + ((candidate - 99999) % 900000)
+                if candidate == start:
+                    raise RuntimeError("Six-digit UID space exhausted")
+            used.add(candidate)
+            public_uids[uid] = f"{candidate:06d}"
+        subscriptions = []
+        for row in rows:
+            item = dict(row)
+            item["uid"] = public_uids.get(str(row["user_id"]), "")
+            subscriptions.append(item)
         c.close()
         return {"ok": True, "total": len(rows), "active": active,
-                "subscriptions": [dict(row) for row in rows]}
+                "subscriptions": subscriptions}
 
     def _admin_resolve_subscription_user(c, identifier):
         value = str(identifier or "").strip()
