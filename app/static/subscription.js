@@ -3,6 +3,7 @@ const QR_DATA=["iVBORw0KGgoAAAANSUhEUgAAAaQAAAGkAQAAAABWN2yYAAABCGlDQ1BJQ0MgUHJv
 const $=s=>document.querySelector(s);
 let plans=[], busy=false;
 const names=["MAYABANDHAN","IMRAN SHOP","IMRAN SEKH"];
+function authHeaders(){const h={};const token=localStorage.getItem("maya_remember_token");if(token)h["X-Maya-Remember"]=token;return h;}
 function ensureModal(){
  if($("#mayaSubscriptionModal")) return;
  const box=document.createElement("div");box.id="mayaSubscriptionModal";box.className="maya-sub-modal hidden";box.innerHTML=`
@@ -46,14 +47,14 @@ async function selectPlan(p){
  $("#mayaSubPlans").classList.add("hidden");$("#mayaSubPayment").classList.remove("hidden");
  $("#mayaSubSelected").textContent=p.label+" — ₹"+p.amount;
  $("#mayaSubMessage").textContent="";$("#mayaSubFile").value="";
- try{const uid=localStorage.getItem("maya_uid")||"";const r=await fetch("/api/subscription/session/"+encodeURIComponent(uid),{method:"POST",credentials:"same-origin"});if(!r.ok)throw new Error("Please log in again");}
+ try{const uid=localStorage.getItem("maya_uid")||"";const r=await fetch("/api/subscription/session/"+encodeURIComponent(uid),{method:"POST",credentials:"same-origin",headers:authHeaders()});if(!r.ok)throw new Error("Please log in again");}
  catch(e){$("#mayaSubMessage").textContent=e.message;}
 }
 async function open(){
  const uid=localStorage.getItem("maya_uid")||"";if(!uid){alert("Please log in first");return;}
  ensureModal();$("#mayaSubscriptionModal").classList.remove("hidden");
  $("#mayaSubPlans").classList.remove("hidden");$("#mayaSubPayment").classList.add("hidden");
- try{await fetch("/api/subscription/session/"+encodeURIComponent(uid),{method:"POST",credentials:"same-origin"});await loadPlans();}
+ try{await fetch("/api/subscription/session/"+encodeURIComponent(uid),{method:"POST",credentials:"same-origin",headers:authHeaders()});await loadPlans();}
  catch(e){$("#mayaSubPlans").textContent=e.message||"Please wait…";}
 }
 async function ocr(file){
@@ -68,7 +69,7 @@ async function submit(file){
   progress(5,"Please wait… Screenshot পড়া হচ্ছে");
   const text=await ocr(file);progress(45,"Payment details যাচাই হচ্ছে");
   const form=new FormData();form.append("screenshot",file);form.append("ocr_text",text);
-  const xhr=new XMLHttpRequest();xhr.open("POST","/api/subscription/upload/"+encodeURIComponent(uid));xhr.withCredentials=true;
+  const xhr=new XMLHttpRequest();xhr.open("POST","/api/subscription/upload/"+encodeURIComponent(uid));xhr.withCredentials=true;const remember=localStorage.getItem("maya_remember_token");if(remember)xhr.setRequestHeader("X-Maya-Remember",remember);
   xhr.upload.onprogress=e=>{if(e.lengthComputable)progress(45+Math.round(e.loaded/e.total*45),"Please wait… Upload হচ্ছে "+Math.round(e.loaded/e.total*100)+"%")};
   const response=await new Promise((resolve,reject)=>{xhr.onload=()=>{let d={};try{d=JSON.parse(xhr.responseText)}catch(e){};xhr.status>=200&&xhr.status<300?resolve(d):reject(new Error(d.detail||"Payment যাচাই করা যায়নি"))};xhr.onerror=()=>reject(new Error("Upload failed"));xhr.send(form)});
   progress(100,"Done");$("#mayaSubMessage").textContent=response.message||"Subscription চালু হয়েছে";
