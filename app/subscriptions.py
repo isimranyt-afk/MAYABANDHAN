@@ -26,11 +26,9 @@ def _norm(value):
     return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
 
 def _match_payee_name(text):
-    """Find any approved payee name anywhere in OCR text, ignoring spacing/punctuation/layout."""
-    clean = lambda x: re.sub(
-        r"[^a-z0-9]", "",
-        str(x or "").lower().translate(str.maketrans({"0":"o","1":"i","|":"i","5":"s"}))
-    )
+    """Find one of the three approved payees anywhere in OCR text, including split lines."""
+    table = str.maketrans({"0":"o","1":"i","|":"i","5":"s","8":"b"})
+    clean = lambda value: re.sub(r"[^a-z0-9]", "", str(value or "").lower().translate(table))
     normalized = clean(text)
     if not normalized:
         return None
@@ -38,58 +36,56 @@ def _match_payee_name(text):
         target = clean(name)
         if target in normalized:
             return name
-        # OCR may split a name with spaces or misread one character. Compare
-        # short windows across the complete OCR text, not just one line.
-        for size in range(max(1, len(target)-1), len(target)+2):
+        # Compact sliding windows tolerate line breaks, punctuation and OCR substitutions.
+        for size in range(max(1, len(target)-2), len(target)+3):
             for start in range(0, max(0, len(normalized)-size+1)):
-                if SequenceMatcher(None, target, normalized[start:start+size]).ratio() >= 0.89:
+                if SequenceMatcher(None, target, normalized[start:start+size]).ratio() >= 0.88:
                     return name
     return None
 
 def _extract_payment_amount(text):
-    """Read the plan amount from common UPI receipts, tolerating OCR rupee-glyph errors."""
-    lines = [re.sub(r"\s+", " ", x).strip() for x in str(text).splitlines() if x.strip()]
-    label = re.compile(
-        r"\b(?:amount(?:\s+(?:paid|sent|transferred))?|paid(?:\s+amount)?|you\s+paid|"
-        r"payment(?:\s+(?:amount|of))?|transaction\s+amount|total\s+paid)\b", re.I)
-    currency = re.compile(
-        r"(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|"
-        r"([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", re.I)
-    valid = {int(p["amount"]) for p in PLANS}
+    """Read a known plan price across common UPI layouts and OCR currency-glyph errors."""
+    raw_text = str(text or "").translate(str.maketrans("०१२३४५६७८९", "0123456789"))
+    lines = [re.sub(r"\s+", " ", line).strip() for line in raw_text.splitlines() if line.strip()]
+    valid = {int(plan["amount"]) for plan in PLANS}
     candidates = []
+    label = re.compile(
+        r"\b(?:amount|paid|you paid|payment|transaction amount|total paid|sent|transferred|debit)\b",
+        re.I)
+    currency = re.compile(
+        r"(?:₹|rs\.?|inr|rupees?|r[s5])\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|"
+        r"([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", re.I)
     for i, line in enumerate(lines):
         if label.search(line):
-            section = " ".join(lines[i:i+2])
-            found = list(currency.finditer(section))
-            candidates.extend((0, m.group(1) or m.group(2), True) for m in found)
-            if not found:
-                m = re.search(
-                    r"\b(?:amount|paid|total|payment(?:\s+of)?)\b[^0-9]{0,24}([0-9][0-9,]*(?:\.[0-9]{1,2})?)",
-                    section, re.I)
-                if m:
-                    candidates.append((1, m.group(1), True))
-    for line in lines:
-        candidates.extend((2, m.group(1) or m.group(2), False) for m in currency.finditer(line))
-        # Some OCR engines drop the rupee symbol or turn it into a leading "2".
-        # Only accept a bare amount when it occupies its own short line.
-        bare = re.fullmatch(r"\s*(?:₹|rs\.?|inr)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:/-|inr|rs\.?|rupees?)?\s*", line, re.I)
+            section = " ".join(lines[max(0,i-1):min(len(lines),i+3)])
+            for match in currency.finditer(section):
+                candidates.append((0, match.group(1) or match.group(2), True))
+            for match in re.finditer(r"(?<![A-Za-z0-9])([0-9][0-9,]*(?:\.[0-9]{1,2})?)(?![A-Za-z0-9])", section):
+                candidates.append((1, match.group(1), True))
+        for match in currency.finditer(line):
+            candidates.append((0, match.group(1) or match.group(2), False))
+        # Many UPI apps display the amount as a large standalone number.
+        bare = re.fullmatch(r"\s*(?:₹|rs\.?|inr|[?*])?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:/-|inr|rs\.?|rupees?)?\s*", line, re.I)
         if bare:
             candidates.append((1, bare.group(1), True))
-    for _, raw, near_payment_label in sorted(candidates, key=lambda x: x[0]):
+        # OCR may render the rupee glyph as a leading 2, question mark or star.
+        damaged = re.search(r"(?:^|\s)(?:2|\?|\*)\s*([0-9]{2,3})(?:\.00)?(?:\s|$)", line)
+        if damaged:
+            candidates.append((1, damaged.group(1), True))
+    for _, value, near_label in sorted(candidates, key=lambda item:item[0]):
         try:
-            amount = int(round(float(raw.replace(",", ""))))
+            amount = int(round(float(value.replace(",", ""))))
         except (ValueError, TypeError):
             continue
         if amount in valid:
             return amount
-        # OCR can mistake the rupee symbol (₹) for "2": ₹99 -> 299.
-        # Correct this only beside a payment label and only if the suffix is a plan price.
         digits = str(amount)
-        if near_payment_label and len(digits) >= 3 and digits.startswith("2"):
+        if near_label and len(digits) >= 3 and digits.startswith("2"):
             corrected = int(digits[1:])
             if corrected in valid:
                 return corrected
     return None
+
 def _extract_utr(text):
     pattern=r"\b(?:UTR(?:\s*(?:No\.?|Number|ID))?|UPI\s*(?:Ref(?:erence)?|Transaction)\s*(?:No\.?|Number|ID)?|Bank\s*(?:Ref(?:erence)?\s*(?:No\.?|Number|ID)?|RRN)|RRN|Transaction\s*ID|Txn\s*ID|Reference\s*(?:No\.?|Number|ID))\s*[:#-]?\s*([A-Z0-9]{8,24})\b"
     m=re.search(pattern,text,re.I)
@@ -110,8 +106,8 @@ def _receipt_payment_timestamp(text):
     ist=timezone(timedelta(hours=5,minutes=30)); today=datetime.now(ist)
     value=re.sub(r"\s+"," ",str(text or "").replace("\u00a0"," "))
     patterns=[
-      (r"\b(\d{1,2}\s+[A-Za-z]{3,9},?\s+\d{4})[,| ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",["%d %b %Y %I:%M %p","%d %B %Y %I:%M %p","%d %b %Y %I:%M:%S %p","%d %B %Y %I:%M:%S %p"]),
-      (r"\b([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})[,| ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",["%b %d %Y %I:%M %p","%B %d %Y %I:%M %p","%b %d, %Y %I:%M %p","%B %d, %Y %I:%M %p","%b %d %Y %I:%M:%S %p","%B %d %Y %I:%M:%S %p"]),
+      (r"\b(\d{1,2}\s+[A-Za-z]{3,9},?\s+\d{4})[,|·• ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",["%d %b %Y %I:%M %p","%d %B %Y %I:%M %p","%d %b %Y %I:%M:%S %p","%d %B %Y %I:%M:%S %p"]),
+      (r"\b([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})[,|·• ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",["%b %d %Y %I:%M %p","%B %d %Y %I:%M %p","%b %d, %Y %I:%M %p","%B %d, %Y %I:%M %p","%b %d %Y %I:%M:%S %p","%B %d %Y %I:%M:%S %p"]),
       (r"\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})[,| T]+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\b",["%d/%m/%Y %H:%M","%d-%m-%Y %H:%M","%d/%m/%Y %I:%M %p","%d-%m-%Y %I:%M %p","%d/%m/%y %H:%M","%d-%m-%y %H:%M","%d/%m/%y %I:%M %p","%d-%m-%y %I:%M %p","%d/%m/%Y %H:%M:%S","%d-%m-%Y %H:%M:%S"]),
       (r"\b(\d{4}-\d{2}-\d{2})[ T]+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\b",["%Y-%m-%d %H:%M","%Y-%m-%d %I:%M %p","%Y-%m-%d %H:%M:%S"])]
     for pattern,formats in patterns:
@@ -128,7 +124,7 @@ def _receipt_payment_timestamp(text):
       for fmt in ("%I:%M %p","%I:%M:%S %p"):
         try:return datetime.combine(day,datetime.strptime(relative.group(2).upper(),fmt).time(),tzinfo=ist).timestamp()
         except ValueError:pass
-    short=re.search(r"\b(\d{1,2}\s+[A-Za-z]{3,9})[,| ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",value,re.I)
+    short=re.search(r"\b(\d{1,2}\s+[A-Za-z]{3,9})[,|·• ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",value,re.I)
     if short:
       raw=f"{short.group(1)} {today.year} {short.group(2)}"
       for fmt in ("%d %b %Y %I:%M %p","%d %B %Y %I:%M %p","%d %b %Y %I:%M:%S %p","%d %B %Y %I:%M:%S %p"):
@@ -139,19 +135,19 @@ def _receipt_payment_timestamp(text):
 def _receipt_fingerprint(text, recipient, amount):
     """Stable fingerprint for the same receipt even if the image is re-saved/cropped."""
     paid_at = _receipt_payment_timestamp(text)
-    if paid_at is None:
-        return None
-    # Minute precision tolerates OCR formatting differences while retaining
-    # the payment's timestamp, amount and approved payee as identity signals.
-    canonical = f"{_norm(recipient)}|{int(amount)}|{int(paid_at // 60)}"
+    # Use the receipt time when available; otherwise fingerprint the normalized OCR payload.
+    payload = re.sub(r"[^a-z0-9]", "", str(text or "").lower())
+    time_key = str(int(paid_at // 60)) if paid_at is not None else hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    canonical = f"{_norm(recipient)}|{int(amount)}|{time_key}"
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _payment_time_is_valid(receipt_text, session_started, now):
     paid_at = _receipt_payment_timestamp(receipt_text)
-    if paid_at is None:
-        return False
     tolerance = 90  # minute-rounded receipt OCR
+    if paid_at is None:
+        # Some UPI providers omit date/time; require the upload session to be current.
+        return float(session_started) <= now <= float(session_started) + WINDOW
     return (paid_at >= float(session_started) - tolerance
             and paid_at <= float(session_started) + WINDOW
             and paid_at <= now + tolerance)
