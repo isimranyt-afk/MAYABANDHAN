@@ -4208,12 +4208,12 @@ def _ensure_referral_profile(c,user_id):
     return row['token']
 
 def _sync_referral_reward_credits(c,user_id,paid_count):
-    """Record each cumulative paid-referral milestone once: 5, 10 and 15."""
-    for milestone in (5,10,15):
+    """Record each cumulative paid-referral subscription reward once: 3, 6 and 9."""
+    for milestone,months in ((3,1),(6,2),(9,3)):
         if paid_count>=milestone:
             c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
-                VALUES(?,?,1,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
-                (user_id,milestone,time.time()))
+                VALUES(?,?,?,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
+                (user_id,milestone,months,time.time()))
 
 
 @app.get('/api/referrals/{user_id}')
