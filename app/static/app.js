@@ -804,21 +804,13 @@ function startLivePolling(){
   else if(++directoryTick>=4){directoryTick=0;refreshLiveUsers();}
  },1000);
 }
-function enableLiveButtonDrag(){
- const button=$('#liveUsersButton');if(!button||button.dataset.dragReady)return;button.dataset.dragReady='1';
- let startX=0,startY=0,originX=0,originY=0,moved=false,pointerId=null;
- const place=(x,y)=>{button.style.setProperty('left',x+'px','important');button.style.setProperty('top',y+'px','important');button.style.setProperty('right','auto','important');button.style.setProperty('bottom','auto','important')};
- const clamp=(x,y)=>({x:Math.max(0,Math.min(window.innerWidth-button.offsetWidth,x)),y:Math.max(0,Math.min(window.innerHeight-button.offsetHeight,y))});
- const saved=(()=>{try{return JSON.parse(localStorage.getItem('maya_live_button_pos')||'null')}catch(e){return null}})();
- if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){const p=clamp(saved.x,saved.y);place(p.x,p.y)}
- button.style.setProperty('touch-action','none','important');
- button.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;pointerId=e.pointerId;startX=e.clientX;startY=e.clientY;const r=button.getBoundingClientRect();originX=r.left;originY=r.top;moved=false;try{button.setPointerCapture(pointerId)}catch(err){}});
- button.addEventListener('pointermove',e=>{if(pointerId!==e.pointerId)return;const dx=e.clientX-startX,dy=e.clientY-startY;if(!moved&&Math.hypot(dx,dy)<4)return;moved=true;const p=clamp(originX+dx,originY+dy);place(p.x,p.y);e.preventDefault()});
- const finish=e=>{if(pointerId!==e.pointerId)return;if(moved){const r=button.getBoundingClientRect();localStorage.setItem('maya_live_button_pos',JSON.stringify({x:r.left,y:r.top}));button.dataset.dragged='1'}pointerId=null};
- button.addEventListener('pointerup',finish);button.addEventListener('pointercancel',finish);
- button.addEventListener('click',e=>{if(button.dataset.dragged==='1'){e.preventDefault();e.stopImmediatePropagation();button.dataset.dragged='0'}},true);
-}
-const liveLauncher=$('#liveUsersButton'),liveDialog=$('#liveUsersModal');const portalLiveLayers=()=>{if(liveLauncher&&liveLauncher.parentElement!==document.documentElement)document.documentElement.appendChild(liveLauncher);if(liveDialog&&liveDialog.parentElement!==document.documentElement)document.documentElement.appendChild(liveDialog)};portalLiveLayers();new MutationObserver(()=>{if(liveLauncher?.parentElement!==document.documentElement||liveDialog?.parentElement!==document.documentElement)portalLiveLayers()}).observe(document.body,{childList:true,subtree:true});enableLiveButtonDrag();window.addEventListener('resize',()=>{const b=$('#liveUsersButton');if(!b)return;const r=b.getBoundingClientRect();const x=Math.max(0,Math.min(innerWidth-b.offsetWidth,r.left)),y=Math.max(0,Math.min(innerHeight-b.offsetHeight,r.top));b.style.setProperty('left',x+'px','important');b.style.setProperty('top',y+'px','important');b.style.setProperty('right','auto','important');b.style.setProperty('bottom','auto','important')});
+/* Live launcher is a fixed home shortcut now; drag/swipe positioning is intentionally disabled. */
+try{localStorage.removeItem('maya_live_button_pos')}catch(e){}
+const liveDialog=$('#liveUsersModal');
+const portalLiveDialog=()=>{if(liveDialog&&liveDialog.parentElement!==document.documentElement)document.documentElement.appendChild(liveDialog)};
+portalLiveDialog();
+new MutationObserver(()=>{if(liveDialog?.parentElement!==document.documentElement)portalLiveDialog()}).observe(document.body,{childList:true,subtree:true});
+
 window.liveFriendsOnly=false;
 window.liveDirectoryTab='all';document.querySelectorAll('[data-live-tab]').forEach(button=>button.addEventListener('click',()=>{window.liveDirectoryTab=button.dataset.liveTab;document.querySelectorAll('[data-live-tab]').forEach(b=>b.classList.toggle('active',b===button));renderLiveUsers(window.liveCachedUsers||[])}));
 $('#liveUsersButton').onclick=e=>{e?.preventDefault();e?.stopPropagation();liveBadgeDismissed=liveUnreadTotal;updateLiveUnreadBadge();$('#liveUsersModal').classList.remove('hidden');$('#liveChatPane').classList.add('hidden');$('#liveUsersList').classList.remove('hidden');$('#liveUsersList').replaceChildren(liveText('p','live-empty',liveUiText('loading')));document.querySelector('.live-directory-tabs')?.classList.remove('hidden');$('#liveUserProfileModal').classList.add('hidden');liveOtherUser=null;window.liveDirectoryTab='all';document.querySelectorAll('[data-live-tab]').forEach(b=>b.classList.toggle('active',b.dataset.liveTab==='all'));startLivePolling();};
