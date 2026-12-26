@@ -2082,3 +2082,64 @@ async function bootAuth(){
  $('#homeView').classList.add('hidden');$('#mayaHomeUpdateLine')?.classList.add('hidden');
  $('#logoutBtn').classList.add('hidden');
 }
+
+
+/* MAYABANDHAN notification inbox */
+(function(){
+ let notificationLastUnread=0,notificationAudio=null,notificationPoll=null;
+ const $n=id=>document.getElementById(id);
+ function unlockNotificationAudio(){
+  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;notificationAudio=notificationAudio||new C();if(notificationAudio.state==='suspended')notificationAudio.resume().catch(()=>{});}catch(e){}
+ }
+ function notificationBeep(){
+  try{
+   unlockNotificationAudio();if(!notificationAudio||notificationAudio.state!=='running')return;
+   const ctx=notificationAudio,now=ctx.currentTime;
+   [0,0.16].forEach((offset,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(i?1046:784,now+offset);gain.gain.setValueAtTime(.0001,now+offset);gain.gain.exponentialRampToValueAtTime(.12,now+offset+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+offset+.20);osc.connect(gain);gain.connect(ctx.destination);osc.start(now+offset);osc.stop(now+offset+.22)});
+  }catch(e){}
+ }
+ document.addEventListener('pointerdown',unlockNotificationAudio,{once:true,passive:true});
+ function notificationTime(value){try{return new Date(Number(value)*1000).toLocaleString()}catch(e){return ''}}
+ function notificationIcon(kind){return ({message:'💬',friend_request:'👥',call:'📞',subscription:'🎉',subscription_reminder:'⭐',referral_reward:'🎁',announcement:'📢'})[kind]||'🔔'}
+ function renderNotifications(items){
+  const box=$n('notificationList');if(!box)return;
+  box.replaceChildren();
+  if(!items.length){const empty=document.createElement('p');empty.className='notification-empty';empty.textContent='এখনো কোনো Notification নেই';box.append(empty);return}
+  items.forEach(item=>{
+   const row=document.createElement('article');row.className='notification-item'+(item.read_at?'':' unread');
+   const icon=document.createElement('span');icon.textContent=notificationIcon(item.kind);
+   const content=document.createElement('div'),title=document.createElement('b'),body=document.createElement('div'),time=document.createElement('small');
+   title.textContent=item.title||'Notification';body.textContent=item.body||'';time.textContent=notificationTime(item.created);
+   content.append(title,body,time);row.append(icon,content);box.append(row);
+  });
+ }
+ async function refreshNotifications(playSound){
+  if(!window.uid)return;
+  try{
+   const data=await api('/api/notifications/'+encodeURIComponent(window.uid));
+   const unread=Number(data.unread_count||0),badge=$n('notificationBadge');
+   if(badge){badge.textContent=unread>99?'99+':String(unread);badge.classList.toggle('hidden',unread<1)}
+   if(playSound&&unread>notificationLastUnread)notificationBeep();
+   notificationLastUnread=unread;
+   if(!$n('notificationPanel')?.classList.contains('hidden'))renderNotifications(data.notifications||[]);
+  }catch(e){}
+ }
+ async function openNotifications(){
+  const panel=$n('notificationPanel');if(!panel)return;
+  panel.classList.toggle('hidden');
+  if(!panel.classList.contains('hidden')){
+   try{const data=await api('/api/notifications/'+encodeURIComponent(window.uid));renderNotifications(data.notifications||[]);await api('/api/notifications/'+encodeURIComponent(window.uid)+'/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all:true})});await refreshNotifications(false)}catch(e){}
+  }
+ }
+ $n('notificationButton')?.addEventListener('click',openNotifications);
+ $n('notificationClose')?.addEventListener('click',()=>$n('notificationPanel')?.classList.add('hidden'));
+ $n('notificationMarkAll')?.addEventListener('click',async()=>{try{await api('/api/notifications/'+encodeURIComponent(window.uid)+'/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all:true})});await refreshNotifications(false);const data=await api('/api/notifications/'+encodeURIComponent(window.uid));renderNotifications(data.notifications||[])}catch(e){}});
+ document.addEventListener('contextmenu',e=>{if(e.target.closest('.home-action-button,.notification-button'))e.preventDefault()});
+ document.addEventListener('dragstart',e=>{if(e.target.closest('.home-action-button,.notification-button'))e.preventDefault()});
+ document.addEventListener('selectstart',e=>{if(e.target.closest('.home-action-button,.notification-button'))e.preventDefault()});
+ const init=()=>{refreshNotifications(false);if(notificationPoll)clearInterval(notificationPoll);notificationPoll=setInterval(()=>refreshNotifications(true),25000)};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+ const oldSetUid=window.setUid;
+ if(typeof oldSetUid==='function')window.setUid=function(...args){const result=oldSetUid.apply(this,args);refreshNotifications(false);return result};
+ window.mayaRefreshNotifications=()=>refreshNotifications(false);
+})();
