@@ -681,6 +681,7 @@ function openLiveUserActions(user){
 }
 let liveProfileRequestToken=0;
 function openLiveUserProfile(user){
+ window.mayaCurrentPublicProfileId=user?.id||'';
  const requestToken=++liveProfileRequestToken;
  const modalNode=$('#liveUserProfileModal');
  if(modalNode){
@@ -856,6 +857,19 @@ async function loadUserProfile(){
  const uidField=$('#userProfileUid');if(uidField)uidField.textContent=profile.public_uid||'—';
  renderUserAvatar();
 }
+
+
+// Copyable MAYABANDHAN profile URLs (own profile and every Live user profile).
+async function copyMayaProfileUrl(profileId){
+ const id=String(profileId||'').trim();if(!id){toast('Profile URL is not available');return}
+ const url=new URL('/',location.origin);url.searchParams.set('profile',id);
+ try{await navigator.clipboard.writeText(url.toString());toast('Profile URL copied')}
+ catch(e){const field=document.createElement('textarea');field.value=url.toString();field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();try{document.execCommand('copy');toast('Profile URL copied')}catch(err){toast('Could not copy profile URL')}field.remove()}
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('#copyOwnProfileUrl')){e.preventDefault();copyMayaProfileUrl(uid)}
+ if(e.target.closest('#copyLiveProfileUrl')){e.preventDefault();copyMayaProfileUrl(window.mayaCurrentPublicProfileId)}
+});
 
 function applyLanguage(){
  document.documentElement.lang=language;
