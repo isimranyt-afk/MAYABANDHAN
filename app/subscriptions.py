@@ -387,7 +387,8 @@ def create_router(db, require_user, require_admin):
             if not plan:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি",upload_id)); c.commit()
                 raise HTTPException(422, "Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি")
-            # UTR is not checked; this synthetic value satisfies the legacy unique DB column.\n            utr = "RECEIPT-" + upload["screenshot_hash"]
+            # UTR is not checked; this synthetic value satisfies the legacy unique DB column.
+            utr = "RECEIPT-" + upload["screenshot_hash"]
             duplicate = c.execute("SELECT 1 FROM subscription_payments WHERE utr=? OR screenshot_hash=?", (utr,upload["screenshot_hash"])).fetchone()
             if duplicate:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("এই Screenshot আগে ব্যবহার করা হয়েছে",upload_id)); c.commit()
