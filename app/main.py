@@ -185,6 +185,10 @@ def db():
     return database_connect(DB)
 
 
+# Ensure subscription tables also exist for CLI/tests that do not run ASGI lifespan.
+init_subscription_schema(db)
+
+
 # Curated 40-intent multilingual conversation pack (Bengali, Hindi, English).
 # Each language has native-script and romanized keys. Imported once, additively.
 _CURATED_CHAT_PACK = {
