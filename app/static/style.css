@@ -1746,3 +1746,9 @@ html:has(#authView:not(.hidden)) #homeActionRow,html:has(#launchSplash:not(.hidd
 #homeActionRow>.home-action-button{border-right:1px solid #333!important}
 #homeActionRow>.home-action-button>span.home-live-camera{filter:sepia(1) saturate(8) hue-rotate(315deg) brightness(1.08)!important}
 #homeActionRow>.home-action-button:last-of-type{border-right:0!important}
+
+/* Compact copy-UID control placed directly beside the UID value. */
+.user-profile-uid-row .uid-copy-line,.live-user-profile-card .uid-copy-line{display:inline-flex;align-items:center;gap:6px;max-width:100%}
+.user-profile-uid-row .uid-copy-line strong,.live-user-profile-card .uid-copy-line strong{display:inline!important;min-width:0;overflow-wrap:anywhere}
+.uid-copy-button{display:inline-flex!important;align-items:center;justify-content:center;width:23px!important;min-width:23px!important;height:23px!important;min-height:23px!important;margin:0!important;padding:0!important;border:1px solid #777!important;border-radius:5px!important;background:#242424!important;color:#fff!important;font:700 13px/1 Arial,sans-serif!important;cursor:pointer;flex:0 0 23px}
+.live-user-profile-card .uid-copy-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
