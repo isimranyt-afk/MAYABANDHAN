@@ -244,12 +244,6 @@ def create_router(db, require_user, require_admin):
         now = time.time()
         try:
             _cleanup(c, None)
-            session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
-            if not session or now - float(session["last_activity"]) > WINDOW:
-                raise HTTPException(410, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
-            if not _payment_time_is_valid(text, session["last_activity"], now):
-                raise HTTPException(422, "পেমেন্টের Date/Time ২ ঘণ্টার সেশনের সঙ্গে মেলেনি বা পড়া যায়নি")
-            existing = c.execute("SELECT user_id FROM subscription_payments WHERE utr=? OR screenshot_hash=?", (utr, screenshot_hash)).fetchone()
             if existing:
                 raise HTTPException(409, "এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে")
             folder = Path(os.getenv("DATA_DIR", "/tmp")) / "subscription-payments"
@@ -308,9 +302,6 @@ def create_router(db, require_user, require_admin):
         try:
             now = time.time()
             _cleanup(c, None)
-            session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
-            if not session or now-float(session["last_activity"]) > WINDOW:
-                raise HTTPException(410, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
             used = c.execute("SELECT 1 FROM subscription_payments WHERE screenshot_hash=? LIMIT 1", (digest,)).fetchone()
             pending = c.execute("SELECT id,status,user_id FROM subscription_uploads WHERE screenshot_hash=?", (digest,)).fetchone()
             if used: raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
@@ -340,18 +331,12 @@ def create_router(db, require_user, require_admin):
             upload = c.execute("SELECT * FROM subscription_uploads WHERE id=? AND user_id=?", (upload_id,user_id)).fetchone()
             if not upload: raise HTTPException(404, "আপলোড করা স্ক্রিনশট পাওয়া যায়নি")
             if upload["status"] != "pending": raise HTTPException(409, "এই স্ক্রিনশটের যাচাই ইতিমধ্যে সম্পন্ন হয়েছে")
-            session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
-            if not session or now-float(session["last_activity"]) > WINDOW:
-                raise HTTPException(410, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
             if not text or len(text)>12000:
                 raise HTTPException(422, "স্ক্রিনশট আপলোড হয়েছে, কিন্তু লেখা পড়া যায়নি। অ্যাডমিন যাচাই করবেন।")
             matched_name = _match_payee_name(text)
             if not matched_name:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("প্রাপকের নাম মেলেনি",upload_id)); c.commit()
                 raise HTTPException(422, "প্রাপকের নাম মেলেনি")
-            if not _payment_time_is_valid(text, session["last_activity"], now):
-                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্টের Date/Time ২ ঘণ্টার সেশনের সঙ্গে মেলেনি বা পড়া যায়নি",upload_id)); c.commit()
-                raise HTTPException(422, "পেমেন্টের Date/Time ২ ঘণ্টার সেশনের সঙ্গে মেলেনি বা পড়া যায়নি")
             amount = _extract_payment_amount(text)
             if amount is None:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্টের Amount পড়া যায়নি",upload_id)); c.commit()
