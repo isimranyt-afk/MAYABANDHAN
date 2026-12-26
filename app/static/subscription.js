@@ -307,11 +307,8 @@ async function submit(file){
   const uploadForm=new FormData();uploadForm.append("screenshot",file,file.name||"payment-screenshot.jpg");
   const uploaded=await postForm("/api/subscription/receipt-upload/"+encodeURIComponent(uid),uploadForm,T("uploading"));
   if(!uploaded.uploaded||!uploaded.upload_id)throw new Error(T("uploadFailed"));
-  progress(65,T("readScreenshot"));
-  let text="";
-  try{text=await ocr(file)}catch(ocrError){showPending(ocrError.message||"");return}
-  progress(72,T("verify"));
-  const verifyForm=new FormData();verifyForm.append("ocr_text",text);verifyForm.append("plan_id",selectedPlanId);
+  progress(65,T("verify"));
+  const verifyForm=new FormData();verifyForm.append("plan_id",selectedPlanId);
   try{
    const response=await postForm("/api/subscription/verify-upload/"+encodeURIComponent(uid)+"/"+encodeURIComponent(uploaded.upload_id),verifyForm,T("verify"));
    progress(100,T("done"));
