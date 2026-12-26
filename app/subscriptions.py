@@ -3,7 +3,7 @@
 This module performs heuristic OCR-text matching for user-uploaded payment receipts.
 It is intentionally explicit that receipt text matching is not bank-side settlement proof.
 """
-import os, re, time, secrets, asyncio
+import os, re, time, secrets, asyncio, hashlib
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
 
@@ -57,12 +57,17 @@ def init_schema(db):
         expires_at REAL NOT NULL, source TEXT NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_payments (
         id TEXT PRIMARY KEY, user_id TEXT NOT NULL, utr TEXT NOT NULL UNIQUE,
-        amount INTEGER NOT NULL, recipient TEXT NOT NULL, status TEXT NOT NULL,
+        amount INTEGER NOT NULL, recipient TEXT NOT NULL, status TEXT NOT NULL, screenshot_hash TEXT,
         screenshot_path TEXT NOT NULL DEFAULT '', created REAL NOT NULL, delete_after REAL NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_grants (
         user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
         days INTEGER NOT NULL, created REAL NOT NULL,
         PRIMARY KEY(user_id,source,source_id))""")
+    try:
+        c.execute("ALTER TABLE subscription_payments ADD COLUMN screenshot_hash TEXT")
+    except Exception:
+        pass
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_payments_hash ON subscription_payments(screenshot_hash)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_subscription_payments_user ON subscription_payments(user_id,created)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_subscriptions_expiry ON subscriptions(expires_at)")
     c.commit()
@@ -149,7 +154,8 @@ def create_router(db, require_user, require_admin):
             session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
             if not session or now - float(session["last_activity"]) > WINDOW:
                 raise HTTPException(410, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
-            existing = c.execute("SELECT user_id FROM subscription_payments WHERE utr=?", (utr,)).fetchone()
+            screenshot_hash = hashlib.sha256(raw).hexdigest()
+            existing = c.execute("SELECT user_id FROM subscription_payments WHERE utr=? OR screenshot_hash=?", (utr, screenshot_hash)).fetchone()
             if existing:
                 raise HTTPException(409, "এই UTR আগে ব্যবহার করা হয়েছে")
             folder = Path(os.getenv("DATA_DIR", "/tmp")) / "subscription-payments"
@@ -158,9 +164,9 @@ def create_router(db, require_user, require_admin):
             file_path = folder / file_name
             file_path.write_bytes(raw)
             try:
-                c.execute("""INSERT INTO subscription_payments(id,user_id,utr,amount,recipient,status,screenshot_path,created,delete_after)
-                    VALUES(?,?,?,?,?,'matched',?,?,?)""",
-                    (secrets.token_hex(16), user_id, utr, amount, matched_name, str(file_path), now, now + RETENTION))
+                c.execute("""INSERT INTO subscription_payments(id,user_id,utr,amount,recipient,status,screenshot_hash,screenshot_path,created,delete_after)
+                    VALUES(?,?,?,?,?,'matched',?,?,?,?)""",
+                    (secrets.token_hex(16), user_id, utr, amount, matched_name, screenshot_hash, str(file_path), now, now + RETENTION))
                 expiry = _activate(c, user_id, plan["id"], plan["days"], "payment", utr)
                 # A successful paid plan counts once for its original referrer.
                 referral = c.execute("SELECT referrer_id FROM referrals WHERE referred_id=?", (user_id,)).fetchone()
