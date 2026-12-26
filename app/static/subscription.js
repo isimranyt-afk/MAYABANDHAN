@@ -103,7 +103,7 @@ async function loadPlans(){
 async function selectPlan(p){
  $("#mayaSubPlans").classList.add("hidden");$("#mayaSubPayment").classList.remove("hidden");
  $("#mayaSubSelected").textContent=planName(p)+" — ₹"+p.amount;
- $("#mayaSubMessage").textContent="";selectedFile=null;["#mayaSubCamera","#mayaSubGallery","#mayaSubFiles"].forEach(s=>{const el=$(s);el.value="";el.disabled=false;});$("#mayaSubPreview").classList.add("hidden");$("#mayaSubProgress").classList.add("hidden");$("#mayaSubFile").parentElement.classList.remove("hidden");$("#mayaSubBack").classList.remove("hidden");const ok=$("#mayaSubConfirmUpload");ok.textContent=T("confirmUpload");ok.onclick=()=>submit(selectedFile);ok.disabled=false;
+ $("#mayaSubMessage").textContent="";selectedFile=null;["#mayaSubCamera","#mayaSubGallery","#mayaSubFiles"].forEach(s=>{const el=$(s);el.value="";el.disabled=false;});$("#mayaSubPreview").classList.add("hidden");$("#mayaSubProgress").classList.add("hidden");$("#mayaSubPickerActions").classList.remove("hidden");$("#mayaSubBack").classList.remove("hidden");const ok=$("#mayaSubConfirmUpload");ok.textContent=T("confirmUpload");ok.onclick=()=>submit(selectedFile);ok.disabled=false;
  try{const uid=localStorage.getItem("maya_uid")||"";const r=await fetch("/api/subscription/session/"+encodeURIComponent(uid),{method:"POST",credentials:"same-origin",headers:authHeaders()});if(!r.ok)throw new Error("Please log in again");}
  catch(e){$("#mayaSubMessage").textContent=e.message;}
 }
@@ -181,11 +181,11 @@ async function submit(file){
    progress(100,T("done"));
    $("#mayaSubMessage").textContent=T("congrats")+" "+T("subscriptionSuccess");
    if(response.expires_at)setSubscriptionCountdown(response.expires_at);else await refreshSubscriptionCountdown();
-   $("#mayaSubPreviewTitle").textContent=T("congrats");$("#mayaSubFile").parentElement.classList.add("hidden");$("#mayaSubBack").classList.add("hidden");
+   $("#mayaSubPreviewTitle").textContent=T("congrats");$("#mayaSubPickerActions").classList.add("hidden");$("#mayaSubBack").classList.add("hidden");
    confirm.textContent=T("closeSuccess");confirm.disabled=false;confirm.onclick=()=>$("#mayaSubscriptionModal").classList.add("hidden");
   }catch(verifyError){showPending(verifyError.message||"")}
  }catch(e){
-  $("#mayaSubMessage").textContent=localError(e.message);progress(0,T("retry"));confirm.disabled=false;picker.disabled=false;
+  $("#mayaSubMessage").textContent=localError(e.message);progress(0,T("retry"));confirm.disabled=false;pickers.forEach(p=>p.disabled=false);
  }finally{busy=false}
 }
 function previewSelectedFile(file){
