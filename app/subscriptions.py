@@ -217,10 +217,9 @@ def create_router(db, require_user, require_admin):
             if not plan: raise HTTPException(400, "নির্বাচিত Subscription Plan পাওয়া যায়নি")
             if not text or len(text)>12000:
                 raise HTTPException(422, "স্ক্রিনশটের তথ্য পড়া যায়নি")
-            # The merchant marker may appear anywhere in the OCR text, with any
-            # prefix/suffix, spacing, punctuation, or letter case. Only English
-            # MAYABANDHAN is accepted; no UPI-provider or timestamp restriction.
-            if "mayabandhan" not in _norm(text):
+            # Require the exact uppercase English merchant name anywhere in OCR text.
+            # Prefixes/suffixes and any UPI app/layout are allowed.
+            if "MAYABANDHAN" not in text:
                 raise HTTPException(422, "প্রাপকের নাম মেলেনি")
             amount_match = re.search(r"(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.\d{1,2})?)|\b([0-9,]+(?:\.\d{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", text, re.I)
             if not amount_match:
