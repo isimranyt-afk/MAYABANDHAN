@@ -4267,7 +4267,7 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
     own_profile={'user_id':user_id,'name':(own_row['name'] if own_row else '') or 'বন্ধু',
         'rank':rank,'paid_subscribers':paid_count,'successful_signups':signup_count,
         'tier':own_tier,'verified':bool((own_row and own_row['admin_verified']) or (signup_count>0 and rank and rank<=10)),
-        'admin_verified':bool(own_row and own_row['admin_verified']),'quiz_verified':quiz_flags.get(str(user_id),False),
+        'admin_verified':bool(own_row and own_row['admin_verified']),'referral_verified':bool(signup_count>0 and rank and rank<=10),'quiz_verified':quiz_flags.get(str(user_id),False),
         'avatar':avatar_map.get(str(user_id)) or _default_user_avatar(user_id),'avatar_url':_leader_avatar_url(user_id)}
     thresholds=[0,1,3,5,8,12,15,18,20]
     tier_names=['Starter Member','Light Member','Superstar Member','Silver','Gold','Diamond','Ultra','Premium Ultra','Super Ultra']
