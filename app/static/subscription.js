@@ -38,7 +38,7 @@ async function loadPlans(){
   const b=document.createElement("button");b.type="button";b.className="maya-sub-plan";
   b.innerHTML='<span></span><strong></strong><small></small>';
   b.querySelector("span").textContent=p.label;b.querySelector("strong").textContent="₹"+p.amount;
-  b.querySelector("small").textContent=p.days+" days";
+  const months=p.id==="yearly"?12:p.days/30;const saving=Math.max(0,Math.round((99*months-p.amount)/(99*months)*100));b.querySelector("small").textContent=p.days+" days"+(saving?" · Save "+saving+"%":"");
   b.onclick=()=>selectPlan(p);host.appendChild(b);
  });
 }
