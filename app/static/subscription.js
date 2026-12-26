@@ -220,37 +220,63 @@ function extractReceiptFields(rawText){
  const timeMatch=text.match(/\b(?:[01]?\d|2[0-3]):[0-5]\d\s*(?:AM|PM)?\b|\b(?:0?[1-9]|[12]\d|3[01])[\/-](?:0?[1-9]|1[0-2])[\/-](?:20)?\d{2}\b/i);
  return {provider,name,time:timeMatch?timeMatch[0].trim():""};
 }
+let mayaOcrWorkerPromise=null;
+async function getFastOcrWorker(){
+ if(mayaOcrWorkerPromise)return mayaOcrWorkerPromise;
+ mayaOcrWorkerPromise=(async()=>{
+  await loadTesseract();
+  const hosts=["https://cdn.jsdelivr.net/npm","https://unpkg.com"];
+  let lastError;
+  for(const host of hosts){
+   try{
+    const worker=await Tesseract.createWorker("eng",1,{
+     workerPath:host+"/tesseract.js@5/dist/worker.min.js",
+     corePath:host+"/tesseract.js-core@5/tesseract-core.wasm.js",
+     langPath:"https://tessdata.projectnaptha.com/4.0.0"
+    });
+    await worker.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"});
+    return worker;
+   }catch(e){lastError=e}
+  }
+  throw lastError||new Error(T("ocrFailed"));
+ })().catch(e=>{mayaOcrWorkerPromise=null;throw e});
+ return mayaOcrWorkerPromise;
+}
 async function ocr(file){
- await loadTesseract();
- const hosts=["https://cdn.jsdelivr.net/npm","https://unpkg.com"];
  let lastError;
- for(const host of hosts){
-  let worker=null;
-  try{
-   worker=await Tesseract.createWorker("eng",1,{
-    workerPath:host+"/tesseract.js@5/dist/worker.min.js",
-    corePath:host+"/tesseract.js-core@5/tesseract-core.wasm.js",
-    langPath:"https://tessdata.projectnaptha.com/4.0.0"
-   });
-   const images=await makeOcrCanvases(file),candidates=[],recognized=[];
-   for(let i=0;i<images.length;i++){
-    const canvas=images[i] instanceof HTMLCanvasElement?images[i]:null;
-    if(!canvas)continue;
+ try{
+  const worker=await getFastOcrWorker();
+  const images=await makeOcrCanvases(file);
+  const canvases=images.filter(x=>x instanceof HTMLCanvasElement);
+  if(!canvases.length)throw new Error("Image preprocessing failed");
+  const recognized=[],candidates=[];
+  // Fast path: one OCR pass on the enhanced original-size image.
+  const first=await worker.recognize(canvases[0]);
+  if(first?.data?.text)recognized.push(first.data.text);
+  const firstAmount=amountFromOcrResult(first,canvases[0]);
+  if(firstAmount)candidates.push(firstAmount);
+  let fields=extractReceiptFields(recognized.join("\n"));
+  // Only run slower recovery passes when the first read missed the required
+  // merchant text or exact amount. Keep the worker alive for the next upload.
+  if(!candidates.length||!recognized.join("\n").includes("MAYABANDHAN")){
+   for(let i=1;i<canvases.length;i++){
     for(const psm of ["6","11"]){
      await worker.setParameters({tessedit_pageseg_mode:psm,preserve_interword_spaces:"1"});
-     const result=await worker.recognize(canvas);
+     const result=await worker.recognize(canvases[i]);
      if(result?.data?.text)recognized.push(result.data.text);
-     const candidate=amountFromOcrResult(result,canvas);
+     const candidate=amountFromOcrResult(result,canvases[i]);
      if(candidate)candidates.push(candidate);
+     const allText=recognized.join("\n");
+     if(candidates.length&&allText.includes("MAYABANDHAN"))break;
     }
+    if(candidates.length&&recognized.join("\n").includes("MAYABANDHAN"))break;
    }
-   candidates.sort((a,b)=>b.score-a.score);
-   if(!candidates.length)throw new Error("Payment amount could not be identified");
-   const best=candidates[0],fields=extractReceiptFields(recognized.join("\n"));
-   return "PAYMENT_PROVIDER="+fields.provider+"\nPAYMENT_NAME="+fields.name+"\nPAYMENT_TIME="+fields.time+"\nAMOUNT=₹"+String(best.value)+"\n"+recognized.join("\n").slice(0,10000);
-  }catch(e){lastError=e}
-  finally{if(worker){try{await worker.terminate()}catch(e){}}}
- }
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  if(!candidates.length)throw new Error("Payment amount could not be identified");
+  fields=extractReceiptFields(recognized.join("\n"));
+  return "PAYMENT_PROVIDER="+fields.provider+"\nPAYMENT_NAME="+fields.name+"\nPAYMENT_TIME="+fields.time+"\nAMOUNT=₹"+String(candidates[0].value)+"\n"+recognized.join("\n").slice(0,10000);
+ }catch(e){lastError=e}
  throw new Error(T("ocrFailed")+(lastError&&lastError.message?" ("+lastError.message+")":""));
 }
 function progress(p,label){$("#mayaSubProgress").classList.remove("hidden");$("#mayaSubProgressText").textContent=label;$("#mayaSubProgressBar").style.width=Math.max(0,Math.min(100,p))+"%";}
