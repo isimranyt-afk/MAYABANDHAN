@@ -125,7 +125,8 @@ async function loadTesseract(){
  throw lastError||new Error(T("ocrFailed"));
 }
 async function makeOcrImages(file){
- const bitmap=await createImageBitmap(file);
+ let bitmap;
+ try{bitmap=await createImageBitmap(file)}catch(e){return [file]}
  const scale=Math.min(2.5,Math.max(1,1800/Math.max(bitmap.width,bitmap.height)));
  const width=Math.round(bitmap.width*scale),height=Math.round(bitmap.height*scale);
  const base=document.createElement("canvas");base.width=width;base.height=height;
