@@ -137,6 +137,11 @@ body.admin-open #panel{min-height:100svh}
     <p class="qa-muted">সদস্যের নাম, UID, প্ল্যান, শুরু ও মেয়াদ শেষ হওয়ার সময় এখানে দেখা যাবে।</p>
     <div id="subAdminList" class="qa-muted">Subscription list loading…</div>
   </section>
+  <section class="qa-card" id="subscriptionReviewCard">
+    <h2>Payment Screenshot Review</h2>
+    <p class="qa-muted">যেসব স্ক্রিনশট আপলোড হয়েছে কিন্তু স্বয়ংক্রিয় যাচাই শেষ হয়নি, সেগুলো দেখে সঠিক Amount/Plan মিলিয়ে Approve বা Reject করুন।</p>
+    <div id="subPendingUploads" class="qa-muted">Pending screenshot loading…</div>
+  </section>
   <section class="qa-card" id="subscriptionGrantCard">
     <h2>ফ্রিতে সাবস্ক্রিপশন দিন</h2>
     <p class="qa-muted">যে সদস্যকে ফ্রি সাবস্ক্রিপশন দিতে চান, তার UID লিখুন। এটি আলাদা ম্যানেজমেন্ট অপশন।</p>
@@ -188,11 +193,35 @@ $('subCancelButton').onclick=async()=>{
  try{await req('/api/admin/subscriptions/'+encodeURIComponent(uid),{method:'DELETE'});$('subCancelStatus').textContent='সাবস্ক্রিপশন বাতিল হয়েছে।';$('subCancelUid').value='';await loadSubscriptions()}
  catch(e){$('subCancelStatus').textContent=e.message}finally{$('subCancelButton').disabled=false}
 };
+
+async function loadPendingPayments(){
+ const host=$('subPendingUploads');if(!host)return;host.textContent='Pending screenshot loading…';
+ try{
+  const data=await req('/api/admin/subscription-uploads');const uploads=data.uploads||[];host.replaceChildren();
+  if(!uploads.length){host.textContent='কোনো Pending Payment Screenshot নেই।';return}
+  uploads.forEach(item=>{
+   const row=document.createElement('article');row.style.cssText='display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid #ffffff22';
+   const img=document.createElement('img');img.src='/api/admin/subscription-uploads/'+encodeURIComponent(item.id)+'/image';img.alt='Payment screenshot';img.style.cssText='width:100px;max-height:160px;object-fit:contain;background:#fff;border-radius:8px';img.onerror=()=>{img.alt='Image unavailable'};
+   const info=document.createElement('div');info.style.cssText='min-width:0;display:grid;gap:7px';
+   const title=document.createElement('strong');title.textContent=(item.name||'নাম নেই')+' · UID: '+item.user_id;
+   const date=document.createElement('small');date.textContent='Uploaded: '+new Date(item.created*1000).toLocaleString();
+   const reason=document.createElement('small');reason.textContent=item.failure_reason||'OCR review required';
+   const select=document.createElement('select');select.style.cssText='width:100%;padding:10px;border-radius:9px;background:#10162f;color:#fff;border:1px solid #ffffff44';
+   [['monthly','১ মাস · ₹99'],['two_months','২ মাস · ₹179'],['three_months','৩ মাস · ₹249'],['six_months','৬ মাস · ₹399'],['yearly','১ বছর · ₹499']].forEach(([v,label])=>{const op=document.createElement('option');op.value=v;op.textContent=label;select.append(op)});
+   const actions=document.createElement('div');actions.className='qa-actions';
+   const approve=document.createElement('button');approve.type='button';approve.textContent='Approve & Activate';
+   approve.onclick=async()=>{if(!confirm('স্ক্রিনশট যাচাই করে '+select.options[select.selectedIndex].text+' চালু করবেন?'))return;approve.disabled=true;try{await req('/api/admin/subscription-uploads/'+encodeURIComponent(item.id)+'/approve?plan_id='+encodeURIComponent(select.value),{method:'POST'});await loadPendingPayments();await loadSubscriptions()}catch(e){alert(e.message);approve.disabled=false}};
+   const reject=document.createElement('button');reject.type='button';reject.textContent='Reject';reject.style.background='linear-gradient(110deg,#ffb1b1,#ff7777)';
+   reject.onclick=async()=>{if(!confirm('এই পেমেন্ট স্ক্রিনশট Reject করবেন?'))return;reject.disabled=true;try{await req('/api/admin/subscription-uploads/'+encodeURIComponent(item.id)+'/reject',{method:'POST'});await loadPendingPayments()}catch(e){alert(e.message);reject.disabled=false}};
+   actions.append(approve,reject);info.append(title,date,reason,select,actions);row.append(img,info);host.append(row);
+  });
+ }catch(e){host.textContent=e.message}
+}
 async function loadPanel(){
   try{const s=await req('/api/admin/stats');$('qaCount').textContent=s.qa_records??0;$('userCount').textContent=s.users??0;$('unknownCount').textContent=s.unknown??0}
   catch(e){$('singleStatus').textContent=e.message}
 }
-async function start(){$('loginBtn').disabled=true;$('sendOtp').disabled=true;try{const cfg=await req('/api/admin/config');if(cfg.email){$('email').value=cfg.email;$('setupEmail').value=cfg.email}const configured=!!cfg.password_configured;$('loginBtn').disabled=!configured;$('showSetup').textContent=configured?'পাসওয়ার্ড রিসেট করুন':'প্রথমে অ্যাডমিন পাসওয়ার্ড তৈরি করুন';$('loginMsg').textContent=configured?'অ্যাডমিন ইমেইল যাচাই হয়েছে। পাসওয়ার্ড দিয়ে লগইন করুন।':'এখনও অ্যাডমিন পাসওয়ার্ড সেট করা নেই। প্রথমে OTP যাচাই করে পাসওয়ার্ড তৈরি করুন।';$('sendOtp').disabled=false}catch(e){$('loginMsg').textContent='অ্যাডমিন সেটিংস লোড হয়নি: '+e.message}try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel();await loadBlueTickStatus();await loadSubscriptions()}}catch(e){}}
+async function start(){$('loginBtn').disabled=true;$('sendOtp').disabled=true;try{const cfg=await req('/api/admin/config');if(cfg.email){$('email').value=cfg.email;$('setupEmail').value=cfg.email}const configured=!!cfg.password_configured;$('loginBtn').disabled=!configured;$('showSetup').textContent=configured?'পাসওয়ার্ড রিসেট করুন':'প্রথমে অ্যাডমিন পাসওয়ার্ড তৈরি করুন';$('loginMsg').textContent=configured?'অ্যাডমিন ইমেইল যাচাই হয়েছে। পাসওয়ার্ড দিয়ে লগইন করুন।':'এখনও অ্যাডমিন পাসওয়ার্ড সেট করা নেই। প্রথমে OTP যাচাই করে পাসওয়ার্ড তৈরি করুন।';$('sendOtp').disabled=false}catch(e){$('loginMsg').textContent='অ্যাডমিন সেটিংস লোড হয়নি: '+e.message}try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel();await loadBlueTickStatus();await loadSubscriptions();await loadPendingPayments()}}catch(e){}}
 $('singleQaForm').addEventListener('submit',async e=>{
   e.preventDefault();const status=$('singleStatus');status.textContent='সেভ হচ্ছে…';
   try{const j=await req('/api/admin/answers',{method:'POST',body:JSON.stringify({question:$('singleQuestion').value,answer:$('singleAnswer').value})});status.textContent='সফল! প্রশ্ন–উত্তর যোগ হয়েছে। এই প্রশ্নের মোট উত্তর: '+j.answers_for_question;$('singleQuestion').value='';$('singleAnswer').value='';await loadPanel()}
