@@ -78,7 +78,7 @@ def _receipt_payment_timestamp(text):
     ist=timezone(timedelta(hours=5,minutes=30)); today=datetime.now(ist)
     value=re.sub(r"\s+"," ",str(text or "").replace("\u00a0"," "))
     patterns=[
-      (r"\b(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})[,| ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",["%d %b %Y %I:%M %p","%d %B %Y %I:%M %p","%d %b %Y %I:%M:%S %p","%d %B %Y %I:%M:%S %p"]),
+      (r"\b(\d{1,2}\s+[A-Za-z]{3,9},?\s+\d{4})[,| ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",["%d %b %Y %I:%M %p","%d %B %Y %I:%M %p","%d %b %Y %I:%M:%S %p","%d %B %Y %I:%M:%S %p"]),
       (r"\b([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})[,| ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",["%b %d %Y %I:%M %p","%B %d %Y %I:%M %p","%b %d, %Y %I:%M %p","%B %d, %Y %I:%M %p","%b %d %Y %I:%M:%S %p","%B %d %Y %I:%M:%S %p"]),
       (r"\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})[,| T]+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\b",["%d/%m/%Y %H:%M","%d-%m-%Y %H:%M","%d/%m/%Y %I:%M %p","%d-%m-%Y %I:%M %p","%d/%m/%y %H:%M","%d-%m-%y %H:%M","%d/%m/%y %I:%M %p","%d-%m-%y %I:%M %p","%d/%m/%Y %H:%M:%S","%d-%m-%Y %H:%M:%S"]),
       (r"\b(\d{4}-\d{2}-\d{2})[ T]+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\b",["%Y-%m-%d %H:%M","%Y-%m-%d %I:%M %p","%Y-%m-%d %H:%M:%S"])]
@@ -230,18 +230,14 @@ def create_router(db, require_user, require_admin):
         matched_name = _match_payee_name(text)
         if not matched_name:
             raise HTTPException(422, "প্রাপকের নাম মেলেনি")
-        # Accept common UPI receipt success labels, but never infer success from amount/name alone.
-        if not _has_success_status(text):
-            raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
         amount = _extract_payment_amount(text)
         if amount is None:
             raise HTTPException(422, "পেমেন্টের Amount পড়া যায়নি")
         plan = next((p for p in PLANS if p["amount"] == amount), None)
         if not plan:
             raise HTTPException(422, "Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি")
-        utr = _extract_utr(text)
-        if not utr:
-            raise HTTPException(422, "UTR Number পড়া যায়নি")
+        screenshot_hash = hashlib.sha256(raw).hexdigest()
+        utr = _extract_utr(text) or ("NO-UTR-" + screenshot_hash)
         c = db()
         now = time.time()
         try:
@@ -251,7 +247,6 @@ def create_router(db, require_user, require_admin):
                 raise HTTPException(410, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
             if not _payment_time_is_valid(text, session["last_activity"], now):
                 raise HTTPException(422, "পেমেন্টের Date/Time ২ ঘণ্টার সেশনের সঙ্গে মেলেনি বা পড়া যায়নি")
-            screenshot_hash = hashlib.sha256(raw).hexdigest()
             existing = c.execute("SELECT user_id FROM subscription_payments WHERE utr=? OR screenshot_hash=?", (utr, screenshot_hash)).fetchone()
             if existing:
                 raise HTTPException(409, "এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে")
@@ -352,9 +347,6 @@ def create_router(db, require_user, require_admin):
             if not matched_name:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("প্রাপকের নাম মেলেনি",upload_id)); c.commit()
                 raise HTTPException(422, "প্রাপকের নাম মেলেনি")
-            if not _has_success_status(text):
-                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্ট SUCCESS দেখাচ্ছে না",upload_id)); c.commit()
-                raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
             if not _payment_time_is_valid(text, session["last_activity"], now):
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্টের Date/Time ২ ঘণ্টার সেশনের সঙ্গে মেলেনি বা পড়া যায়নি",upload_id)); c.commit()
                 raise HTTPException(422, "পেমেন্টের Date/Time ২ ঘণ্টার সেশনের সঙ্গে মেলেনি বা পড়া যায়নি")
@@ -366,10 +358,7 @@ def create_router(db, require_user, require_admin):
             if not plan:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি",upload_id)); c.commit()
                 raise HTTPException(422, "Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি")
-            utr = _extract_utr(text)
-            if not utr:
-                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("UTR Number পড়া যায়নি",upload_id)); c.commit()
-                raise HTTPException(422, "UTR Number পড়া যায়নি")
+            utr = _extract_utr(text) or ("NO-UTR-" + upload["screenshot_hash"])
             duplicate = c.execute("SELECT 1 FROM subscription_payments WHERE utr=? OR screenshot_hash=?", (utr,upload["screenshot_hash"])).fetchone()
             if duplicate:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে",upload_id)); c.commit()
