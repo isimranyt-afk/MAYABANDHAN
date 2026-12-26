@@ -1646,3 +1646,17 @@ html body .maya-sub-modal>.maya-sub-panel{
 @media(max-width:620px){
  html body .maya-sub-modal>.maya-sub-panel{width:100%!important;border-radius:16px!important;padding-top:54px!important}
 }
+
+/* Clear, explicit payment screenshot preview and confirmation flow */
+.maya-sub-preview{margin:12px 0;padding:14px;border:1px solid #f0c5e6;border-radius:16px;background:#ffffff12;text-align:center}
+.maya-sub-preview.hidden{display:none!important}
+.maya-sub-preview p{margin:6px 0;color:#fff;font-size:13px;overflow-wrap:anywhere}
+.maya-sub-preview img{display:block;width:auto;max-width:100%;max-height:300px;object-fit:contain;margin:10px auto;border:2px solid #fff;border-radius:10px;background:#fff}
+.maya-sub-confirm{display:block;width:100%;min-height:48px;margin-top:10px;padding:12px 16px;border:0;border-radius:12px;background:linear-gradient(100deg,#2ecc71,#a8f0a1);color:#10391c;font-size:15px;font-weight:900}
+.maya-sub-confirm:disabled{opacity:.55;cursor:wait}
+.maya-sub-upload.hidden{display:none!important}
+
+/* Subscription/paywall dialog must sit above every app layer and return to the untouched origin view on close. */
+html>#mayaSubscriptionModal{position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid;place-items:center;isolation:isolate}
+html>#mayaSubscriptionModal.hidden{display:none!important}
+html>#mayaSubscriptionModal .maya-sub-panel{position:relative;z-index:1;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
