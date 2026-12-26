@@ -38,7 +38,7 @@ def _match_payee_name(text):
     )
     table = str.maketrans({
         "0":"o", "1":"i", "|":"i", "!":"i", "5":"s", "$":"s",
-        "8":"b", "6":"g", "rn":"m"
+        "8":"b", "6":"g"
     })
     def compact(value):
         value = str(value or "").lower().translate(table)
