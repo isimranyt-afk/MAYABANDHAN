@@ -115,9 +115,10 @@ def _extract_utr(text):
     """Extract a transaction reference only when OCR labels it as a UTR/UPI ID."""
     value = str(text or "").translate(_DIGITS)
     patterns = (
-        r"\bUTR(?:\s*(?:NO|NUMBER))?\s*[:#-]?\s*([A-Z0-9]{8,30})\b",
-        r"\bUPI\s+TRANSACTION\s+ID\s*[:#-]?\s*([A-Z0-9]{8,30})\b",
+        r"\bUTR(?:\s*(?:NO|NUMBER)\.? )?\s*[:#-]?\s*([A-Z0-9]{8,30})\b",
+        r"\bUPI\s+(?:TRANSACTION\s+ID|REF(?:ERENCE)?\s+NO\.? )\s*[:#-]?\s*([A-Z0-9]{8,30})\b",
         r"\bTRANSACTION\s+ID\s*[:#-]?\s*([A-Z0-9]{8,30})\b",
+        r"\bBANK\s+REF(?:ERENCE)?\s+NO\.?\s*[:#-]?\s*([A-Z0-9]{8,30})\b",
     )
     for pattern in patterns:
         match = re.search(pattern, value, re.I)
