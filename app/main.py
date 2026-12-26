@@ -4245,7 +4245,7 @@ def _ensure_referral_profile(c,user_id):
 
 def _sync_referral_reward_credits(c,user_id,paid_count):
     """Record each cumulative paid-referral subscription reward once: 3, 6 and 9."""
-    for milestone,months in ((3,1),(6,2),(9,3)):
+    for milestone,months in ((3,1),(6,2),(9,3),(12,4),(15,5),(18,6)):
         if paid_count>=milestone:
             c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
                 VALUES(?,?,?,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
@@ -4311,13 +4311,19 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
              'key':tier_names[i].lower().replace(' ','-')}
             for i,threshold in enumerate(thresholds)]
     next_badge=next((threshold for threshold in thresholds if threshold>signup_count),None)
+    reward_milestones=[(3,1),(6,2),(9,3),(12,4),(15,5),(18,6)]
+    next_reward=next((item for item in reward_milestones if item[0]>paid_count),None)
     result={'ok':True,'link':f"{str(request.base_url).rstrip('/')}/r/{token}",
             'total_referrals':signup_count,'successful_signups':signup_count,
             'paid_subscribers':paid_count,'reward_months':int(earned['months'] or 0),
             'rank':rank,'tier':own_tier,'verified':own_profile['verified'],
             'me':own_profile,'leaderboard':leaderboard,'own_rank':rank,'badges':badges,
             'next_badge_at':next_badge,'referrals_to_next_badge':max(0,next_badge-signup_count) if next_badge is not None else 0,
-            'payment_rewards_ready':False,'reward_credit_only':True}
+            'payment_rewards_ready':False,'reward_credit_only':True,
+            'next_paid_reward_at':next_reward[0] if next_reward else None,
+            'paid_referrals_to_next_reward':max(0,next_reward[0]-paid_count) if next_reward else 0,
+            'paid_reward_months':next_reward[1] if next_reward else None,
+            'paid_reward_progress':min(paid_count,18)}
     c.close()
     # Names and avatar URLs are public leaderboard data; never let a client cache stale profile edits.
     response.headers['Cache-Control']='no-store, no-cache, must-revalidate, max-age=0'
