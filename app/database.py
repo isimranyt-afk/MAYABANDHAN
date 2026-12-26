@@ -53,6 +53,7 @@ TABLES = {
     "user_avatar_choices": "app_user_avatar_choices",
     "admin_drafts": "app_admin_drafts",
     "announcements": "app_announcements",
+    "notifications": "app_notifications",
     "qa_features": "app_qa_features",
     "qa_feature_df": "app_qa_feature_df",
 }
@@ -65,10 +66,10 @@ CONFLICT_KEYS = {
 }
 GENERATED_ID_TABLES = {
     "live_messages", "friend_requests", "user_statuses", "story_interactions",
-    "messages", "unknown", "admin_drafts", "announcements",
+    "messages", "unknown", "admin_drafts", "announcements", "notifications",
 }
-REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger','admin_blue_ticks','profile_photos','user_avatar_choices','subscription_sessions','subscriptions','subscription_payments','subscription_uploads','subscription_grants'})
-OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger','app_admin_blue_ticks','app_user_avatar_choices','app_subscription_sessions','app_subscriptions','app_subscription_payments','app_subscription_uploads','app_subscription_grants')
+REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger','admin_blue_ticks','profile_photos','user_avatar_choices','subscription_sessions','subscriptions','subscription_payments','subscription_uploads','subscription_grants','notifications'})
+OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger','app_admin_blue_ticks','app_user_avatar_choices','app_subscription_sessions','app_subscriptions','app_subscription_payments','app_subscription_uploads','app_subscription_grants','app_notifications')
 
 
 def postgres_enabled() -> bool:
@@ -294,6 +295,8 @@ def init_postgres():
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_content_prefix ON app_live_messages(content text_pattern_ops)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_created ON app_live_messages(created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_messages_created ON app_messages(created)")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_notifications (id BIGSERIAL PRIMARY KEY, user_id TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', created DOUBLE PRECISION NOT NULL, read_at DOUBLE PRECISION, unique_key TEXT NOT NULL, UNIQUE(user_id,unique_key))""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_notifications_user_created ON app_notifications(user_id,created DESC)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_status_created ON app_friend_requests(status, created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_sender_receiver_status_created ON app_friend_requests(sender_id, receiver_id, status, created)")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_admin_blue_ticks (user_id TEXT PRIMARY KEY, granted_at DOUBLE PRECISION NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE)""")
