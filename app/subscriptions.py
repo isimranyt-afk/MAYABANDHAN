@@ -3,7 +3,7 @@
 This module performs heuristic OCR-text matching for user-uploaded payment receipts.
 It is intentionally explicit that receipt text matching is not bank-side settlement proof.
 """
-import os, re, time, secrets, asyncio, hashlib
+import os, re, time, secrets, asyncio, hashlib, subprocess
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
 from fastapi.responses import Response
@@ -19,6 +19,27 @@ PAYEE_NAMES = ("MAYABANDHAN",)
 MAX_UPLOAD = 8 * 1024 * 1024
 RETENTION = 24 * 60 * 60
 WINDOW = 2 * 60 * 60
+
+
+def _ocr_screenshot(raw):
+    """Run one native Tesseract OCR pass on the uploaded receipt bytes."""
+    try:
+        result = subprocess.run(
+            ["tesseract", "stdin", "stdout", "-l", "eng", "--oem", "1", "--psm", "6"],
+            input=bytes(raw), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            timeout=20, check=False,
+            env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+        )
+    except FileNotFoundError:
+        raise HTTPException(503, "সার্ভারের OCR চালু নেই")
+    except subprocess.TimeoutExpired:
+        raise HTTPException(422, "স্ক্রিনশট পড়তে বেশি সময় লাগছে; পরিষ্কার ছবি দিয়ে আবার চেষ্টা করুন")
+    if result.returncode != 0:
+        raise HTTPException(422, "স্ক্রিনশটের তথ্য পড়া যায়নি")
+    text = result.stdout.decode("utf-8", errors="replace").strip()
+    if not text:
+        raise HTTPException(422, "স্ক্রিনশটের তথ্য পড়া যায়নি")
+    return text
 
 def _norm(value):
     return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
@@ -205,7 +226,6 @@ def create_router(db, require_user, require_admin):
     async def subscription_verify_upload(user_id: str, upload_id: str, request: Request,
             ocr_text: str = Form(""), plan_id: str = Form("")):
         require_user(request, user_id)
-        text = (ocr_text or "").strip()
         c = db()
         try:
             now = time.time()
@@ -215,7 +235,9 @@ def create_router(db, require_user, require_admin):
             if upload["status"] != "pending": raise HTTPException(409, "এই স্ক্রিনশটের যাচাই ইতিমধ্যে সম্পন্ন হয়েছে")
             plan = next((p for p in PLANS if p["id"] == plan_id), None)
             if not plan: raise HTTPException(400, "নির্বাচিত Subscription Plan পাওয়া যায়নি")
-            if not text or len(text)>12000:
+            # OCR runs on the server from the stored original image; client text is ignored.
+            text = _ocr_screenshot(upload["screenshot_data"])
+            if len(text)>12000:
                 raise HTTPException(422, "স্ক্রিনশটের তথ্য পড়া যায়নি")
             # Require the exact uppercase English merchant name anywhere in OCR text.
             # Prefixes/suffixes and any UPI app/layout are allowed.
