@@ -68,7 +68,7 @@ def init_schema(db):
     c.commit()
     c.close()
 
-def create_router(db, require_user):
+def create_router(db, require_user, require_admin):
     router = APIRouter()
 
     @router.get("/api/subscription/plans")
@@ -170,5 +170,43 @@ def create_router(db, require_user):
                     "message": "Subscription চালু হয়েছে"}
         finally:
             c.close()
+
+
+    @router.get("/api/admin/subscriptions")
+    def admin_subscriptions(request: Request):
+        require_admin(request)
+        c = db()
+        now = time.time()
+        rows = c.execute("""SELECT s.user_id,s.plan_id,s.started_at,s.expires_at,s.source,u.name
+            FROM subscriptions s LEFT JOIN users u ON u.id=s.user_id
+            ORDER BY s.expires_at DESC""").fetchall()
+        active = sum(1 for row in rows if float(row["expires_at"] or 0) > now)
+        c.close()
+        return {"ok": True, "total": len(rows), "active": active,
+                "subscriptions": [dict(row) for row in rows]}
+
+    @router.post("/api/admin/subscriptions/grant/{user_id}")
+    def admin_grant_subscription(user_id: str, request: Request):
+        require_admin(request)
+        c = db()
+        exists = c.execute("SELECT id FROM users WHERE id=?", (user_id,)).fetchone()
+        if not exists:
+            c.close()
+            raise HTTPException(404, "UID পাওয়া যায়নি")
+        expiry = _activate(c, user_id, "admin_free_month", 30, "admin", secrets.token_hex(12))
+        c.commit()
+        c.close()
+        return {"ok": True, "expires_at": expiry}
+
+    @router.delete("/api/admin/subscriptions/{user_id}")
+    def admin_cancel_subscription(user_id: str, request: Request):
+        require_admin(request)
+        c = db()
+        cur = c.execute("DELETE FROM subscriptions WHERE user_id=?", (user_id,))
+        c.commit()
+        c.close()
+        if not cur.rowcount:
+            raise HTTPException(404, "Active subscription পাওয়া যায়নি")
+        return {"ok": True}
 
     return router
