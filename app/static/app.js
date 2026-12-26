@@ -150,6 +150,7 @@ function referralTierIcon(tier){
 function appendReferralIdentity(container,user,{official=false}={}) {
  if(!container||!user)return;
  if(official){const v=document.createElement('i');v.className='live-verified-badge';v.textContent='✓';v.setAttribute('aria-label','Verified official account');container.appendChild(v);return}
+ if(user.admin_verified){const v=document.createElement('i');v.className='live-verified-badge referral-tick admin-blue-tick';v.textContent='✓';v.setAttribute('aria-label','Admin verified');container.appendChild(v);return}
  const referral=!!user.referral_verified,quiz=!!user.quiz_verified;
  if(referral||quiz){const v=document.createElement('i');v.className='live-verified-badge '+(referral&&quiz?'combined-tick':referral?'referral-tick':'quiz-tick');v.textContent='✓';v.setAttribute('aria-label',referral&&quiz?'Referral and Quiz verified':referral?'Referral verified':'Quiz verified');container.appendChild(v);return}
  const tier=String(user.membership_tier||'').trim();

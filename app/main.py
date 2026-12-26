@@ -4174,8 +4174,7 @@ def _referral_public_badges(c):
     """Return referral-count tier and rolling Top-10 verification for public profiles."""
     rows=c.execute("""SELECT u.id,u.created,COUNT(DISTINCT r.referred_id) AS signup_count,
         SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count,
-        EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified,
-        EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND NOT b.active) AS admin_revoked
+        EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id GROUP BY u.id,u.created""").fetchall()
     ranked=sorted(rows,key=lambda x:(-int(x['signup_count'] or 0),float(x['created'] or 0),str(x['id'])))
@@ -4185,7 +4184,7 @@ def _referral_public_badges(c):
         admin_verified=bool(row['admin_verified'])
         result[str(row['id'])]={'membership_tier':_referral_tier(count),
             'referral_rank':rank,
-            'referral_verified':bool(admin_verified or (not bool(row['admin_revoked']) and count>0 and rank<=10)),
+            'referral_verified':bool(count>0 and rank<=10),
             'admin_verified':admin_verified,
             'referral_count':count,'paid_referrals':int(row['paid_count'] or 0)}
     _ensure_quiz_schema(c,seed_bank=False)
@@ -4236,8 +4235,7 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
     rows=c.execute("""SELECT u.id,u.name,u.created,COUNT(DISTINCT r.referred_id) AS signup_count,
         SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count,
         EXISTS(SELECT 1 FROM user_statuses s WHERE s.user_id=u.id AND s.expires>?) AS has_status,
-        EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified,
-        EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND NOT b.active) AS admin_revoked
+        EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id
         GROUP BY u.id,u.name,u.created""",(time.time(),)).fetchall()
@@ -4260,7 +4258,7 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
         paid=int(row['paid_count'] or 0)
         leaderboard.append({'user_id':row['id'],'rank':i,'name':row['name'] or 'বন্ধু',
             'referrals':signup_count,'paid_subscribers':paid,'successful_signups':signup_count,
-            'tier':_referral_tier(signup_count),'has_status':bool(row['has_status']),'verified':bool(row['admin_verified'] or (not bool(row['admin_revoked']) and signup_count>0 and i<=10)),
+            'tier':_referral_tier(signup_count),'has_status':bool(row['has_status']),'verified':bool(row['admin_verified'] or (signup_count>0 and i<=10)),
             'admin_verified':bool(row['admin_verified']),'quiz_verified':quiz_flags.get(str(row['id']),False),
             'avatar':avatar_map.get(str(row['id'])) or _default_user_avatar(row['id']),'avatar_url':_leader_avatar_url(row['id'])})
     own_row=next((row for row in rows if row['id']==user_id),None)
@@ -4268,8 +4266,8 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
     own_tier=_referral_tier(signup_count)
     own_profile={'user_id':user_id,'name':(own_row['name'] if own_row else '') or 'বন্ধু',
         'rank':rank,'paid_subscribers':paid_count,'successful_signups':signup_count,
-        'tier':own_tier,'verified':bool((own_row and own_row['admin_verified']) or (not bool(own_row and own_row['admin_revoked']) and signup_count>0 and rank and rank<=10)),
-        'admin_verified':bool(own_row and own_row['admin_verified']),'quiz_verified':quiz_flags.get(str(user_id),False),
+        'tier':own_tier,'verified':bool((own_row and own_row['admin_verified']) or (signup_count>0 and rank and rank<=10)),
+        'admin_verified':bool(own_row and own_row['admin_verified']),'referral_verified':bool(signup_count>0 and rank and rank<=10),'quiz_verified':quiz_flags.get(str(user_id),False),
         'avatar':avatar_map.get(str(user_id)) or _default_user_avatar(user_id),'avatar_url':_leader_avatar_url(user_id)}
     thresholds=[0,1,3,5,8,12,15,18,20]
     tier_names=['Starter Member','Light Member','Superstar Member','Silver','Gold','Diamond','Ultra','Premium Ultra','Super Ultra']
@@ -6730,9 +6728,9 @@ def get_quiz_leaderboard(user_id:str,request:Request):
             p=folder/(key+'.'+ext)
             if p.is_file():return f"/api/public/profile/{uid}/avatar?v={p.stat().st_mtime_ns}"
         return ''
-    board=[{'user_id':r['id'],'rank':i+1,'name':r['name'] or 'বন্ধু','points':int(r['points'] or 0),'has_status':bool(r['has_status']),'quiz_verified':verified.get(str(r['id']),False),'referral_verified':ref_badges.get(str(r['id']),{}).get('referral_verified',False),'membership_tier':ref_badges.get(str(r['id']),{}).get('membership_tier','Starter Member'),'avatar':avatars.get(str(r['id'])) or _default_user_avatar(r['id']),'avatar_url':avatar_url(r['id'])} for i,r in enumerate(rows[:200])]
+    board=[{'user_id':r['id'],'rank':i+1,'name':r['name'] or 'বন্ধু','points':int(r['points'] or 0),'has_status':bool(r['has_status']),'admin_verified':ref_badges.get(str(r['id']),{}).get('admin_verified',False),'quiz_verified':verified.get(str(r['id']),False),'referral_verified':ref_badges.get(str(r['id']),{}).get('referral_verified',False),'membership_tier':ref_badges.get(str(r['id']),{}).get('membership_tier','Starter Member'),'avatar':avatars.get(str(r['id'])) or _default_user_avatar(r['id']),'avatar_url':avatar_url(r['id'])} for i,r in enumerate(rows[:200])]
     own=next((r for r in rows if str(r['id'])==user_id),None)
-    me={'rank':rank,'points':int(own['points'] or 0) if own else 0,'quiz_verified':verified.get(user_id,False),'referral_verified':ref_badges.get(user_id,{}).get('referral_verified',False)}
+    me={'rank':rank,'points':int(own['points'] or 0) if own else 0,'admin_verified':ref_badges.get(user_id,{}).get('admin_verified',False),'quiz_verified':verified.get(user_id,False),'referral_verified':ref_badges.get(user_id,{}).get('referral_verified',False)}
     c.close();return {'ok':True,'me':me,'leaderboard':board}
 
 _seen_route_keys = set()
