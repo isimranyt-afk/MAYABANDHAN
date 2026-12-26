@@ -193,7 +193,7 @@ function previewSelectedFile(file){
  const preview=$("#mayaSubPreview"),img=$("#mayaSubPreviewImage"),name=$("#mayaSubFileName"),confirm=$("#mayaSubConfirmUpload");
  if(!file){preview.classList.add("hidden");return}
  $("#mayaSubMessage").textContent="";$("#mayaSubProgress").classList.add("hidden");$("#mayaSubProgressBar").style.width="0%";
- confirm.disabled=false;confirm.textContent=T("confirmUpload");confirm.onclick=()=>submit(selectedFile);$("#mayaSubFile").disabled=false;
+ confirm.disabled=false;confirm.textContent=T("confirmUpload");confirm.onclick=()=>submit(selectedFile);
  if((file.type&&!file.type.startsWith("image/"))||(!file.type&&!/\.(jpe?g|png|webp|gif|bmp)$/i.test(file.name||""))){$("#mayaSubMessage").textContent=T("uploadFailed");preview.classList.add("hidden");return}
  if(file.size>8*1024*1024){$("#mayaSubMessage").textContent=localError("ছবির সাইজ ৮ MB-এর মধ্যে রাখুন");preview.classList.add("hidden");return}
  if(img.dataset.objectUrl)URL.revokeObjectURL(img.dataset.objectUrl);
