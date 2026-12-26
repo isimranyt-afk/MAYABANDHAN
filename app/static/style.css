@@ -1731,3 +1731,10 @@ html:has(#authView:not(.hidden)) #homeActionRow,html:has(#launchSplash:not(.hidd
 .home-action-row .home-action-button:last-child{border-right:0!important}
 .home-action-row .home-live-camera{display:inline-block;filter:sepia(1) saturate(8) hue-rotate(315deg) brightness(1.05);font-size:23px;line-height:1}
 .profile-url-copy{display:block;width:100%;margin:9px 0;padding:10px 12px;border:1px solid #555;border-radius:10px;background:#111;color:#fff;font:700 12px system-ui,sans-serif}
+
+/* Home dock: solid black background with visible short English labels. */
+.home-action-row{background:#000!important;background-image:none!important;border-color:#333!important}
+.home-action-row .home-action-button,.home-action-row .home-action-empty{background:#000!important;color:#fff!important;border-color:#333!important}
+.home-action-row .home-live-camera{display:inline-block;filter:sepia(1) saturate(8) hue-rotate(315deg) brightness(1.08);font-size:23px;line-height:1}
+.home-live-action::before,.home-live-action::after{content:none!important;display:none!important}
+.profile-url-copy{display:block;width:100%;margin:10px 0;padding:10px 12px;border:1px solid #555;border-radius:10px;background:#111;color:#fff;font:700 12px system-ui,sans-serif}
