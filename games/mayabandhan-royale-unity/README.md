@@ -1,4 +1,4 @@
-# MAYABANDHAN ROYALE — Unity source import
+# Battle Island Mobile — Unity source import
 
 This folder contains the Unity 2022.3 LTS+ prototype source imported from [ebito-coder/battle-island-mobile](https://github.com/ebito-coder/battle-island-mobile).
 
@@ -6,14 +6,14 @@ This folder contains the Unity 2022.3 LTS+ prototype source imported from [ebito
 
 This is source code, not a compiled Android APK or WebGL build. The upstream project is a playable prototype with procedural placeholder geometry/art, not a finished production game with polished rigged characters or production assets. The existing MAYABANDHAN live game must remain available until a replacement build has been compiled and tested on actual devices.
 
-MIT license and upstream attribution are retained. Brand adaptation target: MAYABANDHAN ROYALE.
+MIT license and upstream attribution are retained. Brand adaptation target: Battle Island Mobile.
 
 ## Prepare the project
 
 1. Install Unity **2022.3.20f1** (or a compatible Unity 2022.3 LTS patch).
 2. Include the **WebGL Build Support** module for browser embedding. Include **Android Build Support**, Android SDK & NDK Tools, and OpenJDK if building an APK.
 3. Open this folder (`games/mayabandhan-royale-unity`) as the Unity project.
-4. Run **MAYABANDHAN ROYALE → Prepare Build Scene** from the Unity menu. This creates `Assets/Scenes/Main.unity` and registers it in Build Settings. The same setup can be run headlessly with:
+4. Run **Battle Island Mobile → Prepare Build Scene** from the Unity menu. This creates `Assets/Scenes/Main.unity` and registers it in Build Settings. The same setup can be run headlessly with:
    `Unity -batchmode -quit -projectPath . -executeMethod MayabandhanBuildSetup.PrepareProject -logFile -`
 5. Select the WebGL or Android platform in Build Profiles / Build Settings and build.
 
