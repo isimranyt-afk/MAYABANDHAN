@@ -163,12 +163,12 @@ async function ocr(file){
    });
    const collected=[];
    // Four focused OCR passes for faster verification.
-   const selectedImages=images.length>2?images.slice(1):images;
-   const modes=["6","11"];
-   for(let imageIndex=0;imageIndex<selectedImages.length;imageIndex++){
+   // Keep original, enhanced and thresholded variants; UPI apps use different colors/layouts.
+   const modes=["3","6","11","12"];
+   for(let imageIndex=0;imageIndex<images.length;imageIndex++){
     for(const mode of modes){
-     await worker.setParameters({tessedit_pageseg_mode:mode});
-     const result=await worker.recognize(selectedImages[imageIndex]);
+     await worker.setParameters({tessedit_pageseg_mode:mode,preserve_interword_spaces:"1"});
+     const result=await worker.recognize(images[imageIndex]);
      const recognized=String(result?.data?.text||"").trim();
      if(recognized&&!collected.includes(recognized))collected.push(recognized);
     }
