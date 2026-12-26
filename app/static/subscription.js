@@ -65,7 +65,7 @@ function ensureModal(){
    </div>
    <div class="maya-sub-qr-dots" id="mayaSubQrDots" aria-label="Select QR code"><button type="button" aria-label="QR 1"></button><button type="button" aria-label="QR 2"></button><button type="button" aria-label="QR 3"></button></div>
    <p class="maya-sub-qr-hint">${T("swipe")}</p>
-   <div class="maya-sub-picker-actions" id="mayaSubPickerActions"><label id="mayaSubCameraLabel" class="maya-sub-picker-btn">📷 ${T("camera")}<input id="mayaSubCamera" type="file" accept="image/*" capture="environment"></label><label id="mayaSubGalleryLabel" class="maya-sub-picker-btn">🖼️ ${T("gallery")}<input id="mayaSubGallery" type="file" accept="image/*"></label><label id="mayaSubFilesLabel" class="maya-sub-picker-btn">📁 ${T("files")}<input id="mayaSubFiles" type="file"></label></div>
+   <label class="maya-sub-picker-btn" id="mayaSubUploadLabel">${T("upload")}<input id="mayaSubFile" type="file" accept="image/*"></label>
    <section id="mayaSubPreview" class="maya-sub-preview hidden"><p id="mayaSubPreviewTitle">${T("preview")}</p><img id="mayaSubPreviewImage" alt="${T("preview")}"><p id="mayaSubFileName"></p><button id="mayaSubConfirmUpload" type="button" class="maya-sub-confirm">${T("confirmUpload")}</button></section>
    <div id="mayaSubProgress" class="maya-sub-progress hidden"><span id="mayaSubProgressText">${T("wait")}</span><div><i id="mayaSubProgressBar"></i></div></div>
    <p id="mayaSubMessage" role="status"></p>
@@ -102,7 +102,7 @@ async function loadPlans(){
 async function selectPlan(p){
  $("#mayaSubPlans").classList.add("hidden");$("#mayaSubPayment").classList.remove("hidden");
  $("#mayaSubSelected").textContent=planName(p)+" — ₹"+p.amount;
- $("#mayaSubMessage").textContent="";selectedFile=null;["#mayaSubCamera","#mayaSubGallery","#mayaSubFiles"].forEach(s=>{const el=$(s);el.value="";el.disabled=false;});$("#mayaSubPreview").classList.add("hidden");$("#mayaSubProgress").classList.add("hidden");$("#mayaSubPickerActions").classList.remove("hidden");$("#mayaSubBack").classList.remove("hidden");const ok=$("#mayaSubConfirmUpload");ok.textContent=T("confirmUpload");ok.onclick=()=>submit(selectedFile);ok.disabled=false;
+ $("#mayaSubMessage").textContent="";selectedFile=null;const picker=$("#mayaSubFile");picker.value="";picker.disabled=false;$("#mayaSubPreview").classList.add("hidden");$("#mayaSubProgress").classList.add("hidden");$("#mayaSubUploadLabel").classList.remove("hidden");$("#mayaSubBack").classList.remove("hidden");const ok=$("#mayaSubConfirmUpload");ok.textContent=T("confirmUpload");ok.onclick=()=>submit(selectedFile);ok.disabled=false;
  try{const uid=localStorage.getItem("maya_uid")||"";const r=await fetch("/api/subscription/session/"+encodeURIComponent(uid),{method:"POST",credentials:"same-origin",headers:authHeaders()});if(!r.ok)throw new Error("Please log in again");}
  catch(e){$("#mayaSubMessage").textContent=e.message;}
 }
@@ -192,7 +192,7 @@ async function ocr(file){
 function progress(p,label){$("#mayaSubProgress").classList.remove("hidden");$("#mayaSubProgressText").textContent=label;$("#mayaSubProgressBar").style.width=Math.max(0,Math.min(100,p))+"%";}
 async function submit(file){
  if(busy||!file)return;busy=true;const uid=localStorage.getItem("maya_uid")||"";
- const confirm=$("#mayaSubConfirmUpload"),pickers=["#mayaSubCamera","#mayaSubGallery","#mayaSubFiles"].map(s=>$(s));
+ const confirm=$("#mayaSubConfirmUpload"),pickers=[$("#mayaSubFile")];
  const postForm=(url,form,label)=>new Promise((resolve,reject)=>{
   const xhr=new XMLHttpRequest();xhr.open("POST",url);xhr.withCredentials=true;xhr.timeout=120000;
   const remember=localStorage.getItem("maya_remember_token");if(remember)xhr.setRequestHeader("X-Maya-Remember",remember);
@@ -228,7 +228,7 @@ async function submit(file){
    progress(100,T("done"));
    $("#mayaSubMessage").textContent=T("congrats")+" "+T("subscriptionSuccess");
    if(response.expires_at)setSubscriptionCountdown(response.expires_at);else await refreshSubscriptionCountdown();
-   $("#mayaSubPreviewTitle").textContent=T("congrats");$("#mayaSubPickerActions").classList.add("hidden");$("#mayaSubBack").classList.add("hidden");
+   $("#mayaSubPreviewTitle").textContent=T("congrats");$("#mayaSubUploadLabel").classList.add("hidden");$("#mayaSubBack").classList.add("hidden");
    confirm.textContent=T("closeSuccess");confirm.disabled=false;confirm.onclick=()=>$("#mayaSubscriptionModal").classList.add("hidden");
   }catch(verifyError){
    showPending("Automatic verification could not confirm this receipt. Admin review is pending.");
@@ -248,7 +248,7 @@ function previewSelectedFile(file){
  if(img.dataset.objectUrl)URL.revokeObjectURL(img.dataset.objectUrl);
  const url=URL.createObjectURL(file);img.src=url;img.dataset.objectUrl=url;name.textContent=file.name+" · "+(file.size/1024/1024).toFixed(2)+" MB";preview.classList.remove("hidden");
 }
-document.addEventListener("change",e=>{if(["mayaSubCamera","mayaSubGallery","mayaSubFiles"].includes(e.target?.id)){const file=e.target.files?.[0];if(file){["#mayaSubCamera","#mayaSubGallery","#mayaSubFiles"].forEach(s=>{const el=$(s);if(el!==e.target)el.value="";});previewSelectedFile(file);}}});
+document.addEventListener("change",e=>{if(e.target?.id==="mayaSubFile"){const file=e.target.files?.[0];if(file)previewSelectedFile(file);}});
 window.mayaRequireActiveSubscription=async function(){
  const uid=localStorage.getItem("maya_uid")||"";
  if(!uid)return false;
