@@ -1688,20 +1688,18 @@ body>#mayaSubscriptionModal .maya-sub-panel{position:relative!important;z-index:
 .notification-panel>header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #ffffff20}.notification-panel>header b{flex:1}.notification-panel>header button{border:0;background:transparent;color:#f4c8e7;font-weight:750}.notification-list{max-height:48vh;overflow:auto;padding:8px 12px}.notification-item{padding:11px 10px;border-bottom:1px solid #ffffff17;display:grid;grid-template-columns:26px 1fr;gap:8px}.notification-item.unread{background:#ffffff0b}.notification-item small{display:block;color:#cbb5d1;margin-top:4px;font-size:10px}.notification-empty{padding:22px;text-align:center;color:#cbb5d1}
 @media(max-width:620px){.home-action-row{gap:5px;margin:12px 0 16px}.home-action-button,.home-action-empty{height:60px}.home-action-button b{font-size:9px}.home-action-button>span{font-size:18px}.header-tools{max-width:65%;gap:5px}}
 
-/* Final fixed five-slot home shortcut dock. The launcher stays in the row and cannot be dragged. */
-#homeView{display:flex;flex-direction:column;min-height:calc(100dvh - 150px)}
-#homeView>.home-layout{order:1;flex:1 0 auto}
-#homeView>.home-action-row{order:2;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:8px!important;width:100%;box-sizing:border-box;padding:10px 12px calc(14px + env(safe-area-inset-bottom));margin:16px 0 0!important;border-top:1px solid #e7b5d733;background:linear-gradient(180deg,#1b1027cc,#160d22)}
-#homeView .home-action-button{position:relative!important;inset:auto!important;display:flex!important;width:100%!important;min-width:0!important;height:70px!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important;gap:5px!important;padding:7px 4px!important;border:1px solid #e9b6da!important;border-radius:13px 13px 8px 8px!important;clip-path:polygon(7% 0,93% 0,100% 16%,100% 100%,0 100%,0 16%)!important;background:linear-gradient(155deg,#56335f,#2a1a39 75%)!important;color:#fff1fa!important;box-shadow:0 5px 13px #0005,inset 0 1px #ffffff26!important;transform:none!important;touch-action:manipulation!important;user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}
-#homeView .home-action-button>span{font-size:20px!important;line-height:1!important}
-#homeView .home-action-button>b{display:block!important;font-size:clamp(8px,2.35vw,11px)!important;line-height:1.2!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important}
-#homeView .home-live-action{background:linear-gradient(155deg,#a83d72,#56234f 78%)!important;border-color:#ffc1df!important;box-shadow:0 0 14px #ed65b833,inset 0 1px #ffffff30!important}
-#homeView .home-action-empty{display:block!important;width:100%;height:70px!important;pointer-events:none}
-#homeView #liveUsersButton{position:relative!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;z-index:1!important;cursor:pointer!important}
-#homeView #liveUsersButton:active{transform:translateY(1px)!important}
-@media(max-width:620px){
- #homeView{min-height:calc(100dvh - 132px)}
- #homeView>.home-action-row{gap:5px!important;padding-left:9px;padding-right:9px}
- #homeView .home-action-button,#homeView .home-action-empty{height:64px!important}
- #homeView .home-action-button>span{font-size:18px!important}
-}
+
+/* Fixed bottom MAYABANDHAN navigation dock: five equal sections, thin dark dividers. */
+#homeActionRow.home-action-row{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:1200!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:stretch!important;gap:0!important;width:100%!important;min-height:66px!important;height:calc(66px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important;margin:0!important;padding:0 0 env(safe-area-inset-bottom)!important;border:1px solid #e8b4d5!important;border-left:0!important;border-right:0!important;border-bottom:0!important;border-radius:12px 12px 0 0!important;overflow:hidden!important;background:linear-gradient(180deg,#3b2449,#21142e)!important;box-shadow:0 -5px 20px #0008!important;user-select:none!important;-webkit-user-select:none!important}
+#homeActionRow>.home-action-button,#homeActionRow>.home-action-empty{position:relative!important;inset:auto!important;display:flex!important;min-width:0!important;width:100%!important;height:66px!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:4px!important;margin:0!important;padding:5px 3px!important;border:0!important;border-right:2px solid #09060f!important;border-radius:0!important;clip-path:none!important;background:linear-gradient(145deg,#54355f,#2c1b3a)!important;color:#fff0fb!important;box-shadow:none!important;transform:none!important;touch-action:manipulation!important;user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}
+#homeActionRow>.home-action-empty{display:block!important;background:linear-gradient(145deg,#392344,#21142e)!important;border-right:0!important;pointer-events:none!important}
+#homeActionRow>.home-action-button:nth-last-child(2){border-right:0!important}
+#homeActionRow>.home-action-button>span{font-size:21px!important;line-height:1!important}
+#homeActionRow>.home-action-button>b{display:block!important;max-width:100%!important;font-size:clamp(8px,2.5vw,11px)!important;line-height:1.15!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#homeActionRow>.home-live-action{background:linear-gradient(145deg,#9e2454,#571c54)!important;border-color:#09060f!important;box-shadow:inset 0 1px #ffffff30!important}
+#homeActionRow>.home-dock-home{background:linear-gradient(145deg,#22c96b,#087d43)!important;color:#fff!important}
+#homeView{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
+#chatView{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
+#homeActionRow button:active{filter:brightness(1.12)!important;transform:none!important}
+html:has(#authView:not(.hidden)) #homeActionRow,html:has(#launchSplash:not(.hidden)) #homeActionRow,html:has(#installGate:not(.hidden)) #homeActionRow{display:none!important}
+@media(max-width:620px){#homeActionRow.home-action-row{min-height:62px!important;height:calc(62px + env(safe-area-inset-bottom))!important}#homeActionRow>.home-action-button,#homeActionRow>.home-action-empty{height:62px!important}#homeActionRow>.home-action-button>span{font-size:19px!important}}
