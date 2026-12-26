@@ -98,7 +98,7 @@ async function load(silent=false){
   const paidCount=Number(data.paid_subscribers||0),target=Number(data.next_paid_reward_at||0),left=Number(data.paid_referrals_to_next_reward||0),months=Number(data.paid_reward_months||0);
   const progress=target?t.rewardProgress.replace('{count}',String(Math.min(paidCount,target))).replace('{target}',String(target)).replace('{left}',String(left)).replace('{months}',String(months)):t.rewardComplete;
   set('#refPaymentNotice',t.rewardInfo+' '+t.planInfo+' '+progress);
-  const left=Number(data.referrals_to_next_badge||0);set('#refBadgeNext',data.next_badge_at!==null&&data.next_badge_at!==undefined?t.next+': '+left+' / '+data.next_badge_at+' '+t.ref:(Number(data.paid_subscribers)>=20?'All 9 referral badges earned!':''));
+  const badgeLeft=Number(data.referrals_to_next_badge||0);set('#refBadgeNext',data.next_badge_at!==null&&data.next_badge_at!==undefined?t.next+': '+badgeLeft+' / '+data.next_badge_at+' '+t.ref:(Number(data.paid_subscribers)>=20?'All 9 referral badges earned!':''));
   const tierList=$('#refTierList');if(tierList)tierList.innerHTML=tierNames.map((name,i)=>'<div class="ref-tier-item">'+badgeIcon(i)+'<div><strong>'+safe(localTierName(name))+'</strong><small>'+thresholds[i]+' '+safe(t.paidMeta)+'</small></div></div>').join('');
   renderLeaderboard(data,t);
  }catch(e){
