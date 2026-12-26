@@ -63,10 +63,6 @@ def init_schema(db):
         user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
         days INTEGER NOT NULL, created REAL NOT NULL,
         PRIMARY KEY(user_id,source,source_id))""")
-    try:
-        c.execute("ALTER TABLE subscription_payments ADD COLUMN screenshot_hash TEXT")
-    except Exception:
-        pass
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_payments_hash ON subscription_payments(screenshot_hash)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_subscription_payments_user ON subscription_payments(user_id,created)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_subscriptions_expiry ON subscriptions(expires_at)")
