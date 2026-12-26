@@ -327,9 +327,11 @@ def init_postgres():
             expires_at DOUBLE PRECISION NOT NULL, source TEXT NOT NULL)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_subscription_payments (
             id TEXT PRIMARY KEY, user_id TEXT NOT NULL, utr TEXT NOT NULL UNIQUE,
-            amount INTEGER NOT NULL, recipient TEXT NOT NULL, status TEXT NOT NULL,
+            amount INTEGER NOT NULL, recipient TEXT NOT NULL, status TEXT NOT NULL, screenshot_hash TEXT,
             screenshot_path TEXT NOT NULL DEFAULT '', created DOUBLE PRECISION NOT NULL,
             delete_after DOUBLE PRECISION NOT NULL)""")
+        conn.execute("ALTER TABLE app_subscription_payments ADD COLUMN IF NOT EXISTS screenshot_hash TEXT")
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_app_subscription_payments_hash ON app_subscription_payments(screenshot_hash)")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_subscription_grants (
             user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
             days INTEGER NOT NULL, created DOUBLE PRECISION NOT NULL,
