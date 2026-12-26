@@ -164,11 +164,12 @@ async function loadSubscriptions(){
   const data=await req('/api/admin/subscriptions');
   $('subTotal').textContent=data.total??0;$('subActive').textContent=data.active??0;
   const list=$('subAdminList');list.replaceChildren();
-  const active=(data.subscriptions||[]).filter(item=>Number(item.expires_at)>Date.now()/1000);
-  if(!active.length){list.textContent='এখন কোনো Active Subscriber নেই।';return}
-  active.forEach(item=>{
+  const subscribers=data.subscriptions||[];
+  if(!subscribers.length){list.textContent='এখনও কেউ সাবস্ক্রিপশন নেয়নি।';return}
+  subscribers.forEach(item=>{
    const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:12px 0;border-bottom:1px solid #ffffff22';
-   const name=document.createElement('strong');name.textContent=(item.name||'নাম নেই')+' · UID: '+item.user_id;
+   const active=Number(item.expires_at)>Date.now()/1000;
+   const name=document.createElement('strong');name.textContent=(item.name||'নাম নেই')+' · UID: '+item.user_id+' · '+(active?'Active':'Expired');
    const details=document.createElement('span');details.textContent='Plan: '+item.plan_id+' · শুরু: '+new Date(item.started_at*1000).toLocaleString()+' · শেষ: '+new Date(item.expires_at*1000).toLocaleString();
    row.append(name,details);list.append(row);
   });
