@@ -15,7 +15,7 @@ PLANS = [
     {"id":"six_months","label":"6 Months","days":180,"amount":399},
     {"id":"yearly","label":"1 Year","days":365,"amount":499},
 ]
-PAYEE_NAMES = ("MAYABANDHAN", "IMRAN SHOP", "IMRAN SEKH")
+PAYEE_NAMES = ("MAYABANDHAN",)
 MAX_UPLOAD = 8 * 1024 * 1024
 RETENTION = 24 * 60 * 60
 WINDOW = 2 * 60 * 60
@@ -217,11 +217,10 @@ def create_router(db, require_user, require_admin):
             if not plan: raise HTTPException(400, "নির্বাচিত Subscription Plan পাওয়া যায়নি")
             if not text or len(text)>12000:
                 raise HTTPException(422, "স্ক্রিনশটের তথ্য পড়া যায়নি")
-            name_match = re.search(r"^PAYMENT_NAME=([^\r\n]{2,70})\s*$", text, re.I | re.M)
-            if not name_match or not re.search(r"[A-Za-z]{2,}", name_match.group(1)):
-                raise HTTPException(422, "পেমেন্টের প্রাপকের নাম পড়া যায়নি")
-            normalized_name = _norm(name_match.group(1))
-            if not any(normalized_name == _norm(payee) or _norm(payee) in normalized_name for payee in PAYEE_NAMES):
+            # The merchant marker may appear anywhere in the OCR text, with any
+            # prefix/suffix, spacing, punctuation, or letter case. Only English
+            # MAYABANDHAN is accepted; no UPI-provider or timestamp restriction.
+            if "mayabandhan" not in _norm(text):
                 raise HTTPException(422, "প্রাপকের নাম মেলেনি")
             amount_match = re.search(r"(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.\d{1,2})?)|\b([0-9,]+(?:\.\d{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", text, re.I)
             if not amount_match:
