@@ -448,12 +448,6 @@ def _insert_notification(c,user_id,kind,title,body='',unique_key=None,created=No
 def get_notifications(user_id:str,request:Request):
     require_user(request,user_id)
     c=db();now=time.time()
-    sub=c.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(user_id,)).fetchone()
-    active=bool(sub and float(sub['expires_at'] or 0)>now)
-    if not active:
-        from datetime import datetime,timezone,timedelta
-        day=datetime.fromtimestamp(now,timezone(timedelta(hours=5,minutes=30))).strftime('%Y-%m-%d')
-        _insert_notification(c,user_id,'subscription_reminder','Subscription Reminder','',f"subscription-reminder:{day}",now)
     announcements=c.execute('SELECT id,message,created FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 30').fetchall()
     for announcement in announcements:
         _insert_notification(c,user_id,'announcement','MAYABANDHAN Update',announcement['message'],f"announcement:{announcement['id']}",announcement['created'])
