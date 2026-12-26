@@ -504,7 +504,7 @@ def create_router(db, require_user, require_admin):
 
     def _admin_resolve_subscription_user(c, identifier):
         value = str(identifier or "").strip()
-        if re.fullmatch(r"\\d{6}", value):
+        if re.fullmatch(r"\d{6}", value):
             rows = c.execute("SELECT id FROM users WHERE id IN (SELECT user_id FROM auth_accounts) ORDER BY id").fetchall()
             used = set()
             for row in rows:
