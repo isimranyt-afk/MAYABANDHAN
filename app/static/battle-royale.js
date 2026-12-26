@@ -180,3 +180,44 @@ function vehicleFrame(){
 function installVehicleKey(){window.addEventListener('keydown',e=>{if(e.code==='KeyE'){if(activeVehicle)exitVehicle();else toggleVehicle()}});let last=0;function frame(t){if(t-last>15){vehicleFrame();last=t}requestAnimationFrame(frame)}requestAnimationFrame(frame)}
 function addVehiclePromptHint(){const hint=document.createElement('div');hint.textContent='Approach a vehicle and press E / DRIVE to enter';hint.style.cssText='position:absolute;left:50%;bottom:18px;transform:translateX(-50%);color:#fff;background:#101a20c9;padding:6px 10px;border-radius:9px;font:700 11px system-ui;z-index:10;pointer-events:none';$('#stage').append(hint)}
 addLandscapeDetails();addVehicles();setupVehicleControls();installVehicleKey();addVehiclePromptHint();
+
+/* MAYABANDHAN ROYALE: use the same live directory and friendship flags as the app. */
+let mayaInviteUsersCache=[],mayaInviteTab='all',mayaPendingInvite=null,mayaInviteBusy=false;
+function openMayaInvitePicker(){const p=$('#mayaInvitePicker');if(p)p.classList.remove('hidden');loadOnlineUsers()}
+function closeMayaInvitePicker(){$('#mayaInvitePicker')?.classList.add('hidden')}
+async function loadOnlineUsers(){
+ const box=$('#mayaInviteUsers');if(!box)return;box.replaceChildren(document.createTextNode('বন্ধুদের তালিকা লোড হচ্ছে…'));
+ try{
+  if(!onlineRoom)await createOnlineRoom();
+  const data=await roomApi('/api/live/users?language='+encodeURIComponent(localStorage.maya_language||'bn'));
+  myOnlineId=data.me?.id||myOnlineId;mayaInviteUsersCache=(data.users||[]).filter(u=>!u.is_official&&u.id!==myOnlineId);
+  renderMayaInviteUsers();
+ }catch(e){box.textContent=e.message||'তালিকা লোড করা যায়নি।'}
+}
+function renderMayaInviteUsers(){
+ const box=$('#mayaInviteUsers');if(!box)return;box.replaceChildren();
+ const list=mayaInviteTab==='friend'?mayaInviteUsersCache.filter(u=>u.is_friend):mayaInviteTab==='favorite'?mayaInviteUsersCache.filter(u=>u.is_favorite):mayaInviteUsersCache;
+ if(!list.length){const p=document.createElement('p');p.textContent=mayaInviteTab==='friend'?'এখনও কোনো Friend নেই।':mayaInviteTab==='favorite'?'Favorite তালিকায় কেউ নেই।':'এই মুহূর্তে কোনো ইউজার পাওয়া যায়নি।';box.append(p);return}
+ list.forEach(u=>{
+  const row=document.createElement('div');row.className='maya-invite-user';
+  const av=document.createElement('span');av.className='maya-invite-avatar';av.textContent=(u.name||'বন্ধু').trim().slice(0,1)||'👤';
+  const info=document.createElement('div');info.className='maya-invite-user-info';const name=document.createElement('b');name.textContent=u.name||'বন্ধু';const status=document.createElement('small');status.textContent=(u.online?'● Online':'○ Offline')+(u.is_friend?' · Friend':u.is_favorite?' · Favorite':'');info.append(name,status);
+  const btn=document.createElement('button');btn.type='button';btn.textContent='⚡ INVITE';btn.disabled=!!onlineRoom?.members?.some(m=>m.id===u.id)||mayaInviteBusy;
+  btn.onclick=async()=>{btn.disabled=true;try{if(!onlineRoom)await createOnlineRoom();await roomApi('/api/games/rooms/invite','POST',{room_id:onlineRoom.room_id,receiver_id:u.id});btn.textContent='SENT ✓'}catch(e){btn.disabled=false;btn.textContent='⚡ INVITE';setRoomMessage(e.message||'Invite পাঠানো যায়নি')}};row.append(av,info,btn);box.append(row);
+ });
+}
+async function pollIncomingInvites(){
+ try{
+  if(!myOnlineId){const me=await roomApi('/api/live/users');myOnlineId=me.me?.id||null}
+  const d=await roomApi('/api/games/incoming'),inv=(d.invites||[])[0];if(!inv)return;
+  if(mayaPendingInvite?.room_id===inv.room_id)return;
+  mayaPendingInvite=inv;$('#mayaIncomingName').textContent=(inv.from_name||'তোমার বন্ধু')+' তোমাকে ডাকছে';
+  $('#mayaIncomingInvite').classList.remove('hidden');
+  $('#mayaInviteAccept').onclick=async()=>{const btn=$('#mayaInviteAccept');btn.disabled=true;try{const r=await roomApi('/api/games/rooms/respond','POST',{room_id:inv.room_id,accept:true});onlineRoom=r.room;$('#mayaIncomingInvite').classList.add('hidden');mayaPendingInvite=null;$('#royaleLobby').classList.remove('hidden');$('#startRoom').disabled=onlineRoom.host_id!==myOnlineId||onlineRoom.members.length<2;await refreshOnlineRoom();if(onlineRoom.started_at){$('#royaleLobby').classList.add('hidden');startOnlineSync()}}catch(e){setRoomMessage(e.message);btn.disabled=false}};
+  $('#mayaInviteReject').onclick=async()=>{const btn=$('#mayaInviteReject');btn.disabled=true;try{await roomApi('/api/games/rooms/respond','POST',{room_id:inv.room_id,accept:false})}catch(e){}$('#mayaIncomingInvite').classList.add('hidden');mayaPendingInvite=null;btn.disabled=false};
+ }catch(e){}
+}
+$('#lobbyFriends').onclick=async()=>{if(!onlineRoom)await createOnlineRoom();openMayaInvitePicker();pollIncomingInvites()};
+$('#mayaInviteClose')?.addEventListener('click',closeMayaInvitePicker);
+$('#mayaInvitePicker')?.addEventListener('click',e=>{if(e.target.id==='mayaInvitePicker')closeMayaInvitePicker()});
+document.querySelectorAll('[data-maya-invite-tab]').forEach(b=>b.addEventListener('click',()=>{mayaInviteTab=b.dataset.mayaInviteTab;document.querySelectorAll('[data-maya-invite-tab]').forEach(x=>x.classList.toggle('active',x===b));renderMayaInviteUsers()}));
