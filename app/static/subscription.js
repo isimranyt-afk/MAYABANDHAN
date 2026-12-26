@@ -161,11 +161,13 @@ async function ocr(file){
     langPath:"https://tessdata.projectnaptha.com/4.0.0"
    });
    const collected=[];
-   const modes=["6","11","12"];
-   for(let imageIndex=0;imageIndex<images.length;imageIndex++){
+   // Four focused OCR passes for faster verification.
+   const selectedImages=images.length>2?images.slice(1):images;
+   const modes=["6","11"];
+   for(let imageIndex=0;imageIndex<selectedImages.length;imageIndex++){
     for(const mode of modes){
      await worker.setParameters({tessedit_pageseg_mode:mode});
-     const result=await worker.recognize(images[imageIndex]);
+     const result=await worker.recognize(selectedImages[imageIndex]);
      const recognized=String(result?.data?.text||"").trim();
      if(recognized&&!collected.includes(recognized))collected.push(recognized);
     }
