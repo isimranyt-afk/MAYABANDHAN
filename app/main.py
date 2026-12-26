@@ -4261,7 +4261,7 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
     avatar_map=_user_avatar_map(c)
     photo_versions=_profile_photo_versions(c)
     # Membership badges and leaderboard rank are based on verified signups.
-    # Paid subscriptions only unlock the separate 5/10/15-month reward milestones.
+    # Paid subscriptions unlock the separate 3/6/9-referral subscription rewards.
     rows=c.execute("""SELECT u.id,u.name,u.created,COUNT(DISTINCT r.referred_id) AS signup_count,
         SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count,
         EXISTS(SELECT 1 FROM user_statuses s WHERE s.user_id=u.id AND s.expires>?) AS has_status,
