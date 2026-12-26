@@ -115,13 +115,22 @@ def create_router(db, require_user, require_admin):
 
     @router.post("/api/subscription/upload/{user_id}")
     async def subscription_upload(user_id: str, request: Request,
-            screenshot: UploadFile = File(...), ocr_text: str = Form(...)):
+            screenshot: UploadFile = File(...), ocr_text: str = Form("")):
         require_user(request, user_id)
-        if not screenshot.content_type or not screenshot.content_type.startswith("image/"):
-            raise HTTPException(400, "শুধু পেমেন্টের ছবি আপলোড করুন")
+        # Android document providers sometimes omit or mislabel the MIME type.
+        # Validate the actual file signature instead of rejecting a valid Gallery image.
         raw = await screenshot.read(MAX_UPLOAD + 1)
         if not raw or len(raw) > MAX_UPLOAD:
             raise HTTPException(413, "ছবির সাইজ ৮ MB-এর মধ্যে রাখুন")
+        image_signatures = (
+            raw.startswith(b"\xff\xd8\xff"),                         # JPEG
+            raw.startswith(b"\x89PNG\r\n\x1a\n"),             # PNG
+            raw.startswith(b"RIFF") and raw[8:12] == b"WEBP",       # WebP
+            raw.startswith((b"GIF87a", b"GIF89a")),                 # GIF
+            raw.startswith(b"BM"),                                  # BMP
+        )
+        if not any(image_signatures):
+            raise HTTPException(400, "শুধু JPG, PNG, WEBP বা GIF পেমেন্টের ছবি আপলোড করুন")
         text = (ocr_text or "").strip()
         if len(text) > 12000:
             raise HTTPException(400, "পেমেন্টের তথ্য পড়া যায়নি")

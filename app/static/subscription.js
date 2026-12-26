@@ -114,10 +114,36 @@ async function open(){
  try{await fetch("/api/subscription/session/"+encodeURIComponent(uid),{method:"POST",credentials:"same-origin",headers:authHeaders()});await loadPlans();}
  catch(e){$("#mayaSubPlans").textContent=localError(e.message)||T("wait");}
 }
+async function loadTesseract(){
+ if(window.Tesseract)return;
+ const sources=["https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js","https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"];
+ let lastError;
+ for(const src of sources){
+  try{await new Promise((resolve,reject)=>{const s=document.createElement("script");const timer=setTimeout(()=>{s.remove();reject(new Error("OCR CDN timeout"))},18000);s.src=src;s.onload=()=>{clearTimeout(timer);resolve()};s.onerror=()=>{clearTimeout(timer);s.remove();reject(new Error("OCR CDN unavailable"))};document.head.appendChild(s)});if(window.Tesseract)return;}
+  catch(e){lastError=e}
+ }
+ throw lastError||new Error(T("ocrFailed"));
+}
 async function ocr(file){
- if(!window.Tesseract) await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";s.onload=resolve;s.onerror=()=>reject(new Error(T("ocrFailed")));document.head.appendChild(s)});
- const worker=await Tesseract.createWorker("eng");
- try{const result=await worker.recognize(file);return result.data.text||""}finally{await worker.terminate()}
+ await loadTesseract();
+ const hosts=["https://cdn.jsdelivr.net/npm","https://unpkg.com"];
+ let lastError;
+ for(const host of hosts){
+  let worker=null;
+  try{
+   worker=await Tesseract.createWorker("eng",1,{
+    workerPath:host+"/tesseract.js@5/dist/worker.min.js",
+    corePath:host+"/tesseract.js-core@5/tesseract-core.wasm.js",
+    langPath:"https://tessdata.projectnaptha.com/4.0.0"
+   });
+   const result=await worker.recognize(file);
+   const text=String(result?.data?.text||"").trim();
+   if(!text)throw new Error("OCR could not read screenshot");
+   return text;
+  }catch(e){lastError=e}
+  finally{if(worker){try{await worker.terminate()}catch(e){}}}
+ }
+ throw new Error(T("ocrFailed")+(lastError&&lastError.message?" ("+lastError.message+")":""));
 }
 function progress(p,label){$("#mayaSubProgress").classList.remove("hidden");$("#mayaSubProgressText").textContent=label;$("#mayaSubProgressBar").style.width=Math.max(0,Math.min(100,p))+"%";}
 async function submit(file){
@@ -125,14 +151,14 @@ async function submit(file){
  const confirm=$("#mayaSubConfirmUpload"),picker=$("#mayaSubFile");
  try{
   if(!uid)throw new Error(T("pleaseLogin"));
-  if(!file.type||!file.type.startsWith("image/"))throw new Error(T("uploadFailed"));
+  if((file.type&&!file.type.startsWith("image/"))||(!file.type&&!/\.(jpe?g|png|webp|gif|bmp)$/i.test(file.name||"")))throw new Error(T("uploadFailed"));
   if(file.size>8*1024*1024)throw new Error(localError("ছবির সাইজ ৮ MB-এর মধ্যে রাখুন"));
   confirm.disabled=true;picker.disabled=true;
   progress(5,T("readScreenshot"));
   const text=await ocr(file);
   progress(20,T("uploading"));
   const form=new FormData();form.append("screenshot",file,file.name||"payment-screenshot.jpg");form.append("ocr_text",text);
-  const xhr=new XMLHttpRequest();xhr.open("POST","/api/subscription/upload/"+encodeURIComponent(uid));xhr.withCredentials=true;const remember=localStorage.getItem("maya_remember_token");if(remember)xhr.setRequestHeader("X-Maya-Remember",remember);
+  const xhr=new XMLHttpRequest();xhr.open("POST","/api/subscription/upload/"+encodeURIComponent(uid));xhr.withCredentials=true;xhr.timeout=120000;const remember=localStorage.getItem("maya_remember_token");if(remember)xhr.setRequestHeader("X-Maya-Remember",remember);
   const response=await new Promise((resolve,reject)=>{
    xhr.upload.onprogress=e=>{if(e.lengthComputable){const pct=Math.round(e.loaded/e.total*100);progress(20+Math.round(pct*.55),pct>=100?T("verify"):T("uploading")+" "+pct+"%")}};
    xhr.onload=()=>{let d={};try{d=JSON.parse(xhr.responseText)}catch(e){};xhr.status>=200&&xhr.status<300?resolve(d):reject(new Error(localError(d.detail||T("paymentFailed"))))};
@@ -154,7 +180,7 @@ function previewSelectedFile(file){
  if(!file){preview.classList.add("hidden");return}
  $("#mayaSubMessage").textContent="";$("#mayaSubProgress").classList.add("hidden");$("#mayaSubProgressBar").style.width="0%";
  confirm.disabled=false;confirm.textContent=T("confirmUpload");confirm.onclick=()=>submit($("#mayaSubFile").files?.[0]);$("#mayaSubFile").disabled=false;
- if(!file.type||!file.type.startsWith("image/")){$("#mayaSubMessage").textContent=T("uploadFailed");preview.classList.add("hidden");return}
+ if((file.type&&!file.type.startsWith("image/"))||(!file.type&&!/\.(jpe?g|png|webp|gif|bmp)$/i.test(file.name||""))){$("#mayaSubMessage").textContent=T("uploadFailed");preview.classList.add("hidden");return}
  if(file.size>8*1024*1024){$("#mayaSubMessage").textContent=localError("ছবির সাইজ ৮ MB-এর মধ্যে রাখুন");preview.classList.add("hidden");return}
  if(img.dataset.objectUrl)URL.revokeObjectURL(img.dataset.objectUrl);
  const url=URL.createObjectURL(file);img.src=url;img.dataset.objectUrl=url;name.textContent=file.name+" · "+(file.size/1024/1024).toFixed(2)+" MB";preview.classList.remove("hidden");
