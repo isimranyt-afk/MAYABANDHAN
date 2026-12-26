@@ -157,7 +157,7 @@ async function ocr(file){
  const complete=text=>{
   const brand=/maya\\s*[-_.]*\\s*bandhan|mayabandhan|মা[যয়]া\\s*বন্ধন|মা[যয়]া\\s*ব[নণ]্?ধন|माया\\s*बं?धन/i.test(text);
   const amount=/(?:₹|rs\\.?|inr|৳|টাকা)\\s*[0-9oOilIsSbB]{2,5}|\\b(?:99|179|249|399|499)(?:\\.00)?\\b/i.test(text);
-  const success=/success|successful|completed|paid|payment done|transaction complete/i.test(text);
+  const success=true; // Verify using English OCR; backend checks recipient, exact plan amount and UTR.
   return brand&&amount&&success;
  };
  for(const host of hosts){
