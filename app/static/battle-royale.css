@@ -8,3 +8,19 @@
 
 .fighter-preview.four{filter:hue-rotate(220deg)}
 @media(max-height:700px){.character-card{padding:12px 10px}.fighter-choice{padding:6px 3px}.fighter-preview{width:40px;height:58px}.fighter-preview:before{width:23px;height:23px;left:7px}.character-grid{gap:6px}#playAsSelected{margin:9px auto 3px;padding:10px 16px}}
+
+/* Mobile control layout: reserve separate space for the joystick and action cluster. */
+*,*::before,*::after{-webkit-tap-highlight-color:transparent}
+#game,#stage,.touch,.touch *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+.touch{left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));height:124px;padding:0 4px;align-items:flex-end;gap:8px;z-index:12}
+.stick{flex:0 0 92px;width:92px;height:92px}
+.stick i{left:25px;top:25px;width:40px;height:40px}
+.actions{flex:1;min-width:0;display:flex;justify-content:flex-end;align-items:flex-end;gap:5px}
+.actions button{flex:0 1 44px;width:44px;height:44px;min-width:0;font-size:15px}
+.actions #voice{flex:0 1 44px;width:44px;height:44px;font-size:9px;padding:0}
+.actions #shoot{flex:0 0 62px;width:62px;height:62px;font-size:11px}
+.actions #aim{font-size:21px}
+#mayaVehiclePanel,#mayaVehicleEnter,#crouch{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#mayaVehiclePanel .touch{position:relative;left:auto;right:auto;bottom:auto;height:auto;padding:10px;min-width:58px}
+@media(max-width:380px){.touch{left:5px;right:5px;gap:5px}.stick{flex-basis:82px;width:82px;height:82px}.stick i{left:21px;top:21px}.actions{gap:3px}.actions button{flex-basis:39px;width:39px;height:39px}.actions #voice{flex-basis:39px;width:39px;height:39px}.actions #shoot{flex-basis:56px;width:56px;height:56px}}
+@media(min-width:800px){.touch{height:150px;padding:0 35px 12px}.stick{width:120px;height:120px;flex-basis:120px}.stick i{left:35px;top:35px;width:48px;height:48px}.actions{flex:0 0 auto;gap:9px}.actions button{width:60px;height:60px;flex-basis:60px}.actions #voice{width:52px;height:52px;flex-basis:52px}.actions #shoot{width:88px;height:88px;flex-basis:88px}}
