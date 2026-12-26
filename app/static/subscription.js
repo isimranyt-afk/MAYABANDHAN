@@ -171,6 +171,45 @@ function makeOcrCanvases(file){
   load().catch(reject);
  });
 }
+function amountFromOcrResult(result,canvas){
+ const words=(result?.data?.words||[]).filter(w=>String(w.text||"").trim()&&w.bbox);
+ if(!words.length)return null;
+ const ctx=canvas.getContext("2d",{willReadFrequently:true});
+ const candidates=[];
+ const numeric=/^([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\\.([0-9]{1,2}))?$/;
+ const currency=/₹|rs\\.?|inr|rupees?/i;
+ const labels=/amount|paid|total/i;
+ const boxCenter=w=>(w.bbox.x0+w.bbox.x1)/2;
+ for(let i=0;i<words.length;i++){
+  const w=words[i],raw=String(w.text||"").trim(),clean=raw.replace(/[₹,]/g,"").replace(/^(?:rs\\.?|inr)/i,"").replace(/(?:rs\\.?|inr)$/i,"");
+  const m=clean.match(numeric);if(!m)continue;
+  const value=Number(clean.replace(/,/g,""));if(!Number.isFinite(value)||value<=0||value>10000000)continue;
+  const cy=(w.bbox.y0+w.bbox.y1)/2,h=Math.max(1,w.bbox.y1-w.bbox.y0);
+  let hasCurrency=currency.test(raw),hasLabel=false,nearCurrency=false;
+  for(let k=0;k<words.length;k++){
+   if(k===i)continue;
+   const other=words[k],oy=(other.bbox.y0+other.bbox.y1)/2;
+   if(Math.abs(oy-cy)>Math.max(h,other.bbox.y1-other.bbox.y0)*.8)continue;
+   const ot=String(other.text||"").trim();
+   if(labels.test(ot)&&Math.abs(boxCenter(other)-boxCenter(w))<h*12)hasLabel=true;
+   if(currency.test(ot)&&Math.abs(boxCenter(other)-boxCenter(w))<h*2.5)nearCurrency=true;
+  }
+  hasCurrency=hasCurrency||nearCurrency;
+  if(!hasCurrency&&!hasLabel)continue;
+  const x0=Math.max(0,Math.floor(w.bbox.x0)),y0=Math.max(0,Math.floor(w.bbox.y0));
+  const x1=Math.min(canvas.width,Math.ceil(w.bbox.x1)),y1=Math.min(canvas.height,Math.ceil(w.bbox.y1));
+  let dark=0,total=0;
+  if(x1>x0&&y1>y0){
+   const data=ctx.getImageData(x0,y0,x1-x0,y1-y0).data;
+   for(let p=0;p<data.length;p+=4){if((data[p]+data[p+1]+data[p+2])/3<145)dark++;total++;}
+  }
+  const density=total?dark/total:0,confidence=Math.max(0,Number(w.confidence)||0);
+  const score=(hasCurrency?10000:0)+(hasLabel?2500:0)+h*18+density*2200+confidence*2;
+  candidates.push({value,score,raw});
+ }
+ candidates.sort((a,b)=>b.score-a.score);
+ return candidates[0]||null;
+}
 async function ocr(file){
  await loadTesseract();
  const hosts=["https://cdn.jsdelivr.net/npm","https://unpkg.com"];
@@ -183,18 +222,21 @@ async function ocr(file){
     corePath:host+"/tesseract.js-core@5/tesseract-core.wasm.js",
     langPath:"https://tessdata.projectnaptha.com/4.0.0"
    });
-   const images=await makeOcrCanvases(file),results=[];
+   const images=await makeOcrCanvases(file),candidates=[];
    for(let i=0;i<images.length;i++){
-    for(const psm of (i===0?["6","11"]:["6","11"])){
+    const canvas=images[i] instanceof HTMLCanvasElement?images[i]:null;
+    if(!canvas)continue;
+    for(const psm of ["6","11"]){
      await worker.setParameters({tessedit_pageseg_mode:psm,preserve_interword_spaces:"1"});
-     const result=await worker.recognize(images[i]);
-     const recognized=String(result?.data?.text||"").trim();
-     if(recognized)results.push(recognized);
+     const result=await worker.recognize(canvas);
+     const candidate=amountFromOcrResult(result,canvas);
+     if(candidate)candidates.push(candidate);
     }
    }
-   const combined=[...new Set(results)].join("\n");
-   if(!combined)throw new Error("OCR could not read screenshot");
-   return combined;
+   candidates.sort((a,b)=>b.score-a.score);
+   if(!candidates.length)throw new Error("Bold payment amount could not be identified");
+   const best=candidates[0];
+   return "₹"+String(best.value);
   }catch(e){lastError=e}
   finally{if(worker){try{await worker.terminate()}catch(e){}}}
  }
