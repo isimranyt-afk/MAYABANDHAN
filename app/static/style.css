@@ -1593,3 +1593,28 @@ body>#userStoryViewer.user-story-viewer{position:fixed!important;inset:0!importa
 .maya-live-call-participant-avatar .live-verified-badge {
   width:14px!important;height:14px!important;font-size:9px!important;
 }
+
+
+/* MAYABANDHAN subscription screen */
+.maya-sub-modal{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:env(safe-area-inset-top) 12px 24px;background:#10091deF;box-sizing:border-box}
+.maya-sub-modal.hidden{display:none!important}
+.maya-sub-panel{position:relative;width:min(100%,620px);min-height:calc(100dvh - 24px);margin:8px auto 0;padding:22px 16px 28px;border:1px solid #ffffff25;border-radius:22px;background:linear-gradient(155deg,#382044,#1c1428 65%,#151020);color:#fff;box-sizing:border-box;box-shadow:0 20px 70px #0009}
+.maya-sub-panel header{text-align:center;padding:12px 28px 18px}.maya-sub-panel header small{color:#f0b8e4;font-weight:900;letter-spacing:2px}.maya-sub-panel h2{font-size:clamp(23px,6vw,32px);margin:8px 0;color:#ffe0f2}
+.maya-sub-close{position:absolute;right:12px;top:10px;width:38px;height:38px;border:0;border-radius:50%;background:#ffffff1b;color:#fff;font-size:27px;z-index:2}
+.maya-sub-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.maya-sub-plan{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0;padding:16px 13px;border:1px solid #e6b3df66;border-radius:16px;background:linear-gradient(135deg,#57345f,#30203f);color:#fff;text-align:left}
+.maya-sub-plan strong{font-size:25px;color:#ffe0a8}.maya-sub-plan small{color:#e5cce5}
+.maya-sub-payment{padding:4px 2px}.maya-sub-payment h3{text-align:center;color:#ffe0f2}.maya-sub-payment p{font-size:13px;line-height:1.7;color:#f3e7f3}
+.maya-sub-qr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.maya-sub-qr-grid figure{margin:0;min-width:0;padding:8px;border:1px solid #ffffff25;border-radius:12px;background:#fff;color:#28172e;text-align:center}
+.maya-sub-qr-grid img{display:block;width:100%;aspect-ratio:1;object-fit:contain}.maya-sub-qr-grid figcaption{font-size:10px;font-weight:800;overflow-wrap:anywhere;padding-top:5px}
+.maya-sub-upload{display:block;padding:15px;border-radius:13px;background:linear-gradient(100deg,#f0b8df,#ffe0b4);color:#321a37;text-align:center;font-weight:900}
+.maya-sub-upload input{display:block;width:100%;margin-top:8px;font-size:12px}
+.maya-sub-progress{margin:14px 0;color:#ffe4f3;font-size:13px;font-weight:750}.maya-sub-progress>div{height:9px;margin-top:8px;border-radius:20px;background:#ffffff2c;overflow:hidden}.maya-sub-progress i{display:block;width:0;height:100%;background:linear-gradient(90deg,#e99bce,#ffe0a8);transition:width .2s}
+.maya-sub-secondary{margin-top:12px;padding:10px 18px;border:1px solid #ffffff4a;border-radius:10px;background:#ffffff12;color:#fff}
+#mayaSubMessage{min-height:22px;color:#b8ffc7;font-weight:800;text-align:center}
+.user-story-section{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.user-story-section .user-story-title{flex:0 0 100%}
+.user-story-section #userAddStatus,.user-story-section #userUpdatePlan{flex:1 1 calc(50% - 4px);width:auto;min-width:0;box-sizing:border-box}
+.user-story-section #userUpdatePlan{background:linear-gradient(100deg,#654078,#3d2755);border:1px solid #e7b8df;color:#fff}
+@media(max-width:360px){.maya-sub-plans{grid-template-columns:1fr}.maya-sub-panel{padding:18px 11px}.maya-sub-qr-grid{gap:5px}.maya-sub-qr-grid figure{padding:5px}.maya-sub-qr-grid figcaption{font-size:8px}}
