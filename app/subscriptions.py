@@ -3,7 +3,7 @@
 This module performs heuristic OCR-text matching for user-uploaded payment receipts.
 It is intentionally explicit that receipt text matching is not bank-side settlement proof.
 """
-import os, re, time, secrets, asyncio, hashlib
+import os, re, time, secrets, asyncio, hashlib, unicodedata
 from difflib import SequenceMatcher
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
@@ -17,7 +17,7 @@ PLANS = [
     {"id":"six_months","label":"6 Months","days":180,"amount":399},
     {"id":"yearly","label":"1 Year","days":365,"amount":499},
 ]
-PAYEE_NAMES = ("MAYABANDHAN", "IMRAN SHOP", "IMRAN SEKH")
+PAYEE_NAMES = ("MAYABANDHAN",)
 MAX_UPLOAD = 8 * 1024 * 1024
 RETENTION = 24 * 60 * 60
 WINDOW = 2 * 60 * 60
@@ -26,26 +26,40 @@ def _norm(value):
     return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
 
 def _match_payee_name(text):
-    """Find one of the three approved payees anywhere in OCR text, including split lines."""
-    table = str.maketrans({"0":"o","1":"i","|":"i","5":"s","8":"b"})
-    clean = lambda value: re.sub(r"[^a-z0-9]", "", str(value or "").lower().translate(table))
-    normalized = clean(text)
-    if not normalized:
-        return None
-    for name in PAYEE_NAMES:
-        target = clean(name)
-        if target in normalized:
-            return name
-        # Compact sliding windows tolerate line breaks, punctuation and OCR substitutions.
-        for size in range(max(1, len(target)-2), len(target)+3):
-            for start in range(0, max(0, len(normalized)-size+1)):
-                if SequenceMatcher(None, target, normalized[start:start+size]).ratio() >= 0.88:
-                    return name
+    """Match MAYABANDHAN only, anywhere in OCR text and across spacing/punctuation."""
+    raw = str(text or "").lower()
+    # Normalize Bengali, Devanagari and Arabic-Indic spellings to one canonical token.
+    variants = (
+        "mayabandhan", "maya bandhan", "maya-bandhan", "maya_bandhan",
+        "মায়াবন্ধন", "মায়াবন্ধন", "মায়া বন্ধন", "মায়া বন্ধন",
+        "মায়াবন্ধন", "মায়াবন্ধন", "মায়া-বন্ধন", "মায়া-বন্ধন",
+        "मायाबंधन", "मायाबन्धन", "माया बंधन", "माया बन्धन",
+        "مایابندھن", "مایا بندھن",
+    )
+    table = str.maketrans({
+        "0":"o", "1":"i", "|":"i", "!":"i", "5":"s", "$":"s",
+        "8":"b", "6":"g", "rn":"m"
+    })
+    def compact(value):
+        value = str(value or "").lower().translate(table)
+        return re.sub(r"[^a-z0-9\u0980-\u09ff\u0900-\u097f\u0600-\u06ff]", "", value)
+    normalized = compact(raw)
+    for variant in variants:
+        target = compact(variant)
+        if target and target in normalized:
+            return "MAYABANDHAN"
+    # OCR may split the brand across lines or confuse a small number of Latin glyphs.
+    target = "mayabandhan"
+    latin = re.sub(r"[^a-z0-9]", "", raw.translate(table))
+    for size in range(len(target)-2, len(target)+3):
+        for start in range(max(0, len(latin)-size+1)):
+            if SequenceMatcher(None, target, latin[start:start+size]).ratio() >= 0.91:
+                return "MAYABANDHAN"
     return None
 
 def _extract_payment_amount(text):
     """Read a known plan price across common UPI layouts and OCR currency-glyph errors."""
-    raw_text = str(text or "").translate(str.maketrans("०१२३४५६७८९", "0123456789"))
+    raw_text = "".join(str(unicodedata.digit(ch)) if ch.isdecimal() else ch for ch in str(text or ""))
     lines = [re.sub(r"\s+", " ", line).strip() for line in raw_text.splitlines() if line.strip()]
     valid = {int(plan["amount"]) for plan in PLANS}
     candidates = []
@@ -231,7 +245,7 @@ def create_router(db, require_user, require_admin):
 
     @router.get("/api/subscription/plans")
     def subscription_plans(request: Request):
-        return {"ok": True, "plans": PLANS, "payee_names": list(PAYEE_NAMES),
+        return {"ok": True, "plans": PLANS, "payee_names": ["MAYABANDHAN"],
                 "qr_codes": ["/static/payment-qr-1.jpg", "/static/payment-qr-2.jpg", "/static/payment-qr-3.jpg"]}
 
     @router.post("/api/subscription/session/{user_id}")
