@@ -229,10 +229,10 @@ def create_router(db, require_user, require_admin):
             if not session or now-float(session["last_activity"]) > WINDOW:
                 raise HTTPException(410, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
             used = c.execute("SELECT 1 FROM subscription_payments WHERE screenshot_hash=? LIMIT 1", (digest,)).fetchone()
-            pending = c.execute("SELECT id,status FROM subscription_uploads WHERE screenshot_hash=?", (digest,)).fetchone()
+            pending = c.execute("SELECT id,status,user_id FROM subscription_uploads WHERE screenshot_hash=?", (digest,)).fetchone()
             if used: raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
             if pending:
-                if pending["status"] == "pending":
+                if pending["status"] == "pending" and pending["user_id"] == user_id:
                     return {"ok":True,"uploaded":True,"status":"pending","upload_id":pending["id"]}
                 raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
             upload_id = secrets.token_hex(16)
@@ -359,6 +359,18 @@ def create_router(db, require_user, require_admin):
             if not row: raise HTTPException(404,"আপলোড পাওয়া যায়নি")
             if row["status"]!="pending": raise HTTPException(409,"এই আপলোডের রিভিউ সম্পন্ন হয়েছে")
             expiry = _activate(c,row["user_id"],plan["id"],plan["days"],"admin_payment_review",upload_id)
+            referral = c.execute("SELECT referrer_id FROM referrals WHERE referred_id=?", (row["user_id"],)).fetchone()
+            if referral and referral["referrer_id"] and referral["referrer_id"] != row["user_id"]:
+                c.execute("UPDATE referrals SET status='paid',paid_at=? WHERE referred_id=? AND status!='paid'", (now,row["user_id"]))
+                paid = c.execute("SELECT COUNT(*) AS n FROM referrals WHERE referrer_id=? AND status='paid' AND paid_at IS NOT NULL", (referral["referrer_id"],)).fetchone()
+                count = int(paid["n"] or 0)
+                for milestone,months in ((3,1),(6,2),(9,3)):
+                    if count>=milestone:
+                        cur = c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
+                            VALUES(?,?,?,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
+                            (referral["referrer_id"],milestone,months,now))
+                        if cur.rowcount:
+                            _activate(c,referral["referrer_id"],f"referral_{milestone}",months*30,"referral",f"{milestone}:{referral['referrer_id']}")
             c.execute("UPDATE subscription_uploads SET status='approved',failure_reason='' WHERE id=?", (upload_id,))
             c.commit()
             print(f"[SUBSCRIPTION_REVIEW] admin-approved upload_id={upload_id} user_id={row['user_id']} plan={plan['id']}")
