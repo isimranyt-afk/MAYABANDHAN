@@ -585,7 +585,7 @@ function mayaShowIncomingCallPrompt(caller,kind){
   accept.onclick=()=>{try{mayaCallAudioContext?.resume?.().catch(()=>{});navigator.vibrate?.(0)}catch(e){}mayaCallRingtoneStop();finish(true)};
   actions.append(decline,accept);card.append(icon,title,name,detail,actions);overlay.appendChild(card);
   overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();decline.click()}});
-  document.body.appendChild(overlay);overlay.style.cssText='position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100vh!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow-y:auto!important;overscroll-behavior:contain!important;';accept.focus();
+  document.documentElement.appendChild(overlay);overlay.style.cssText='position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100vh!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow-y:auto!important;overscroll-behavior:contain!important;';accept.focus();
   try{navigator.vibrate?.([250,120,250,120,500])}catch(e){}
  });
 }
