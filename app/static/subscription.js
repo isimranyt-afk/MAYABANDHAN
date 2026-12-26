@@ -38,7 +38,7 @@ function applyPaymentLanguage(){
  const hint=modal.querySelector(".maya-sub-qr-hint");if(hint)hint.textContent=T("swipe");
  const caption=$("#mayaSubQrCaption");if(caption){const n=(caption.textContent.split(" ")[1]||"1").replace(/[^0-9]/g,"");caption.textContent=T("qrLabel")+" "+n+" / "+QR_DATA.length;}
  $("#mayaSubQrDownload").textContent=T("download");
- const upload=$("#mayaSubPickerActions");if(upload){upload.querySelector("#mayaSubCameraLabel").textContent="📷 "+T("camera");upload.querySelector("#mayaSubGalleryLabel").textContent="🖼️ "+T("gallery");upload.querySelector("#mayaSubFilesLabel").textContent="📁 "+T("files");}
+ const upload=$("#mayaSubPickerActions");if(upload){const setPickerLabel=(id,icon,label)=>{const el=upload.querySelector(id);if(el&&el.firstChild)el.firstChild.nodeValue=icon+" "+label;};setPickerLabel("#mayaSubCameraLabel","📷",T("camera"));setPickerLabel("#mayaSubGalleryLabel","🖼️",T("gallery"));setPickerLabel("#mayaSubFilesLabel","📁",T("files"));}
  $("#mayaSubBack").textContent=T("back");
  $("#mayaSubClose").setAttribute("aria-label",T("back"));
  $("#mayaSubQrSlider").setAttribute("aria-label",T("qrLabel"));
