@@ -142,7 +142,7 @@ function makeOcrCanvases(file){
     }
     const width=source.width||source.naturalWidth,height=source.height||source.naturalHeight;
     if(!width||!height)throw new Error("Image dimensions unavailable");
-    const scale=Math.min(3,Math.max(2,2200/Math.max(width,height)));
+    const scale=Math.min(1.8,Math.max(0.5,1800/Math.max(width,height)));
     const canvas=document.createElement("canvas");canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
     const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.drawImage(source,0,0,canvas.width,canvas.height);
@@ -231,7 +231,7 @@ async function getFastOcrWorker(){
    try{
     const worker=await Tesseract.createWorker("eng",1,{
      workerPath:host+"/tesseract.js@5/dist/worker.min.js",
-     corePath:host+"/tesseract.js-core@5/tesseract-core.wasm.js",
+     corePath:host+"/tesseract.js-core@5",
      langPath:"https://tessdata.projectnaptha.com/4.0.0"
     });
     await worker.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"});
@@ -250,7 +250,7 @@ async function ocr(file){
   const canvases=images.filter(x=>x instanceof HTMLCanvasElement);
   if(!canvases.length)throw new Error("Image preprocessing failed");
   const recognized=[],candidates=[];
-  // Fast path: one OCR pass on the enhanced original-size image.
+  // Fast path: one OCR pass on a bounded-resolution enhanced image; the core directory lets Tesseract select SIMD WASM where supported.
   const first=await worker.recognize(canvases[0]);
   if(first?.data?.text)recognized.push(first.data.text);
   const firstAmount=amountFromOcrResult(first,canvases[0]);
