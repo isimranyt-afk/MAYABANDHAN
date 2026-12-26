@@ -3267,6 +3267,16 @@ def setup(x:Setup,request:Request):
 async def chat(x:Chat,request:Request):
     chat_started=time.perf_counter()
     require_user(request,x.user_id)
+    access_db=db()
+    access_now=time.time()
+    access_sub=access_db.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(x.user_id,)).fetchone()
+    access_paid=bool(access_sub and float(access_sub["expires_at"] or 0)>access_now)
+    if not access_paid:
+        free_count=access_db.execute("SELECT COUNT(*) FROM messages WHERE user_id=? AND role='user' AND created>?",(x.user_id,access_now-86400)).fetchone()[0]
+        if int(free_count or 0)>=20:
+            access_db.close()
+            raise HTTPException(402,"আজকের ২০টি ফ্রি মেসেজ শেষ। Subscription নিন।")
+    access_db.close()
     supported_languages=('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as')
     if x.language not in supported_languages:
         raise HTTPException(400,'Unsupported language')
@@ -4033,6 +4043,11 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
 def send_live_message(x:LiveMessageCreate,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
+    access_db=db()
+    access_sub=access_db.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(me,)).fetchone()
+    access_db.close()
+    if not access_sub or float(access_sub["expires_at"] or 0)<=time.time():
+        raise HTTPException(402,"Live Chat মেসেজ পাঠাতে Subscription নিন।")
     content=x.content.strip()
     if not content: raise HTTPException(400,'মেসেজ লিখুন')
     if content.startswith(('MAYA_CALL_EVT:','MAYA_CALL_LOG:')): raise HTTPException(400,'Invalid message type')
