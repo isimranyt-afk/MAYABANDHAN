@@ -85,6 +85,8 @@ def _receipt_payment_timestamp(text):
     for pattern,formats in patterns:
       for m in re.finditer(pattern,value,re.I):
         raw=re.sub(r"\s+"," ",(m.group(1)+" "+m.group(2)).replace(","," ")).strip()
+        # OCR often joins the clock time and meridiem (e.g. 6:12pm).
+        raw=re.sub(r"(?i)(\d)(AM|PM)$",r"\1 \2",raw)
         for fmt in formats:
           try:return datetime.strptime(raw,fmt).replace(tzinfo=ist).timestamp()
           except ValueError:pass
