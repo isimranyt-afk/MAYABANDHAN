@@ -205,6 +205,172 @@ def create_router(db, require_user, require_admin):
             c.close()
 
 
+
+    @router.post("/api/subscription/receipt-upload/{user_id}")
+    async def subscription_receipt_upload(user_id: str, request: Request, screenshot: UploadFile = File(...)):
+        require_user(request, user_id)
+        raw = await screenshot.read(MAX_UPLOAD + 1)
+        if not raw or len(raw) > MAX_UPLOAD:
+            raise HTTPException(413, "ছবির সাইজ ৮ MB-এর মধ্যে রাখুন")
+        mime = None
+        if len(raw) >= 3 and raw[0:3] == bytes([255,216,255]): mime = "image/jpeg"
+        elif raw.startswith(bytes([137,80,78,71,13,10,26,10])): mime = "image/png"
+        elif raw.startswith(b"RIFF") and raw[8:12] == b"WEBP": mime = "image/webp"
+        elif raw.startswith((b"GIF87a",b"GIF89a")): mime = "image/gif"
+        elif raw.startswith(b"BM"): mime = "image/bmp"
+        if not mime:
+            raise HTTPException(400, "শুধু JPG, PNG, WEBP, GIF বা BMP পেমেন্টের ছবি আপলোড করুন")
+        digest = hashlib.sha256(raw).hexdigest()
+        c = db()
+        try:
+            now = time.time()
+            _cleanup(c, None)
+            session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
+            if not session or now-float(session["last_activity"]) > WINDOW:
+                raise HTTPException(410, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
+            used = c.execute("SELECT 1 FROM subscription_payments WHERE screenshot_hash=? LIMIT 1", (digest,)).fetchone()
+            pending = c.execute("SELECT id,status FROM subscription_uploads WHERE screenshot_hash=?", (digest,)).fetchone()
+            if used: raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
+            if pending:
+                if pending["status"] == "pending":
+                    return {"ok":True,"uploaded":True,"status":"pending","upload_id":pending["id"]}
+                raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
+            upload_id = secrets.token_hex(16)
+            c.execute("""INSERT INTO subscription_uploads
+                (id,user_id,screenshot_hash,screenshot_data,content_type,created,delete_after,status,failure_reason)
+                VALUES(?,?,?,?,?,?,?,'pending','')""",
+                (upload_id,user_id,digest,raw,mime,now,now+RETENTION))
+            c.commit()
+            print(f"[SUBSCRIPTION_UPLOAD] stored upload_id={upload_id} user_id={user_id} bytes={len(raw)}")
+            return {"ok":True,"uploaded":True,"status":"pending","upload_id":upload_id}
+        finally:
+            c.close()
+
+    @router.post("/api/subscription/verify-upload/{user_id}/{upload_id}")
+    async def subscription_verify_upload(user_id: str, upload_id: str, request: Request, ocr_text: str = Form("")):
+        require_user(request, user_id)
+        text = (ocr_text or "").strip()
+        c = db()
+        try:
+            now = time.time()
+            _cleanup(c, None)
+            upload = c.execute("SELECT * FROM subscription_uploads WHERE id=? AND user_id=?", (upload_id,user_id)).fetchone()
+            if not upload: raise HTTPException(404, "আপলোড করা স্ক্রিনশট পাওয়া যায়নি")
+            if upload["status"] != "pending": raise HTTPException(409, "এই স্ক্রিনশটের যাচাই ইতিমধ্যে সম্পন্ন হয়েছে")
+            session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
+            if not session or now-float(session["last_activity"]) > WINDOW:
+                raise HTTPException(410, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
+            if not text or len(text)>12000:
+                raise HTTPException(422, "স্ক্রিনশট আপলোড হয়েছে, কিন্তু লেখা পড়া যায়নি। অ্যাডমিন যাচাই করবেন।")
+            norm_text = _norm(text)
+            matched_name = next((n for n in PAYEE_NAMES if _norm(n) in norm_text), None)
+            if not matched_name:
+                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("প্রাপকের নাম মেলেনি",upload_id)); c.commit()
+                raise HTTPException(422, "প্রাপকের নাম মেলেনি")
+            if not re.search(r"\\b(success(?:ful)?|completed|paid)\\b", text, re.I):
+                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্ট SUCCESS দেখাচ্ছে না",upload_id)); c.commit()
+                raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
+            amount_match = re.search(r"(?:₹|rs\\.?|inr)\\s*([0-9,]+(?:\\.\\d{1,2})?)|\\b([0-9,]+(?:\\.\\d{1,2})?)\\s*(?:inr|rs\\.?|rupees?)\\b", text, re.I)
+            if not amount_match:
+                amount_match = re.search(r"(?:amount|paid|total)\\s*[:#-]?\\s*(?:₹|rs\\.?|inr)?\\s*([0-9,]+(?:\\.\\d{1,2})?)", text, re.I)
+            if not amount_match:
+                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্টের Amount পড়া যায়নি",upload_id)); c.commit()
+                raise HTTPException(422, "পেমেন্টের Amount পড়া যায়নি")
+            amount = int(float((amount_match.group(1) or amount_match.group(2)).replace(",","")))
+            plan = next((p for p in PLANS if p["amount"]==amount), None)
+            if not plan:
+                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি",upload_id)); c.commit()
+                raise HTTPException(422, "Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি")
+            utr_match = re.search(r"(?:UTR(?:\\s*No\\.?)?|UPI\\s*Ref(?:erence)?(?:\\s*No\\.?)?|Transaction\\s*ID|Txn\\s*ID)\\s*[:#-]?\\s*([A-Z0-9]{10,24})", text, re.I)
+            if not utr_match:
+                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("UTR Number পড়া যায়নি",upload_id)); c.commit()
+                raise HTTPException(422, "UTR Number পড়া যায়নি")
+            utr = utr_match.group(1).upper()
+            duplicate = c.execute("SELECT 1 FROM subscription_payments WHERE utr=? OR screenshot_hash=?", (utr,upload["screenshot_hash"])).fetchone()
+            if duplicate:
+                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে",upload_id)); c.commit()
+                raise HTTPException(409, "এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে")
+            c.execute("""INSERT INTO subscription_payments
+                (id,user_id,utr,amount,recipient,status,screenshot_hash,screenshot_path,created,delete_after)
+                VALUES(?,?,?,?,?,'matched',?,'',?,?)""",
+                (secrets.token_hex(16),user_id,utr,amount,matched_name,upload["screenshot_hash"],now,now+RETENTION))
+            expiry = _activate(c,user_id,plan["id"],plan["days"],"payment",utr)
+            referral = c.execute("SELECT referrer_id FROM referrals WHERE referred_id=?", (user_id,)).fetchone()
+            if referral and referral["referrer_id"] and referral["referrer_id"] != user_id:
+                c.execute("UPDATE referrals SET status='paid',paid_at=? WHERE referred_id=? AND status!='paid'", (now,user_id))
+                paid = c.execute("SELECT COUNT(*) AS n FROM referrals WHERE referrer_id=? AND status='paid' AND paid_at IS NOT NULL", (referral["referrer_id"],)).fetchone()
+                count = int(paid["n"] or 0)
+                for milestone,months in ((3,1),(6,2),(9,3)):
+                    if count>=milestone:
+                        cur = c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
+                            VALUES(?,?,?,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
+                            (referral["referrer_id"],milestone,months,now))
+                        if cur.rowcount:
+                            _activate(c,referral["referrer_id"],f"referral_{milestone}",months*30,"referral",f"{milestone}:{referral['referrer_id']}")
+            c.execute("UPDATE subscription_uploads SET status='verified',failure_reason='' WHERE id=?", (upload_id,))
+            c.commit()
+            print(f"[SUBSCRIPTION_VERIFY] verified upload_id={upload_id} user_id={user_id} plan={plan['id']}")
+            return {"ok":True,"uploaded":True,"status":"verified","plan":plan,"expires_at":expiry,"message":"Subscription চালু হয়েছে"}
+        finally:
+            c.close()
+
+    @router.get("/api/admin/subscription-uploads")
+    def admin_subscription_uploads(request: Request):
+        require_admin(request)
+        c = db()
+        try:
+            _cleanup(c,None)
+            rows = c.execute("""SELECT p.id,p.user_id,p.created,p.status,p.failure_reason,u.name,p.content_type
+                FROM subscription_uploads p LEFT JOIN users u ON u.id=p.user_id
+                WHERE p.status='pending' ORDER BY p.created DESC LIMIT 100""").fetchall()
+            return {"ok":True,"uploads":[dict(row) for row in rows]}
+        finally:
+            c.close()
+
+    @router.get("/api/admin/subscription-uploads/{upload_id}/image")
+    def admin_subscription_upload_image(upload_id: str, request: Request):
+        require_admin(request)
+        c = db()
+        try:
+            row = c.execute("SELECT screenshot_data,content_type FROM subscription_uploads WHERE id=?", (upload_id,)).fetchone()
+            if not row or not row["screenshot_data"]: raise HTTPException(404,"স্ক্রিনশট পাওয়া যায়নি")
+            return Response(content=bytes(row["screenshot_data"]),media_type=row["content_type"],headers={"Cache-Control":"no-store"})
+        finally:
+            c.close()
+
+    @router.post("/api/admin/subscription-uploads/{upload_id}/approve")
+    def admin_approve_subscription_upload(upload_id: str, request: Request):
+        require_admin(request)
+        plan_id = request.query_params.get("plan_id","monthly")
+        plan = next((p for p in PLANS if p["id"]==plan_id),None)
+        if not plan: raise HTTPException(400,"Invalid subscription plan")
+        c = db()
+        try:
+            row = c.execute("SELECT user_id,status FROM subscription_uploads WHERE id=?", (upload_id,)).fetchone()
+            if not row: raise HTTPException(404,"আপলোড পাওয়া যায়নি")
+            if row["status"]!="pending": raise HTTPException(409,"এই আপলোডের রিভিউ সম্পন্ন হয়েছে")
+            expiry = _activate(c,row["user_id"],plan["id"],plan["days"],"admin_payment_review",upload_id)
+            c.execute("UPDATE subscription_uploads SET status='approved',failure_reason='' WHERE id=?", (upload_id,))
+            c.commit()
+            print(f"[SUBSCRIPTION_REVIEW] admin-approved upload_id={upload_id} user_id={row['user_id']} plan={plan['id']}")
+            return {"ok":True,"expires_at":expiry,"plan":plan}
+        finally:
+            c.close()
+
+    @router.post("/api/admin/subscription-uploads/{upload_id}/reject")
+    def admin_reject_subscription_upload(upload_id: str, request: Request):
+        require_admin(request)
+        c = db()
+        try:
+            row = c.execute("SELECT status FROM subscription_uploads WHERE id=?", (upload_id,)).fetchone()
+            if not row: raise HTTPException(404,"আপলোড পাওয়া যায়নি")
+            if row["status"]!="pending": raise HTTPException(409,"এই আপলোডের রিভিউ সম্পন্ন হয়েছে")
+            c.execute("UPDATE subscription_uploads SET status='rejected',failure_reason='Admin rejected' WHERE id=?", (upload_id,))
+            c.commit()
+            return {"ok":True}
+        finally:
+            c.close()
+
     @router.get("/api/admin/subscriptions")
     def admin_subscriptions(request: Request):
         require_admin(request)
