@@ -1724,3 +1724,10 @@ body>#mayaSubscriptionModal .maya-sub-panel{position:relative!important;z-index:
 #homeActionRow button:active{filter:brightness(1.06)!important;transform:none!important}
 html:has(#authView:not(.hidden)) #homeActionRow,html:has(#launchSplash:not(.hidden)) #homeActionRow,html:has(#installGate:not(.hidden)) #homeActionRow,body:has(#homeView.hidden) #homeActionRow{display:none!important}
 @media(max-width:620px){#homeActionRow.home-action-row{height:calc(64px + env(safe-area-inset-bottom))!important}#homeActionRow>.home-action-button,#homeActionRow>.home-action-empty{height:64px!important}#homeActionRow>.home-action-button>span{font-size:26px!important;min-height:27px!important}#homeActionRow>.home-action-button>b{font-size:10px!important}}
+
+/* MAYABANDHAN home shortcut dock: solid black, fixed five-slot layout. */
+.home-action-row{background:#000!important;background-image:none!important;border-color:#252525!important}
+.home-action-row .home-action-button{background:#000!important;color:#fff!important;border-right:1px solid #333!important}
+.home-action-row .home-action-button:last-child{border-right:0!important}
+.home-action-row .home-live-camera{display:inline-block;filter:sepia(1) saturate(8) hue-rotate(315deg) brightness(1.05);font-size:23px;line-height:1}
+.profile-url-copy{display:block;width:100%;margin:9px 0;padding:10px 12px;border:1px solid #555;border-radius:10px;background:#111;color:#fff;font:700 12px system-ui,sans-serif}
