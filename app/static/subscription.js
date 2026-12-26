@@ -31,7 +31,7 @@ function applyPaymentLanguage(){
  $("#mayaSubTitle").textContent=T("choose");
  $("#mayaSubQrIntro").textContent=T("qrIntro");
  const hint=modal.querySelector(".maya-sub-qr-hint");if(hint)hint.textContent=T("swipe");
- const caption=$("#mayaSubQrCaption");if(caption){const n=(caption.textContent.match(/(\\d+)\\s*\\//)||[])[1]||"1";caption.textContent=T("qrLabel")+" "+n+" / "+QR_DATA.length;}
+ const caption=$("#mayaSubQrCaption");if(caption){const n=(caption.textContent.split(" ")[1]||"1").replace(/[^0-9]/g,"");caption.textContent=T("qrLabel")+" "+n+" / "+QR_DATA.length;}
  $("#mayaSubQrDownload").textContent=T("download");
  const upload=$("#mayaSubFile")?.parentElement;if(upload&&upload.firstChild)upload.firstChild.textContent=T("upload");
  $("#mayaSubBack").textContent=T("back");
