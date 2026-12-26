@@ -3,7 +3,7 @@
 This module performs heuristic OCR-text matching for user-uploaded payment receipts.
 It is intentionally explicit that receipt text matching is not bank-side settlement proof.
 """
-import os, re, time, secrets
+import os, re, time, secrets, asyncio
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
 
@@ -67,6 +67,22 @@ def init_schema(db):
     c.execute("CREATE INDEX IF NOT EXISTS idx_subscriptions_expiry ON subscriptions(expires_at)")
     c.commit()
     c.close()
+
+def purge_expired_screenshots(db):
+    c = db()
+    try:
+        _cleanup(c, None)
+        c.commit()
+    finally:
+        c.close()
+
+async def subscription_cleanup_loop(db):
+    while True:
+        try:
+            purge_expired_screenshots(db)
+        except Exception as exc:
+            print(f"[SUBSCRIPTION_CLEANUP] {type(exc).__name__}: {exc}")
+        await asyncio.sleep(3600)
 
 def create_router(db, require_user, require_admin):
     router = APIRouter()
