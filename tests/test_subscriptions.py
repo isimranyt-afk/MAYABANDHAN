@@ -13,3 +13,35 @@ def test_payee_name_matching_is_case_and_spacing_insensitive():
     assert _norm("IMRAN SHOP") in accepted
     assert _norm("imran sekh") in accepted
     assert _norm("IMRAN WRONG") not in accepted
+
+
+def test_subscription_upload_table_persists_binary_screenshot(tmp_path):
+    import sqlite3
+    from app.subscriptions import init_schema
+
+    database = tmp_path / "subscriptions.sqlite3"
+
+    def db():
+        connection = sqlite3.connect(database)
+        connection.row_factory = sqlite3.Row
+        return connection
+
+    init_schema(db)
+    screenshot = bytes([255, 216, 255, 224, 0, 1, 2, 3])
+    connection = db()
+    connection.execute(
+        """INSERT INTO subscription_uploads
+        (id,user_id,screenshot_hash,screenshot_data,content_type,created,delete_after,status,failure_reason)
+        VALUES(?,?,?,?,?,?,?,?,?)""",
+        ("upload-test", "user-test", "hash-test", screenshot, "image/jpeg", 100, 200, "pending", ""),
+    )
+    connection.commit()
+    stored = connection.execute(
+        "SELECT screenshot_data,content_type,status FROM subscription_uploads WHERE id=?",
+        ("upload-test",),
+    ).fetchone()
+    connection.close()
+
+    assert bytes(stored["screenshot_data"]) == screenshot
+    assert stored["content_type"] == "image/jpeg"
+    assert stored["status"] == "pending"
