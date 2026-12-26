@@ -74,7 +74,7 @@ public class GameBootstrap : MonoBehaviour
             var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             trunk.name = "TreeTrunk";
             trunk.transform.localScale = new Vector3(0.5f, 2f, 0.5f);
-            trunk.transform.position = new Vector3(Random.Range(-30f, 30f), 1.5f, Random.Range(-30f, 30f));
+            trunk.transform.position = RandomIslandPoint(16.5f, 1.5f);
             trunk.GetComponent<Renderer>().material.color = new Color(0.25f, 0.15f, 0.08f);
 
             var canopy = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -82,6 +82,13 @@ public class GameBootstrap : MonoBehaviour
             canopy.transform.position = trunk.transform.position + new Vector3(0f, 2f, 0f);
             canopy.GetComponent<Renderer>().material.color = new Color(0.08f, 0.58f, 0.18f);
         }
+    }
+
+
+    private Vector3 RandomIslandPoint(float radius, float height)
+    {
+        Vector2 point = Random.insideUnitCircle * radius;
+        return new Vector3(point.x, height, point.y);
     }
 
     private void BuildPlayer()
@@ -102,7 +109,7 @@ public class GameBootstrap : MonoBehaviour
         for (int i = 0; i < 14; i++)
         {
             var bot = new GameObject("Bot_" + i);
-            bot.transform.position = new Vector3(Random.Range(-18f, 18f), 1.2f, Random.Range(-18f, 18f));
+            bot.transform.position = RandomIslandPoint(15f, 1.2f);
             bot.AddComponent<CharacterController>();
             bot.AddComponent<BotAgent>();
         }
