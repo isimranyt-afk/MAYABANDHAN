@@ -188,11 +188,6 @@ def create_router(db, require_user, require_admin):
         # Accept common UPI receipt success labels, but never infer success from amount/name alone.
         if not re.search(r"\b(success(?:ful)?|completed|paid)\b", text, re.I):
             raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
-        session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
-        if not session or now - float(session["last_activity"]) > WINDOW:
-            raise HTTPException(410, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
-        if not _payment_time_is_valid(text, session["last_activity"], now):
-            raise HTTPException(422, "পেমেন্টের Date/Time ২ ঘণ্টার সেশনের সঙ্গে মেলেনি বা পড়া যায়নি")
         amount_match = re.search(r"(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.\d{1,2})?)|\b([0-9,]+(?:\.\d{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", text, re.I)
         if not amount_match:
             amount_match = re.search(r"(?:amount|paid|total)\s*[:#-]?\s*(?:₹|rs\.?|inr)?\s*([0-9,]+(?:\.\d{1,2})?)", text, re.I)
@@ -213,6 +208,8 @@ def create_router(db, require_user, require_admin):
             session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
             if not session or now - float(session["last_activity"]) > WINDOW:
                 raise HTTPException(410, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
+            if not _payment_time_is_valid(text, session["last_activity"], now):
+                raise HTTPException(422, "পেমেন্টের Date/Time ২ ঘণ্টার সেশনের সঙ্গে মেলেনি বা পড়া যায়নি")
             screenshot_hash = hashlib.sha256(raw).hexdigest()
             existing = c.execute("SELECT user_id FROM subscription_payments WHERE utr=? OR screenshot_hash=?", (utr, screenshot_hash)).fetchone()
             if existing:
