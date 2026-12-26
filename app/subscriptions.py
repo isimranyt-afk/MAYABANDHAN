@@ -4,6 +4,7 @@ This module performs heuristic OCR-text matching for user-uploaded payment recei
 It is intentionally explicit that receipt text matching is not bank-side settlement proof.
 """
 import os, re, time, secrets, asyncio, hashlib, subprocess
+import threading
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
 from fastapi.responses import Response
@@ -21,8 +22,43 @@ RETENTION = 24 * 60 * 60
 WINDOW = 2 * 60 * 60
 
 
-def _ocr_screenshot(raw):
-    """Run one native Tesseract OCR pass on the uploaded receipt bytes."""
+_RAPID_OCR_ENGINE = None
+_RAPID_OCR_LOCK = threading.Lock()
+_OCR_AMOUNT_PATTERN = re.compile(
+    r"(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.\d{1,2})?)|"
+    r"\b([0-9,]+(?:\.\d{1,2})?)\s*(?:inr|rs\.?|rupees?)\b|"
+    r"(?:amount|paid|total)\s*[:#-]?\s*(?:₹|rs\.?|inr)?\s*([0-9,]+(?:\.\d{1,2})?)",
+    re.I,
+)
+
+
+def _rapid_ocr_screenshot(raw):
+    """Recognize a receipt with RapidOCR's small ONNX Runtime CPU models."""
+    global _RAPID_OCR_ENGINE
+    import cv2
+    import numpy as np
+    from rapidocr import RapidOCR
+
+    image = cv2.imdecode(np.frombuffer(bytes(raw), dtype=np.uint8), cv2.IMREAD_COLOR)
+    if image is None:
+        raise ValueError("Uploaded image could not be decoded")
+    height, width = image.shape[:2]
+    longest = max(height, width)
+    if longest > 2200:
+        scale = 2200.0 / longest
+        image = cv2.resize(image, (max(1, int(width * scale)), max(1, int(height * scale))),
+                           interpolation=cv2.INTER_AREA)
+    cv2.setNumThreads(1)
+    with _RAPID_OCR_LOCK:
+        if _RAPID_OCR_ENGINE is None:
+            _RAPID_OCR_ENGINE = RapidOCR()
+        result = _RAPID_OCR_ENGINE(image)
+    lines = getattr(result, "txts", None) if result is not None else None
+    return "\n".join(str(line).strip() for line in (lines or ()) if str(line).strip()).strip()
+
+
+def _tesseract_ocr_screenshot(raw):
+    """Compatibility fallback for receipts RapidOCR cannot read completely."""
     try:
         result = subprocess.run(
             ["tesseract", "stdin", "stdout", "-l", "eng", "--oem", "1", "--psm", "6"],
@@ -36,10 +72,32 @@ def _ocr_screenshot(raw):
         raise HTTPException(422, "স্ক্রিনশট পড়তে বেশি সময় লাগছে; পরিষ্কার ছবি দিয়ে আবার চেষ্টা করুন")
     if result.returncode != 0:
         raise HTTPException(422, "স্ক্রিনশটের তথ্য পড়া যায়নি")
-    text = result.stdout.decode("utf-8", errors="replace").strip()
-    if not text:
+    return result.stdout.decode("utf-8", errors="replace").strip()
+
+
+def _ocr_screenshot(raw):
+    """Use RapidOCR first, with Tesseract only as a recovery pass."""
+    rapid_text = ""
+    try:
+        rapid_text = _rapid_ocr_screenshot(raw)
+    except Exception as exc:
+        print(f"[SUBSCRIPTION_OCR] RapidOCR unavailable: {type(exc).__name__}: {exc}")
+
+    has_merchant = "MAYABANDHAN" in rapid_text
+    has_amount = bool(_OCR_AMOUNT_PATTERN.search(rapid_text))
+    if has_merchant and has_amount:
+        return rapid_text, "RapidOCR"
+
+    try:
+        fallback_text = _tesseract_ocr_screenshot(raw)
+    except HTTPException:
+        if rapid_text:
+            return rapid_text, "RapidOCR"
+        raise
+    combined = "\n".join(part for part in (rapid_text, fallback_text) if part).strip()
+    if not combined:
         raise HTTPException(422, "স্ক্রিনশটের তথ্য পড়া যায়নি")
-    return text
+    return combined, "RapidOCR + Tesseract fallback" if rapid_text else "Tesseract fallback"
 
 def _norm(value):
     return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
@@ -236,7 +294,7 @@ def create_router(db, require_user, require_admin):
             plan = next((p for p in PLANS if p["id"] == plan_id), None)
             if not plan: raise HTTPException(400, "নির্বাচিত Subscription Plan পাওয়া যায়নি")
             # OCR runs on the server from the stored original image; client text is ignored.
-            text = _ocr_screenshot(upload["screenshot_data"])
+            text, ocr_engine = await asyncio.to_thread(_ocr_screenshot, upload["screenshot_data"])
             if len(text)>12000:
                 raise HTTPException(422, "স্ক্রিনশটের তথ্য পড়া যায়নি")
             # Require the exact uppercase English merchant name anywhere in OCR text.
@@ -281,7 +339,7 @@ def create_router(db, require_user, require_admin):
             c.execute("UPDATE subscription_uploads SET status='verified',failure_reason='' WHERE id=?", (upload_id,))
             c.commit()
             print(f"[SUBSCRIPTION_VERIFY] amount_matched upload_id={upload_id} user_id={user_id} plan={plan['id']} amount={amount}")
-            return {"ok":True,"uploaded":True,"status":"verified","plan":plan,"expires_at":expiry,"message":"Subscription চালু হয়েছে"}
+            return {"ok":True,"uploaded":True,"status":"verified","plan":plan,"expires_at":expiry,"message":"Subscription চালু হয়েছে","ocr_engine":ocr_engine,"ocr_text":text[:4000]}
         finally:
             c.close()
 
