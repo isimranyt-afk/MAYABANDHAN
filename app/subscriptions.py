@@ -189,14 +189,13 @@ def init_schema(db):
         id TEXT PRIMARY KEY, user_id TEXT NOT NULL, utr TEXT NOT NULL UNIQUE,
         amount INTEGER NOT NULL, recipient TEXT NOT NULL, status TEXT NOT NULL, screenshot_hash TEXT,
         screenshot_path TEXT NOT NULL DEFAULT '', created REAL NOT NULL, delete_after REAL NOT NULL)""")
-    try:
-        c.execute("ALTER TABLE subscription_payments ADD COLUMN receipt_fingerprint TEXT")
-    except Exception:
-        pass
-    try:
-        c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_payments_fingerprint ON subscription_payments(receipt_fingerprint) WHERE receipt_fingerprint IS NOT NULL")
-    except Exception:
-        pass
+    if postgres_enabled():
+        c.execute("ALTER TABLE subscription_payments ADD COLUMN IF NOT EXISTS receipt_fingerprint TEXT")
+    else:
+        payment_columns = [row[1] for row in c.execute("PRAGMA table_info(subscription_payments)").fetchall()]
+        if "receipt_fingerprint" not in payment_columns:
+            c.execute("ALTER TABLE subscription_payments ADD COLUMN receipt_fingerprint TEXT")
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_payments_fingerprint ON subscription_payments(receipt_fingerprint) WHERE receipt_fingerprint IS NOT NULL")
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_grants (
         user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
         days INTEGER NOT NULL, created REAL NOT NULL,
@@ -453,11 +452,7 @@ def create_router(db, require_user, require_admin):
                                 (referral["referrer_id"],"referral_reward","Referral Reward Unlocked",
                                  f"অভিনন্দন! {milestone} জন Paid Referral পূর্ণ হয়েছে। {months} মাসের ফ্রি Subscription যোগ হয়েছে।",
                                  now,f"referral-reward:{milestone}"))
-                            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
-                                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
-                                (referral["referrer_id"],"referral_reward","Referral Reward Unlocked",
-                                 f"অভিনন্দন! {milestone} জন Paid Referral পূর্ণ হয়েছে। {months} মাসের ফ্রি Subscription যোগ হয়েছে।",
-                                 now,f"referral-reward:{milestone}"))
+
             c.execute("UPDATE subscription_uploads SET status='verified',failure_reason='' WHERE id=?", (upload_id,))
             c.commit()
             print(f"[SUBSCRIPTION_VERIFY] verified upload_id={upload_id} user_id={user_id} plan={plan['id']}")
