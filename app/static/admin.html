@@ -152,14 +152,16 @@ body.admin-open #panel{min-height:100svh}
     <h2>ফ্রিতে সাবস্ক্রিপশন দিন</h2>
     <p class="qa-muted">যে সদস্যকে ফ্রি সাবস্ক্রিপশন দিতে চান, তার UID লিখুন। এটি আলাদা ম্যানেজমেন্ট অপশন।</p>
     <label for="subGrantUid">সদস্যের UID</label>
-    <div class="qa-actions"><input id="subGrantUid" type="text" maxlength="64" placeholder="User UID"><button id="subGrantButton" type="button">১ মাস ফ্রি দিন</button></div>
+    <div class="qa-actions"><input id="subGrantUid" type="text" maxlength="6" inputmode="numeric" placeholder="৬ সংখ্যার UID"><button id="subGrantButton" type="button">সদস্য খুঁজুন</button></div>
+    <div id="subGrantPreview" class="hidden" style="margin-top:14px;padding:14px;border:1px solid #ffffff30;border-radius:14px;background:#ffffff0b"><strong id="subGrantName"></strong><div id="subGrantUidLabel" class="qa-muted"></div><p id="subGrantInfo" class="qa-muted"></p><button id="subGrantConfirm" type="button">নিশ্চিত করুন — ১ মাস ফ্রি দিন</button></div>
     <p class="qa-status" id="subGrantStatus" aria-live="polite"></p>
   </section>
   <section class="qa-card" id="subscriptionCancelCard">
     <h2>সাবস্ক্রিপশন বাতিল করুন</h2>
     <p class="qa-muted">এখানে UID দিয়ে আলাদাভাবে কোনো সদস্যের Active Subscription বাতিল করতে পারবেন।</p>
     <label for="subCancelUid">সদস্যের UID</label>
-    <div class="qa-actions"><input id="subCancelUid" type="text" maxlength="64" placeholder="User UID"><button id="subCancelButton" type="button">সাবস্ক্রিপশন বাতিল</button></div>
+    <div class="qa-actions"><input id="subCancelUid" type="text" maxlength="6" inputmode="numeric" placeholder="৬ সংখ্যার UID"><button id="subCancelButton" type="button">সদস্য খুঁজুন</button></div>
+    <div id="subCancelPreview" class="hidden" style="margin-top:14px;padding:14px;border:1px solid #ffffff30;border-radius:14px;background:#ffffff0b"><strong id="subCancelName"></strong><div id="subCancelUidLabel" class="qa-muted"></div><p id="subCancelInfo" class="qa-muted"></p><button id="subCancelConfirm" type="button">নিশ্চিত করুন — সাবস্ক্রিপশন বাতিল</button></div>
     <p class="qa-status" id="subCancelStatus" aria-live="polite"></p>
   </section>
 </div>
