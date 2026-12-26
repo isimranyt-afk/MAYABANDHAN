@@ -3,30 +3,84 @@ const QR_DATA=["iVBORw0KGgoAAAANSUhEUgAAAaQAAAGkAQAAAABWN2yYAAABCGlDQ1BJQ0MgUHJv
 const $=s=>document.querySelector(s);
 let plans=[], busy=false;
 const names=["MAYABANDHAN","IMRAN SHOP","IMRAN SEKH"];
+const I18N={
+bn:{choose:"আপনার প্ল্যান বেছে নিন",wait:"একটু অপেক্ষা করুন…",qrIntro:"QR কোড স্ক্যান করে যেকোনো UPI অ্যাপ থেকে পেমেন্ট করুন। তারপর পেমেন্টের স্ক্রিনশট আপলোড করুন। স্ক্রিনশটে প্রাপকের নাম, Amount, SUCCESS Status এবং UTR Number স্পষ্ট থাকতে হবে।",qr:"পেমেন্ট QR",download:"QR ডাউনলোড",swipe:"QR বদলাতে ডানে বা বামে সোয়াইপ করুন",upload:"ফাইল / গ্যালারি থেকে পেমেন্টের স্ক্রিনশট নির্বাচন করুন",back:"ফিরে যান",update:"প্ল্যান আপডেট",days:"দিন",remaining:"দিন বাকি",save:"সাশ্রয়",pleaseLogin:"আগে লগইন করুন",readScreenshot:"একটু অপেক্ষা করুন… স্ক্রিনশট পড়া হচ্ছে",verify:"পেমেন্টের তথ্য যাচাই হচ্ছে",uploading:"একটু অপেক্ষা করুন… আপলোড হচ্ছে",done:"সম্পন্ন",activated:"সাবস্ক্রিপশন চালু হয়েছে",retry:"আবার চেষ্টা করুন",uploadFailed:"আপলোড ব্যর্থ হয়েছে",plansFailed:"প্ল্যান লোড করা যায়নি",loginAgain:"আবার লগইন করুন",paymentFailed:"পেমেন্ট যাচাই করা যায়নি",ocrFailed:"OCR লোড করা যায়নি",qrLabel:"পেমেন্ট QR"},
+hi:{choose:"अपना प्लान चुनें",wait:"कृपया प्रतीक्षा करें…",qrIntro:"QR कोड स्कैन करके किसी भी UPI ऐप से भुगतान करें। फिर भुगतान का स्क्रीनशॉट अपलोड करें। स्क्रीनशॉट में प्राप्तकर्ता का नाम, Amount, SUCCESS Status और UTR Number साफ़ दिखना चाहिए।",qr:"पेमेंट QR",download:"QR डाउनलोड करें",swipe:"QR बदलने के लिए दाएँ या बाएँ स्वाइप करें",upload:"फ़ाइल / गैलरी से भुगतान का स्क्रीनशॉट चुनें",back:"वापस जाएँ",update:"प्लान अपडेट करें",days:"दिन",remaining:"दिन बाकी",save:"बचत",pleaseLogin:"कृपया पहले लॉगिन करें",readScreenshot:"कृपया प्रतीक्षा करें… स्क्रीनशॉट पढ़ा जा रहा है",verify:"भुगतान की जानकारी जाँची जा रही है",uploading:"कृपया प्रतीक्षा करें… अपलोड हो रहा है",done:"पूरा हुआ",activated:"सब्सक्रिप्शन सक्रिय हो गया है",retry:"फिर से कोशिश करें",uploadFailed:"अपलोड विफल हुआ",plansFailed:"प्लान लोड नहीं हो सके",loginAgain:"कृपया फिर से लॉगिन करें",paymentFailed:"भुगतान सत्यापित नहीं हो सका",ocrFailed:"OCR लोड नहीं हो सका",qrLabel:"पेमेंट QR"},
+en:{choose:"Choose your plan",wait:"Please wait…",qrIntro:"Scan the QR code with any UPI app to pay. Then upload your payment screenshot. The recipient name, amount, SUCCESS status and UTR number must be clearly visible.",qr:"Payment QR",download:"Download QR",swipe:"Swipe left or right to change the QR code",upload:"Choose payment screenshot from Files / Gallery",back:"Back",update:"Update Plan",days:"days",remaining:"days left",save:"Save",pleaseLogin:"Please log in first",readScreenshot:"Please wait… Reading screenshot",verify:"Verifying payment details",uploading:"Please wait… Uploading",done:"Done",activated:"Subscription activated",retry:"Please try again",uploadFailed:"Upload failed",plansFailed:"Could not load plans",loginAgain:"Please log in again",paymentFailed:"Payment could not be verified",ocrFailed:"OCR could not be loaded",qrLabel:"Payment QR"}};
+const LANG=()=>{const v=localStorage.getItem("maya_language")||"bn";return I18N[v]?v:"en"};
+const T=k=>I18N[LANG()][k]||I18N.en[k]||k;
+const PLAN_NAMES={
+bn:{monthly:"১ মাস",two_months:"২ মাস",three_months:"৩ মাস",six_months:"৬ মাস",yearly:"১ বছর"},
+hi:{monthly:"1 महीना",two_months:"2 महीने",three_months:"3 महीने",six_months:"6 महीने",yearly:"1 साल"},
+en:{monthly:"1 Month",two_months:"2 Months",three_months:"3 Months",six_months:"6 Months",yearly:"1 Year"}};
+const planName=p=>PLAN_NAMES[LANG()][p.id]||p.label;
+const API_ERRORS={
+"শুধু পেমেন্টের ছবি আপলোড করুন":["শুধু পেমেন্টের ছবি আপলোড করুন","केवल भुगतान की तस्वीर अपलोड करें","Upload a payment image only"],
+"ছবির সাইজ ৮ MB-এর মধ্যে রাখুন":["ছবির সাইজ ৮ MB-এর মধ্যে রাখুন","इमेज का आकार 8 MB से कम रखें","Keep the image size under 8 MB"],
+"পেমেন্টের তথ্য পড়া যায়নি":["পেমেন্টের তথ্য পড়া যায়নি","भुगतान की जानकारी पढ़ी नहीं जा सकी","Payment details could not be read"],
+"প্রাপকের নাম মেলেনি":["প্রাপকের নাম মেলেনি","प्राप्तकर्ता का नाम मेल नहीं खाता","Recipient name does not match"],
+"পেমেন্ট SUCCESS দেখাচ্ছে না":["পেমেন্টে SUCCESS দেখাচ্ছে না","भुगतान में SUCCESS नहीं दिख रहा है","Payment does not show SUCCESS"],
+"পেমেন্টের Amount পড়া যায়নি":["পেমেন্টের Amount পড়া যায়নি","भुगतान की राशि पढ़ी नहीं जा सकी","Payment amount could not be read"],
+"Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি":["Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি","राशि किसी सब्सक्रिप्शन प्लान से मेल नहीं खाती","Amount does not match a subscription plan"],
+"UTR Number পড়া যায়নি":["UTR Number পড়া যায়নি","UTR नंबर पढ़ा नहीं जा सका","UTR number could not be read"],
+"Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে":["Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে","सब्सक्रिप्शन पेज की 2 घंटे की समय-सीमा समाप्त हो गई","The 2-hour subscription page window has expired"],
+"এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে":["এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে","यह UTR या स्क्रीनशॉट पहले इस्तेमाल हो चुका है","This UTR or screenshot has already been used"],
+"Plans could not be loaded":["প্ল্যান লোড করা যায়নি","प्लान लोड नहीं हो सके","Plans could not be loaded"],
+"Please log in again":["আবার লগইন করুন","कृपया फिर से लॉगिन करें","Please log in again"],
+"Payment যাচাই করা যায়নি":["পেমেন্ট যাচাই করা যায়নি","भुगतान सत्यापित नहीं हो सका","Payment could not be verified"],
+"Upload failed":["আপলোড ব্যর্থ হয়েছে","अपलोड विफल हुआ","Upload failed"],
+"Subscription চালু হয়েছে":["সাবস্ক্রিপশন চালু হয়েছে","सब्सक्रिप्शन सक्रिय हो गया है","Subscription activated"]};
+function localError(message){const key=String(message||"").trim();const row=API_ERRORS[key];return row?row[LANG()==="bn"?0:LANG()==="hi"?1:2]:(key||T("retry"))}
+function applyPaymentLanguage(){
+ const modal=$("#mayaSubscriptionModal");if(!modal)return;
+ $("#mayaSubTitle").textContent=T("choose");
+ $("#mayaSubQrIntro").textContent=T("qrIntro");
+ const hint=modal.querySelector(".maya-sub-qr-hint");if(hint)hint.textContent=T("swipe");
+ const caption=$("#mayaSubQrCaption");if(caption){const n=(caption.textContent.split(" ")[1]||"1").replace(/[^0-9]/g,"");caption.textContent=T("qrLabel")+" "+n+" / "+QR_DATA.length;}
+ $("#mayaSubQrDownload").textContent=T("download");
+ const upload=$("#mayaSubFile")?.parentElement;if(upload&&upload.firstChild)upload.firstChild.textContent=T("upload");
+ $("#mayaSubBack").textContent=T("back");
+ $("#mayaSubClose").setAttribute("aria-label",T("back"));
+ $("#mayaSubQrSlider").setAttribute("aria-label",T("qrLabel"));
+ $("#mayaSubQrImage").setAttribute("alt",T("qrLabel"));
+ $("#mayaSubQrPrev").setAttribute("aria-label",T("back"));
+ $("#mayaSubQrNext").setAttribute("aria-label",T("download"));
+ refreshSubscriptionCountdown();
+}
+
 function authHeaders(){const h={};const token=localStorage.getItem("maya_remember_token");if(token)h["X-Maya-Remember"]=token;return h;}
 function ensureModal(){
  if($("#mayaSubscriptionModal")) return;
  const box=document.createElement("div");box.id="mayaSubscriptionModal";box.className="maya-sub-modal hidden";box.innerHTML=`
  <section class="maya-sub-panel" role="dialog" aria-modal="true" aria-labelledby="mayaSubTitle">
   <button class="maya-sub-close" id="mayaSubClose" aria-label="Close">×</button>
-  <header><small>MAYABANDHAN</small><h2 id="mayaSubTitle">Choose your plan</h2></header>
-  <div id="mayaSubPlans" class="maya-sub-plans"><p>Please wait…</p></div>
+  <header><small>MAYABANDHAN</small><h2 id="mayaSubTitle">${T("choose")}</h2></header>
+  <div id="mayaSubPlans" class="maya-sub-plans"><p>${T("wait")}</p></div>
   <section id="mayaSubPayment" class="maya-sub-payment hidden">
    <h3 id="mayaSubSelected"></h3>
-   <p>QR Code স্ক্যান করে যেকোনো UPI অ্যাপ থেকে পেমেন্ট করুন। তারপর Payment Screenshot আপলোড করুন। Screenshot-এ প্রাপকের নাম, Amount, SUCCESS Status এবং UTR Number স্পষ্ট থাকতে হবে।</p>
-   <div class="maya-sub-qr-grid">
-    <figure><img src="/static/payment-qr-1.jpg" alt="PhonePe QR 1"><figcaption>Payment QR 1</figcaption><a download="MAYABANDHAN-Payment-QR-1.png">Download QR</a></figure>
-    <figure><img src="/static/payment-qr-2.jpg" alt="PhonePe QR 2"><figcaption>Payment QR 2</figcaption><a download="MAYABANDHAN-Payment-QR-2.png">Download QR</a></figure>
-    <figure><img src="/static/payment-qr-3.jpg" alt="PhonePe QR 3"><figcaption>Payment QR 3</figcaption><a download="MAYABANDHAN-Payment-QR-3.png">Download QR</a></figure>
+   <p id="mayaSubQrIntro">${T("qrIntro")}</p>
+   <div class="maya-sub-qr-slider" id="mayaSubQrSlider" aria-label="Payment QR codes">
+    <button type="button" class="maya-sub-qr-arrow" id="mayaSubQrPrev" aria-label="Previous QR">‹</button>
+    <figure class="maya-sub-qr-card"><img id="mayaSubQrImage" alt="Payment QR code"><figcaption id="mayaSubQrCaption">${T("qr")} 1 / 3</figcaption><a id="mayaSubQrDownload" download="MAYABANDHAN-Payment-QR-1.png">${T("download")}</a></figure>
+    <button type="button" class="maya-sub-qr-arrow" id="mayaSubQrNext" aria-label="Next QR">›</button>
    </div>
-   <label class="maya-sub-upload">Payment Screenshot আপলোড করুন<input id="mayaSubFile" type="file" accept="image/*" capture="environment"></label>
-   <div id="mayaSubProgress" class="maya-sub-progress hidden"><span id="mayaSubProgressText">Please wait…</span><div><i id="mayaSubProgressBar"></i></div></div>
+   <div class="maya-sub-qr-dots" id="mayaSubQrDots" aria-label="Select QR code"><button type="button" aria-label="QR 1"></button><button type="button" aria-label="QR 2"></button><button type="button" aria-label="QR 3"></button></div>
+   <p class="maya-sub-qr-hint">${T("swipe")}</p>
+   <label class="maya-sub-upload">${T("upload")}<input id="mayaSubFile" type="file" accept="image/*"></label>
+   <div id="mayaSubProgress" class="maya-sub-progress hidden"><span id="mayaSubProgressText">${T("wait")}</span><div><i id="mayaSubProgressBar"></i></div></div>
    <p id="mayaSubMessage" role="status"></p>
-   <button id="mayaSubBack" type="button" class="maya-sub-secondary">Back</button>
+   <button id="mayaSubBack" type="button" class="maya-sub-secondary">${T("back")}</button>
   </section>
  </section>`;
  document.body.appendChild(box);
- box.querySelectorAll(".maya-sub-qr-grid img").forEach((img,i)=>{img.src="data:image/png;base64,"+QR_DATA[i];const a=img.parentElement.querySelector("a[download]");if(a)a.href=img.src});
+ let qrIndex=0;
+ const showQr=(index)=>{qrIndex=(index+QR_DATA.length)%QR_DATA.length;const src="data:image/png;base64,"+QR_DATA[qrIndex];$("#mayaSubQrImage").src=src;$("#mayaSubQrCaption").textContent=T("qrLabel")+" "+(qrIndex+1)+" / "+QR_DATA.length;$("#mayaSubQrDownload").href=src;$("#mayaSubQrDownload").download="MAYABANDHAN-Payment-QR-"+(qrIndex+1)+".png";$("#mayaSubQrDots").querySelectorAll("button").forEach((b,i)=>{b.classList.toggle("active",i===qrIndex);b.setAttribute("aria-current",i===qrIndex?"true":"false")})};
+ $("#mayaSubQrPrev").onclick=()=>showQr(qrIndex-1);$("#mayaSubQrNext").onclick=()=>showQr(qrIndex+1);
+ $("#mayaSubQrDots").querySelectorAll("button").forEach((b,i)=>b.onclick=()=>showQr(i));
+ const slider=$("#mayaSubQrSlider");let touchX=null;
+ slider.addEventListener("touchstart",e=>{touchX=e.changedTouches[0].clientX},{passive:true});
+ slider.addEventListener("touchend",e=>{if(touchX===null)return;const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>35)showQr(qrIndex+(dx<0?1:-1));touchX=null},{passive:true});
+ showQr(0);
  $("#mayaSubClose").onclick=()=>box.classList.add("hidden");
  $("#mayaSubBack").onclick=()=>{$("#mayaSubPayment").classList.add("hidden");$("#mayaSubPlans").classList.remove("hidden");};
  box.addEventListener("click",e=>{if(e.target===box)box.classList.add("hidden")});
@@ -38,27 +92,27 @@ async function loadPlans(){
  plans.forEach(p=>{
   const b=document.createElement("button");b.type="button";b.className="maya-sub-plan";
   b.innerHTML='<span></span><strong></strong><small></small>';
-  b.querySelector("span").textContent=p.label;b.querySelector("strong").textContent="₹"+p.amount;
-  const months=p.id==="yearly"?12:p.days/30;const saving=Math.max(0,Math.round((99*months-p.amount)/(99*months)*100));b.querySelector("small").textContent=p.days+" days"+(saving?" · Save "+saving+"%":"");
+  b.querySelector("span").textContent=planName(p);b.querySelector("strong").textContent="₹"+p.amount;
+  const months=p.id==="yearly"?12:p.days/30;const saving=Math.max(0,Math.round((99*months-p.amount)/(99*months)*100));b.querySelector("small").textContent=p.days+" "+T("days")+(saving?" · "+T("save")+" "+saving+"%":"");
   b.onclick=()=>selectPlan(p);host.appendChild(b);
  });
 }
 async function selectPlan(p){
  $("#mayaSubPlans").classList.add("hidden");$("#mayaSubPayment").classList.remove("hidden");
- $("#mayaSubSelected").textContent=p.label+" — ₹"+p.amount;
+ $("#mayaSubSelected").textContent=planName(p)+" — ₹"+p.amount;
  $("#mayaSubMessage").textContent="";$("#mayaSubFile").value="";
  try{const uid=localStorage.getItem("maya_uid")||"";const r=await fetch("/api/subscription/session/"+encodeURIComponent(uid),{method:"POST",credentials:"same-origin",headers:authHeaders()});if(!r.ok)throw new Error("Please log in again");}
  catch(e){$("#mayaSubMessage").textContent=e.message;}
 }
 async function open(){
- const uid=localStorage.getItem("maya_uid")||"";if(!uid){alert("Please log in first");return;}
- ensureModal();$("#mayaSubscriptionModal").classList.remove("hidden");
+ const uid=localStorage.getItem("maya_uid")||"";if(!uid){alert(T("pleaseLogin"));return;}
+ ensureModal();applyPaymentLanguage();$("#mayaSubscriptionModal").classList.remove("hidden");
  $("#mayaSubPlans").classList.remove("hidden");$("#mayaSubPayment").classList.add("hidden");
  try{await fetch("/api/subscription/session/"+encodeURIComponent(uid),{method:"POST",credentials:"same-origin",headers:authHeaders()});await loadPlans();}
- catch(e){$("#mayaSubPlans").textContent=e.message||"Please wait…";}
+ catch(e){$("#mayaSubPlans").textContent=localError(e.message)||T("wait");}
 }
 async function ocr(file){
- if(!window.Tesseract) await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";s.onload=resolve;s.onerror=()=>reject(new Error("OCR could not load"));document.head.appendChild(s)});
+ if(!window.Tesseract) await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";s.onload=resolve;s.onerror=()=>reject(new Error(T("ocrFailed")));document.head.appendChild(s)});
  const worker=await Tesseract.createWorker("eng");
  try{const result=await worker.recognize(file);return result.data.text||""}finally{await worker.terminate()}
 }
@@ -66,24 +120,63 @@ function progress(p,label){$("#mayaSubProgress").classList.remove("hidden");$("#
 async function submit(file){
  if(busy||!file)return;busy=true;const uid=localStorage.getItem("maya_uid")||"";
  try{
-  progress(5,"Please wait… Screenshot পড়া হচ্ছে");
-  const text=await ocr(file);progress(45,"Payment details যাচাই হচ্ছে");
+  progress(5,T("readScreenshot"));
+  const text=await ocr(file);progress(45,T("verify"));
   const form=new FormData();form.append("screenshot",file);form.append("ocr_text",text);
   const xhr=new XMLHttpRequest();xhr.open("POST","/api/subscription/upload/"+encodeURIComponent(uid));xhr.withCredentials=true;const remember=localStorage.getItem("maya_remember_token");if(remember)xhr.setRequestHeader("X-Maya-Remember",remember);
-  xhr.upload.onprogress=e=>{if(e.lengthComputable)progress(45+Math.round(e.loaded/e.total*45),"Please wait… Upload হচ্ছে "+Math.round(e.loaded/e.total*100)+"%")};
-  const response=await new Promise((resolve,reject)=>{xhr.onload=()=>{let d={};try{d=JSON.parse(xhr.responseText)}catch(e){};xhr.status>=200&&xhr.status<300?resolve(d):reject(new Error(d.detail||"Payment যাচাই করা যায়নি"))};xhr.onerror=()=>reject(new Error("Upload failed"));xhr.send(form)});
-  progress(100,"Done");$("#mayaSubMessage").textContent=response.message||"Subscription চালু হয়েছে";
+  xhr.upload.onprogress=e=>{if(e.lengthComputable)progress(45+Math.round(e.loaded/e.total*45),T("uploading")+" "+Math.round(e.loaded/e.total*100)+"%")};
+  const response=await new Promise((resolve,reject)=>{xhr.onload=()=>{let d={};try{d=JSON.parse(xhr.responseText)}catch(e){};xhr.status>=200&&xhr.status<300?resolve(d):reject(new Error(localError(d.detail||T("paymentFailed"))))};xhr.onerror=()=>reject(new Error("Upload failed"));xhr.send(form)});
+  progress(100,T("done"));$("#mayaSubMessage").textContent=localError(response.message||T("activated"));
+  if(response.expires_at)setSubscriptionCountdown(response.expires_at);
+  else await refreshSubscriptionCountdown();
   setTimeout(()=>{$("#mayaSubscriptionModal").classList.add("hidden")},1400);
- }catch(e){$("#mayaSubMessage").textContent=e.message||"আবার চেষ্টা করুন";progress(0,"Upload failed")}
+ }catch(e){$("#mayaSubMessage").textContent=localError(e.message);progress(0,T("uploadFailed"))}
  finally{busy=false}
 }
 document.addEventListener("change",e=>{if(e.target?.id==="mayaSubFile")submit(e.target.files?.[0])});
+window.mayaRequireActiveSubscription=async function(){
+ const uid=localStorage.getItem("maya_uid")||"";
+ if(!uid)return false;
+ try{
+  const response=await fetch("/api/subscription/me/"+encodeURIComponent(uid),{credentials:"same-origin",headers:authHeaders()});
+  const data=await response.json();
+  if(response.ok&&data.active===true)return true;
+ }catch(e){}
+ await open();
+ return false;
+};
 window.openMayaSubscription=open;
 const nativeFetch=window.fetch.bind(window);
 window.fetch=async(...args)=>{const response=await nativeFetch(...args);if(response.status===402){setTimeout(()=>open().catch(()=>{}),0)}return response};
+function setSubscriptionCountdown(expiresAt){
+ const button=$("#userUpdatePlan");if(!button)return;
+ const seconds=Math.max(0,Number(expiresAt)-Date.now()/1000);
+ const days=Math.ceil(seconds/86400);
+ if(days>0){
+  const locale=LANG()==="bn"?"bn-IN":LANG()==="hi"?"hi-IN":"en-IN";
+  button.textContent=new Intl.NumberFormat(locale).format(days)+" "+T("remaining");
+  button.dataset.subscriptionActive="1";button.disabled=true;button.onclick=null;
+ }else{
+  button.textContent=T("update");button.dataset.subscriptionActive="0";button.disabled=false;button.onclick=open;
+ }
+}
+async function refreshSubscriptionCountdown(){
+ const button=$("#userUpdatePlan");if(!button)return;
+ const uid=localStorage.getItem("maya_uid")||"";
+ if(!uid){setSubscriptionCountdown(0);return}
+ try{
+  const response=await fetch("/api/subscription/me/"+encodeURIComponent(uid),{credentials:"same-origin",headers:authHeaders(),cache:"no-store"});
+  const data=await response.json();
+  setSubscriptionCountdown(response.ok&&data.active&&data.subscription?data.subscription.expires_at:0);
+ }catch(e){if(button.dataset.subscriptionActive!=="1")setSubscriptionCountdown(0)}
+}
+window.mayaRefreshSubscriptionCountdown=refreshSubscriptionCountdown;
 document.addEventListener("DOMContentLoaded",()=>{
  ensureModal();
  const add=$("#userAddStatus");
- if(add&&!$("#userUpdatePlan")){const b=document.createElement("button");b.id="userUpdatePlan";b.type="button";b.className="user-add-status maya-update-plan";b.textContent="Update Plan";b.onclick=open;add.parentElement?.appendChild(b)}
+ if(add&&!$("#userUpdatePlan")){const b=document.createElement("button");b.id="userUpdatePlan";b.type="button";b.className="user-add-status maya-update-plan";b.textContent=T("update");b.onclick=open;add.parentElement?.appendChild(b)}
+ refreshSubscriptionCountdown();
+ setInterval(refreshSubscriptionCountdown,60000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshSubscriptionCountdown()});
 });
 })();

@@ -131,16 +131,28 @@ body.admin-open #panel{min-height:100svh}
     <div class="qa-actions"><button id="bulkQaSubmit" type="button">সব প্রশ্ন–উত্তর যোগ করুন</button></div>
     <p class="qa-status" id="bulkStatus" aria-live="polite"></p>
   </section>
-</div>
-</section>
   <section class="qa-card" id="subscriptionAdminCard">
-    <h2>Subscription Management</h2>
-    <div class="qa-stats"><div><strong id="subTotal">0</strong><span>Total Subscribers</span></div><div><strong id="subActive">0</strong><span>Active Subscribers</span></div></div>
-    <label for="subGrantUid">UID দিয়ে ১ মাস Free Subscription দিন</label>
-    <div class="qa-actions"><input id="subGrantUid" type="text" maxlength="64" placeholder="User UID"><button id="subGrantButton" type="button">Grant 1 Month</button></div>
-    <p class="qa-status" id="subAdminStatus" aria-live="polite"></p>
+    <h2>যারা সাবস্ক্রিপশন নিয়েছে</h2>
+    <div class="qa-stats"><div class="qa-stat">মোট<strong id="subTotal">0</strong></div><div class="qa-stat">এখন Active<strong id="subActive">0</strong></div></div>
+    <p class="qa-muted">সদস্যের নাম, UID, প্ল্যান, শুরু ও মেয়াদ শেষ হওয়ার সময় এখানে দেখা যাবে।</p>
     <div id="subAdminList" class="qa-muted">Subscription list loading…</div>
   </section>
+  <section class="qa-card" id="subscriptionGrantCard">
+    <h2>ফ্রিতে সাবস্ক্রিপশন দিন</h2>
+    <p class="qa-muted">যে সদস্যকে ফ্রি সাবস্ক্রিপশন দিতে চান, তার UID লিখুন। এটি আলাদা ম্যানেজমেন্ট অপশন।</p>
+    <label for="subGrantUid">সদস্যের UID</label>
+    <div class="qa-actions"><input id="subGrantUid" type="text" maxlength="64" placeholder="User UID"><button id="subGrantButton" type="button">১ মাস ফ্রি দিন</button></div>
+    <p class="qa-status" id="subGrantStatus" aria-live="polite"></p>
+  </section>
+  <section class="qa-card" id="subscriptionCancelCard">
+    <h2>সাবস্ক্রিপশন বাতিল করুন</h2>
+    <p class="qa-muted">এখানে UID দিয়ে আলাদাভাবে কোনো সদস্যের Active Subscription বাতিল করতে পারবেন।</p>
+    <label for="subCancelUid">সদস্যের UID</label>
+    <div class="qa-actions"><input id="subCancelUid" type="text" maxlength="64" placeholder="User UID"><button id="subCancelButton" type="button">সাবস্ক্রিপশন বাতিল</button></div>
+    <p class="qa-status" id="subCancelStatus" aria-live="polite"></p>
+  </section>
+</div>
+</section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -152,19 +164,29 @@ async function loadSubscriptions(){
   const data=await req('/api/admin/subscriptions');
   $('subTotal').textContent=data.total??0;$('subActive').textContent=data.active??0;
   const list=$('subAdminList');list.replaceChildren();
-  (data.subscriptions||[]).forEach(item=>{
-   const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #ffffff22';
-   const info=document.createElement('span');info.textContent=(item.name||item.user_id)+' · '+item.user_id+' · '+item.plan_id+' · '+(new Date(item.expires_at*1000)).toLocaleString();
-   const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.style.width='auto';cancel.onclick=async()=>{cancel.disabled=true;try{await req('/api/admin/subscriptions/'+encodeURIComponent(item.user_id),{method:'DELETE'});await loadSubscriptions()}catch(e){$('subAdminStatus').textContent=e.message;cancel.disabled=false}};
-   row.append(info,cancel);list.append(row);
+  const subscribers=data.subscriptions||[];
+  if(!subscribers.length){list.textContent='এখনও কেউ সাবস্ক্রিপশন নেয়নি।';return}
+  subscribers.forEach(item=>{
+   const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:12px 0;border-bottom:1px solid #ffffff22';
+   const active=Number(item.expires_at)>Date.now()/1000;
+   const name=document.createElement('strong');name.textContent=(item.name||'নাম নেই')+' · UID: '+item.user_id+' · '+(active?'Active':'Expired');
+   const details=document.createElement('span');details.textContent='Plan: '+item.plan_id+' · শুরু: '+new Date(item.started_at*1000).toLocaleString()+' · শেষ: '+new Date(item.expires_at*1000).toLocaleString();
+   row.append(name,details);list.append(row);
   });
- }catch(e){$('subAdminStatus').textContent=e.message}
+ }catch(e){$('subAdminList').textContent=e.message}
 }
 $('subGrantButton').onclick=async()=>{
- const uid=$('subGrantUid').value.trim();if(!uid){$('subAdminStatus').textContent='UID লিখুন।';return}
- $('subGrantButton').disabled=true;$('subAdminStatus').textContent='Grant হচ্ছে…';
- try{await req('/api/admin/subscriptions/grant/'+encodeURIComponent(uid),{method:'POST'});$('subAdminStatus').textContent='১ মাসের Free Subscription চালু হয়েছে।';$('subGrantUid').value='';await loadSubscriptions()}
- catch(e){$('subAdminStatus').textContent=e.message}finally{$('subGrantButton').disabled=false}
+ const uid=$('subGrantUid').value.trim();if(!uid){$('subGrantStatus').textContent='UID লিখুন।';return}
+ $('subGrantButton').disabled=true;$('subGrantStatus').textContent='ফ্রি সাবস্ক্রিপশন চালু হচ্ছে…';
+ try{await req('/api/admin/subscriptions/grant/'+encodeURIComponent(uid),{method:'POST'});$('subGrantStatus').textContent='১ মাসের Free Subscription চালু হয়েছে।';$('subGrantUid').value='';await loadSubscriptions()}
+ catch(e){$('subGrantStatus').textContent=e.message}finally{$('subGrantButton').disabled=false}
+};
+$('subCancelButton').onclick=async()=>{
+ const uid=$('subCancelUid').value.trim();if(!uid){$('subCancelStatus').textContent='UID লিখুন।';return}
+ if(!confirm('এই UID-এর Active Subscription বাতিল করবেন?'))return;
+ $('subCancelButton').disabled=true;$('subCancelStatus').textContent='বাতিল হচ্ছে…';
+ try{await req('/api/admin/subscriptions/'+encodeURIComponent(uid),{method:'DELETE'});$('subCancelStatus').textContent='সাবস্ক্রিপশন বাতিল হয়েছে।';$('subCancelUid').value='';await loadSubscriptions()}
+ catch(e){$('subCancelStatus').textContent=e.message}finally{$('subCancelButton').disabled=false}
 };
 async function loadPanel(){
   try{const s=await req('/api/admin/stats');$('qaCount').textContent=s.qa_records??0;$('userCount').textContent=s.users??0;$('unknownCount').textContent=s.unknown??0}

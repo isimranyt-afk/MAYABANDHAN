@@ -536,6 +536,12 @@ async function mayaCallPoll(){
 }
 async function mayaStartLiveCall(user,kind){
  if(!user||user.is_official){toast(mayaCallText('এই অ্যাকাউন্টে কল করা যাবে না','इस अकाउंट पर कॉल नहीं कर सकते','This account cannot receive calls'));return}
+ // Keep call controls visible for every eligible user, but route free users to the
+ // subscription screen before creating call UI, requesting camera/microphone, or signaling.
+ if(typeof window.mayaRequireActiveSubscription==='function'){
+  const subscribed=await window.mayaRequireActiveSubscription();
+  if(!subscribed)return;
+ }
  if(mayaLiveCall){
   try{const result=await mayaCallSend('invite',user.id,{kind:mayaLiveCall.kind,inviter_name:displayName,inviter_id:uid});toast(result?.delivered===false?mayaCallText('ইউজার অফলাইনে আছে','यूज़र ऑफ़लाइन है','User is offline'):mayaCallText('কলের আমন্ত্রণ পাঠানো হয়েছে','कॉल आमंत्रण भेजा गया','Call invitation sent'))}catch(e){toast(e.message)}return;
  }
