@@ -182,9 +182,13 @@ async function loadSubscriptions(){
   subscribers.forEach(item=>{
    const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:12px 0;border-bottom:1px solid #ffffff22';
    const active=Number(item.expires_at)>Date.now()/1000;
-   const name=document.createElement('strong');name.textContent=(item.name||'নাম নেই')+' · UID: '+item.user_id+' · '+(active?'Active':'Expired');
+   const name=document.createElement('strong');name.textContent=(item.name||'নাম নেই')+' · UID: '+(item.uid||'পাওয়া যায়নি')+' · '+(active?'Active':'Expired');
    const details=document.createElement('span');details.textContent='Plan: '+item.plan_id+' · শুরু: '+new Date(item.started_at*1000).toLocaleString()+' · শেষ: '+new Date(item.expires_at*1000).toLocaleString();
-   row.append(name,details);list.append(row);
+   row.append(name,details);
+   if(active&&item.uid){const cancel=document.createElement('button');cancel.type='button';cancel.textContent='×';cancel.setAttribute('aria-label','সাবস্ক্রিপশন বাতিল');cancel.style.cssText='width:42px;min-width:42px;padding:6px;margin:4px 0 0 auto;background:linear-gradient(110deg,#ffb1b1,#ff7777);font-size:22px';
+    cancel.onclick=async()=>{if(!confirm((item.name||'এই সদস্য')+' (UID: '+item.uid+')-এর Subscription বাতিল করবেন?'))return;cancel.disabled=true;try{await req('/api/admin/subscriptions/'+encodeURIComponent(item.uid),{method:'DELETE'});await loadSubscriptions()}catch(e){alert(e.message);cancel.disabled=false}};
+    row.append(cancel)}
+   list.append(row);
   });
  }catch(e){$('subAdminList').textContent=e.message}
 }
