@@ -217,14 +217,14 @@ def create_router(db, require_user, require_admin):
             if not plan: raise HTTPException(400, "নির্বাচিত Subscription Plan পাওয়া যায়নি")
             if not text or len(text)>12000:
                 raise HTTPException(422, "স্ক্রিনশটের তথ্য পড়া যায়নি")
-            provider_match = re.search(r"^PAYMENT_PROVIDER=(Google Pay|PhonePe)\\s*$", text, re.I | re.M)
-            name_match = re.search(r"^PAYMENT_NAME=([^\\r\\n]{2,70})\\s*$", text, re.I | re.M)
-            time_match = re.search(r"^PAYMENT_TIME=([^\\r\\n]{3,40})\\s*$", text, re.I | re.M)
+            provider_match = re.search(r"^PAYMENT_PROVIDER=(Google Pay|PhonePe)\s*$", text, re.I | re.M)
+            name_match = re.search(r"^PAYMENT_NAME=([^\r\n]{2,70})\s*$", text, re.I | re.M)
+            time_match = re.search(r"^PAYMENT_TIME=([^\r\n]{3,40})\s*$", text, re.I | re.M)
             if not provider_match:
                 raise HTTPException(422, "শুধু Google Pay বা PhonePe-এর স্ক্রিনশট গ্রহণ করা হবে")
             if not name_match or not re.search(r"[A-Za-z]{2,}", name_match.group(1)):
                 raise HTTPException(422, "ট্রান্স্যাকশনের নাম পড়া যায়নি")
-            if not time_match or not re.search(r"(?:[01]?\\d|2[0-3]):[0-5]\\d|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}", time_match.group(1), re.I):
+            if not time_match or not re.search(r"(?:[01]?\d|2[0-3]):[0-5]\d|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}", time_match.group(1), re.I):
                 raise HTTPException(422, "ট্রান্স্যাকশনের তারিখ বা সময় পড়া যায়নি")
             amount_match = re.search(r"(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.\d{1,2})?)|\b([0-9,]+(?:\.\d{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", text, re.I)
             if not amount_match:
