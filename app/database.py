@@ -21,6 +21,7 @@ TABLES = {
     "subscription_sessions": "app_subscription_sessions",
     "subscriptions": "app_subscriptions",
     "subscription_payments": "app_subscription_payments",
+    "subscription_uploads": "app_subscription_uploads",
     "subscription_grants": "app_subscription_grants",
     "users": "app_users",
     "auth_accounts": "app_auth_accounts",
@@ -66,8 +67,8 @@ GENERATED_ID_TABLES = {
     "live_messages", "friend_requests", "user_statuses", "story_interactions",
     "messages", "unknown", "admin_drafts", "announcements",
 }
-REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger','admin_blue_ticks','profile_photos','user_avatar_choices','subscription_sessions','subscriptions','subscription_payments','subscription_grants'})
-OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger','app_admin_blue_ticks','app_user_avatar_choices','app_subscription_sessions','app_subscriptions','app_subscription_payments','app_subscription_grants')
+REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger','admin_blue_ticks','profile_photos','user_avatar_choices','subscription_sessions','subscriptions','subscription_payments','subscription_uploads','subscription_grants'})
+OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger','app_admin_blue_ticks','app_user_avatar_choices','app_subscription_sessions','app_subscriptions','app_subscription_payments','app_subscription_uploads','app_subscription_grants')
 
 
 def postgres_enabled() -> bool:
@@ -336,6 +337,12 @@ def init_postgres():
             user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
             days INTEGER NOT NULL, created DOUBLE PRECISION NOT NULL,
             PRIMARY KEY(user_id,source,source_id))""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_subscription_uploads (
+            id TEXT PRIMARY KEY, user_id TEXT NOT NULL, screenshot_hash TEXT NOT NULL UNIQUE,
+            screenshot_data BYTEA NOT NULL, content_type TEXT NOT NULL,
+            created DOUBLE PRECISION NOT NULL, delete_after DOUBLE PRECISION NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending', failure_reason TEXT NOT NULL DEFAULT '')""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_subscription_uploads_user ON app_subscription_uploads(user_id,created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_subscription_payments_user ON app_subscription_payments(user_id,created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_subscriptions_expiry ON app_subscriptions(expires_at)")
 

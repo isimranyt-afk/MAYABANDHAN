@@ -47,3 +47,13 @@ def test_optional_legacy_catalog_checks_are_empty_on_neon():
     )
     assert sql is None
     assert params == ("legacy_translations",)
+
+
+def test_subscription_uploads_map_to_persistent_neon_table():
+    sql, params = _rewrite_sql(
+        "INSERT INTO subscription_uploads(id,user_id,screenshot_data) VALUES(?,?,?)",
+        ("upload", "user", b"image-bytes"),
+    )
+    assert "INSERT INTO app_subscription_uploads" in sql
+    assert "%s" in sql
+    assert params == ("upload", "user", b"image-bytes")
