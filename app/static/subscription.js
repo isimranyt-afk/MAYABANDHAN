@@ -19,7 +19,7 @@ function ensureModal(){
     <figure><img src="/static/payment-qr-2.jpg" alt="PhonePe QR 2"><figcaption>Payment QR 2</figcaption><a download="MAYABANDHAN-Payment-QR-2.png">Download QR</a></figure>
     <figure><img src="/static/payment-qr-3.jpg" alt="PhonePe QR 3"><figcaption>Payment QR 3</figcaption><a download="MAYABANDHAN-Payment-QR-3.png">Download QR</a></figure>
    </div>
-   <label class="maya-sub-upload">Payment Screenshot আপলোড করুন<input id="mayaSubFile" type="file" accept="image/*" capture="environment"></label>
+   <label class="maya-sub-upload">ফাইল / গ্যালারি থেকে Payment Screenshot নির্বাচন করুন<input id="mayaSubFile" type="file" accept="image/*"></label>
    <div id="mayaSubProgress" class="maya-sub-progress hidden"><span id="mayaSubProgressText">Please wait…</span><div><i id="mayaSubProgressBar"></i></div></div>
    <p id="mayaSubMessage" role="status"></p>
    <button id="mayaSubBack" type="button" class="maya-sub-secondary">Back</button>
