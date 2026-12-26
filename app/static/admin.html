@@ -188,18 +188,42 @@ async function loadSubscriptions(){
   });
  }catch(e){$('subAdminList').textContent=e.message}
 }
+let selectedGrantMember=null,selectedCancelMember=null;
 $('subGrantButton').onclick=async()=>{
- const uid=$('subGrantUid').value.trim();if(!uid){$('subGrantStatus').textContent='UID লিখুন।';return}
- $('subGrantButton').disabled=true;$('subGrantStatus').textContent='ফ্রি সাবস্ক্রিপশন চালু হচ্ছে…';
- try{await req('/api/admin/subscriptions/grant/'+encodeURIComponent(uid),{method:'POST'});$('subGrantStatus').textContent='১ মাসের Free Subscription চালু হয়েছে।';$('subGrantUid').value='';await loadSubscriptions()}
+ const uid=$('subGrantUid').value.trim();$('subGrantPreview').classList.add('hidden');selectedGrantMember=null;
+ if(!/^\\d{6}$/.test(uid)){$('subGrantStatus').textContent='৬ সংখ্যার UID লিখুন।';return}
+ $('subGrantButton').disabled=true;$('subGrantStatus').textContent='সদস্য খোঁজা হচ্ছে…';
+ try{const m=await req('/api/admin/subscriptions/search?uid='+encodeURIComponent(uid));selectedGrantMember=m;
+ $('subGrantName').textContent=m.name;$('subGrantUidLabel').textContent='UID: '+m.uid;
+ $('subGrantInfo').textContent=m.has_active_subscription?'এই সদস্যের Active Subscription আছে। নিশ্চিত করলে আরও ৩০ দিন যোগ হবে।':'সদস্য পাওয়া গেছে। নিশ্চিত করলে ১ মাস ফ্রি Subscription চালু হবে।';
+ $('subGrantPreview').classList.remove('hidden');$('subGrantStatus').textContent='নাম ও UID মিলিয়ে নিশ্চিত করুন।'}
  catch(e){$('subGrantStatus').textContent=e.message}finally{$('subGrantButton').disabled=false}
 };
+$('subGrantConfirm').onclick=async()=>{
+ if(!selectedGrantMember)return;const b=$('subGrantConfirm');b.disabled=true;
+ try{await req('/api/admin/subscriptions/grant/'+encodeURIComponent(selectedGrantMember.uid),{method:'POST'});
+ $('subGrantStatus').textContent=selectedGrantMember.name+' (UID: '+selectedGrantMember.uid+')-এর Free Subscription চালু হয়েছে।';
+ $('subGrantPreview').classList.add('hidden');$('subGrantUid').value='';selectedGrantMember=null;await loadSubscriptions()}
+ catch(e){$('subGrantStatus').textContent=e.message}finally{b.disabled=false}
+};
 $('subCancelButton').onclick=async()=>{
- const uid=$('subCancelUid').value.trim();if(!uid){$('subCancelStatus').textContent='UID লিখুন।';return}
- if(!confirm('এই UID-এর Active Subscription বাতিল করবেন?'))return;
- $('subCancelButton').disabled=true;$('subCancelStatus').textContent='বাতিল হচ্ছে…';
- try{await req('/api/admin/subscriptions/'+encodeURIComponent(uid),{method:'DELETE'});$('subCancelStatus').textContent='সাবস্ক্রিপশন বাতিল হয়েছে।';$('subCancelUid').value='';await loadSubscriptions()}
+ const uid=$('subCancelUid').value.trim();$('subCancelPreview').classList.add('hidden');selectedCancelMember=null;
+ if(!/^\\d{6}$/.test(uid)){$('subCancelStatus').textContent='৬ সংখ্যার UID লিখুন।';return}
+ $('subCancelButton').disabled=true;$('subCancelStatus').textContent='সদস্য খোঁজা হচ্ছে…';
+ try{const m=await req('/api/admin/subscriptions/search?uid='+encodeURIComponent(uid));selectedCancelMember=m;
+ $('subCancelName').textContent=m.name;$('subCancelUidLabel').textContent='UID: '+m.uid;
+ $('subCancelInfo').textContent=m.has_active_subscription?'Active Subscription পাওয়া গেছে। নিশ্চিত করলে বাতিল হবে।':'সদস্য পাওয়া গেছে, কিন্তু Active Subscription নেই।';
+ $('subCancelConfirm').disabled=!m.has_active_subscription;$('subCancelPreview').classList.remove('hidden')}
  catch(e){$('subCancelStatus').textContent=e.message}finally{$('subCancelButton').disabled=false}
+};
+$('subCancelConfirm').onclick=async()=>{
+ if(!selectedCancelMember||!selectedCancelMember.has_active_subscription)return;
+ if(!confirm(selectedCancelMember.name+' (UID: '+selectedCancelMember.uid+')-এর Subscription বাতিল করবেন?'))return;
+ const b=$('subCancelConfirm');b.disabled=true;
+ try{await req('/api/admin/subscriptions/'+encodeURIComponent(selectedCancelMember.uid),{method:'DELETE'});
+ $('subCancelStatus').textContent=selectedCancelMember.name+' (UID: '+selectedCancelMember.uid+')-এর Subscription বাতিল হয়েছে।';
+ $('subCancelPreview').classList.add('hidden');$('subCancelUid').value='';selectedCancelMember=null;await loadSubscriptions()}
+ catch(e){$('subCancelStatus').textContent=e.message}finally{b.disabled=false}
 };
 
 
