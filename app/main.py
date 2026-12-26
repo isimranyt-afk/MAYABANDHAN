@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from app.database import connect as database_connect, init_postgres, postgres_enabled, create_backup_file
-from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router
+from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router, subscription_cleanup_loop
 
 BASE=Path(__file__).resolve().parent
 load_dotenv(BASE.parent/'.env')
@@ -32,6 +32,7 @@ def legacy_service_worker():
 
 CHAT_RETENTION_SECONDS=48*60*60
 _chat_cleanup_task=None
+_subscription_cleanup_task=None
 
 def purge_expired_chat_messages():
     cutoff=time.time()-CHAT_RETENTION_SECONDS
@@ -60,22 +61,28 @@ async def _chat_message_cleanup_loop():
 
 @app.on_event('startup')
 async def configure_data_dir():
-    global DB,_chat_cleanup_task
+    global DB,_chat_cleanup_task,_subscription_cleanup_task
     DB=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'maya.db'
     DB.parent.mkdir(parents=True,exist_ok=True)
     init_db()
     init_subscription_schema(db)
     # Only expired rows in the two chat-message tables are pruned.
     _chat_cleanup_task=asyncio.create_task(_chat_message_cleanup_loop())
+    _subscription_cleanup_task=asyncio.create_task(subscription_cleanup_loop(db))
 
 @app.on_event('shutdown')
 async def stop_chat_message_cleanup():
-    global _chat_cleanup_task
+    global _chat_cleanup_task,_subscription_cleanup_task
     if _chat_cleanup_task:
         _chat_cleanup_task.cancel()
         try: await _chat_cleanup_task
         except asyncio.CancelledError: pass
         _chat_cleanup_task=None
+    if _subscription_cleanup_task:
+        _subscription_cleanup_task.cancel()
+        try: await _subscription_cleanup_task
+        except asyncio.CancelledError: pass
+        _subscription_cleanup_task=None
 
 def norm(s):
     s=unicodedata.normalize('NFC',str(s or '').lower())
