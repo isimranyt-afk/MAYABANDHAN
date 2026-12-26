@@ -162,9 +162,9 @@ async function ocr(file){
     langPath:"https://tessdata.projectnaptha.com/4.0.0"
    });
    const collected=[];
-   // Four focused OCR passes for faster verification.
+   // Multiple OCR layouts for varied UPI apps, scripts, and receipt designs.
    // Keep original, enhanced and thresholded variants; UPI apps use different colors/layouts.
-   const modes=["3","6","11","12"];
+   const modes=["3","4","6","7","8","11","12","13"];
    for(let imageIndex=0;imageIndex<images.length;imageIndex++){
     for(const mode of modes){
      await worker.setParameters({tessedit_pageseg_mode:mode,preserve_interword_spaces:"1"});
