@@ -97,7 +97,7 @@ def _extract_payment_amount(text):
     # Recover common receipt OCR confusions on lines likely to contain a price.
     confusables = str.maketrans({"O":"0","o":"0","I":"1","l":"1","|":"1","!":"1","S":"5","s":"5","B":"8","b":"8"})
     for i, line in enumerate(lines):
-        relevant = bool(amount_label.search(line)) or bool(re.search(r"(?:₹|rs\\.?|inr|৳|টাকা)", line, re.I)) or bool(re.fullmatch(r"[0-9OolI|!SsBb,.$₹/-]+", line))
+        relevant = bool(amount_label.search(line)) or bool(re.search(r"(?:₹|rs\.?|inr|৳|টাকা)", line, re.I)) or bool(re.fullmatch(r"[0-9OolI|!SsBb,.$₹/-]+", line))
         if not relevant:
             continue
         section = " ".join(lines[max(0, i-1):min(len(lines), i+3)])
