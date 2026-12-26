@@ -454,8 +454,8 @@ def get_notifications(user_id:str,request:Request):
         from datetime import datetime,timezone,timedelta
         day=datetime.fromtimestamp(now,timezone(timedelta(hours=5,minutes=30))).strftime('%Y-%m-%d')
         _insert_notification(c,user_id,'subscription_reminder','Subscription Reminder','',f"subscription-reminder:{day}",now)
-    announcement=c.execute('SELECT id,message,created FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 1').fetchone()
-    if announcement:
+    announcements=c.execute('SELECT id,message,created FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 30').fetchall()
+    for announcement in announcements:
         _insert_notification(c,user_id,'announcement','MAYABANDHAN Update',announcement['message'],f"announcement:{announcement['id']}",announcement['created'])
     rows=c.execute('SELECT id,kind,title,body,created,read_at FROM notifications WHERE user_id=? ORDER BY created DESC,id DESC LIMIT 100',(user_id,)).fetchall()
     unread=c.execute('SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read_at IS NULL',(user_id,)).fetchone()
@@ -584,6 +584,7 @@ def auth_register_verify_otp(x:AuthRegistrationOtpVerify,response:Response,reque
         c.execute('INSERT INTO auth_accounts(user_id,email,phone,password_hash,created) VALUES(?,?,?,?,?)',
             (uid,ident if kind=='email' else None,ident if kind=='phone' else None,row['password_hash'],time.time()))
         _ensure_official_welcome(c,uid,row['name'],row['language'])
+        _insert_notification(c,uid,'welcome','Welcome to MAYABANDHAN','',f'welcome:{uid}',time.time())
         referral_token=(request.cookies.get('maya_referral') or '').strip()
         if referral_token and not uid.startswith('guest_'):
             referrer=c.execute('SELECT user_id FROM referral_profiles WHERE token=?',(referral_token,)).fetchone()
@@ -3740,6 +3741,8 @@ def create_friend_request(x:FriendRequestCreate,request:Request):
         c.execute("UPDATE friend_requests SET status='accepted',responded=? WHERE id=?",(now,reverse['id']))
         c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(me,target_id,now))
         c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(target_id,me,now))
+        _insert_notification(c,target_id,'friend_accepted','Friend Request Accepted','',f'friend-accepted:{reverse["id"]}',now)
+        _insert_notification(c,me,'friend_accepted','Friend Request Accepted','',f'friend-accepted:{reverse["id"]}:self',now)
         c.commit();c.close();return {'ok':True,'status':'accepted'}
     existing=c.execute('SELECT id,status,created FROM friend_requests WHERE sender_id=? AND receiver_id=?',(me,target_id)).fetchone()
     if existing and existing['status']=='pending' and now-existing['created']<1800:
