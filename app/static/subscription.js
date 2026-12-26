@@ -26,6 +26,17 @@ const API_ERRORS={
 "Upload failed":["আপলোড ব্যর্থ হয়েছে","अपलोड विफल हुआ","Upload failed"],
 "Subscription চালু হয়েছে":["সাবস্ক্রিপশন চালু হয়েছে","सब्सक्रिप्शन सक्रिय हो गया है","Subscription activated"]};
 function localError(message){const key=String(message||"").trim();const row=API_ERRORS[key];return row?row[LANG()==="bn"?0:LANG()==="hi"?1:2]:(key||T("retry"))}
+function applyPaymentLanguage(){
+ const modal=$("#mayaSubscriptionModal");if(!modal)return;
+ $("#mayaSubTitle").textContent=T("choose");
+ $("#mayaSubQrIntro").textContent=T("qrIntro");
+ const hint=modal.querySelector(".maya-sub-qr-hint");if(hint)hint.textContent=T("swipe");
+ const caption=$("#mayaSubQrCaption");if(caption){const n=(caption.textContent.match(/(\\d+)\\s*\\//)||[])[1]||"1";caption.textContent=T("qrLabel")+" "+n+" / "+QR_DATA.length;}
+ $("#mayaSubQrDownload").textContent=T("download");
+ const upload=$("#mayaSubFile")?.parentElement;if(upload&&upload.firstChild)upload.firstChild.textContent=T("upload");
+ $("#mayaSubBack").textContent=T("back");
+ const update=$("#userUpdatePlan");if(update)update.textContent=T("update");
+}
 
 function authHeaders(){const h={};const token=localStorage.getItem("maya_remember_token");if(token)h["X-Maya-Remember"]=token;return h;}
 function ensureModal(){
@@ -85,7 +96,7 @@ async function selectPlan(p){
 }
 async function open(){
  const uid=localStorage.getItem("maya_uid")||"";if(!uid){alert(T("pleaseLogin"));return;}
- ensureModal();$("#mayaSubscriptionModal").classList.remove("hidden");
+ ensureModal();applyPaymentLanguage();$("#mayaSubscriptionModal").classList.remove("hidden");
  $("#mayaSubPlans").classList.remove("hidden");$("#mayaSubPayment").classList.add("hidden");
  try{await fetch("/api/subscription/session/"+encodeURIComponent(uid),{method:"POST",credentials:"same-origin",headers:authHeaders()});await loadPlans();}
  catch(e){$("#mayaSubPlans").textContent=localError(e.message)||T("wait");}
