@@ -2089,7 +2089,7 @@ async function bootAuth(){
  let notificationLastUnread=0,notificationAudio=null,notificationPoll=null;
  const $n=id=>document.getElementById(id);
  function unlockNotificationAudio(){
-  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;notificationAudio=notificationAudio||new C();if(notificationAudio.state==='suspended')notificationAudio.resume().catch(()=>{});}catch(e){}
+  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;notificationAudio=notificationAudio||new C();if(notificationAudio.state==='suspended')notificationAudio.resume().catch(()=>{});if(typeof mayaCallAudioContext!=='undefined'&&mayaCallAudioContext?.state==='suspended')mayaCallAudioContext.resume().catch(()=>{});}catch(e){}
  }
  function notificationBeep(){
   try{
@@ -2114,9 +2114,9 @@ async function bootAuth(){
   });
  }
  async function refreshNotifications(playSound){
-  if(!window.uid)return;
+  if(!uid)return;
   try{
-   const data=await api('/api/notifications/'+encodeURIComponent(window.uid));
+   const data=await api('/api/notifications/'+encodeURIComponent(uid));
    const unread=Number(data.unread_count||0),badge=$n('notificationBadge');
    if(badge){badge.textContent=unread>99?'99+':String(unread);badge.classList.toggle('hidden',unread<1)}
    if(playSound&&unread>notificationLastUnread)notificationBeep();
@@ -2139,7 +2139,5 @@ async function bootAuth(){
  document.addEventListener('selectstart',e=>{if(e.target.closest('.home-action-button,.notification-button'))e.preventDefault()});
  const init=()=>{refreshNotifications(false);if(notificationPoll)clearInterval(notificationPoll);notificationPoll=setInterval(()=>refreshNotifications(true),25000)};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
- const oldSetUid=window.setUid;
- if(typeof oldSetUid==='function')window.setUid=function(...args){const result=oldSetUid.apply(this,args);refreshNotifications(false);return result};
  window.mayaRefreshNotifications=()=>refreshNotifications(false);
 })();
