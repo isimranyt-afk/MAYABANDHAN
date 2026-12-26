@@ -74,7 +74,7 @@ async function submit(file){
   const response=await new Promise((resolve,reject)=>{xhr.onload=()=>{let d={};try{d=JSON.parse(xhr.responseText)}catch(e){};xhr.status>=200&&xhr.status<300?resolve(d):reject(new Error(d.detail||"Payment যাচাই করা যায়নি"))};xhr.onerror=()=>reject(new Error("Upload failed"));xhr.send(form)});
   progress(100,"Done");$("#mayaSubMessage").textContent=response.message||"Subscription চালু হয়েছে";
   setTimeout(()=>{$("#mayaSubscriptionModal").classList.add("hidden")},1400);
- }catch(e){$("#mayaSubMessage").textContent=e.message||"আবার চেষ্টা করুন";progress(100,"Done")}
+ }catch(e){$("#mayaSubMessage").textContent=e.message||"আবার চেষ্টা করুন";progress(0,"Upload failed")}
  finally{busy=false}
 }
 document.addEventListener("change",e=>{if(e.target?.id==="mayaSubFile")submit(e.target.files?.[0])});
