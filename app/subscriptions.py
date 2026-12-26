@@ -130,6 +130,17 @@ def _receipt_payment_timestamp(text):
         except ValueError:pass
     return None
 
+def _receipt_fingerprint(text, recipient, amount):
+    """Stable fingerprint for the same receipt even if the image is re-saved/cropped."""
+    paid_at = _receipt_payment_timestamp(text)
+    if paid_at is None:
+        return None
+    # Minute precision tolerates OCR formatting differences while retaining
+    # the payment's timestamp, amount and approved payee as identity signals.
+    canonical = f"{_norm(recipient)}|{int(amount)}|{int(paid_at // 60)}"
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def _payment_time_is_valid(receipt_text, session_started, now):
     paid_at = _receipt_payment_timestamp(receipt_text)
     if paid_at is None:
@@ -178,6 +189,14 @@ def init_schema(db):
         id TEXT PRIMARY KEY, user_id TEXT NOT NULL, utr TEXT NOT NULL UNIQUE,
         amount INTEGER NOT NULL, recipient TEXT NOT NULL, status TEXT NOT NULL, screenshot_hash TEXT,
         screenshot_path TEXT NOT NULL DEFAULT '', created REAL NOT NULL, delete_after REAL NOT NULL)""")
+    try:
+        c.execute("ALTER TABLE subscription_payments ADD COLUMN receipt_fingerprint TEXT")
+    except Exception:
+        pass
+    try:
+        c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_payments_fingerprint ON subscription_payments(receipt_fingerprint) WHERE receipt_fingerprint IS NOT NULL")
+    except Exception:
+        pass
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_grants (
         user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
         days INTEGER NOT NULL, created REAL NOT NULL,
@@ -267,6 +286,9 @@ def create_router(db, require_user, require_admin):
         if not plan:
             raise HTTPException(422, "Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি")
         screenshot_hash = hashlib.sha256(raw).hexdigest()
+        receipt_fingerprint = _receipt_fingerprint(text, matched_name, amount)
+        if not receipt_fingerprint:
+            raise HTTPException(422, "পেমেন্টের তারিখ ও সময় পড়া যায়নি")
         # UTR is not part of verification; keep a synthetic reference only for
         # the legacy NOT NULL/UNIQUE database column.
         receipt_ref = "RECEIPT-" + screenshot_hash
@@ -277,8 +299,8 @@ def create_router(db, require_user, require_admin):
             session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
             if not session or not _payment_time_is_valid(text, session["last_activity"], now):
                 raise HTTPException(422, "পেমেন্টের সময় ২ ঘণ্টার যাচাই সীমার মধ্যে নেই")
-            existing = c.execute("SELECT 1 FROM subscription_payments WHERE screenshot_hash=? OR utr=? LIMIT 1",
-                                  (screenshot_hash, receipt_ref)).fetchone()
+            existing = c.execute("SELECT 1 FROM subscription_payments WHERE screenshot_hash=? OR utr=? OR receipt_fingerprint=? LIMIT 1",
+                                  (screenshot_hash, receipt_ref, receipt_fingerprint)).fetchone()
             if existing:
                 raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
             folder = Path(os.getenv("DATA_DIR", "/tmp")) / "subscription-payments"
@@ -287,9 +309,9 @@ def create_router(db, require_user, require_admin):
             file_path = folder / file_name
             file_path.write_bytes(raw)
             try:
-                c.execute("""INSERT INTO subscription_payments(id,user_id,utr,amount,recipient,status,screenshot_hash,screenshot_path,created,delete_after)
-                    VALUES(?,?,?,?,?,'matched',?,?,?,?)""",
-                    (secrets.token_hex(16), user_id, receipt_ref, amount, matched_name, screenshot_hash, str(file_path), now, now + RETENTION))
+                c.execute("""INSERT INTO subscription_payments(id,user_id,utr,amount,recipient,status,screenshot_hash,receipt_fingerprint,screenshot_path,created,delete_after)
+                    VALUES(?,?,?,?,?,'matched',?,?,?,?,?)""",
+                    (secrets.token_hex(16), user_id, receipt_ref, amount, matched_name, screenshot_hash, receipt_fingerprint, str(file_path), now, now + RETENTION))
                 expiry = _activate(c, user_id, plan["id"], plan["days"], "payment", receipt_ref)
                 # A successful paid plan counts once for its original referrer.
                 referral = c.execute("SELECT referrer_id FROM referrals WHERE referred_id=?", (user_id,)).fetchone()
@@ -389,14 +411,19 @@ def create_router(db, require_user, require_admin):
                 raise HTTPException(422, "Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি")
             # UTR is not checked; this synthetic value satisfies the legacy unique DB column.
             utr = "RECEIPT-" + upload["screenshot_hash"]
-            duplicate = c.execute("SELECT 1 FROM subscription_payments WHERE utr=? OR screenshot_hash=?", (utr,upload["screenshot_hash"])).fetchone()
+            receipt_fingerprint = _receipt_fingerprint(text, matched_name, amount)
+            if not receipt_fingerprint:
+                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্টের তারিখ ও সময় পড়া যায়নি",upload_id)); c.commit()
+                raise HTTPException(422, "পেমেন্টের তারিখ ও সময় পড়া যায়নি")
+            duplicate = c.execute("SELECT 1 FROM subscription_payments WHERE utr=? OR screenshot_hash=? OR receipt_fingerprint=?",
+                                  (utr,upload["screenshot_hash"],receipt_fingerprint)).fetchone()
             if duplicate:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("এই Screenshot আগে ব্যবহার করা হয়েছে",upload_id)); c.commit()
                 raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
             c.execute("""INSERT INTO subscription_payments
-                (id,user_id,utr,amount,recipient,status,screenshot_hash,screenshot_path,created,delete_after)
-                VALUES(?,?,?,?,?,'matched',?,'',?,?)""",
-                (secrets.token_hex(16),user_id,utr,amount,matched_name,upload["screenshot_hash"],now,now+RETENTION))
+                (id,user_id,utr,amount,recipient,status,screenshot_hash,receipt_fingerprint,screenshot_path,created,delete_after)
+                VALUES(?,?,?,?,?,'matched',?,?, '',?,?)""",
+                (secrets.token_hex(16),user_id,utr,amount,matched_name,upload["screenshot_hash"],receipt_fingerprint,now,now+RETENTION))
             expiry = _activate(c,user_id,plan["id"],plan["days"],"payment",utr)
             referral = c.execute("SELECT referrer_id FROM referrals WHERE referred_id=?", (user_id,)).fetchone()
             if referral and referral["referrer_id"] and referral["referrer_id"] != user_id:
