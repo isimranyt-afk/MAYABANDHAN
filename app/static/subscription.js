@@ -124,6 +124,29 @@ async function loadTesseract(){
  }
  throw lastError||new Error(T("ocrFailed"));
 }
+async function makeOcrImages(file){
+ const bitmap=await createImageBitmap(file);
+ const scale=Math.min(2.5,Math.max(1,1800/Math.max(bitmap.width,bitmap.height)));
+ const width=Math.round(bitmap.width*scale),height=Math.round(bitmap.height*scale);
+ const base=document.createElement("canvas");base.width=width;base.height=height;
+ const ctx=base.getContext("2d",{willReadFrequently:true});
+ ctx.fillStyle="#fff";ctx.fillRect(0,0,width,height);ctx.drawImage(bitmap,0,0,width,height);
+ bitmap.close?.();
+ const image=ctx.getImageData(0,0,width,height),data=image.data;
+ for(let i=0;i<data.length;i+=4){
+  const gray=Math.round(.299*data[i]+.587*data[i+1]+.114*data[i+2]);
+  const contrast=Math.max(0,Math.min(255,(gray-128)*1.55+128));
+  data[i]=data[i+1]=data[i+2]=contrast;
+ }
+ ctx.putImageData(image,0,0);
+ const threshold=document.createElement("canvas");threshold.width=width;threshold.height=height;
+ const tctx=threshold.getContext("2d",{willReadFrequently:true});
+ tctx.drawImage(base,0,0);
+ const pixels=tctx.getImageData(0,0,width,height),pd=pixels.data;
+ for(let i=0;i<pd.length;i+=4){const v=(pd[i]+pd[i+1]+pd[i+2])/3;const bw=v>165?255:0;pd[i]=pd[i+1]=pd[i+2]=bw;}
+ tctx.putImageData(pixels,0,0);
+ return [file,base,threshold];
+}
 async function ocr(file){
  await loadTesseract();
  const hosts=["https://cdn.jsdelivr.net/npm","https://unpkg.com"];
@@ -131,15 +154,25 @@ async function ocr(file){
  for(const host of hosts){
   let worker=null;
   try{
+   const images=await makeOcrImages(file);
    worker=await Tesseract.createWorker("eng",1,{
     workerPath:host+"/tesseract.js@5/dist/worker.min.js",
     corePath:host+"/tesseract.js-core@5/tesseract-core.wasm.js",
     langPath:"https://tessdata.projectnaptha.com/4.0.0"
    });
-   const result=await worker.recognize(file);
-   const text=String(result?.data?.text||"").trim();
-   if(!text)throw new Error("OCR could not read screenshot");
-   return text;
+   const collected=[];
+   const modes=["6","11","12"];
+   for(let imageIndex=0;imageIndex<images.length;imageIndex++){
+    for(const mode of modes){
+     await worker.setParameters({tessedit_pageseg_mode:mode});
+     const result=await worker.recognize(images[imageIndex]);
+     const recognized=String(result?.data?.text||"").trim();
+     if(recognized&&!collected.includes(recognized))collected.push(recognized);
+    }
+   }
+   const combined=collected.join("\n\n--- OCR pass ---\n\n").trim();
+   if(!combined)throw new Error("OCR could not read screenshot");
+   return combined.slice(0,12000);
   }catch(e){lastError=e}
   finally{if(worker){try{await worker.terminate()}catch(e){}}}
  }
