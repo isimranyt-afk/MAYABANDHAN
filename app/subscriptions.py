@@ -26,20 +26,15 @@ def _norm(value):
     return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
 
 def _match_payee_name(text):
-    """Match MAYABANDHAN only, anywhere in OCR text and across spacing/punctuation."""
+    """Accept only MAYABANDHAN, wherever OCR finds it, regardless of spacing or script."""
     raw = str(text or "").lower()
-    # Normalize Bengali, Devanagari and Arabic-Indic spellings to one canonical token.
     variants = (
         "mayabandhan", "maya bandhan", "maya-bandhan", "maya_bandhan",
         "মায়াবন্ধন", "মায়াবন্ধন", "মায়া বন্ধন", "মায়া বন্ধন",
-        "মায়াবন্ধন", "মায়াবন্ধন", "মায়া-বন্ধন", "মায়া-বন্ধন",
         "मायाबंधन", "मायाबन्धन", "माया बंधन", "माया बन्धन",
         "مایابندھن", "مایا بندھن",
     )
-    table = str.maketrans({
-        "0":"o", "1":"i", "|":"i", "!":"i", "5":"s", "$":"s",
-        "8":"b", "6":"g"
-    })
+    table = str.maketrans({"0":"o","1":"i","|":"i","!":"i","5":"s","$":"s","8":"b","6":"g"})
     def compact(value):
         value = str(value or "").lower().translate(table)
         return re.sub(r"[^a-z0-9\u0980-\u09ff\u0900-\u097f\u0600-\u06ff]", "", value)
@@ -48,56 +43,57 @@ def _match_payee_name(text):
         target = compact(variant)
         if target and target in normalized:
             return "MAYABANDHAN"
-    # OCR may split the brand across lines or confuse a small number of Latin glyphs.
-    target = "mayabandhan"
+    # OCR can insert spaces, punctuation and line breaks inside the Latin brand.
     latin = re.sub(r"[^a-z0-9]", "", raw.translate(table))
+    target = "mayabandhan"
     for size in range(len(target)-2, len(target)+3):
-        for start in range(max(0, len(latin)-size+1)):
-            if SequenceMatcher(None, target, latin[start:start+size]).ratio() >= 0.91:
+        for pos in range(max(0, len(latin)-size+1)):
+            if SequenceMatcher(None, target, latin[pos:pos+size]).ratio() >= 0.88:
                 return "MAYABANDHAN"
     return None
 
 def _extract_payment_amount(text):
-    """Read a known plan price across common UPI layouts and OCR currency-glyph errors."""
+    """Match the exact configured plan price across UPI currency styles and numeral scripts."""
     raw_text = "".join(str(unicodedata.digit(ch)) if ch.isdecimal() else ch for ch in str(text or ""))
+    # Normalize OCR's common O/I/S/B substitutions only when adjacent to digits.
+    raw_text = re.sub(r"(?<=\d)[oO](?=\d)", "0", raw_text)
+    raw_text = re.sub(r"(?<=\d)[lI|](?=\d)", "1", raw_text)
     lines = [re.sub(r"\s+", " ", line).strip() for line in raw_text.splitlines() if line.strip()]
     valid = {int(plan["amount"]) for plan in PLANS}
     candidates = []
-    label = re.compile(
-        r"(?:\b(?:amount|paid|you paid|payment|transaction amount|total paid|sent|transferred|debit)\b|राशि|भुगतान|कुल|जमा|পেমেন্ট|টাকা|পরিমাণ|মোট|দেওয়া হয়েছে)",
+    amount_label = re.compile(
+        r"\b(amount|paid|you paid|payment|transaction amount|total paid|sent|transferred|debit|राशि|भुगतान|कुल|जमा|পরিমাণ|টাকা|পেমেন্ট|মোট|রুপি|রকম)\b",
         re.I)
     currency = re.compile(
-        r"(?:₹|rs\.?|inr|rupees?|रु\.?|रुपये|৳|টাকা)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|"
-        r"([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:inr|rs\.?|rupees?|रु\.?|रुपये|৳|টাকা)", re.I)
+        r"(?:₹|rs\.?|inr|rupees?|rupee|रु\.?|रुपये|रुपया|৳|টাকা)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|"
+        r"([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:inr|rs\.?|rupees?|rupee|रु\.?|रुपये|रुपया|৳|টাকা)",
+        re.I)
+    numeric = re.compile(r"(?<![A-Za-z0-9])([0-9][0-9,]*(?:\.[0-9]{1,2})?)(?![A-Za-z0-9])")
     for i, line in enumerate(lines):
-        if label.search(line):
-            section = " ".join(lines[max(0,i-1):min(len(lines),i+3)])
-            for match in currency.finditer(section):
-                candidates.append((0, match.group(1) or match.group(2), True))
-            for match in re.finditer(r"(?<![A-Za-z0-9])([0-9][0-9,]*(?:\.[0-9]{1,2})?)(?![A-Za-z0-9])", section):
-                candidates.append((1, match.group(1), True))
+        # Currency-tagged values anywhere in a receipt have highest priority.
         for match in currency.finditer(line):
-            candidates.append((0, match.group(1) or match.group(2), False))
-        # Many UPI apps display the amount as a large standalone number.
-        bare = re.fullmatch(r"\s*(?:₹|rs\.?|inr|[?*])?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:/-|inr|rs\.?|rupees?)?\s*", line, re.I)
+            candidates.append((0, match.group(1) or match.group(2), True))
+        if amount_label.search(line):
+            section = " ".join(lines[max(0, i-1):min(len(lines), i+3)])
+            for match in numeric.finditer(section):
+                candidates.append((1, match.group(1), True))
+        # Standalone price rows such as ₹179, Rs 179, 179/-, 179.00, or just 179.
+        bare = re.fullmatch(
+            r"\s*(?:₹|rs\.?|inr|rupees?|रु\.?|रुपये|৳)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:/-|inr|rs\.?|rupees?|रु\.?|रुपये|৳)?\s*",
+            line, re.I)
         if bare:
-            candidates.append((1, bare.group(1), True))
-        # OCR may render the rupee glyph as a leading 2, question mark or star.
-        damaged = re.search(r"(?:^|\s)(?:2|\?|\*)\s*([0-9]{2,3})(?:\.00)?(?:\s|$)", line)
+            candidates.append((2, bare.group(1), True))
+        # OCR sometimes mistakes the rupee glyph for ?, *, or a leading 2.
+        damaged = re.search(r"(?:^|\s)(?:₹|rs\.?|inr|[?*2])\s*([0-9]{2,3})(?:\.00)?(?:\s|$)", line, re.I)
         if damaged:
-            candidates.append((1, damaged.group(1), True))
-    for _, value, near_label in sorted(candidates, key=lambda item:item[0]):
+            candidates.append((2, damaged.group(1), True))
+    for _, value, _ in sorted(candidates, key=lambda item: item[0]):
         try:
-            amount = int(round(float(value.replace(",", ""))))
+            amount_value = int(round(float(value.replace(",", ""))))
         except (ValueError, TypeError):
             continue
-        if amount in valid:
-            return amount
-        digits = str(amount)
-        if near_label and len(digits) >= 3 and digits.startswith("2"):
-            corrected = int(digits[1:])
-            if corrected in valid:
-                return corrected
+        if amount_value in valid:
+            return amount_value
     return None
 
 def _extract_utr(text):
@@ -109,12 +105,13 @@ def _extract_utr(text):
 
 
 def _has_success_status(text):
-    value=str(text or "").lower()
-    if re.search(r"\b(pending|processing|failed|failure|declined|cancelled|canceled)\b|लंबित|प्रक्रिया में|विफल|असफल|ব্যর্থ|অপেক্ষমাণ|প্রক্রিয়াধীন",value,re.I):
+    """Recognize success wording across UPI languages, while rejecting pending/failure."""
+    value = str(text or "").lower()
+    if re.search(r"\b(pending|processing|failed|failure|declined|cancelled|canceled|incomplete)\b|लंबित|प्रक्रिया में|विफल|असफल|ব্যর্থ|অপেক্ষমাণ|প্রক্রিয়াধীন|ناکام|معلق", value, re.I):
         return False
     return bool(re.search(
-        r"(?:\b(success(?:ful(?:ly)?)?|completed|paid(?:\s+successfully)?|payment\s+done|sent\s+successfully|transaction\s+successful)\b|सफल|सफलतापूर्वक|भुगतान हो गया|भुगतान सफल|সম্পন্ন|সফল|সফলভাবে|পেমেন্ট সম্পন্ন|পেমেন্ট সফল|টাকা পাঠানো হয়েছে)",
-        value,re.I))
+        r"\b(success(?:ful(?:ly)?)?|completed|paid(?:\s+successfully)?|payment\s+done|sent\s+successfully|transaction\s+successful|done)\b|सफल|सफलतापूर्वक|भुगतान हो गया|भुगतान सफल|সম্পন্ন|সফল|সফলভাবে|পেমেন্ট সম্পন্ন|পেমেন্ট সফল|টাকা পাঠানো হয়েছে|کامیاب|کامیابی سے|مکمل|ادائیگی ہوگئی",
+        value, re.I))
 
 def _receipt_payment_timestamp(text):
     """Parse common UPI receipt date/time formats as India Standard Time."""
