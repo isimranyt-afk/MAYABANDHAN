@@ -20,7 +20,7 @@ PLANS = [
 PAYEE_NAMES = ("MAYABANDHAN",)
 MAX_UPLOAD = 8 * 1024 * 1024
 RETENTION = 24 * 60 * 60
-WINDOW = 2 * 60 * 60
+WINDOW = 0  # No payment-session time limit
 
 def _norm(value):
     return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
@@ -430,10 +430,6 @@ def create_router(db, require_user, require_admin):
             if not _has_success_status(text):
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্ট SUCCESS দেখাচ্ছে না",upload_id)); c.commit()
                 raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
-            session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
-            if not session or not _payment_time_is_valid(text, session["last_activity"], now):
-                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্টের সময় ২ ঘণ্টার যাচাই সীমার মধ্যে নেই",upload_id)); c.commit()
-                raise HTTPException(422, "পেমেন্টের সময় ২ ঘণ্টার যাচাই সীমার মধ্যে নেই")
             matched_name = _match_payee_name(text)
             if not matched_name:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("প্রাপকের নাম মেলেনি",upload_id)); c.commit()
