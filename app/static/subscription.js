@@ -76,6 +76,8 @@ async function submit(file){
 }
 document.addEventListener("change",e=>{if(e.target?.id==="mayaSubFile")submit(e.target.files?.[0])});
 window.openMayaSubscription=open;
+const nativeFetch=window.fetch.bind(window);
+window.fetch=async(...args)=>{const response=await nativeFetch(...args);if(response.status===402){setTimeout(()=>open().catch(()=>{}),0)}return response};
 document.addEventListener("DOMContentLoaded",()=>{
  ensureModal();
  const add=$("#userAddStatus");
