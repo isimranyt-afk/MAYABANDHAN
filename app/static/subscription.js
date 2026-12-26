@@ -73,7 +73,7 @@ function ensureModal(){
    <button id="mayaSubBack" type="button" class="maya-sub-secondary">${T("back")}</button>
   </section>
  </section>`;
- document.body.appendChild(box);
+ document.documentElement.appendChild(box);
  let qrIndex=0;
  const showQr=(index)=>{qrIndex=(index+QR_DATA.length)%QR_DATA.length;const src="data:image/png;base64,"+QR_DATA[qrIndex];$("#mayaSubQrImage").src=src;$("#mayaSubQrCaption").textContent=T("qrLabel")+" "+(qrIndex+1)+" / "+QR_DATA.length;$("#mayaSubQrDownload").href=src;$("#mayaSubQrDownload").download="MAYABANDHAN-Payment-QR-"+(qrIndex+1)+".png";$("#mayaSubQrDots").querySelectorAll("button").forEach((b,i)=>{b.classList.toggle("active",i===qrIndex);b.setAttribute("aria-current",i===qrIndex?"true":"false")})};
  $("#mayaSubQrPrev").onclick=()=>showQr(qrIndex-1);$("#mayaSubQrNext").onclick=()=>showQr(qrIndex+1);
@@ -82,9 +82,11 @@ function ensureModal(){
  slider.addEventListener("touchstart",e=>{touchX=e.changedTouches[0].clientX},{passive:true});
  slider.addEventListener("touchend",e=>{if(touchX===null)return;const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>35)showQr(qrIndex+(dx<0?1:-1));touchX=null},{passive:true});
  showQr(0);
- $("#mayaSubClose").onclick=()=>box.classList.add("hidden");
- $("#mayaSubBack").onclick=()=>{$("#mayaSubPayment").classList.add("hidden");$("#mayaSubPlans").classList.remove("hidden");};
- box.addEventListener("click",e=>{if(e.target===box)box.classList.add("hidden")});
+ const closeSubscription=()=>{box.classList.add("hidden");};
+ $("#mayaSubClose").onclick=closeSubscription;
+ $("#mayaSubBack").onclick=closeSubscription;
+ box.addEventListener("click",e=>{if(e.target===box)closeSubscription()});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.classList.contains("hidden"))closeSubscription()});
 }
 async function loadPlans(){
  const r=await fetch("/api/subscription/plans",{credentials:"same-origin",cache:"no-store"});if(!r.ok)throw new Error("Plans could not be loaded");
