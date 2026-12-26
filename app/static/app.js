@@ -2089,7 +2089,7 @@ async function bootAuth(){
  let notificationLastUnread=0,notificationAudio=null,notificationPoll=null;
  const $n=id=>document.getElementById(id);
  function unlockNotificationAudio(){
-  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;notificationAudio=notificationAudio||new C();if(notificationAudio.state==='suspended')notificationAudio.resume().catch(()=>{});if(typeof mayaCallAudioContext!=='undefined'&&mayaCallAudioContext?.state==='suspended')mayaCallAudioContext.resume().catch(()=>{});}catch(e){}
+  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;notificationAudio=notificationAudio||new C();if(notificationAudio.state==='suspended')notificationAudio.resume().catch(()=>{});if(typeof mayaCallAudioContext!=='undefined'){mayaCallAudioContext=mayaCallAudioContext||new C();if(mayaCallAudioContext.state==='suspended')mayaCallAudioContext.resume().catch(()=>{});}}catch(e){}
  }
  function notificationBeep(){
   try{
