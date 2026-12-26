@@ -484,7 +484,9 @@ def _ensure_official_welcome(c,uid,name,language='bn'):
       'hi':f'💖 स्वागत है, {name}! MAYABANDHAN परिवार में आपका स्वागत है। आपकी प्यार, दोस्ती और खूबसूरत रिश्तों की नई शुरुआत यहीं से हो! ❤️',
       'en':f"💖 Welcome, {name}! We're happy to have you in the MAYABANDHAN family. Let your journey of love, friendship, and beautiful connections begin here! ❤️"
     }
-    c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(OFFICIAL_LIVE_ID,uid,messages[lang],time.time()))
+    welcome_time=time.time()
+    c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(OFFICIAL_LIVE_ID,uid,messages[lang],welcome_time))
+    _insert_notification(c,uid,'welcome','Welcome to MAYABANDHAN',messages[lang],f'welcome:{uid}',welcome_time)
 class AuthForgotRequest(BaseModel):
     identifier:str=Field(min_length=5,max_length=254)
 class AuthForgotVerify(BaseModel):
