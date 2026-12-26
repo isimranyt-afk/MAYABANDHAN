@@ -2082,7 +2082,10 @@ async function bootAuth(){
  if(session?.authenticated&&session.user_id&&!String(session.user_id).startsWith('guest_')){
   uid=session.user_id;localStorage.maya_uid=uid;if(session.remember_token)localStorage.setItem('maya_remember_token',session.remember_token);if(session.recovery_device_token)localStorage.setItem('maya_recovery_device_token',session.recovery_device_token);displayName=session.name||displayName;
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
-  splash?.classList.add('hidden');await init();return;
+  splash?.classList.add('hidden');await init();
+  const requestedProfile=new URLSearchParams(location.search).get('profile');
+  if(requestedProfile)openLiveUserProfile({id:requestedProfile});
+  return;
  }
  if(!sessionChecked&&localStorage.maya_uid){
   $('#authView').classList.add('hidden');$('#homeView').classList.add('hidden');$('#logoutBtn').classList.add('hidden');
