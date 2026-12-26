@@ -1386,6 +1386,14 @@ if(chatHeader){
 }
 function goHome(){stopProactiveConversation();document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');syncMayaUpdateLine();active=null;chatSessionId=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
+$('#homeDockButton')?.addEventListener('click',()=>{
+ const alreadyHome=!$('#homeView')?.classList.contains('hidden')&&$('#chatView')?.classList.contains('hidden');
+ if(alreadyHome)return;
+ $('#userProfileModal')?.classList.add('hidden');
+ $('#characterProfile')?.classList.add('hidden');
+ $('#notificationPanel')?.classList.add('hidden');
+ goHome();
+});
 let chatSendQueue=[],chatQueueRunning=false;
 async function sendChatText(text){
  if(!active||!text)return;
