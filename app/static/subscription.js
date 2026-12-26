@@ -154,9 +154,18 @@ async function submit(file){
   if((file.type&&!file.type.startsWith("image/"))||(!file.type&&!/\.(jpe?g|png|webp|gif|bmp)$/i.test(file.name||"")))throw new Error(T("uploadFailed"));
   if(file.size>8*1024*1024)throw new Error(localError("ছবির সাইজ ৮ MB-এর মধ্যে রাখুন"));
   confirm.disabled=true;picker.disabled=true;
-  progress(5,T("readScreenshot"));
+  progress(5,T("uploading"));
+  // Upload the original image first. A blocked OCR CDN must never prevent the
+  // selected Gallery screenshot from reaching the MAYABANDHAN server.
+  const pendingForm=new FormData();pendingForm.append("screenshot",file,file.name||"payment-screenshot.jpg");
+  const pendingResponse=await fetch("/api/subscription/upload-pending/"+encodeURIComponent(uid),{
+   method:"POST",body:pendingForm,credentials:"same-origin",headers:authHeaders(),cache:"no-store"
+  });
+  let pendingData={};try{pendingData=await pendingResponse.json()}catch(e){}
+  if(!pendingResponse.ok)throw new Error(localError(pendingData.detail||T("uploadFailed")));
+  progress(25,T("readScreenshot"));
   const text=await ocr(file);
-  progress(20,T("uploading"));
+  progress(45,T("verify"));
   const form=new FormData();form.append("screenshot",file,file.name||"payment-screenshot.jpg");form.append("ocr_text",text);
   const xhr=new XMLHttpRequest();xhr.open("POST","/api/subscription/upload/"+encodeURIComponent(uid));xhr.withCredentials=true;xhr.timeout=120000;const remember=localStorage.getItem("maya_remember_token");if(remember)xhr.setRequestHeader("X-Maya-Remember",remember);
   const response=await new Promise((resolve,reject)=>{
@@ -172,7 +181,9 @@ async function submit(file){
   $("#mayaSubPreviewTitle").textContent=T("congrats");$("#mayaSubFile").parentElement.classList.add("hidden");$("#mayaSubBack").classList.add("hidden");
   confirm.textContent=T("closeSuccess");confirm.disabled=false;confirm.onclick=()=>{$("#mayaSubscriptionModal").classList.add("hidden")};
  }catch(e){
-  $("#mayaSubMessage").textContent=localError(e.message);progress(0,T("retry"));confirm.disabled=false;picker.disabled=false;
+  const message=localError(e.message);
+  $("#mayaSubMessage").textContent=message;
+  progress(0,T("retry"));confirm.disabled=false;picker.disabled=false;
  }finally{busy=false}
 }
 function previewSelectedFile(file){

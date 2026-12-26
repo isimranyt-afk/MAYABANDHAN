@@ -113,6 +113,60 @@ def create_router(db, require_user, require_admin):
         active = bool(row and float(row["expires_at"] or 0) > time.time())
         return {"ok": True, "active": active, "subscription": dict(row) if row else None}
 
+    @router.post("/api/subscription/upload-pending/{user_id}")
+    async def subscription_upload_pending(user_id: str, request: Request,
+            screenshot: UploadFile = File(...)):
+        """Persist the selected receipt before browser OCR starts."""
+        require_user(request, user_id)
+        raw = await screenshot.read(MAX_UPLOAD + 1)
+        if not raw or len(raw) > MAX_UPLOAD:
+            raise HTTPException(413, "ছবির সাইজ ৮ MB-এর মধ্যে রাখুন")
+        image_signatures = (
+            raw.startswith(b"\\xff\\xd8\\xff"),
+            raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+            raw.startswith(b"RIFF") and raw[8:12] == b"WEBP",
+            raw.startswith((b"GIF87a", b"GIF89a")),
+            raw.startswith(b"BM"),
+        )
+        if not any(image_signatures):
+            raise HTTPException(400, "শুধু JPG, PNG, WEBP বা GIF পেমেন্টের ছবি আপলোড করুন")
+        c = db()
+        now = time.time()
+        try:
+            _cleanup(c, None)
+            session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
+            if not session or now - float(session["last_activity"]) > WINDOW:
+                raise HTTPException(410, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
+            screenshot_hash = hashlib.sha256(raw).hexdigest()
+            existing = c.execute(
+                "SELECT id,user_id,status FROM subscription_payments WHERE screenshot_hash=?",
+                (screenshot_hash,)
+            ).fetchone()
+            if existing:
+                if existing["user_id"] == user_id and existing["status"] == "pending":
+                    return {"ok": True, "payment_id": existing["id"], "status": "pending", "already_uploaded": True}
+                raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
+            folder = Path(os.getenv("DATA_DIR", "/tmp")) / "subscription-payments"
+            folder.mkdir(parents=True, exist_ok=True)
+            payment_id = secrets.token_hex(16)
+            file_path = folder / (secrets.token_hex(20) + ".img")
+            file_path.write_bytes(raw)
+            try:
+                c.execute("""INSERT INTO subscription_payments
+                    (id,user_id,utr,amount,recipient,status,screenshot_hash,screenshot_path,created,delete_after)
+                    VALUES(?,?,?,0,'','pending',?,?,?,?)""",
+                    (payment_id, user_id, "PENDING:" + screenshot_hash, screenshot_hash,
+                     str(file_path), now, now + RETENTION))
+                c.commit()
+            except Exception:
+                c.rollback()
+                file_path.unlink(missing_ok=True)
+                raise
+            print(f"[SUBSCRIPTION_UPLOAD] screenshot saved pending payment_id={payment_id} bytes={len(raw)}")
+            return {"ok": True, "payment_id": payment_id, "status": "pending", "uploaded": True}
+        finally:
+            c.close()
+
     @router.post("/api/subscription/upload/{user_id}")
     async def subscription_upload(user_id: str, request: Request,
             screenshot: UploadFile = File(...), ocr_text: str = Form("")):
@@ -162,8 +216,22 @@ def create_router(db, require_user, require_admin):
             if not session or now - float(session["last_activity"]) > WINDOW:
                 raise HTTPException(410, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
             screenshot_hash = hashlib.sha256(raw).hexdigest()
-            existing = c.execute("SELECT user_id FROM subscription_payments WHERE utr=? OR screenshot_hash=?", (utr, screenshot_hash)).fetchone()
-            if existing:
+            existing_hash = c.execute(
+                "SELECT id,user_id,status,screenshot_path FROM subscription_payments WHERE screenshot_hash=?",
+                (screenshot_hash,)
+            ).fetchone()
+            if existing_hash:
+                if existing_hash["user_id"] == user_id and existing_hash["status"] == "pending":
+                    try:
+                        if existing_hash["screenshot_path"]:
+                            Path(existing_hash["screenshot_path"]).unlink(missing_ok=True)
+                    except Exception:
+                        pass
+                    c.execute("DELETE FROM subscription_payments WHERE id=?", (existing_hash["id"],))
+                else:
+                    raise HTTPException(409, "এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে")
+            existing_utr = c.execute("SELECT id FROM subscription_payments WHERE utr=?", (utr,)).fetchone()
+            if existing_utr:
                 raise HTTPException(409, "এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে")
             folder = Path(os.getenv("DATA_DIR", "/tmp")) / "subscription-payments"
             folder.mkdir(parents=True, exist_ok=True)
