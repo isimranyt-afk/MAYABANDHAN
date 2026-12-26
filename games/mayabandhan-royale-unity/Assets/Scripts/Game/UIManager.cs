@@ -56,7 +56,7 @@ public class UIManager : MonoBehaviour
         if (hudPanel != null) hudPanel.SetActive(false);
         if (resultPanel != null) resultPanel.SetActive(false);
 
-        CreateText(lobbyPanel.transform, "MAYABANDHAN ROYALE", new Vector2(0, 140), 34, Color.white, true);
+        CreateText(lobbyPanel.transform, "Battle Island Mobile", new Vector2(0, 140), 34, Color.white, true);
         CreateButton(lobbyPanel.transform, "Solo", new Vector2(0, 30), 180, 62, () => GameManager.Instance.StartMatch(MatchMode.Solo));
         CreateButton(lobbyPanel.transform, "Duo", new Vector2(0, -50), 180, 62, () => GameManager.Instance.StartMatch(MatchMode.Duo));
         CreateButton(lobbyPanel.transform, "Squad", new Vector2(0, -130), 180, 62, () => GameManager.Instance.StartMatch(MatchMode.Squad));
