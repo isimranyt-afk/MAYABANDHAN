@@ -1738,3 +1738,11 @@ html:has(#authView:not(.hidden)) #homeActionRow,html:has(#launchSplash:not(.hidd
 .home-action-row .home-live-camera{display:inline-block;filter:sepia(1) saturate(8) hue-rotate(315deg) brightness(1.08);font-size:23px;line-height:1}
 .home-live-action::before,.home-live-action::after{content:none!important;display:none!important}
 .profile-url-copy{display:block;width:100%;margin:10px 0;padding:10px 12px;border:1px solid #555;border-radius:10px;background:#111;color:#fff;font:700 12px system-ui,sans-serif}
+
+/* Final high-specificity override: black dock must win over legacy green ID rules. */
+#homeActionRow.home-action-row{background:#000!important;background-image:none!important;border-top:1px solid #252525!important;box-shadow:0 -4px 16px #0008!important}
+#homeActionRow>.home-action-button,#homeActionRow>.home-action-empty{background:#000!important;background-image:none!important;color:#fff!important}
+#homeActionRow>.home-action-empty{pointer-events:none!important}
+#homeActionRow>.home-action-button{border-right:1px solid #333!important}
+#homeActionRow>.home-action-button>span.home-live-camera{filter:sepia(1) saturate(8) hue-rotate(315deg) brightness(1.08)!important}
+#homeActionRow>.home-action-button:last-of-type{border-right:0!important}
