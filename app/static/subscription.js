@@ -14,9 +14,9 @@ function ensureModal(){
    <h3 id="mayaSubSelected"></h3>
    <p>QR Code স্ক্যান করে যেকোনো UPI অ্যাপ থেকে পেমেন্ট করুন। তারপর Payment Screenshot আপলোড করুন। Screenshot-এ প্রাপকের নাম, Amount, SUCCESS Status এবং UTR Number স্পষ্ট থাকতে হবে।</p>
    <div class="maya-sub-qr-grid">
-    <figure><img src="/static/payment-qr-1.jpg" alt="PhonePe QR 1"><figcaption>MAYABANDHAN</figcaption></figure>
-    <figure><img src="/static/payment-qr-2.jpg" alt="PhonePe QR 2"><figcaption>IMRAN SHOP</figcaption></figure>
-    <figure><img src="/static/payment-qr-3.jpg" alt="PhonePe QR 3"><figcaption>IMRAN SEKH</figcaption></figure>
+    <figure><img src="/static/payment-qr-1.jpg" alt="PhonePe QR 1"><figcaption>Payment QR 1</figcaption><a download="MAYABANDHAN-Payment-QR-1.png">Download QR</a></figure>
+    <figure><img src="/static/payment-qr-2.jpg" alt="PhonePe QR 2"><figcaption>Payment QR 2</figcaption><a download="MAYABANDHAN-Payment-QR-2.png">Download QR</a></figure>
+    <figure><img src="/static/payment-qr-3.jpg" alt="PhonePe QR 3"><figcaption>Payment QR 3</figcaption><a download="MAYABANDHAN-Payment-QR-3.png">Download QR</a></figure>
    </div>
    <label class="maya-sub-upload">Payment Screenshot আপলোড করুন<input id="mayaSubFile" type="file" accept="image/*" capture="environment"></label>
    <div id="mayaSubProgress" class="maya-sub-progress hidden"><span id="mayaSubProgressText">Please wait…</span><div><i id="mayaSubProgressBar"></i></div></div>
@@ -25,7 +25,7 @@ function ensureModal(){
   </section>
  </section>`;
  document.body.appendChild(box);
- box.querySelectorAll(".maya-sub-qr-grid img").forEach((img,i)=>img.src="data:image/png;base64,"+QR_DATA[i]);
+ box.querySelectorAll(".maya-sub-qr-grid img").forEach((img,i)=>{img.src="data:image/png;base64,"+QR_DATA[i];const a=img.parentElement.querySelector("a[download]");if(a)a.href=img.src});
  $("#mayaSubClose").onclick=()=>box.classList.add("hidden");
  $("#mayaSubBack").onclick=()=>{$("#mayaSubPayment").classList.add("hidden");$("#mayaSubPlans").classList.remove("hidden");};
  box.addEventListener("click",e=>{if(e.target===box)box.classList.add("hidden")});
