@@ -8,7 +8,7 @@ import threading
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
 from fastapi.responses import Response
-from .payment_ocr import extract_payment_amount
+from .payment_ocr import extract_payment_amount, _DIGITS
 
 PLANS = [
     {"id":"monthly","label":"1 Month","days":30,"amount":99},
