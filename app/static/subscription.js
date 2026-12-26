@@ -246,6 +246,8 @@ async function ocr(file){
  let lastError;
  try{
   const worker=await getFastOcrWorker();
+  // Reset page segmentation for every receipt; a previous recovery pass may have left PSM 11 active.
+  await worker.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"});
   const images=await makeOcrCanvases(file);
   const canvases=images.filter(x=>x instanceof HTMLCanvasElement);
   if(!canvases.length)throw new Error("Image preprocessing failed");
