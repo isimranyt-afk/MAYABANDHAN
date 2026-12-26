@@ -170,6 +170,8 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS admin_auth (id INTEGER PRIMARY KEY CHECK(id=1), password_hash TEXT NOT NULL, updated REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS admin_drafts (id INTEGER PRIMARY KEY AUTOINCREMENT, unknown_id INTEGER, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT "", created REAL NOT NULL, read_at REAL, unique_key TEXT NOT NULL, UNIQUE(user_id,unique_key))')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications(user_id,created DESC)')
     con.execute('CREATE TABLE IF NOT EXISTS qa_features (feature TEXT NOT NULL, qa_key TEXT NOT NULL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_qa_features_feature ON qa_features(feature)')
     con.execute('CREATE TABLE IF NOT EXISTS qa_feature_df (feature TEXT PRIMARY KEY, n INTEGER NOT NULL)')
@@ -431,6 +433,54 @@ class AuthLogin(BaseModel):
     language:str='bn'
 
 OFFICIAL_LIVE_ID='maya_official_love_everything'
+
+def _insert_notification(c,user_id,kind,title,body='',unique_key=None,created=None):
+    if not user_id or user_id==OFFICIAL_LIVE_ID:
+        return
+    stamp=float(created if created is not None else time.time())
+    key=str(unique_key or f"{kind}:{secrets.token_hex(10)}")
+    c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+        VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+        (str(user_id),str(kind),str(title)[:160],str(body)[:500],stamp,key))
+
+
+@app.get('/api/notifications/{user_id}')
+def get_notifications(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db();now=time.time()
+    sub=c.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(user_id,)).fetchone()
+    active=bool(sub and float(sub['expires_at'] or 0)>now)
+    if not active:
+        from datetime import datetime,timezone,timedelta
+        day=datetime.fromtimestamp(now,timezone(timedelta(hours=5,minutes=30))).strftime('%Y-%m-%d')
+        _insert_notification(c,user_id,'subscription_reminder','Subscription Reminder','',f"subscription-reminder:{day}",now)
+    announcement=c.execute('SELECT id,message,created FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 1').fetchone()
+    if announcement:
+        _insert_notification(c,user_id,'announcement','MAYABANDHAN Update',announcement['message'],f"announcement:{announcement['id']}",announcement['created'])
+    rows=c.execute('SELECT id,kind,title,body,created,read_at FROM notifications WHERE user_id=? ORDER BY created DESC,id DESC LIMIT 100',(user_id,)).fetchall()
+    unread=c.execute('SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read_at IS NULL',(user_id,)).fetchone()
+    c.commit();c.close()
+    return {'ok':True,'notifications':[dict(r) for r in rows],'unread_count':int(unread['n'] or 0)}
+
+
+@app.post('/api/notifications/{user_id}/read')
+async def mark_notifications_read(user_id:str,request:Request):
+    require_user(request,user_id)
+    try: payload=await request.json()
+    except Exception: payload={}
+    ids=payload.get('ids') if isinstance(payload,dict) else None
+    c=db();now=time.time()
+    if isinstance(ids,list) and ids:
+        safe=[int(x) for x in ids[:100] if str(x).isdigit()]
+        if safe:
+            marks=','.join('?' for _ in safe)
+            c.execute(f'UPDATE notifications SET read_at=? WHERE user_id=? AND id IN ({marks}) AND read_at IS NULL',[now,user_id,*safe])
+    elif isinstance(payload,dict) and payload.get('all'):
+        c.execute('UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL',(now,user_id))
+    c.commit();c.close()
+    return {'ok':True}
+
+
 def _ensure_official_welcome(c,uid,name,language='bn'):
     exists=c.execute('SELECT 1 FROM live_messages WHERE sender_id=? AND receiver_id=? LIMIT 1',(OFFICIAL_LIVE_ID,uid)).fetchone()
     if exists: return
@@ -3701,6 +3751,7 @@ def create_friend_request(x:FriendRequestCreate,request:Request):
         cur=c.execute("INSERT INTO friend_requests(sender_id,receiver_id,status,created) VALUES(?,?,'pending',?)",(me,target_id,now));request_id=cur.lastrowid
     sender=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
     c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,target_id,_friend_request_message(request_id,(sender['name'] if sender else '') or 'বন্ধু'),now))
+    _insert_notification(c,target_id,'friend_request','Friend Request',f"{(sender['name'] if sender else '') or 'বন্ধু'} আপনাকে Friend Request পাঠিয়েছেন।",f'friend-request:{request_id}',now)
     c.commit();c.close();return {'ok':True,'status':'pending','request_id':request_id}
 @app.post('/api/friends/requests/{request_id}/accept')
 def accept_friend_request(request_id:int,request:Request):
@@ -3717,6 +3768,7 @@ def accept_friend_request(request_id:int,request:Request):
         c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(me,row['sender_id'],now))
         c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(row['sender_id'],me,now))
         c.execute("UPDATE live_messages SET content=? WHERE sender_id=? AND receiver_id=? AND content LIKE ?",(_friend_request_message(request_id,'বন্ধু','accepted'),row['sender_id'],me,'MAYA_FRIEND_REQUEST:%'))
+        _insert_notification(c,row['sender_id'],'friend_accepted','Friend Request Accepted','',f'friend-accepted:{request_id}',now)
     c.commit();c.close();return {'ok':True,'status':'accepted'}
 @app.post('/api/friends/requests/{request_id}/reject')
 def reject_friend_request(request_id:int,request:Request):
@@ -3959,6 +4011,9 @@ async def send_live_call_event(x:LiveCallEventCreate,request:Request):
         c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
     body=json.dumps({'call_id':x.call_id,'kind':x.kind,'payload':x.payload,'from':me},ensure_ascii=False,separators=(',',':'))
     cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,CALL_EVENT_PREFIX+x.call_id+':'+body,time.time()))
+    if x.kind=='invite':
+        caller=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+        _insert_notification(c,x.receiver_id,'call','Incoming Call',f"{(caller['name'] if caller else '') or 'বন্ধু'} আপনাকে কল করছেন।",f'call:{x.call_id}',time.time())
     event={'id':cur.lastrowid,'call_id':x.call_id,'kind':x.kind,'payload':x.payload,'from':me}
     c.commit();c.close()
     await _publish_live_call_event(x.receiver_id,x.call_id,event)
@@ -4079,6 +4134,9 @@ def send_live_message(x:LiveMessageCreate,request:Request):
     delivered=now if presence and presence['last_seen']>now-90 else None
     cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created,delivered_at) VALUES(?,?,?,?,?)',(me,x.receiver_id,content,now,delivered))
     row=c.execute('SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
+    if x.receiver_id!=OFFICIAL_LIVE_ID:
+        sender_row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+        _insert_notification(c,x.receiver_id,'message','New Live Message',f"{(sender_row['name'] if sender_row else '') or 'বন্ধু'}: {content[:180]}",f'live-message:{cur.lastrowid}',now)
     c.commit();c.close()
     return {'message':dict(row)}
 
@@ -4161,6 +4219,7 @@ def toggle_story_like(status_id:int,request:Request):
         c.execute("INSERT INTO story_interactions(status_id,actor_id,kind,content,created) VALUES(?,?,'like','',?)",(status_id,me,time.time())); liked=True
         actor=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
         c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,story['user_id'],_story_ref_message((actor['name'] if actor else '') or 'বন্ধু','like',dict(story)),time.time()))
+        _insert_notification(c,story['user_id'],'story_like','Story Like',f"{(actor['name'] if actor else '') or 'বন্ধু'} আপনার Story-তে Like দিয়েছেন।",f'story-like:{status_id}:{me}',time.time())
     count=c.execute("SELECT count(*) FROM story_interactions WHERE status_id=? AND kind='like'",(status_id,)).fetchone()[0]
     c.commit();c.close()
     return {'ok':True,'liked':liked,'like_count':int(count)}
@@ -4178,6 +4237,7 @@ def comment_on_story(status_id:int,x:StoryCommentCreate,request:Request):
     actor=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
     cur=c.execute("INSERT INTO story_interactions(status_id,actor_id,kind,content,created) VALUES(?,?,'comment',?,?)",(status_id,me,content,time.time()))
     c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,story['user_id'],_story_ref_message((actor['name'] if actor else '') or 'বন্ধু','comment',dict(story),content),time.time()))
+    _insert_notification(c,story['user_id'],'story_comment','Story Comment',f"{(actor['name'] if actor else '') or 'বন্ধু'}: {content[:160]}",f'story-comment:{cur.lastrowid}',time.time())
     row=c.execute('SELECT id,created FROM story_interactions WHERE id=?',(cur.lastrowid,)).fetchone()
     referral_badges=_referral_public_badges(c).get(str(me),{})
     c.commit();c.close()
