@@ -38,26 +38,44 @@ def _match_payee_name(text):
 
 
 def _extract_payment_amount(text):
+    """Read the plan amount from common UPI receipts, tolerating OCR rupee-glyph errors."""
     lines = [re.sub(r"\s+", " ", x).strip() for x in str(text).splitlines() if x.strip()]
-    label = re.compile(r"\b(?:amount(?:\s+(?:paid|sent|transferred))?|paid(?:\s+amount)?|you\s+paid|payment\s+amount|transaction\s+amount|total\s+paid)\b", re.I)
-    currency = re.compile(r"(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", re.I)
-    candidates=[]
-    for i,line in enumerate(lines):
+    label = re.compile(
+        r"\b(?:amount(?:\s+(?:paid|sent|transferred))?|paid(?:\s+amount)?|you\s+paid|"
+        r"payment(?:\s+(?:amount|of))?|transaction\s+amount|total\s+paid)\b", re.I)
+    currency = re.compile(
+        r"(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|"
+        r"([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", re.I)
+    valid = {int(p["amount"]) for p in PLANS}
+    candidates = []
+    for i, line in enumerate(lines):
         if label.search(line):
-            section=" ".join(lines[i:i+2]); found=list(currency.finditer(section))
-            candidates.extend((0,m.group(1) or m.group(2)) for m in found)
+            section = " ".join(lines[i:i+2])
+            found = list(currency.finditer(section))
+            candidates.extend((0, m.group(1) or m.group(2), True) for m in found)
             if not found:
-                m=re.search(r"\b(?:amount|paid|total)\b[^0-9]{0,20}([0-9][0-9,]*(?:\.[0-9]{1,2})?)",section,re.I)
-                if m:candidates.append((1,m.group(1)))
+                m = re.search(
+                    r"\b(?:amount|paid|total|payment(?:\s+of)?)\b[^0-9]{0,24}([0-9][0-9,]*(?:\.[0-9]{1,2})?)",
+                    section, re.I)
+                if m:
+                    candidates.append((1, m.group(1), True))
     for line in lines:
-        candidates.extend((2,m.group(1) or m.group(2)) for m in currency.finditer(line))
-    for _,raw in sorted(candidates,key=lambda x:x[0]):
-        try: amount=int(round(float(raw.replace(",",""))))
-        except (ValueError,TypeError): continue
-        if any(p["amount"]==amount for p in PLANS): return amount
+        candidates.extend((2, m.group(1) or m.group(2), False) for m in currency.finditer(line))
+    for _, raw, near_payment_label in sorted(candidates, key=lambda x: x[0]):
+        try:
+            amount = int(round(float(raw.replace(",", ""))))
+        except (ValueError, TypeError):
+            continue
+        if amount in valid:
+            return amount
+        # OCR can mistake the rupee symbol (₹) for "2": ₹99 -> 299.
+        # Correct this only beside a payment label and only if the suffix is a plan price.
+        digits = str(amount)
+        if near_payment_label and len(digits) >= 3 and digits.startswith("2"):
+            corrected = int(digits[1:])
+            if corrected in valid:
+                return corrected
     return None
-
-
 def _extract_utr(text):
     pattern=r"\b(?:UTR(?:\s*(?:No\.?|Number|ID))?|UPI\s*(?:Ref(?:erence)?|Transaction)\s*(?:No\.?|Number|ID)?|Bank\s*(?:Ref(?:erence)?\s*(?:No\.?|Number|ID)?|RRN)|RRN|Transaction\s*ID|Txn\s*ID|Reference\s*(?:No\.?|Number|ID))\s*[:#-]?\s*([A-Z0-9]{8,24})\b"
     m=re.search(pattern,text,re.I)
