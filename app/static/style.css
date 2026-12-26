@@ -1686,3 +1686,38 @@ body>#mayaSubscriptionModal .maya-sub-panel{position:relative!important;z-index:
 .notification-item.unread{background:#ffffff0b}.notification-item small{display:block;color:#cbb5d1;margin-top:4px;font-size:10px}
 .notification-empty{padding:22px;text-align:center;color:#cbb5d1}
 @media(max-width:620px){.header-tools{gap:5px}.notification-button{width:34px;height:36px;font-size:22px}}
+
+
+/* Keep the MAYABANDHAN notification bell visible inside the viewport on every screen size. */
+.notification-button{
+ position:fixed!important;
+ top:max(12px,env(safe-area-inset-top))!important;
+ right:max(12px,env(safe-area-inset-right))!important;
+ z-index:2147483000!important;
+ width:46px!important;height:46px!important;
+ border:1px solid #ffffff55!important;border-radius:50%!important;
+ background:linear-gradient(145deg,#f6b6dc,#ffe0ad)!important;
+ color:#321a37!important;font-size:25px!important;
+ box-shadow:0 5px 18px #0008!important;
+}
+.notification-badge{top:-3px!important;right:-4px!important}
+.notification-panel{
+ position:fixed!important;
+ top:calc(max(12px,env(safe-area-inset-top)) + 56px)!important;
+ right:max(12px,env(safe-area-inset-right))!important;
+ width:min(420px,calc(100vw - 24px))!important;
+ max-height:calc(100dvh - 90px)!important;
+ overflow:auto!important;
+ z-index:2147482999!important;
+ margin:0!important;
+}
+.maya-sub-amount-highlight{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:5px;margin:12px auto 16px;padding:14px 12px;
+ width:min(100%,420px);border:2px solid #ffd36d;border-radius:16px;
+ background:linear-gradient(135deg,#fff4cf,#ffe0a6);
+ color:#301a32;text-align:center;
+ box-shadow:0 5px 18px #0004;
+}
+.maya-sub-amount-highlight span{font-size:13px;font-weight:900;line-height:1.5}
+.maya-sub-amount-highlight strong{font-size:clamp(30px,8vw,42px);font-weight:1000;line-height:1.15;letter-spacing:.4px}
