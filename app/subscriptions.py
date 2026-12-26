@@ -453,6 +453,11 @@ def create_router(db, require_user, require_admin):
                                 (referral["referrer_id"],"referral_reward","Referral Reward Unlocked",
                                  f"অভিনন্দন! {milestone} জন Paid Referral পূর্ণ হয়েছে। {months} মাসের ফ্রি Subscription যোগ হয়েছে।",
                                  now,f"referral-reward:{milestone}"))
+                            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+                                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+                                (referral["referrer_id"],"referral_reward","Referral Reward Unlocked",
+                                 f"অভিনন্দন! {milestone} জন Paid Referral পূর্ণ হয়েছে। {months} মাসের ফ্রি Subscription যোগ হয়েছে।",
+                                 now,f"referral-reward:{milestone}"))
             c.execute("UPDATE subscription_uploads SET status='verified',failure_reason='' WHERE id=?", (upload_id,))
             c.commit()
             print(f"[SUBSCRIPTION_VERIFY] verified upload_id={upload_id} user_id={user_id} plan={plan['id']}")
@@ -506,6 +511,9 @@ def create_router(db, require_user, require_admin):
             if not row: raise HTTPException(404,"আপলোড পাওয়া যায়নি")
             if row["status"]!="pending": raise HTTPException(409,"এই আপলোডের রিভিউ সম্পন্ন হয়েছে")
             expiry = _activate(c,row["user_id"],plan["id"],plan["days"],"admin_payment_review",upload_id)
+            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+                (row["user_id"],"subscription","Subscription Successful","অভিনন্দন! আপনার Subscription সফলভাবে চালু হয়েছে।",now,f"subscription-admin:{upload_id}"))
             referral = c.execute("SELECT referrer_id FROM referrals WHERE referred_id=?", (row["user_id"],)).fetchone()
             if referral and referral["referrer_id"] and referral["referrer_id"] != row["user_id"]:
                 c.execute("UPDATE referrals SET status='paid',paid_at=? WHERE referred_id=? AND status!='paid'", (now,row["user_id"]))
