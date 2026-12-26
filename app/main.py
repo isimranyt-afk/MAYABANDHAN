@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from app.database import connect as database_connect, init_postgres, postgres_enabled, create_backup_file
-from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router, subscription_cleanup_loop
+from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router, subscription_cleanup_loop, _activate
 
 BASE=Path(__file__).resolve().parent
 load_dotenv(BASE.parent/'.env')
@@ -4244,12 +4244,17 @@ def _ensure_referral_profile(c,user_id):
     return row['token']
 
 def _sync_referral_reward_credits(c,user_id,paid_count):
-    """Record each cumulative paid-referral subscription reward once: 3, 6 and 9."""
+    """Ensure every reached paid-referral milestone has its one-time subscription grant."""
     for milestone,months in ((3,1),(6,2),(9,3),(12,4),(15,5),(18,6)):
         if paid_count>=milestone:
             c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
                 VALUES(?,?,?,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
                 (user_id,milestone,months,time.time()))
+            source_id=f"{milestone}:{user_id}"
+            grant=c.execute("SELECT 1 FROM subscription_grants WHERE user_id=? AND source='referral' AND source_id=?",
+                            (user_id,source_id)).fetchone()
+            if not grant:
+                _activate(c,user_id,f"referral_{milestone}",months*30,"referral",source_id)
 
 
 @app.get('/api/referrals/{user_id}')
