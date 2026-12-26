@@ -25,17 +25,25 @@ def _norm(value):
     return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
 
 def _match_payee_name(text):
-    clean = lambda x: re.sub(r"[^a-z0-9]", "", str(x or "").lower().translate(str.maketrans({"0":"o","1":"i","|":"i","5":"s"})))
+    """Find any approved payee name anywhere in OCR text, ignoring spacing/punctuation/layout."""
+    clean = lambda x: re.sub(
+        r"[^a-z0-9]", "",
+        str(x or "").lower().translate(str.maketrans({"0":"o","1":"i","|":"i","5":"s"}))
+    )
     normalized = clean(text)
+    if not normalized:
+        return None
     for name in PAYEE_NAMES:
-        if clean(name) in normalized: return name
-    lines = [re.sub(r"\s+", " ", x).strip() for x in str(text).splitlines() if x.strip()]
-    candidates = lines + [lines[i]+" "+lines[i+1] for i in range(len(lines)-1)]
-    for name in PAYEE_NAMES:
-        threshold = 0.91 if name == "MAYABANDHAN" else 0.90
-        if any(SequenceMatcher(None,clean(name),clean(x)).ratio() >= threshold for x in candidates): return name
+        target = clean(name)
+        if target in normalized:
+            return name
+        # OCR may split a name with spaces or misread one character. Compare
+        # short windows across the complete OCR text, not just one line.
+        for size in range(max(1, len(target)-1), len(target)+2):
+            for start in range(0, max(0, len(normalized)-size+1)):
+                if SequenceMatcher(None, target, normalized[start:start+size]).ratio() >= 0.89:
+                    return name
     return None
-
 
 def _extract_payment_amount(text):
     """Read the plan amount from common UPI receipts, tolerating OCR rupee-glyph errors."""
@@ -247,6 +255,8 @@ def create_router(db, require_user, require_admin):
         text = (ocr_text or "").strip()
         if len(text) > 12000:
             raise HTTPException(400, "পেমেন্টের তথ্য পড়া যায়নি")
+        if not _has_success_status(text):
+            raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
         matched_name = _match_payee_name(text)
         if not matched_name:
             raise HTTPException(422, "প্রাপকের নাম মেলেনি")
@@ -257,13 +267,20 @@ def create_router(db, require_user, require_admin):
         if not plan:
             raise HTTPException(422, "Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি")
         screenshot_hash = hashlib.sha256(raw).hexdigest()
-        utr = _extract_utr(text) or ("NO-UTR-" + screenshot_hash)
+        # UTR is not part of verification; keep a synthetic reference only for
+        # the legacy NOT NULL/UNIQUE database column.
+        receipt_ref = "RECEIPT-" + screenshot_hash
         c = db()
         now = time.time()
         try:
             _cleanup(c, None)
+            session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
+            if not session or not _payment_time_is_valid(text, session["last_activity"], now):
+                raise HTTPException(422, "পেমেন্টের সময় ২ ঘণ্টার যাচাই সীমার মধ্যে নেই")
+            existing = c.execute("SELECT 1 FROM subscription_payments WHERE screenshot_hash=? OR utr=? LIMIT 1",
+                                  (screenshot_hash, receipt_ref)).fetchone()
             if existing:
-                raise HTTPException(409, "এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে")
+                raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
             folder = Path(os.getenv("DATA_DIR", "/tmp")) / "subscription-payments"
             folder.mkdir(parents=True, exist_ok=True)
             file_name = secrets.token_hex(20) + ".img"
@@ -272,8 +289,8 @@ def create_router(db, require_user, require_admin):
             try:
                 c.execute("""INSERT INTO subscription_payments(id,user_id,utr,amount,recipient,status,screenshot_hash,screenshot_path,created,delete_after)
                     VALUES(?,?,?,?,?,'matched',?,?,?,?)""",
-                    (secrets.token_hex(16), user_id, utr, amount, matched_name, screenshot_hash, str(file_path), now, now + RETENTION))
-                expiry = _activate(c, user_id, plan["id"], plan["days"], "payment", utr)
+                    (secrets.token_hex(16), user_id, receipt_ref, amount, matched_name, screenshot_hash, str(file_path), now, now + RETENTION))
+                expiry = _activate(c, user_id, plan["id"], plan["days"], "payment", receipt_ref)
                 # A successful paid plan counts once for its original referrer.
                 referral = c.execute("SELECT referrer_id FROM referrals WHERE referred_id=?", (user_id,)).fetchone()
                 if referral and referral["referrer_id"] and referral["referrer_id"] != user_id:
@@ -351,6 +368,13 @@ def create_router(db, require_user, require_admin):
             if upload["status"] != "pending": raise HTTPException(409, "এই স্ক্রিনশটের যাচাই ইতিমধ্যে সম্পন্ন হয়েছে")
             if not text or len(text)>12000:
                 raise HTTPException(422, "স্ক্রিনশট আপলোড হয়েছে, কিন্তু লেখা পড়া যায়নি। অ্যাডমিন যাচাই করবেন।")
+            if not _has_success_status(text):
+                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্ট SUCCESS দেখাচ্ছে না",upload_id)); c.commit()
+                raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
+            session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
+            if not session or not _payment_time_is_valid(text, session["last_activity"], now):
+                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্টের সময় ২ ঘণ্টার যাচাই সীমার মধ্যে নেই",upload_id)); c.commit()
+                raise HTTPException(422, "পেমেন্টের সময় ২ ঘণ্টার যাচাই সীমার মধ্যে নেই")
             matched_name = _match_payee_name(text)
             if not matched_name:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("প্রাপকের নাম মেলেনি",upload_id)); c.commit()
@@ -363,11 +387,11 @@ def create_router(db, require_user, require_admin):
             if not plan:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি",upload_id)); c.commit()
                 raise HTTPException(422, "Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি")
-            utr = _extract_utr(text) or ("NO-UTR-" + upload["screenshot_hash"])
+            # UTR is not checked; this synthetic value satisfies the legacy unique DB column.\n            utr = "RECEIPT-" + upload["screenshot_hash"]
             duplicate = c.execute("SELECT 1 FROM subscription_payments WHERE utr=? OR screenshot_hash=?", (utr,upload["screenshot_hash"])).fetchone()
             if duplicate:
-                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে",upload_id)); c.commit()
-                raise HTTPException(409, "এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে")
+                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("এই Screenshot আগে ব্যবহার করা হয়েছে",upload_id)); c.commit()
+                raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
             c.execute("""INSERT INTO subscription_payments
                 (id,user_id,utr,amount,recipient,status,screenshot_hash,screenshot_path,created,delete_after)
                 VALUES(?,?,?,?,?,'matched',?,'',?,?)""",
