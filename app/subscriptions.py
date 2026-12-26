@@ -330,6 +330,11 @@ def create_router(db, require_user, require_admin):
                             if cur.rowcount:
                                 _activate(c, referral["referrer_id"], f"referral_{milestone}", months*30,
                                           "referral", f"{milestone}:{referral['referrer_id']}")
+                                c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+                                    VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+                                    (referral["referrer_id"],"referral_reward","Referral Reward Unlocked",
+                                     f"অভিনন্দন! {milestone} জন Paid Referral পূর্ণ হয়েছে। {months} মাসের ফ্রি Subscription যোগ হয়েছে।",
+                                     now,f"referral-reward:{milestone}"))
                 c.commit()
             except Exception:
                 c.rollback()
@@ -443,6 +448,11 @@ def create_router(db, require_user, require_admin):
                             (referral["referrer_id"],milestone,months,now))
                         if cur.rowcount:
                             _activate(c,referral["referrer_id"],f"referral_{milestone}",months*30,"referral",f"{milestone}:{referral['referrer_id']}")
+                            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+                                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+                                (referral["referrer_id"],"referral_reward","Referral Reward Unlocked",
+                                 f"অভিনন্দন! {milestone} জন Paid Referral পূর্ণ হয়েছে। {months} মাসের ফ্রি Subscription যোগ হয়েছে।",
+                                 now,f"referral-reward:{milestone}"))
             c.execute("UPDATE subscription_uploads SET status='verified',failure_reason='' WHERE id=?", (upload_id,))
             c.commit()
             print(f"[SUBSCRIPTION_VERIFY] verified upload_id={upload_id} user_id={user_id} plan={plan['id']}")
