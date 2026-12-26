@@ -45,14 +45,14 @@ body.admin-open #panel{min-height:100svh}
 </head>
 <body>
 <main>
-<section id="login"><div class="admin-brand"><img src="/static/maya-logo.svg" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
+<section id="login"><div class="admin-brand"><img src="/static/maya-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
 <input id="email" type="email" autocomplete="username" value="" placeholder="Admin email" aria-label="Admin email">
 <input id="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" aria-label="Admin password">
 <button id="loginBtn" type="button">লগইন</button>
 <button id="showSetup" type="button">পাসওয়ার্ড তৈরি করুন</button>
 <p id="loginMsg" aria-live="polite"></p>
 </section>
-<section id="setup" class="hidden"><div class="admin-brand"><img src="/static/maya-logo.svg" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
+<section id="setup" class="hidden"><div class="admin-brand"><img src="/static/maya-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
 <h2 style="margin:0 0 18px;text-align:center">পাসওয়ার্ড তৈরি করুন</h2>
 <input id="setupEmail" type="email" value="" placeholder="Admin email" aria-label="Admin email" readonly>
 <button id="sendOtp" type="button">ইমেইলে OTP পাঠান</button>
@@ -68,7 +68,7 @@ body.admin-open #panel{min-height:100svh}
 <button id="backLogin" type="button">লগইনে ফিরে যান</button>
 <p id="setupMsg" aria-live="polite"></p>
 </section>
-<section id="panel" class="hidden" aria-label="Admin panel"><div class="admin-brand admin-panel-brand"><img src="/static/maya-logo.svg" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
+<section id="panel" class="hidden" aria-label="Admin panel"><div class="admin-brand admin-panel-brand"><img src="/static/maya-logo.webp" alt="MAYABANDHAN"><span>MAYABANDHAN</span><small>ADMIN CONTROL CENTER</small></div>
 <div class="qa-wrap">
   <header class="qa-actions" style="align-items:center;justify-content:space-between">
     <div><h1>অ্যাডমিন প্যানেল</h1><p class="qa-muted">প্রশ্ন–উত্তর যোগ করুন। সেভ হলে চরিত্ররা উত্তর দিতে পারবে।</p></div>
@@ -180,7 +180,7 @@ $('blueTickSearch').onclick=async()=>{
   const user=await req('/api/admin/blue-tick/search?uid='+encodeURIComponent(uid));
   selectedBlueTickUser=user;$('blueTickName').textContent=user.name;$('blueTickUidLabel').textContent='UID: '+user.uid;
   $('blueTickAlready').textContent=user.already_verified?'এই সদস্যের অ্যাডমিন Blue Tick আগে থেকেই আছে।':'';
-  const avatar=$('blueTickAvatar');avatar.src=user.avatar_url||'/static/maya-logo.svg';avatar.onerror=()=>{avatar.src='/static/maya-logo.svg'};
+  const avatar=$('blueTickAvatar');avatar.src=user.avatar_url||'/static/maya-logo.webp';avatar.onerror=()=>{avatar.src='/static/maya-logo.webp'};
   $('blueTickPreview').classList.remove('hidden');if(!user.already_verified)$('blueTickContinue').classList.remove('hidden');
   status.textContent='সদস্য পাওয়া গেছে। Continue চাপলে Blue Tick দেওয়া হবে।';
  }catch(e){status.textContent=e.message}
@@ -203,7 +203,7 @@ async function loadBlueTickStatus(){
   list.replaceChildren();
   data.users.forEach(user=>{
    const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff22';
-   const img=document.createElement('img');img.src=user.avatar_url||'/static/maya-logo.svg';img.onerror=()=>{img.src='/static/maya-logo.svg'};img.style.cssText='width:42px;height:42px;border-radius:50%;object-fit:cover';
+   const img=document.createElement('img');img.src=user.avatar_url||'/static/maya-logo.webp';img.onerror=()=>{img.src='/static/maya-logo.webp'};img.style.cssText='width:42px;height:42px;border-radius:50%;object-fit:cover';
    const info=document.createElement('div');info.style.cssText='flex:1;min-width:0';const name=document.createElement('strong');name.textContent=user.name;const uid=document.createElement('div');uid.textContent='UID: '+user.uid;info.append(name,uid);
    const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.style.cssText='width:auto;min-width:80px;margin:0;background:linear-gradient(110deg,#ffb1b1,#ff7777)';
    cancel.onclick=async()=>{if(!confirm(user.name+'-এর Blue Tick তুলে দেবেন?'))return;cancel.disabled=true;try{await req('/api/admin/blue-tick/'+encodeURIComponent(user.user_id),{method:'DELETE'});await loadBlueTickStatus();$('blueTickStatus').textContent=user.name+'-এর Blue Tick বাতিল হয়েছে।'}catch(e){alert(e.message);cancel.disabled=false}};

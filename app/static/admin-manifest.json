@@ -19,9 +19,9 @@
   ],
   "icons": [
     {
-      "src": "/static/maya-logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/static/maya-logo.webp",
+      "sizes": "128x128",
+      "type": "image/webp",
       "purpose": "any maskable"
     }
   ]

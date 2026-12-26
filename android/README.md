@@ -1,1 +1,0 @@
-App display name: Love Is Everything. The launcher icon artwork supplied by the owner still needs to be added as Android mipmap assets before the release APK is considered final. Android wrapper build is automated by .github/workflows/android-apk.yml. The app opens the HTTPS Render service URL stored in app preferences.

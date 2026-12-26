@@ -10,5 +10,5 @@
   "background_color": "#130d24",
   "theme_color": "#190f2e",
   "categories": ["lifestyle", "social"],
-  "icons": [{"src": "/static/maya-logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+  "icons": [{"src": "/static/maya-logo.webp", "sizes": "128x128", "type": "image/webp", "purpose": "any"}]
 }
