@@ -132,6 +132,17 @@ async function submit(file){
  finally{busy=false}
 }
 document.addEventListener("change",e=>{if(e.target?.id==="mayaSubFile")submit(e.target.files?.[0])});
+window.mayaRequireActiveSubscription=async function(){
+ const uid=localStorage.getItem("maya_uid")||"";
+ if(!uid)return false;
+ try{
+  const response=await fetch("/api/subscription/me/"+encodeURIComponent(uid),{credentials:"same-origin",headers:authHeaders()});
+  const data=await response.json();
+  if(response.ok&&data.active===true)return true;
+ }catch(e){}
+ await open();
+ return false;
+};
 window.openMayaSubscription=open;
 const nativeFetch=window.fetch.bind(window);
 window.fetch=async(...args)=>{const response=await nativeFetch(...args);if(response.status===402){setTimeout(()=>open().catch(()=>{}),0)}return response};
