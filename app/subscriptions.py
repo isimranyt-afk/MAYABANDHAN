@@ -103,6 +103,28 @@ def _ocr_screenshot(raw):
 def _norm(value):
     return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
 
+
+def _has_success_status(text):
+    value = str(text or "").lower()
+    if re.search(r"\b(failed|failure|pending|processing|declined|reversed)\b", value):
+        return False
+    return bool(re.search(r"\b(success(?:ful(?:ly)?)?|paid successfully|payment completed|transaction completed)\b|সফল|सफल", value))
+
+
+def _extract_utr(text):
+    """Extract a transaction reference only when OCR labels it as a UTR/UPI ID."""
+    value = str(text or "").translate(_DIGITS)
+    patterns = (
+        r"\bUTR(?:\s*(?:NO|NUMBER))?\s*[:#-]?\s*([A-Z0-9]{8,30})\b",
+        r"\bUPI\s+TRANSACTION\s+ID\s*[:#-]?\s*([A-Z0-9]{8,30})\b",
+        r"\bTRANSACTION\s+ID\s*[:#-]?\s*([A-Z0-9]{8,30})\b",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, value, re.I)
+        if match:
+            return match.group(1).upper()
+    return None
+
 def _cleanup(c, folder):
     now = time.time()
     rows = c.execute("SELECT id,screenshot_path FROM subscription_payments WHERE delete_after<=?", (now,)).fetchall()
@@ -200,47 +222,9 @@ def create_router(db, require_user, require_admin):
     @router.post("/api/subscription/upload/{user_id}")
     async def subscription_upload(user_id: str, request: Request,
             screenshot: UploadFile = File(...), ocr_text: str = Form(""), plan_id: str = Form("")):
+        # Legacy endpoint trusted client-supplied OCR text and could bypass receipt verification.
         require_user(request, user_id)
-        raw = await screenshot.read(MAX_UPLOAD + 1)
-        if not raw or len(raw) > MAX_UPLOAD:
-            raise HTTPException(413, "ছবির সাইজ ৮ MB-এর মধ্যে রাখুন")
-        if not (raw.startswith(b"\xff\xd8\xff") or raw.startswith(b"\x89PNG\r\n\x1a\n") or
-                (raw.startswith(b"RIFF") and raw[8:12] == b"WEBP") or raw.startswith((b"GIF87a",b"GIF89a")) or raw.startswith(b"BM")):
-            raise HTTPException(400, "শুধু JPG, PNG, WEBP বা GIF পেমেন্টের ছবি আপলোড করুন")
-        plan = next((p for p in PLANS if p["id"] == plan_id), None)
-        if not plan: raise HTTPException(400, "নির্বাচিত Subscription Plan পাওয়া যায়নি")
-        text = (ocr_text or "").strip()
-        parsed_amount = extract_payment_amount(text)
-        if parsed_amount is None: raise HTTPException(422, "স্ক্রিনশট থেকে Amount পড়া যায়নি")
-        amount_value = float(parsed_amount)
-        if round(amount_value,2) != float(plan["amount"]): raise HTTPException(422, "পেমেন্টের Amount নির্বাচিত Plan-এর Amount-এর সঙ্গে মেলেনি")
-        amount = int(round(amount_value))
-        c=db();now=time.time()
-        file_path=None
-        try:
-            ref="AMOUNT-"+secrets.token_hex(12)
-            digest=hashlib.sha256(raw+secrets.token_bytes(16)).hexdigest()
-            folder=Path(os.getenv("DATA_DIR","/tmp"))/"subscription-payments";folder.mkdir(parents=True,exist_ok=True)
-            file_path=folder/(secrets.token_hex(20)+".img");file_path.write_bytes(raw)
-            c.execute("""INSERT INTO subscription_payments(id,user_id,utr,amount,recipient,status,screenshot_hash,screenshot_path,created,delete_after)
-                VALUES(?,?,?,?,?,'matched',?,?,?,?)""",
-                (secrets.token_hex(16),user_id,ref,amount,"",digest,str(file_path),now,now+RETENTION))
-            expiry=_activate(c,user_id,plan["id"],plan["days"],"payment",ref)
-            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
-                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
-                (user_id,"subscription","Subscription Successful","",now,f"subscription:{ref}"))
-            c.commit()
-            return {"ok":True,"status":"Done","plan":plan,"expires_at":expiry,"message":"Subscription চালু হয়েছে"}
-        except Exception:
-            c.rollback()
-            if file_path:
-                try: file_path.unlink(missing_ok=True)
-                except Exception: pass
-            raise
-        finally:
-            c.close()
-
-
+        raise HTTPException(410, "নিরাপদ Screenshot Verification ব্যবহার করুন")
 
     @router.post("/api/subscription/receipt-upload/{user_id}")
     async def subscription_receipt_upload(user_id: str, request: Request, screenshot: UploadFile = File(...)):
@@ -292,23 +276,35 @@ def create_router(db, require_user, require_admin):
             if upload["status"] != "pending": raise HTTPException(409, "এই স্ক্রিনশটের যাচাই ইতিমধ্যে সম্পন্ন হয়েছে")
             plan = next((p for p in PLANS if p["id"] == plan_id), None)
             if not plan: raise HTTPException(400, "নির্বাচিত Subscription Plan পাওয়া যায়নি")
+            # Require a recent subscription-page visit before accepting this receipt.
+            session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
+            if not session or now - float(session["last_activity"] or 0) > WINDOW:
+                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("Subscription page 2-hour window expired", upload_id))
+                c.commit()
+                raise HTTPException(422, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
+
             # OCR runs on the server from the stored original image; client text is ignored.
             text, ocr_engine = await asyncio.to_thread(_ocr_screenshot, upload["screenshot_data"])
             if len(text)>12000:
                 raise HTTPException(422, "স্ক্রিনশটের তথ্য পড়া যায়নি")
-            # Require the exact uppercase English merchant name anywhere in OCR text.
-            # Prefixes/suffixes and any UPI app/layout are allowed.
             if "MAYABANDHAN" not in text:
                 raise HTTPException(422, "প্রাপকের নাম মেলেনি")
+            if not _has_success_status(text):
+                raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
+            utr = _extract_utr(text)
+            if not utr:
+                raise HTTPException(422, "UTR Number পড়া যায়নি")
+            duplicate = c.execute("SELECT 1 FROM subscription_payments WHERE utr=? LIMIT 1", (utr,)).fetchone()
+            if duplicate:
+                raise HTTPException(409, "এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে")
             parsed_amount = extract_payment_amount(text)
             if parsed_amount is None:
                 raise HTTPException(422, "স্ক্রিনশট থেকে Amount পড়া যায়নি")
             amount_value = float(parsed_amount)
             if round(amount_value,2) != float(plan["amount"]):
                 raise HTTPException(422, "পেমেন্টের Amount নির্বাচিত Plan-এর Amount-এর সঙ্গে মেলেনি")
-            # Require the configured recipient name and exact selected-plan amount.
             amount = int(round(amount_value))
-            payment_ref = "AMOUNT-" + upload_id
+            payment_ref = utr
             payment_hash = hashlib.sha256((str(upload["screenshot_hash"]) + ":" + upload_id).encode()).hexdigest()
             c.execute("""INSERT INTO subscription_payments
                 (id,user_id,utr,amount,recipient,status,screenshot_hash,screenshot_path,created,delete_after)
