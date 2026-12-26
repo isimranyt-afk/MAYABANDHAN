@@ -59,7 +59,7 @@ def _extract_payment_amount(text):
 
 
 def _extract_utr(text):
-    pattern=r"\b(?:UTR(?:\s*(?:No\.?|Number|ID))?|UPI\s*(?:Ref(?:erence)?|Transaction)\s*(?:No\.?|Number|ID)?|Bank\s*Ref(?:erence)?\s*(?:No\.?|Number|ID)?|RRN|Transaction\s*ID|Txn\s*ID|Reference\s*No\.?)\s*[:#-]?\s*([A-Z0-9]{8,24})\b"
+    pattern=r"\b(?:UTR(?:\s*(?:No\.?|Number|ID))?|UPI\s*(?:Ref(?:erence)?|Transaction)\s*(?:No\.?|Number|ID)?|Bank\s*(?:Ref(?:erence)?\s*(?:No\.?|Number|ID)?|RRN)|RRN|Transaction\s*ID|Txn\s*ID|Reference\s*(?:No\.?|Number|ID))\s*[:#-]?\s*([A-Z0-9]{8,24})\b"
     m=re.search(pattern,text,re.I)
     if not m:return None
     value=re.sub(r"[^A-Z0-9]","",m.group(1).upper())
@@ -69,7 +69,7 @@ def _extract_utr(text):
 def _has_success_status(text):
     value=str(text or "").lower()
     if re.search(r"\b(pending|processing|failed|failure|declined|cancelled|canceled)\b",value):return False
-    return bool(re.search(r"\b(success(?:ful(?:ly)?)?|completed|paid\s+successfully|payment\s+done|sent\s+successfully|transaction\s+successful)\b",value,re.I))
+    return bool(re.search(r"\b(success(?:ful(?:ly)?)?|completed|paid(?:\s+successfully)?|payment\s+done|sent\s+successfully|transaction\s+successful)\b",value,re.I))
 
 
 def _receipt_payment_timestamp(text):
