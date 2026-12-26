@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from app.database import connect as database_connect, init_postgres, postgres_enabled, create_backup_file
+from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router, subscription_cleanup_loop
 
 BASE=Path(__file__).resolve().parent
 load_dotenv(BASE.parent/'.env')
@@ -31,6 +32,7 @@ def legacy_service_worker():
 
 CHAT_RETENTION_SECONDS=48*60*60
 _chat_cleanup_task=None
+_subscription_cleanup_task=None
 
 def purge_expired_chat_messages():
     cutoff=time.time()-CHAT_RETENTION_SECONDS
@@ -59,21 +61,28 @@ async def _chat_message_cleanup_loop():
 
 @app.on_event('startup')
 async def configure_data_dir():
-    global DB,_chat_cleanup_task
+    global DB,_chat_cleanup_task,_subscription_cleanup_task
     DB=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'maya.db'
     DB.parent.mkdir(parents=True,exist_ok=True)
     init_db()
+    init_subscription_schema(db)
     # Only expired rows in the two chat-message tables are pruned.
     _chat_cleanup_task=asyncio.create_task(_chat_message_cleanup_loop())
+    _subscription_cleanup_task=asyncio.create_task(subscription_cleanup_loop(db))
 
 @app.on_event('shutdown')
 async def stop_chat_message_cleanup():
-    global _chat_cleanup_task
+    global _chat_cleanup_task,_subscription_cleanup_task
     if _chat_cleanup_task:
         _chat_cleanup_task.cancel()
         try: await _chat_cleanup_task
         except asyncio.CancelledError: pass
         _chat_cleanup_task=None
+    if _subscription_cleanup_task:
+        _subscription_cleanup_task.cancel()
+        try: await _subscription_cleanup_task
+        except asyncio.CancelledError: pass
+        _subscription_cleanup_task=None
 
 def norm(s):
     s=unicodedata.normalize('NFC',str(s or '').lower())
@@ -174,6 +183,10 @@ init_db()
 
 def db():
     return database_connect(DB)
+
+
+# Ensure subscription tables also exist for CLI/tests that do not run ASGI lifespan.
+init_subscription_schema(db)
 
 
 # Curated 40-intent multilingual conversation pack (Bengali, Hindi, English).
@@ -3265,6 +3278,16 @@ def setup(x:Setup,request:Request):
 async def chat(x:Chat,request:Request):
     chat_started=time.perf_counter()
     require_user(request,x.user_id)
+    access_db=db()
+    access_now=time.time()
+    access_sub=access_db.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(x.user_id,)).fetchone()
+    access_paid=bool(access_sub and float(access_sub["expires_at"] or 0)>access_now)
+    if not access_paid:
+        free_count=access_db.execute("SELECT COUNT(*) FROM messages WHERE user_id=? AND role='user' AND created>?",(x.user_id,access_now-86400)).fetchone()[0]
+        if int(free_count or 0)>=20:
+            access_db.close()
+            raise HTTPException(402,"আজকের ২০টি ফ্রি মেসেজ শেষ। Subscription নিন।")
+    access_db.close()
     supported_languages=('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as')
     if x.language not in supported_languages:
         raise HTTPException(400,'Unsupported language')
@@ -3908,6 +3931,11 @@ async def send_live_call_event(x:LiveCallEventCreate,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     if x.kind not in CALL_EVENT_KINDS: raise HTTPException(400,'Invalid call event')
+    gate=db()
+    sub=gate.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(me,)).fetchone()
+    gate.close()
+    if not sub or float(sub["expires_at"] or 0)<=time.time():
+        raise HTTPException(402,"কল করতে Subscription নিন।")
     if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',x.call_id): raise HTTPException(400,'Invalid call ID')
     if x.receiver_id==me or x.receiver_id==OFFICIAL_LIVE_ID: raise HTTPException(400,'Invalid call participant')
     c=db()
@@ -4031,6 +4059,11 @@ def live_messages(other_user_id:str,request:Request,after:int=0):
 def send_live_message(x:LiveMessageCreate,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
+    access_db=db()
+    access_sub=access_db.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(me,)).fetchone()
+    access_db.close()
+    if not access_sub or float(access_sub["expires_at"] or 0)<=time.time():
+        raise HTTPException(402,"Live Chat মেসেজ পাঠাতে Subscription নিন।")
     content=x.content.strip()
     if not content: raise HTTPException(400,'মেসেজ লিখুন')
     if content.startswith(('MAYA_CALL_EVT:','MAYA_CALL_LOG:')): raise HTTPException(400,'Invalid message type')
@@ -4208,12 +4241,12 @@ def _ensure_referral_profile(c,user_id):
     return row['token']
 
 def _sync_referral_reward_credits(c,user_id,paid_count):
-    """Record each cumulative paid-referral milestone once: 5, 10 and 15."""
-    for milestone in (5,10,15):
+    """Record each cumulative paid-referral subscription reward once: 3, 6 and 9."""
+    for milestone,months in ((3,1),(6,2),(9,3)):
         if paid_count>=milestone:
             c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
-                VALUES(?,?,1,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
-                (user_id,milestone,time.time()))
+                VALUES(?,?,?,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
+                (user_id,milestone,months,time.time()))
 
 
 @app.get('/api/referrals/{user_id}')
@@ -4231,7 +4264,7 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
     avatar_map=_user_avatar_map(c)
     photo_versions=_profile_photo_versions(c)
     # Membership badges and leaderboard rank are based on verified signups.
-    # Paid subscriptions only unlock the separate 5/10/15-month reward milestones.
+    # Paid subscriptions unlock the separate 3/6/9-referral subscription rewards.
     rows=c.execute("""SELECT u.id,u.name,u.created,COUNT(DISTINCT r.referred_id) AS signup_count,
         SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count,
         EXISTS(SELECT 1 FROM user_statuses s WHERE s.user_id=u.id AND s.expires>?) AS has_status,
@@ -6680,6 +6713,11 @@ def get_quiz_questions(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/answer')
 async def submit_quiz_answer(user_id:str,request:Request):
     require_user(request,user_id)
+    gate=db()
+    sub=gate.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(user_id,)).fetchone()
+    gate.close()
+    if not sub or float(sub["expires_at"] or 0)<=time.time():
+        raise HTTPException(402,"Quiz খেলতে Subscription নিন।")
     try:
         x=await request.json()
         qid=x.get('question_id','')
@@ -6750,3 +6788,7 @@ app.router.routes = _unique_routes
 @app.get('/health')
 def health():
     return {'ok': True}
+
+
+# Subscription endpoints are registered after authentication helpers are defined.
+app.include_router(create_subscription_router(db, require_user, require_admin))

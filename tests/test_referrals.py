@@ -145,7 +145,7 @@ def test_referral_reward_credits_are_idempotent_at_paid_milestones():
     main._sync_referral_reward_credits(c, referrer, 15)
     main._sync_referral_reward_credits(c, referrer, 15)
     earned = c.execute("SELECT COALESCE(SUM(months),0) FROM referral_reward_ledger WHERE user_id=?", (referrer,)).fetchone()[0]
-    assert earned == 3
+    assert earned == 6
     c.execute("DELETE FROM referral_reward_ledger WHERE user_id=?", (referrer,))
     c.execute("DELETE FROM referrals WHERE referrer_id=?", (referrer,))
     c.execute("DELETE FROM auth_accounts WHERE user_id=?", (referrer,))
