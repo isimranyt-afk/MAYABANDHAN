@@ -8,6 +8,7 @@ import threading
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
 from fastapi.responses import Response
+from .payment_ocr import extract_payment_amount
 
 PLANS = [
     {"id":"monthly","label":"1 Month","days":30,"amount":99},
@@ -209,11 +210,9 @@ def create_router(db, require_user, require_admin):
         plan = next((p for p in PLANS if p["id"] == plan_id), None)
         if not plan: raise HTTPException(400, "নির্বাচিত Subscription Plan পাওয়া যায়নি")
         text = (ocr_text or "").strip()
-        amount_match = re.search(r"(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.\d{1,2})?)|\b([0-9,]+(?:\.\d{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", text, re.I)
-        if not amount_match:
-            amount_match = re.search(r"(?:amount|paid|total)\s*[:#-]?\s*(?:₹|rs\.?|inr)?\s*([0-9,]+(?:\.\d{1,2})?)", text, re.I)
-        if not amount_match: raise HTTPException(422, "স্ক্রিনশট থেকে Amount পড়া যায়নি")
-        amount_value = float((amount_match.group(1) or amount_match.group(2)).replace(",",""))
+        parsed_amount = extract_payment_amount(text)
+        if parsed_amount is None: raise HTTPException(422, "স্ক্রিনশট থেকে Amount পড়া যায়নি")
+        amount_value = float(parsed_amount)
         if round(amount_value,2) != float(plan["amount"]): raise HTTPException(422, "পেমেন্টের Amount নির্বাচিত Plan-এর Amount-এর সঙ্গে মেলেনি")
         amount = int(round(amount_value))
         c=db();now=time.time()
@@ -301,12 +300,10 @@ def create_router(db, require_user, require_admin):
             # Prefixes/suffixes and any UPI app/layout are allowed.
             if "MAYABANDHAN" not in text:
                 raise HTTPException(422, "প্রাপকের নাম মেলেনি")
-            amount_match = re.search(r"(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.\d{1,2})?)|\b([0-9,]+(?:\.\d{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", text, re.I)
-            if not amount_match:
-                amount_match = re.search(r"(?:amount|paid|total)\s*[:#-]?\s*(?:₹|rs\.?|inr)?\s*([0-9,]+(?:\.\d{1,2})?)", text, re.I)
-            if not amount_match:
+            parsed_amount = extract_payment_amount(text)
+            if parsed_amount is None:
                 raise HTTPException(422, "স্ক্রিনশট থেকে Amount পড়া যায়নি")
-            amount_value = float((amount_match.group(1) or amount_match.group(2)).replace(",",""))
+            amount_value = float(parsed_amount)
             if round(amount_value,2) != float(plan["amount"]):
                 raise HTTPException(422, "পেমেন্টের Amount নির্বাচিত Plan-এর Amount-এর সঙ্গে মেলেনি")
             # Require the configured recipient name and exact selected-plan amount.
