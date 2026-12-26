@@ -18,6 +18,10 @@ TABLES = {
     "referral_profiles": "app_referral_profiles",
     "referrals": "app_referrals",
     "referral_reward_ledger": "app_referral_reward_ledger",
+    "subscription_sessions": "app_subscription_sessions",
+    "subscriptions": "app_subscriptions",
+    "subscription_payments": "app_subscription_payments",
+    "subscription_grants": "app_subscription_grants",
     "users": "app_users",
     "auth_accounts": "app_auth_accounts",
     "auth_remember_tokens": "app_auth_remember_tokens",
@@ -316,6 +320,22 @@ def init_postgres():
         conn.execute("""CREATE TABLE IF NOT EXISTS app_referral_reward_ledger (
             user_id TEXT NOT NULL, milestone INTEGER NOT NULL, months INTEGER NOT NULL,
             created DOUBLE PRECISION NOT NULL, PRIMARY KEY(user_id,milestone))""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_subscription_sessions (
+            user_id TEXT PRIMARY KEY, last_activity DOUBLE PRECISION NOT NULL)""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_subscriptions (
+            user_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at DOUBLE PRECISION NOT NULL,
+            expires_at DOUBLE PRECISION NOT NULL, source TEXT NOT NULL)""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_subscription_payments (
+            id TEXT PRIMARY KEY, user_id TEXT NOT NULL, utr TEXT NOT NULL UNIQUE,
+            amount INTEGER NOT NULL, recipient TEXT NOT NULL, status TEXT NOT NULL,
+            screenshot_path TEXT NOT NULL DEFAULT '', created DOUBLE PRECISION NOT NULL,
+            delete_after DOUBLE PRECISION NOT NULL)""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_subscription_grants (
+            user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
+            days INTEGER NOT NULL, created DOUBLE PRECISION NOT NULL,
+            PRIMARY KEY(user_id,source,source_id))""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_subscription_payments_user ON app_subscription_payments(user_id,created)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_subscriptions_expiry ON app_subscriptions(expires_at)")
 
 
 def create_backup_file(sqlite_path):
