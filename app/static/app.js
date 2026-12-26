@@ -2114,7 +2114,7 @@ async function bootAuth(){
   });
  }
  async function refreshNotifications(playSound){
-  if(!uid)return;
+  if(!uid||uid==='undefined'||uid==='null')return;
   try{
    const data=await api('/api/notifications/'+encodeURIComponent(uid));
    const unread=Number(data.unread_count||0),badge=$n('notificationBadge');
