@@ -4,6 +4,7 @@ This module performs heuristic OCR-text matching for user-uploaded payment recei
 It is intentionally explicit that receipt text matching is not bank-side settlement proof.
 """
 import os, re, time, secrets, asyncio, hashlib
+from difflib import SequenceMatcher
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
 from fastapi.responses import Response
@@ -23,38 +24,83 @@ WINDOW = 2 * 60 * 60
 def _norm(value):
     return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
 
+def _match_payee_name(text):
+    clean = lambda x: re.sub(r"[^a-z0-9]", "", str(x or "").lower().translate(str.maketrans({"0":"o","1":"i","|":"i","5":"s"})))
+    normalized = clean(text)
+    for name in PAYEE_NAMES:
+        if clean(name) in normalized: return name
+    lines = [re.sub(r"\s+", " ", x).strip() for x in str(text).splitlines() if x.strip()]
+    candidates = lines + [lines[i]+" "+lines[i+1] for i in range(len(lines)-1)]
+    for name in PAYEE_NAMES:
+        threshold = 0.91 if name == "MAYABANDHAN" else 0.90
+        if any(SequenceMatcher(None,clean(name),clean(x)).ratio() >= threshold for x in candidates): return name
+    return None
+
+
+def _extract_payment_amount(text):
+    lines = [re.sub(r"\s+", " ", x).strip() for x in str(text).splitlines() if x.strip()]
+    label = re.compile(r"\b(?:amount(?:\s+(?:paid|sent|transferred))?|paid(?:\s+amount)?|you\s+paid|payment\s+amount|transaction\s+amount|total\s+paid)\b", re.I)
+    currency = re.compile(r"(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", re.I)
+    candidates=[]
+    for i,line in enumerate(lines):
+        if label.search(line):
+            section=" ".join(lines[i:i+2]); found=list(currency.finditer(section))
+            candidates.extend((0,m.group(1) or m.group(2)) for m in found)
+            if not found:
+                m=re.search(r"\b(?:amount|paid|total)\b[^0-9]{0,20}([0-9][0-9,]*(?:\.[0-9]{1,2})?)",section,re.I)
+                if m:candidates.append((1,m.group(1)))
+    for line in lines:
+        candidates.extend((2,m.group(1) or m.group(2)) for m in currency.finditer(line))
+    for _,raw in sorted(candidates,key=lambda x:x[0]):
+        try: amount=int(round(float(raw.replace(",",""))))
+        except (ValueError,TypeError): continue
+        if any(p["amount"]==amount for p in PLANS): return amount
+    return None
+
+
+def _extract_utr(text):
+    pattern=r"\b(?:UTR(?:\s*(?:No\.?|Number|ID))?|UPI\s*(?:Ref(?:erence)?|Transaction)\s*(?:No\.?|Number|ID)?|Bank\s*Ref(?:erence)?\s*(?:No\.?|Number|ID)?|RRN|Transaction\s*ID|Txn\s*ID|Reference\s*No\.?)\s*[:#-]?\s*([A-Z0-9]{8,24})\b"
+    m=re.search(pattern,text,re.I)
+    if not m:return None
+    value=re.sub(r"[^A-Z0-9]","",m.group(1).upper())
+    return value if len(value)>=8 else None
+
+
+def _has_success_status(text):
+    value=str(text or "").lower()
+    if re.search(r"\b(pending|processing|failed|failure|declined|cancelled|canceled)\b",value):return False
+    return bool(re.search(r"\b(success(?:ful(?:ly)?)?|completed|paid\s+successfully|payment\s+done|sent\s+successfully|transaction\s+successful)\b",value,re.I))
+
+
 def _receipt_payment_timestamp(text):
     """Parse common UPI receipt date/time formats as India Standard Time."""
     from datetime import datetime, timezone, timedelta
-    ist = timezone(timedelta(hours=5, minutes=30))
-    patterns = [
-        (r"\b(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})[, ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",
-         ["%d %b %Y %I:%M %p", "%d %B %Y %I:%M %p", "%d %b %Y %I:%M:%S %p", "%d %B %Y %I:%M:%S %p"]),
-        (r"\b([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})[, ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",
-         ["%b %d %Y %I:%M %p", "%B %d %Y %I:%M %p", "%b %d, %Y %I:%M %p", "%B %d, %Y %I:%M %p", "%b %d %Y %I:%M:%S %p", "%B %d %Y %I:%M:%S %p"]),
-        (r"\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})[, T]+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\b",
-         ["%d/%m/%Y %H:%M", "%d-%m-%Y %H:%M", "%d/%m/%Y %I:%M %p", "%d-%m-%Y %I:%M %p", "%d/%m/%y %H:%M", "%d-%m-%y %H:%M", "%d/%m/%y %I:%M %p", "%d-%m-%y %I:%M %p", "%d/%m/%Y %H:%M:%S", "%d-%m-%Y %H:%M:%S"]),
-        (r"\b(\d{4}-\d{2}-\d{2})[ T]+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\b",
-         ["%Y-%m-%d %H:%M", "%Y-%m-%d %I:%M %p", "%Y-%m-%d %H:%M:%S"]),
-    ]
-    for pattern, formats in patterns:
-        for match in re.finditer(pattern, text, re.I):
-            raw = re.sub(r"\s+", " ", (match.group(1) + " " + match.group(2)).replace(",", " ")).strip()
-            for fmt in formats:
-                try:
-                    return datetime.strptime(raw, fmt).replace(tzinfo=ist).timestamp()
-                except ValueError:
-                    continue
-    short = re.search(r"\b(\d{1,2}\s+[A-Za-z]{3,9})[, ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b", text, re.I)
+    ist=timezone(timedelta(hours=5,minutes=30)); today=datetime.now(ist)
+    value=re.sub(r"\s+"," ",str(text or "").replace("\u00a0"," "))
+    patterns=[
+      (r"\b(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})[,| ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",["%d %b %Y %I:%M %p","%d %B %Y %I:%M %p","%d %b %Y %I:%M:%S %p","%d %B %Y %I:%M:%S %p"]),
+      (r"\b([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})[,| ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",["%b %d %Y %I:%M %p","%B %d %Y %I:%M %p","%b %d, %Y %I:%M %p","%B %d, %Y %I:%M %p","%b %d %Y %I:%M:%S %p","%B %d %Y %I:%M:%S %p"]),
+      (r"\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})[,| T]+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\b",["%d/%m/%Y %H:%M","%d-%m-%Y %H:%M","%d/%m/%Y %I:%M %p","%d-%m-%Y %I:%M %p","%d/%m/%y %H:%M","%d-%m-%y %H:%M","%d/%m/%y %I:%M %p","%d-%m-%y %I:%M %p","%d/%m/%Y %H:%M:%S","%d-%m-%Y %H:%M:%S"]),
+      (r"\b(\d{4}-\d{2}-\d{2})[ T]+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\b",["%Y-%m-%d %H:%M","%Y-%m-%d %I:%M %p","%Y-%m-%d %H:%M:%S"])]
+    for pattern,formats in patterns:
+      for m in re.finditer(pattern,value,re.I):
+        raw=re.sub(r"\s+"," ",(m.group(1)+" "+m.group(2)).replace(","," ")).strip()
+        for fmt in formats:
+          try:return datetime.strptime(raw,fmt).replace(tzinfo=ist).timestamp()
+          except ValueError:pass
+    relative=re.search(r"\b(today|yesterday)\b[,: ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",value,re.I)
+    if relative:
+      day=today.date()-(timedelta(days=1) if relative.group(1).lower()=="yesterday" else timedelta())
+      for fmt in ("%I:%M %p","%I:%M:%S %p"):
+        try:return datetime.combine(day,datetime.strptime(relative.group(2).upper(),fmt).time(),tzinfo=ist).timestamp()
+        except ValueError:pass
+    short=re.search(r"\b(\d{1,2}\s+[A-Za-z]{3,9})[,| ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",value,re.I)
     if short:
-        raw = f"{short.group(1)} {datetime.now(ist).year} {short.group(2)}"
-        for fmt in ("%d %b %Y %I:%M %p", "%d %B %Y %I:%M %p", "%d %b %Y %I:%M:%S %p", "%d %B %Y %I:%M:%S %p"):
-            try:
-                return datetime.strptime(raw, fmt).replace(tzinfo=ist).timestamp()
-            except ValueError:
-                continue
+      raw=f"{short.group(1)} {today.year} {short.group(2)}"
+      for fmt in ("%d %b %Y %I:%M %p","%d %B %Y %I:%M %p","%d %b %Y %I:%M:%S %p","%d %B %Y %I:%M:%S %p"):
+        try:return datetime.strptime(raw,fmt).replace(tzinfo=ist).timestamp()
+        except ValueError:pass
     return None
-
 
 def _payment_time_is_valid(receipt_text, session_started, now):
     paid_at = _receipt_payment_timestamp(receipt_text)
@@ -181,26 +227,21 @@ def create_router(db, require_user, require_admin):
         text = (ocr_text or "").strip()
         if len(text) > 12000:
             raise HTTPException(400, "পেমেন্টের তথ্য পড়া যায়নি")
-        norm_text = _norm(text)
-        matched_name = next((n for n in PAYEE_NAMES if _norm(n) in norm_text), None)
+        matched_name = _match_payee_name(text)
         if not matched_name:
             raise HTTPException(422, "প্রাপকের নাম মেলেনি")
         # Accept common UPI receipt success labels, but never infer success from amount/name alone.
-        if not re.search(r"\b(success(?:ful)?|completed|paid)\b", text, re.I):
+        if not _has_success_status(text):
             raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
-        amount_match = re.search(r"(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.\d{1,2})?)|\b([0-9,]+(?:\.\d{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", text, re.I)
-        if not amount_match:
-            amount_match = re.search(r"(?:amount|paid|total)\s*[:#-]?\s*(?:₹|rs\.?|inr)?\s*([0-9,]+(?:\.\d{1,2})?)", text, re.I)
-        if not amount_match:
+        amount = _extract_payment_amount(text)
+        if amount is None:
             raise HTTPException(422, "পেমেন্টের Amount পড়া যায়নি")
-        amount = int(float((amount_match.group(1) or amount_match.group(2)).replace(",", "")))
         plan = next((p for p in PLANS if p["amount"] == amount), None)
         if not plan:
             raise HTTPException(422, "Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি")
-        utr_match = re.search(r"(?:UTR(?:\s*No\.?)?|UPI\s*Ref(?:erence)?(?:\s*No\.?)?|Transaction\s*ID|Txn\s*ID)\s*[:#-]?\s*([A-Z0-9]{10,24})", text, re.I)
-        if not utr_match:
+        utr = _extract_utr(text)
+        if not utr:
             raise HTTPException(422, "UTR Number পড়া যায়নি")
-        utr = utr_match.group(1).upper()
         c = db()
         now = time.time()
         try:
@@ -307,33 +348,28 @@ def create_router(db, require_user, require_admin):
                 raise HTTPException(410, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
             if not text or len(text)>12000:
                 raise HTTPException(422, "স্ক্রিনশট আপলোড হয়েছে, কিন্তু লেখা পড়া যায়নি। অ্যাডমিন যাচাই করবেন।")
-            norm_text = _norm(text)
-            matched_name = next((n for n in PAYEE_NAMES if _norm(n) in norm_text), None)
+            matched_name = _match_payee_name(text)
             if not matched_name:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("প্রাপকের নাম মেলেনি",upload_id)); c.commit()
                 raise HTTPException(422, "প্রাপকের নাম মেলেনি")
-            if not re.search(r"\b(success(?:ful)?|completed|paid)\b", text, re.I):
+            if not _has_success_status(text):
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্ট SUCCESS দেখাচ্ছে না",upload_id)); c.commit()
                 raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
             if not _payment_time_is_valid(text, session["last_activity"], now):
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্টের Date/Time ২ ঘণ্টার সেশনের সঙ্গে মেলেনি বা পড়া যায়নি",upload_id)); c.commit()
                 raise HTTPException(422, "পেমেন্টের Date/Time ২ ঘণ্টার সেশনের সঙ্গে মেলেনি বা পড়া যায়নি")
-            amount_match = re.search(r"(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.\d{1,2})?)|\b([0-9,]+(?:\.\d{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", text, re.I)
-            if not amount_match:
-                amount_match = re.search(r"(?:amount|paid|total)\s*[:#-]?\s*(?:₹|rs\.?|inr)?\s*([0-9,]+(?:\.\d{1,2})?)", text, re.I)
-            if not amount_match:
+            amount = _extract_payment_amount(text)
+            if amount is None:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্টের Amount পড়া যায়নি",upload_id)); c.commit()
                 raise HTTPException(422, "পেমেন্টের Amount পড়া যায়নি")
-            amount = int(float((amount_match.group(1) or amount_match.group(2)).replace(",","")))
             plan = next((p for p in PLANS if p["amount"]==amount), None)
             if not plan:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি",upload_id)); c.commit()
                 raise HTTPException(422, "Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি")
-            utr_match = re.search(r"(?:UTR(?:\s*No\.?)?|UPI\s*Ref(?:erence)?(?:\s*No\.?)?|Transaction\s*ID|Txn\s*ID)\s*[:#-]?\s*([A-Z0-9]{10,24})", text, re.I)
-            if not utr_match:
+            utr = _extract_utr(text)
+            if not utr:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("UTR Number পড়া যায়নি",upload_id)); c.commit()
                 raise HTTPException(422, "UTR Number পড়া যায়নি")
-            utr = utr_match.group(1).upper()
             duplicate = c.execute("SELECT 1 FROM subscription_payments WHERE utr=? OR screenshot_hash=?", (utr,upload["screenshot_hash"])).fetchone()
             if duplicate:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে",upload_id)); c.commit()
