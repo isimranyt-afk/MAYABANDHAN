@@ -2128,12 +2128,12 @@ async function bootAuth(){
   const panel=$n('notificationPanel');if(!panel||!uid||uid==='undefined'||uid==='null')return;
   panel.classList.toggle('hidden');
   if(!panel.classList.contains('hidden')){
-   try{const data=await api('/api/notifications/'+encodeURIComponent(window.uid));renderNotifications(data.notifications||[]);await api('/api/notifications/'+encodeURIComponent(window.uid)+'/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all:true})});await refreshNotifications(false)}catch(e){}
+   try{const data=await api('/api/notifications/'+encodeURIComponent(uid));renderNotifications(data.notifications||[]);await api('/api/notifications/'+encodeURIComponent(uid)+'/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all:true})});await refreshNotifications(false)}catch(e){}
   }
  }
  $n('notificationButton')?.addEventListener('click',openNotifications);
  $n('notificationClose')?.addEventListener('click',()=>$n('notificationPanel')?.classList.add('hidden'));
- $n('notificationMarkAll')?.addEventListener('click',async()=>{try{await api('/api/notifications/'+encodeURIComponent(window.uid)+'/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all:true})});await refreshNotifications(false);const data=await api('/api/notifications/'+encodeURIComponent(window.uid));renderNotifications(data.notifications||[])}catch(e){}});
+ $n('notificationMarkAll')?.addEventListener('click',async()=>{try{await api('/api/notifications/'+encodeURIComponent(uid)+'/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all:true})});await refreshNotifications(false);const data=await api('/api/notifications/'+encodeURIComponent(uid));renderNotifications(data.notifications||[])}catch(e){}});
  document.addEventListener('contextmenu',e=>{if(e.target.closest('.home-action-button,.notification-button'))e.preventDefault()});
  document.addEventListener('dragstart',e=>{if(e.target.closest('.home-action-button,.notification-button'))e.preventDefault()});
  document.addEventListener('selectstart',e=>{if(e.target.closest('.home-action-button,.notification-button'))e.preventDefault()});
