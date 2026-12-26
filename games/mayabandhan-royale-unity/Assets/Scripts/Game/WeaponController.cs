@@ -48,7 +48,11 @@ public class WeaponController : MonoBehaviour
                 bot.TakeDamage(weaponData.damage, true);
 
             var player = hit.collider.GetComponentInParent<PlayerController>();
-            if (player != null && this.GetComponentInParent<PlayerController>() != null)
+            var sourcePlayer = GetComponentInParent<PlayerController>();
+            var sourceBot = GetComponentInParent<BotAgent>();
+
+            // Bots must be able to damage the local player; player shots must not hit their own body.
+            if (player != null && (sourceBot != null || (sourcePlayer != null && player != sourcePlayer)))
                 player.TakeDamage(weaponData.damage, true);
         }
 

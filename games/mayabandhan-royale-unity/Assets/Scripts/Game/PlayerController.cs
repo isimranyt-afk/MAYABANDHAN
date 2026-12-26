@@ -51,6 +51,9 @@ public class PlayerController : MonoBehaviour
         UpdateMovement();
         UpdateAim();
 
+        if (GameManager.Instance.lootSystem != null)
+            GameManager.Instance.lootSystem.TryCollectLoot(this);
+
         if (transform.position.y < -20f)
             TakeDamage(100f, true);
     }
