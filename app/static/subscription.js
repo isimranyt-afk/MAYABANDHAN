@@ -218,7 +218,10 @@ async function submit(file){
   if(!uploaded.uploaded||!uploaded.upload_id)throw new Error(T("uploadFailed"));
   progress(65,T("verify"));
   let text="";
-  try{text=await ocr(file)}catch(ocrError){throw new Error(T("ocrFailed"))}
+  try{text=await ocr(file)}catch(ocrError){
+   showPending("Automatic receipt reading failed. Admin review is pending.");
+   return;
+  }
   progress(82,T("verify"));
   const verifyForm=new FormData();verifyForm.append("ocr_text",text);
   try{
@@ -229,10 +232,7 @@ async function submit(file){
    $("#mayaSubPreviewTitle").textContent=T("congrats");$("#mayaSubPickerActions").classList.add("hidden");$("#mayaSubBack").classList.add("hidden");
    confirm.textContent=T("closeSuccess");confirm.disabled=false;confirm.onclick=()=>$("#mayaSubscriptionModal").classList.add("hidden");
   }catch(verifyError){
-   $("#mayaSubMessage").textContent=T("paymentFailed");
-   progress(100,T("paymentFailed"));
-   confirm.textContent=T("retry");confirm.disabled=false;confirm.onclick=()=>submit(file);
-   pickers.forEach(p=>p.disabled=false);
+   showPending("Automatic verification could not confirm this receipt. Admin review is pending.");
   }
  }catch(e){
   $("#mayaSubMessage").textContent=localError(e.message);progress(0,T("retry"));confirm.disabled=false;pickers.forEach(p=>p.disabled=false);
