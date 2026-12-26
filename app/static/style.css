@@ -1666,3 +1666,10 @@ html>#mayaSubscriptionModal .maya-sub-panel{position:relative;z-index:1;max-heig
 body>#mayaSubscriptionModal{position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid!important;place-items:center!important;isolation:isolate!important;pointer-events:auto!important}
 body>#mayaSubscriptionModal.hidden{display:none!important}
 body>#mayaSubscriptionModal .maya-sub-panel{position:relative!important;z-index:1!important;max-height:calc(100dvh - 24px)!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+
+/* Three clear payment-proof sources: camera, gallery and Android Files picker */
+.maya-sub-picker-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.maya-sub-picker-btn{display:flex;min-height:54px;align-items:center;justify-content:center;text-align:center;padding:10px 5px;border:1px solid #ffffff55;border-radius:13px;background:linear-gradient(135deg,#f0b8df,#ffe0b4);color:#321a37;font-size:13px;font-weight:900;cursor:pointer;box-sizing:border-box}
+.maya-sub-picker-btn input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.maya-sub-picker-btn:active{transform:scale(.97)}
+@media(max-width:360px){.maya-sub-picker-actions{gap:6px}.maya-sub-picker-btn{font-size:11px;padding:8px 2px}}
