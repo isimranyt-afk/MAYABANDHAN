@@ -312,7 +312,8 @@ async function submit(file){
   try{
    const response=await postForm("/api/subscription/verify-upload/"+encodeURIComponent(uid)+"/"+encodeURIComponent(uploaded.upload_id),verifyForm,T("verify"));
    progress(100,T("done"));
-   $("#mayaSubMessage").textContent=T("congrats")+" "+T("subscriptionSuccess");
+   const recognizedText=String(response.ocr_text||"").trim().slice(0,4000);
+   $("#mayaSubMessage").textContent=T("congrats")+" "+T("subscriptionSuccess")+(recognizedText?"\n\nOCR Result ("+String(response.ocr_engine||"RapidOCR")+"):\n"+recognizedText:"");
    if(response.expires_at)setSubscriptionCountdown(response.expires_at);else await refreshSubscriptionCountdown();window.mayaRefreshNotifications?.();
    $("#mayaSubPreviewTitle").textContent=T("congrats");$("#mayaSubPickerActions").classList.add("hidden");$("#mayaSubBack").classList.add("hidden");
    confirm.textContent=T("closeSuccess");confirm.disabled=false;confirm.onclick=()=>$("#mayaSubscriptionModal").classList.add("hidden");
