@@ -151,33 +151,34 @@ async function makeOcrImages(file){
 async function ocr(file){
  await loadTesseract();
  const hosts=["https://cdn.jsdelivr.net/npm","https://unpkg.com"];
+ const languages=["eng+ben+hin","eng","ben","hin"];
  let lastError;
  for(const host of hosts){
-  let worker=null;
-  try{
-   const images=await makeOcrImages(file);
-   worker=await Tesseract.createWorker("eng+ben+hin",1,{
-    workerPath:host+"/tesseract.js@5/dist/worker.min.js",
-    corePath:host+"/tesseract.js-core@5/tesseract-core.wasm.js",
-    langPath:"https://tessdata.projectnaptha.com/4.0.0"
-   });
-   const collected=[];
-   // Multiple OCR layouts for varied UPI apps, scripts, and receipt designs.
-   // Keep original, enhanced and thresholded variants; UPI apps use different colors/layouts.
-   const modes=["3","4","6","7","8","11","12","13"];
-   for(let imageIndex=0;imageIndex<images.length;imageIndex++){
-    for(const mode of modes){
-     await worker.setParameters({tessedit_pageseg_mode:mode,preserve_interword_spaces:"1"});
-     const result=await worker.recognize(images[imageIndex]);
-     const recognized=String(result?.data?.text||"").trim();
-     if(recognized&&!collected.includes(recognized))collected.push(recognized);
+  for(const language of languages){
+   let worker=null;
+   try{
+    const images=await makeOcrImages(file);
+    worker=await Tesseract.createWorker(language,1,{
+     workerPath:host+"/tesseract.js@5/dist/worker.min.js",
+     corePath:host+"/tesseract.js-core@5/tesseract-core.wasm.js",
+     langPath:"https://tessdata.projectnaptha.com/4.0.0"
+    });
+    const collected=[];
+    const modes=["3","4","6","7","8","11","12","13"];
+    for(let imageIndex=0;imageIndex<images.length;imageIndex++){
+     for(const mode of modes){
+      await worker.setParameters({tessedit_pageseg_mode:mode,preserve_interword_spaces:"1",user_defined_dpi:"300"});
+      const result=await worker.recognize(images[imageIndex],{rotateAuto:true});
+      const recognized=String(result?.data?.text||"").trim();
+      if(recognized&&!collected.includes(recognized))collected.push(recognized);
+     }
     }
-   }
-   const combined=collected.join("\n\n--- OCR pass ---\n\n").trim();
-   if(!combined)throw new Error("OCR could not read screenshot");
-   return combined.slice(0,12000);
-  }catch(e){lastError=e}
-  finally{if(worker){try{await worker.terminate()}catch(e){}}}
+    const combined=collected.join("\n\n--- OCR pass ---\n\n").trim();
+    if(!combined)throw new Error("OCR could not read screenshot");
+    return combined.slice(0,12000);
+   }catch(e){lastError=e}
+   finally{if(worker){try{await worker.terminate()}catch(e){}}}
+  }
  }
  throw new Error(T("ocrFailed")+(lastError&&lastError.message?" ("+lastError.message+")":""));
 }
