@@ -326,9 +326,7 @@ def create_router(db, require_user, require_admin):
         try:
             _cleanup(c, None)
             session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
-            if not session or not _payment_time_is_valid(text, session["last_activity"], now):
-                raise HTTPException(422, "পেমেন্টের সময় ২ ঘণ্টার যাচাই সীমার মধ্যে নেই")
-            existing = c.execute("SELECT 1 FROM subscription_payments WHERE screenshot_hash=? OR utr=? OR receipt_fingerprint=? LIMIT 1",
+                        existing = c.execute("SELECT 1 FROM subscription_payments WHERE screenshot_hash=? OR utr=? OR receipt_fingerprint=? LIMIT 1",
                                   (screenshot_hash, receipt_ref, receipt_fingerprint)).fetchone()
             if existing:
                 raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
