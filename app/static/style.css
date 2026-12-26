@@ -1626,3 +1626,23 @@ body>#userStoryViewer.user-story-viewer{position:fixed!important;inset:0!importa
 @media(max-width:360px){.maya-sub-plans{grid-template-columns:1fr}.maya-sub-panel{padding:18px 11px}.maya-sub-qr-slider{gap:5px}.maya-sub-qr-arrow{flex-basis:30px;width:30px;height:38px}.maya-sub-qr-card{padding:7px}}
 
 .maya-sub-qr-card a{display:block;margin-top:7px;color:#315a2e;font-size:12px;font-weight:900;text-decoration:underline}
+
+/* Subscription/paywall must open at the top of the mobile viewport, never below the app. */
+html body .maya-sub-modal{
+ position:fixed!important;inset:0!important;z-index:2147483647!important;
+ display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start!important;
+ box-sizing:border-box!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;
+ padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;
+ overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+}
+html body .maya-sub-modal.hidden{display:none!important}
+html body .maya-sub-modal>.maya-sub-panel{
+ flex:0 0 auto!important;align-self:center!important;
+ width:min(100%,620px)!important;max-width:620px!important;
+ min-height:0!important;height:auto!important;max-height:calc(100dvh - max(16px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)))!important;
+ margin:0 auto!important;box-sizing:border-box!important;
+ overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+}
+@media(max-width:620px){
+ html body .maya-sub-modal>.maya-sub-panel{width:100%!important;border-radius:16px!important;padding-top:54px!important}
+}
