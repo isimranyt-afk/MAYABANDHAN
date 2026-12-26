@@ -156,7 +156,7 @@ async function ocr(file){
   let worker=null;
   try{
    const images=await makeOcrImages(file);
-   worker=await Tesseract.createWorker("eng",1,{
+   worker=await Tesseract.createWorker("eng+ben+hin",1,{
     workerPath:host+"/tesseract.js@5/dist/worker.min.js",
     corePath:host+"/tesseract.js-core@5/tesseract-core.wasm.js",
     langPath:"https://tessdata.projectnaptha.com/4.0.0"
