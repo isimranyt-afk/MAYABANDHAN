@@ -72,7 +72,7 @@ def _extract_payment_amount(text):
         candidates.extend((2, m.group(1) or m.group(2), False) for m in currency.finditer(line))
         # Some OCR engines drop the rupee symbol or turn it into a leading "2".
         # Only accept a bare amount when it occupies its own short line.
-        bare = re.fullmatch(r"\\s*(?:₹|rs\\.?|inr)?\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?)\\s*(?:/-|inr|rs\\.?|rupees?)?\\s*", line, re.I)
+        bare = re.fullmatch(r"\s*(?:₹|rs\.?|inr)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:/-|inr|rs\.?|rupees?)?\s*", line, re.I)
         if bare:
             candidates.append((1, bare.group(1), True))
     for _, raw, near_payment_label in sorted(candidates, key=lambda x: x[0]):
