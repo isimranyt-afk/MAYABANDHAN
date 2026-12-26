@@ -355,6 +355,7 @@ def create_router(db, require_user, require_admin):
         if not plan: raise HTTPException(400,"Invalid subscription plan")
         c = db()
         try:
+            now = time.time()
             row = c.execute("SELECT user_id,status FROM subscription_uploads WHERE id=?", (upload_id,)).fetchone()
             if not row: raise HTTPException(404,"আপলোড পাওয়া যায়নি")
             if row["status"]!="pending": raise HTTPException(409,"এই আপলোডের রিভিউ সম্পন্ন হয়েছে")
