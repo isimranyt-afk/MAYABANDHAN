@@ -157,7 +157,7 @@ def create_router(db, require_user, require_admin):
             screenshot_hash = hashlib.sha256(raw).hexdigest()
             existing = c.execute("SELECT user_id FROM subscription_payments WHERE utr=? OR screenshot_hash=?", (utr, screenshot_hash)).fetchone()
             if existing:
-                raise HTTPException(409, "এই UTR আগে ব্যবহার করা হয়েছে")
+                raise HTTPException(409, "এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে")
             folder = Path(os.getenv("DATA_DIR", "/tmp")) / "subscription-payments"
             folder.mkdir(parents=True, exist_ok=True)
             file_name = secrets.token_hex(20) + ".img"
