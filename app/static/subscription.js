@@ -103,7 +103,7 @@ async function loadPlans(){
 async function selectPlan(p){
  $("#mayaSubPlans").classList.add("hidden");$("#mayaSubPayment").classList.remove("hidden");
  $("#mayaSubSelected").textContent=planName(p)+" — ₹"+p.amount;
- $("#mayaSubMessage").textContent="";$("#mayaSubFile").value="";$("#mayaSubPreview").classList.add("hidden");$("#mayaSubProgress").classList.add("hidden");$("#mayaSubFile").parentElement.classList.remove("hidden");$("#mayaSubBack").classList.remove("hidden");const ok=$("#mayaSubConfirmUpload");ok.textContent=T("confirmUpload");ok.onclick=()=>submit($("#mayaSubFile").files?.[0]);ok.disabled=false;
+ $("#mayaSubMessage").textContent="";$("#mayaSubFile").value="";$("#mayaSubFile").disabled=false;$("#mayaSubPreview").classList.add("hidden");$("#mayaSubProgress").classList.add("hidden");$("#mayaSubFile").parentElement.classList.remove("hidden");$("#mayaSubBack").classList.remove("hidden");const ok=$("#mayaSubConfirmUpload");ok.textContent=T("confirmUpload");ok.onclick=()=>submit($("#mayaSubFile").files?.[0]);ok.disabled=false;
  try{const uid=localStorage.getItem("maya_uid")||"";const r=await fetch("/api/subscription/session/"+encodeURIComponent(uid),{method:"POST",credentials:"same-origin",headers:authHeaders()});if(!r.ok)throw new Error("Please log in again");}
  catch(e){$("#mayaSubMessage").textContent=e.message;}
 }
@@ -158,6 +158,7 @@ async function submit(file){
   xhr.ontimeout=()=>reject(new Error(T("uploadFailed")));xhr.send(form);
  });
  const showPending=(message)=>{
+  picker.disabled=false;
   progress(100,T("uploadedPending"));$("#mayaSubMessage").textContent=T("uploadedPendingMessage")+(message?"\n"+message:"");
   confirm.textContent=T("closeSuccess");confirm.disabled=false;confirm.onclick=()=>$("#mayaSubscriptionModal").classList.add("hidden");
  };
