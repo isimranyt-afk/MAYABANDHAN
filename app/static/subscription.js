@@ -9,6 +9,11 @@ hi:{choose:"अपना प्लान चुनें",wait:"कृपया 
 en:{choose:"Choose your plan",wait:"Please wait…",qrIntro:"Scan the QR code with any UPI app to pay. Then upload your payment screenshot. The recipient name, amount, SUCCESS status and UTR number must be clearly visible.",qr:"Payment QR",download:"Download QR",swipe:"Swipe left or right to change the QR code",upload:"Choose payment screenshot from Files / Gallery",back:"Back",update:"Update Plan",days:"days",save:"Save",pleaseLogin:"Please log in first",readScreenshot:"Please wait… Reading screenshot",verify:"Verifying payment details",uploading:"Please wait… Uploading",done:"Done",activated:"Subscription activated",retry:"Please try again",uploadFailed:"Upload failed",plansFailed:"Could not load plans",loginAgain:"Please log in again",paymentFailed:"Payment could not be verified",ocrFailed:"OCR could not be loaded",qrLabel:"Payment QR"}};
 const LANG=()=>{const v=localStorage.getItem("maya_language")||"bn";return I18N[v]?v:"en"};
 const T=k=>I18N[LANG()][k]||I18N.en[k]||k;
+const PLAN_NAMES={
+bn:{monthly:"১ মাস",two_months:"২ মাস",three_months:"৩ মাস",six_months:"৬ মাস",yearly:"১ বছর"},
+hi:{monthly:"1 महीना",two_months:"2 महीने",three_months:"3 महीने",six_months:"6 महीने",yearly:"1 साल"},
+en:{monthly:"1 Month",two_months:"2 Months",three_months:"3 Months",six_months:"6 Months",yearly:"1 Year"}};
+const planName=p=>PLAN_NAMES[LANG()][p.id]||p.label;
 const API_ERRORS={
 "শুধু পেমেন্টের ছবি আপলোড করুন":["শুধু পেমেন্টের ছবি আপলোড করুন","केवल भुगतान की तस्वीर अपलोड करें","Upload a payment image only"],
 "ছবির সাইজ ৮ MB-এর মধ্যে রাখুন":["ছবির সাইজ ৮ MB-এর মধ্যে রাখুন","इमेज का आकार 8 MB से कम रखें","Keep the image size under 8 MB"],
@@ -35,6 +40,11 @@ function applyPaymentLanguage(){
  $("#mayaSubQrDownload").textContent=T("download");
  const upload=$("#mayaSubFile")?.parentElement;if(upload&&upload.firstChild)upload.firstChild.textContent=T("upload");
  $("#mayaSubBack").textContent=T("back");
+ $("#mayaSubClose").setAttribute("aria-label",T("back"));
+ $("#mayaSubQrSlider").setAttribute("aria-label",T("qrLabel"));
+ $("#mayaSubQrImage").setAttribute("alt",T("qrLabel"));
+ $("#mayaSubQrPrev").setAttribute("aria-label",T("back"));
+ $("#mayaSubQrNext").setAttribute("aria-label",T("download"));
  const update=$("#userUpdatePlan");if(update)update.textContent=T("update");
 }
 
@@ -82,14 +92,14 @@ async function loadPlans(){
  plans.forEach(p=>{
   const b=document.createElement("button");b.type="button";b.className="maya-sub-plan";
   b.innerHTML='<span></span><strong></strong><small></small>';
-  b.querySelector("span").textContent=p.label;b.querySelector("strong").textContent="₹"+p.amount;
+  b.querySelector("span").textContent=planName(p);b.querySelector("strong").textContent="₹"+p.amount;
   const months=p.id==="yearly"?12:p.days/30;const saving=Math.max(0,Math.round((99*months-p.amount)/(99*months)*100));b.querySelector("small").textContent=p.days+" "+T("days")+(saving?" · "+T("save")+" "+saving+"%":"");
   b.onclick=()=>selectPlan(p);host.appendChild(b);
  });
 }
 async function selectPlan(p){
  $("#mayaSubPlans").classList.add("hidden");$("#mayaSubPayment").classList.remove("hidden");
- $("#mayaSubSelected").textContent=p.label+" — ₹"+p.amount;
+ $("#mayaSubSelected").textContent=planName(p)+" — ₹"+p.amount;
  $("#mayaSubMessage").textContent="";$("#mayaSubFile").value="";
  try{const uid=localStorage.getItem("maya_uid")||"";const r=await fetch("/api/subscription/session/"+encodeURIComponent(uid),{method:"POST",credentials:"same-origin",headers:authHeaders()});if(!r.ok)throw new Error("Please log in again");}
  catch(e){$("#mayaSubMessage").textContent=e.message;}
