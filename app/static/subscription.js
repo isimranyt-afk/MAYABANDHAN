@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s);
 let plans=[], busy=false, selectedFile=null, selectedPlanId='';
 const names=["MAYABANDHAN","IMRAN SHOP","IMRAN SEKH"];
 const I18N={
-bn:{choose:"আপনার প্ল্যান বেছে নিন",wait:"একটু অপেক্ষা করুন…",qrIntro:"QR কোড স্ক্যান করে যেকোনো UPI অ্যাপ থেকে পেমেন্ট করুন। তারপর পেমেন্টের স্ক্রিনশট আপলোড করুন। স্ক্রিনশটে নির্বাচিত প্ল্যানের সঠিক Amount স্পষ্ট দেখা যেতে হবে।",payExact:"এই প্ল্যানের জন্য ঠিক এই Amount-টাই পেমেন্ট করুন:",qr:"পেমেন্ট QR",download:"QR ডাউনলোড",swipe:"QR বদলাতে ডানে বা বামে সোয়াইপ করুন",upload:"পেমেন্টের প্রমাণ বেছে নিন",camera:"ক্যামেরা",gallery:"গ্যালারি",files:"ফাইলস",preview:"নির্বাচিত ছবি",confirmUpload:"ছবি আপলোড করুন ও যাচাই করুন",changePhoto:"অন্য ছবি বেছে নিন",congrats:"অভিনন্দন!",subscriptionSuccess:"আপনার সাবস্ক্রিপশন সফলভাবে চালু হয়েছে।",closeSuccess:"ঠিক আছে",back:"ফিরে যান",update:"প্ল্যান আপডেট",days:"দিন",remaining:"দিন বাকি",save:"সাশ্রয়",pleaseLogin:"আগে লগইন করুন",readScreenshot:"একটু অপেক্ষা করুন… স্ক্রিনশট পড়া হচ্ছে",verify:"পেমেন্টের তথ্য যাচাই হচ্ছে",uploading:"একটু অপেক্ষা করুন… আপলোড হচ্ছে",done:"সম্পন্ন",activated:"সাবস্ক্রিপশন চালু হয়েছে",retry:"আবার চেষ্টা করুন",uploadFailed:"আপলোড ব্যর্থ হয়েছে",uploadedPending:"স্ক্রিনশট সার্ভারে আপলোড হয়েছে",uploadedPendingMessage:"স্ক্রিনশটের Amount স্বয়ংক্রিয়ভাবে পড়া যায়নি। Amount স্পষ্ট দেখা যায় এমন ছবি দিয়ে আবার চেষ্টা করুন।",plansFailed:"প্ল্যান লোড করা যায়নি",loginAgain:"আবার লগইন করুন",paymentFailed:"পেমেন্ট যাচাই করা যায়নি",ocrFailed:"OCR লোড করা যায়নি",qrLabel:"পেমেন্ট QR"},
+bn:{choose:"আপনার প্ল্যান বেছে নিন",wait:"একটু অপেক্ষা করুন…",qrIntro:"Pay only with Google Pay or PhonePe. Open Google Pay Transaction details or PhonePe History > Transaction details and take a screenshot. The screenshot must clearly show all three: the name, date/time, and exact amount. Screenshots from other UPI apps are not accepted.",payExact:"এই প্ল্যানের জন্য ঠিক এই Amount-টাই পেমেন্ট করুন:",qr:"পেমেন্ট QR",download:"QR ডাউনলোড",swipe:"QR বদলাতে ডানে বা বামে সোয়াইপ করুন",upload:"পেমেন্টের প্রমাণ বেছে নিন",camera:"ক্যামেরা",gallery:"গ্যালারি",files:"ফাইলস",preview:"নির্বাচিত ছবি",confirmUpload:"ছবি আপলোড করুন ও যাচাই করুন",changePhoto:"অন্য ছবি বেছে নিন",congrats:"অভিনন্দন!",subscriptionSuccess:"আপনার সাবস্ক্রিপশন সফলভাবে চালু হয়েছে।",closeSuccess:"ঠিক আছে",back:"ফিরে যান",update:"প্ল্যান আপডেট",days:"দিন",remaining:"দিন বাকি",save:"সাশ্রয়",pleaseLogin:"আগে লগইন করুন",readScreenshot:"একটু অপেক্ষা করুন… স্ক্রিনশট পড়া হচ্ছে",verify:"পেমেন্টের তথ্য যাচাই হচ্ছে",uploading:"একটু অপেক্ষা করুন… আপলোড হচ্ছে",done:"সম্পন্ন",activated:"সাবস্ক্রিপশন চালু হয়েছে",retry:"আবার চেষ্টা করুন",uploadFailed:"আপলোড ব্যর্থ হয়েছে",uploadedPending:"স্ক্রিনশট সার্ভারে আপলোড হয়েছে",uploadedPendingMessage:"স্ক্রিনশটের Amount স্বয়ংক্রিয়ভাবে পড়া যায়নি। Amount স্পষ্ট দেখা যায় এমন ছবি দিয়ে আবার চেষ্টা করুন।",plansFailed:"প্ল্যান লোড করা যায়নি",loginAgain:"আবার লগইন করুন",paymentFailed:"পেমেন্ট যাচাই করা যায়নি",ocrFailed:"OCR লোড করা যায়নি",qrLabel:"পেমেন্ট QR"},
 hi:{choose:"अपना प्लान चुनें",wait:"कृपया प्रतीक्षा करें…",qrIntro:"QR कोड स्कैन करके किसी भी UPI ऐप से भुगतान करें। फिर भुगतान का स्क्रीनशॉट अपलोड करें। स्क्रीनशॉट में चुने गए प्लान का सही Amount साफ़ दिखना चाहिए।",payExact:"इस प्लान के लिए बिल्कुल इतनी ही राशि का भुगतान करें:",qr:"पेमेंट QR",download:"QR डाउनलोड करें",swipe:"QR बदलने के लिए दाएँ या बाएँ स्वाइप करें",upload:"भुगतान का प्रमाण चुनें",camera:"कैमरा",gallery:"गैलरी",files:"फ़ाइलें",preview:"चुनी गई तस्वीर",confirmUpload:"तस्वीर अपलोड करें और जाँचें",changePhoto:"दूसरी तस्वीर चुनें",congrats:"बधाई हो!",subscriptionSuccess:"आपका सब्सक्रिप्शन सफलतापूर्वक सक्रिय हो गया है।",closeSuccess:"ठीक है",back:"वापस जाएँ",update:"प्लान अपडेट करें",days:"दिन",remaining:"दिन बाकी",save:"बचत",pleaseLogin:"कृपया पहले लॉगिन करें",readScreenshot:"कृपया प्रतीक्षा करें… स्क्रीनशॉट पढ़ा जा रहा है",verify:"भुगतान की जानकारी जाँची जा रही है",uploading:"कृपया प्रतीक्षा करें… अपलोड हो रहा है",done:"पूरा हुआ",activated:"सब्सक्रिप्शन सक्रिय हो गया है",retry:"फिर से कोशिश करें",uploadFailed:"अपलोड विफल हुआ",uploadedPending:"स्क्रीनशॉट सर्वर पर अपलोड हो गया",uploadedPendingMessage:"स्क्रीनशॉट का Amount अपने आप नहीं पढ़ा जा सका। सही Amount साफ़ दिखने वाली तस्वीर से फिर कोशिश करें।",plansFailed:"प्लान लोड नहीं हो सके",loginAgain:"कृपया फिर से लॉगिन करें",paymentFailed:"भुगतान सत्यापित नहीं हो सका",ocrFailed:"OCR लोड नहीं हो सका",qrLabel:"पेमेंट QR"},
 en:{choose:"Choose your plan",wait:"Please wait…",qrIntro:"Scan the QR code with any UPI app to pay. Then upload your payment screenshot. The exact amount for the selected subscription plan must be clearly visible.",payExact:"Pay exactly this amount for the selected plan:",qr:"Payment QR",download:"Download QR",swipe:"Swipe left or right to change the QR code",upload:"Choose payment proof",camera:"Camera",gallery:"Gallery",files:"Files",preview:"Selected image",confirmUpload:"Upload image and verify",changePhoto:"Choose another image",congrats:"Congratulations!",subscriptionSuccess:"Your subscription has been activated successfully.",closeSuccess:"OK",back:"Back",update:"Update Plan",days:"days",remaining:"days left",save:"Save",pleaseLogin:"Please log in first",readScreenshot:"Please wait… Reading screenshot",verify:"Verifying payment details",uploading:"Please wait… Uploading",done:"Done",activated:"Subscription activated",retry:"Please try again",uploadFailed:"Upload failed",uploadedPending:"Screenshot uploaded to server",uploadedPendingMessage:"The amount could not be read automatically. Please retry with a clear screenshot showing the exact selected-plan amount.",plansFailed:"Could not load plans",loginAgain:"Please log in again",paymentFailed:"Payment could not be verified",ocrFailed:"OCR could not be loaded",qrLabel:"Payment QR"}};
 const LANG=()=>{const v=localStorage.getItem("maya_language")||"bn";return I18N[v]?v:"en"};
@@ -210,6 +210,16 @@ function amountFromOcrResult(result,canvas){
  candidates.sort((a,b)=>b.score-a.score);
  return candidates[0]||null;
 }
+function extractReceiptFields(rawText){
+ const text=String(rawText||"").replace(/\r/g,"\n");
+ const provider=/phone\s*pe/i.test(text)?"PhonePe":/(google\s*pay|g\s*pay|gpay)/i.test(text)?"Google Pay":"";
+ const lines=text.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+ let name="";
+ const patterns=[/(?:paid\s+to|sent\s+to|received\s+from|paid\s+by|from|to)\s*[:：-]?\s*(.{2,70})/i,/(?:contact|recipient|beneficiary)\s*[:：-]?\s*(.{2,70})/i];
+ for(const line of lines){for(const pattern of patterns){const m=line.match(pattern);if(m){const value=m[1].replace(/\b(upi|\w+@\w+)\b.*$/i,"").replace(/[|•·].*$/,"").trim();if(/[a-zA-Z]{2,}/.test(value)&&!/(success|successful|transaction|details|payment|history)/i.test(value)){name=value;break;}}}if(name)break;}
+ const timeMatch=text.match(/\b(?:[01]?\d|2[0-3]):[0-5]\d\s*(?:AM|PM)?\b|\b(?:0?[1-9]|[12]\d|3[01])[\/-](?:0?[1-9]|1[0-2])[\/-](?:20)?\d{2}\b/i);
+ return {provider,name,time:timeMatch?timeMatch[0].trim():""};
+}
 async function ocr(file){
  await loadTesseract();
  const hosts=["https://cdn.jsdelivr.net/npm","https://unpkg.com"];
@@ -222,21 +232,25 @@ async function ocr(file){
     corePath:host+"/tesseract.js-core@5/tesseract-core.wasm.js",
     langPath:"https://tessdata.projectnaptha.com/4.0.0"
    });
-   const images=await makeOcrCanvases(file),candidates=[];
+   const images=await makeOcrCanvases(file),candidates=[],recognized=[];
    for(let i=0;i<images.length;i++){
     const canvas=images[i] instanceof HTMLCanvasElement?images[i]:null;
     if(!canvas)continue;
     for(const psm of ["6","11"]){
      await worker.setParameters({tessedit_pageseg_mode:psm,preserve_interword_spaces:"1"});
      const result=await worker.recognize(canvas);
+     if(result?.data?.text)recognized.push(result.data.text);
      const candidate=amountFromOcrResult(result,canvas);
      if(candidate)candidates.push(candidate);
     }
    }
    candidates.sort((a,b)=>b.score-a.score);
-   if(!candidates.length)throw new Error("Bold payment amount could not be identified");
-   const best=candidates[0];
-   return "₹"+String(best.value);
+   if(!candidates.length)throw new Error("Payment amount could not be identified");
+   const best=candidates[0],fields=extractReceiptFields(recognized.join("\n"));
+   if(!fields.provider)throw new Error("Only Google Pay and PhonePe screenshots are accepted");
+   if(!fields.name)throw new Error("Transaction name could not be identified");
+   if(!fields.time)throw new Error("Transaction date/time could not be identified");
+   return "PAYMENT_PROVIDER="+fields.provider+"\nPAYMENT_NAME="+fields.name+"\nPAYMENT_TIME="+fields.time+"\nAMOUNT=₹"+String(best.value)+"\n"+recognized.join("\n").slice(0,10000);
   }catch(e){lastError=e}
   finally{if(worker){try{await worker.terminate()}catch(e){}}}
  }
