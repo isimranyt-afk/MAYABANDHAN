@@ -66,7 +66,7 @@ def init_schema(db):
         days INTEGER NOT NULL, created REAL NOT NULL,
         PRIMARY KEY(user_id,source,source_id))""")
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_uploads (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, screenshot_hash TEXT NOT NULL UNIQUE, screenshot_data BYTEA NOT NULL, content_type TEXT NOT NULL, created REAL NOT NULL, delete_after REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending', failure_reason TEXT NOT NULL DEFAULT '')""")
-    c.execute("CREATE INDEX IF NOT EXISTS idx_subscription_uploads_user ON subscription_uploads(user_id,created)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_app_subscription_uploads_user ON subscription_uploads(user_id,created)")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_payments_hash ON subscription_payments(screenshot_hash)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_subscription_payments_user ON subscription_payments(user_id,created)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_subscriptions_expiry ON subscriptions(expires_at)")
