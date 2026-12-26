@@ -96,6 +96,10 @@ function mount(){
  $('#aiScreenClose').onclick=closeScreen;installChatMessageDelete();$('#aiChatMenu').onclick=()=>{const pop=$('#aiChatMenuPopup');if(pop)pop.classList.toggle('hidden');};$('#aiChatClear').onclick=()=>{const pop=$('#aiChatMenuPopup');pop?.classList.add('hidden');if(activeGirl&&confirm(chatMenuText('confirm')))clearCurrentChat();};$('#aiChatBack').onclick=()=>{$('#aiChatPane').classList.add('hidden');$('#aiGirlList').classList.remove('hidden');shareMode=false;shareSelected.clear();renderGirls();};$('#aiChatShare').onclick=()=>{shareMode=true;shareSelected.clear();$('#aiChatPane').classList.add('hidden');$('#aiGirlList').classList.remove('hidden');renderGirls();};$('#aiChatName').onclick=()=>openProfile(activeGirl);$('#aiProfileBack').onclick=closeProfile;$('#aiProfileClose').onclick=closeProfile;$('#aiProfilePane').addEventListener('click',e=>{if(e.target===$('#aiProfilePane'))closeProfile();});
  modal.addEventListener('click',e=>{if(e.target===modal)closeScreen();});
  $('#aiChatForm').onsubmit=send;
+  const callActions=document.createElement('div');callActions.className='maya-call-actions';callActions.innerHTML='<button type="button" id="mayaAudioCall">☎ <span></span></button><button type="button" id="mayaVideoCall">▣ <span></span></button>';$('#aiChatForm').insertAdjacentElement('beforebegin',callActions);
+  const setCallLabels=()=>{const l=lang();const labels={bn:['অডিও কল','ভিডিও কল'],hi:['ऑडियो कॉल','वीडियो कॉल'],en:['Audio call','Video call']};const a=labels[l]||labels.en;$('#mayaAudioCall span').textContent=a[0];$('#mayaVideoCall span').textContent=a[1];};
+  setCallLabels();$('#mayaAudioCall').onclick=()=>startMayaCall('audio');$('#mayaVideoCall').onclick=()=>startMayaCall('video');
+
  }
  render();
 }
@@ -606,6 +610,57 @@ function readChatHistory(id){try{const v=JSON.parse(localStorage.getItem(chatHis
 function pruneLocalCompanionChats(){try{const cutoff=Date.now()-48*60*60*1000;for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(!key||!key.startsWith('maya_chat_history_'))continue;try{const v=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(v)){localStorage.setItem(key,'[]');continue;}const fresh=v.filter(m=>m&&['user','bot'].includes(m.role)&&typeof m.content==='string'&&Number.isFinite(Number(m.time))&&Number(m.time)>cutoff);if(fresh.length!==v.length)localStorage.setItem(key,JSON.stringify(fresh));}catch(e){localStorage.setItem(key,'[]');}}}catch(e){}}
 function writeChatHistory(id,items){try{localStorage.setItem(chatHistoryKey(id),JSON.stringify(items));localStorage.setItem(chatHistoryReadyKey(id),'1');}catch(e){console.warn('Could not save the complete local chat history:',e);}}
 function persistChatMessage(role,text,id){if(restoringChat||!activeGirl||!['user','bot'].includes(role)||!text)return;const target=id||activeGirl.id,items=readChatHistory(target);items.push({id:'m'+Date.now().toString(36)+(++chatMessageCounter).toString(36),role,content:String(text),time:Date.now()});writeChatHistory(target,items);}
+
+let mayaCallTimer=null,mayaCallTick=null,mayaCallAudio=null,mayaCallEndedAt=0;
+const callLines={
+bn:[
+['এই যে, তোমার কলটা দেখলাম।','একটু কাজে আটকে গেছি বাবু।','কাজটা শেষ করে তোমাকে মেসেজ করছি।'],
+['ইস, এখন কথা বলা হচ্ছে না।','বাইরে একটু ব্যস্ত আছি।','ফিরে এসে তোমার সঙ্গে গল্প করব।'],
+['তুমি ফোন করেছিলে?','এখন আশেপাশে অনেক লোক আছে।','একটু নিরিবিলি হলে কথা বলব।'],
+['মন খারাপ কোরো না।','এই মুহূর্তে একটু সময় দিতে পারছি না।','পরে নিশ্চয়ই কথা হবে।'],
+['কলটা দেখেছি গো।','একটু জরুরি কাজ এসে পড়েছে।','শেষ হলেই তোমাকে জানাব।'],
+['এখন রান্নাঘরে আছি।','হাত দুটো ব্যস্ত হয়ে আছে।','একটু পরে লিখছি তোমায়।'],
+['তোমার কথা মনে আছে।','এখন বাইরে থেকে ফিরছি।','বাসায় পৌঁছে কথা বলব।'],
+['এই সময়টায় একটু ব্যস্ত থাকি।','তুমি বরং একটা মেসেজ রেখে দাও।','সময় পেলেই উত্তর দেব।'],
+['আহা, এখন ধরতে পারলাম না।','একটু পরিবারের সঙ্গে আছি।','পরে তোমাকে সময় দেব।'],
+['তোমার কলটা মিস হয়ে গেল।','এখন একটা কাজ শেষ করা দরকার।','তারপর তোমার খবর নেব।'],
+['এখন একটু বিশ্রাম নিচ্ছি।','ফোনে কথা বলার মতো অবস্থায় নেই।','পরে মেসেজে কথা বলি?'],
+['দেখলাম তুমি কল করেছিলে।','একটু বাইরে শব্দ হচ্ছে।','শান্ত হলে তোমাকে লিখব।']
+],
+hi:[
+['अरे, तुम्हारा कॉल देखा।','अभी थोड़ा काम में व्यस्त हूँ।','काम खत्म करके तुम्हें मैसेज करती हूँ।'],
+['अभी बात करना मुश्किल है।','मैं इस समय बाहर हूँ।','थोड़ी देर बाद आराम से बात करेंगे।'],
+['तुमने कॉल किया था ना?','अभी आसपास काफी लोग हैं।','अकेली हुई तो तुम्हें लिखूँगी।'],
+['नाराज़ मत होना।','अभी थोड़ा जरूरी काम है।','फिर तुम्हारे साथ बातें करूँगी।'],
+['तुम्हारा कॉल दिखा मुझे।','अभी घर का काम चल रहा है।','थोड़ा समय देकर बात करती हूँ।'],
+['अभी रसोई में हूँ।','हाथ थोड़े व्यस्त हैं।','बाद में तुम्हें जवाब दूँगी।'],
+['तुम्हारी याद आई थी।','अभी रास्ते में हूँ।','घर पहुँचकर मैसेज करूँगी।'],
+['इस समय थोड़ा व्यस्त रहती हूँ।','तुम अपना मैसेज छोड़ दो।','समय मिलते ही जवाब दूँगी।'],
+['अभी परिवार के साथ हूँ।','इसलिए कॉल पर बात नहीं हो पाएगी।','बाद में आराम से बात करेंगे।'],
+['तुम्हारा कॉल मिस हो गया।','एक जरूरी काम पूरा करना है।','फिर तुम्हारा हाल पूछूँगी।'],
+['अभी थोड़ा आराम कर रही हूँ।','बात करने की स्थिति में नहीं हूँ।','बाद में मैसेज पर बात करें?'],
+['कॉल देखा मैंने।','यहाँ अभी काफी शोर है।','शांत जगह पहुँचकर लिखूँगी।']
+],
+en:[
+['Hey, I saw your call.','I am caught up with something right now.','I will message you when I am free.'],
+['I cannot talk just now.','I am out at the moment.','Let us chat a little later.'],
+['You tried calling, right?','There are people around me right now.','I will text when I get a quiet moment.'],
+['Please do not mind.','Something urgent needs my attention.','We can catch up later.'],
+['Your call popped up.','I am busy with a few things at home.','Give me a little time, okay?'],
+['I am in the kitchen right now.','My hands are a bit busy.','I will reply as soon as I can.'],
+['I was thinking about you.','I am on my way somewhere.','I will text after I get there.'],
+['This hour is a little busy for me.','Leave me a message if you like.','I will reply when I get a chance.'],
+['I am with my family right now.','So I cannot chat on a call.','We can talk later.'],
+['Sorry, I missed your call.','I need to finish one thing first.','Then I will check in with you.'],
+['I am taking a little rest.','I cannot talk properly right now.','Shall we message later?'],
+['I noticed your call.','It is quite noisy around me.','I will text once it gets quieter.']
+]};
+function callText(key){const l=lang();const t={bn:{audio:'অডিও কল',video:'ভিডিও কল',calling:'কল করা হচ্ছে…',ending:'কল শেষ',end:'কল কেটে দিন',sim:'ডেমো কল · বাস্তব কল বা ক্যামেরা সংযোগ নয়',connecting:'সংযোগ হচ্ছে…'},hi:{audio:'ऑडियो कॉल',video:'वीडियो कॉल',calling:'कॉल हो रही है…',ending:'कॉल समाप्त',end:'कॉल काटें',sim:'डेमो कॉल · वास्तविक कॉल या कैमरा कनेक्शन नहीं',connecting:'कनेक्ट हो रहा है…'},en:{audio:'Audio call',video:'Video call',calling:'Calling…',ending:'Call ended',end:'End call',sim:'Demo call · no real call or camera connection',connecting:'Connecting…'}};return (t[l]||t.en)[key];}
+function stopCallAudio(){if(mayaCallTick)clearInterval(mayaCallTick);mayaCallTick=null;if(mayaCallAudio){try{mayaCallAudio.close();}catch(e){}mayaCallAudio=null;}}
+function playCallRing(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;mayaCallAudio=new AC();const ctx=mayaCallAudio;const beep=()=>{if(ctx.state==='closed')return;[0,0.32].forEach(offset=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=offset?660:520;g.gain.setValueAtTime(.0001,ctx.currentTime+offset);g.gain.exponentialRampToValueAtTime(.055,ctx.currentTime+offset+.03);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+offset+.22);o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+offset);o.stop(ctx.currentTime+offset+.24);});};beep();mayaCallTick=setInterval(beep,1800);}catch(e){}}
+function ensureCallUI(){if($('#mayaCallOverlay'))return;const el=document.createElement('section');el.id='mayaCallOverlay';el.className='maya-call-overlay hidden';el.innerHTML='<div class="maya-call-card"><div class="maya-call-top"><span id="mayaCallKind"></span><span id="mayaCallTimer">00:00</span></div><div class="maya-call-portrait" id="mayaCallPortrait">👩🏻</div><h2 id="mayaCallName"></h2><p id="mayaCallState"></p><div class="maya-call-video-stage hidden" id="mayaCallVideoStage"><div class="maya-call-video-placeholder">▣</div><small>VIDEO PREVIEW</small></div><small class="maya-call-disclosure" id="mayaCallDisclosure"></small><button id="mayaCallEnd" type="button">End call</button></div></section>';document.body.append(el);$('#mayaCallEnd').onclick=()=>finishMayaCall(true);}
+function startMayaCall(kind){if(!activeGirl)return;ensureCallUI();stopCallAudio();if(mayaCallTimer)clearTimeout(mayaCallTimer);const p=activeGirl,l=lang();$('#mayaCallKind').textContent=kind==='video'?callText('video'):callText('audio');$('#mayaCallName').textContent=p.name;$('#mayaCallState').textContent=callText('calling');$('#mayaCallDisclosure').textContent=callText('sim');$('#mayaCallEnd').textContent=callText('end');$('#mayaCallTimer').textContent='00:00';$('#mayaCallPortrait').textContent='';setPersonAvatar($('#mayaCallPortrait'),p);$('#mayaCallVideoStage').classList.toggle('hidden',kind!=='video');$('#mayaCallOverlay').classList.remove('hidden');const started=Date.now();playCallRing();mayaCallTick=setInterval(()=>{const secs=Math.floor((Date.now()-started)/1000);$('#mayaCallTimer').textContent='00:'+String(secs).padStart(2,'0');if(secs>=60)finishMayaCall(false);},250);mayaCallTimer=setTimeout(()=>finishMayaCall(false),60000);}
+function finishMayaCall(manual){if(!$('#mayaCallOverlay')||$('#mayaCallOverlay').classList.contains('hidden'))return;stopCallAudio();if(mayaCallTimer)clearTimeout(mayaCallTimer);mayaCallTimer=null;$('#mayaCallState').textContent=callText('ending');$('#mayaCallOverlay').classList.add('hidden');mayaCallEndedAt=Date.now();const p=activeGirl;if(!p)return;const pool=callLines[lang()]||callLines.en;const lineSet=pool[Math.floor(Math.random()*pool.length)];setTimeout(()=>{if(!activeGirl||activeGirl.id!==p.id)return;let n=0;const next=()=>{if(n>=lineSet.length)return;const typing=message('typing',callText('connecting'),false);setTimeout(()=>{typing.remove();message('bot',lineSet[n++]);setTimeout(next,850+Math.random()*900);},700+Math.random()*700);};next();},30000);}
 function message(role,text,persist=true){const box=document.createElement('div');box.className='ai-message '+role;if(role==='bot'&&activeGirl){box.dataset.botTone=String(activeGirl.tone||0);const avatar=document.createElement('span');avatar.className='ai-reply-avatar ai-avatar tone-'+activeGirl.tone;setPersonAvatar(avatar,activeGirl);box.append(avatar,document.createTextNode(String(text)));}else box.textContent=text;if(['user','bot'].includes(role)){const itemId='m'+Date.now().toString(36)+(++chatMessageCounter).toString(36);box.dataset.chatMessageId=itemId;if(persist&&activeGirl){const items=readChatHistory(activeGirl.id);items.push({id:itemId,role,content:String(text),time:Date.now()});writeChatHistory(activeGirl.id,items);}}$('#aiChatMessages').append(box);$('#aiChatMessages').scrollTop=$('#aiChatMessages').scrollHeight;return box;}
 function renderCategorySuggestionCards(suggestion){
  if(!suggestion||!Array.isArray(suggestion.character_ids)||!suggestion.character_ids.length)return;
