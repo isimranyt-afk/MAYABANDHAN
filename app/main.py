@@ -7165,7 +7165,7 @@ def get_quiz_leaderboard(user_id:str,request:Request):
 
 _seen_route_keys = set()
 _unique_routes = []
-for _route in app.router.routes:
+for _route in reversed(app.router.routes):
     _path = getattr(_route, 'path', None)
     _methods = getattr(_route, 'methods', None)
     if _path is not None and _methods:
@@ -7174,7 +7174,7 @@ for _route in app.router.routes:
             continue
         _seen_route_keys.add(_key)
     _unique_routes.append(_route)
-app.router.routes = _unique_routes
+app.router.routes = list(reversed(_unique_routes))
 
 
 @app.get('/health')
@@ -7184,7 +7184,7 @@ def health():
 # Keep route registration idempotent, including the health endpoint declared above.
 _seen_route_keys = set()
 _unique_routes = []
-for _route in app.router.routes:
+for _route in reversed(app.router.routes):
     _path = getattr(_route, 'path', None)
     _methods = getattr(_route, 'methods', None)
     if _path is not None and _methods:
@@ -7193,7 +7193,7 @@ for _route in app.router.routes:
             continue
         _seen_route_keys.add(_key)
     _unique_routes.append(_route)
-app.router.routes = _unique_routes
+app.router.routes = list(reversed(_unique_routes))
 
 # Games Zone backend syntax validation checkpoint.
 
@@ -10661,7 +10661,7 @@ def get_quiz_leaderboard(user_id:str,request:Request):
 
 _seen_route_keys = set()
 _unique_routes = []
-for _route in app.router.routes:
+for _route in reversed(app.router.routes):
     _path = getattr(_route, 'path', None)
     _methods = getattr(_route, 'methods', None)
     if _path is not None and _methods:
@@ -10670,7 +10670,7 @@ for _route in app.router.routes:
             continue
         _seen_route_keys.add(_key)
     _unique_routes.append(_route)
-app.router.routes = _unique_routes
+app.router.routes = list(reversed(_unique_routes))
 
 
 @app.get('/health')
@@ -14156,7 +14156,7 @@ def get_quiz_leaderboard(user_id:str,request:Request):
 
 _seen_route_keys = set()
 _unique_routes = []
-for _route in app.router.routes:
+for _route in reversed(app.router.routes):
     _path = getattr(_route, 'path', None)
     _methods = getattr(_route, 'methods', None)
     if _path is not None and _methods:
@@ -14165,7 +14165,7 @@ for _route in app.router.routes:
             continue
         _seen_route_keys.add(_key)
     _unique_routes.append(_route)
-app.router.routes = _unique_routes
+app.router.routes = list(reversed(_unique_routes))
 
 
 @app.get('/health')
@@ -17655,7 +17655,7 @@ def get_quiz_leaderboard(user_id:str,request:Request):
 
 _seen_route_keys = set()
 _unique_routes = []
-for _route in app.router.routes:
+for _route in reversed(app.router.routes):
     _path = getattr(_route, 'path', None)
     _methods = getattr(_route, 'methods', None)
     if _path is not None and _methods:
@@ -17664,7 +17664,7 @@ for _route in app.router.routes:
             continue
         _seen_route_keys.add(_key)
     _unique_routes.append(_route)
-app.router.routes = _unique_routes
+app.router.routes = list(reversed(_unique_routes))
 
 
 @app.get('/health')
@@ -17678,7 +17678,7 @@ def health():
 # Keep the first handler for each path/method pair and prevent duplicate health routes.
 _seen_route_keys = set()
 _unique_routes = []
-for _route in app.router.routes:
+for _route in reversed(app.router.routes):
     _path = getattr(_route, 'path', None)
     _methods = getattr(_route, 'methods', None)
     if _path is not None and _methods:
@@ -17687,4 +17687,4 @@ for _route in app.router.routes:
             continue
         _seen_route_keys.add(_key)
     _unique_routes.append(_route)
-app.router.routes = _unique_routes
+app.router.routes = list(reversed(_unique_routes))
