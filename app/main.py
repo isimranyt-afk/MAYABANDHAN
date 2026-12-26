@@ -14600,7 +14600,8 @@ def game_room_respond(x:GameRoomRespond,request:Request):
         if len(state['members'])>=state['max_players']:
             c.close(); raise HTTPException(409,'রুম পূর্ণ')
         row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
-        team_size=2 if state.get('mode')=='duo' else 4 if state.get('mode')=='squad' else 1
+        capacity=int(state.get('max_players',10))
+        team_size=max(1,min(2,capacity//2)) if state.get('mode')=='duo' else max(1,min(4,capacity//2)) if state.get('mode')=='squad' else 1
         counts={}
         for member in state['members']:
             tid=int(member.get('team_id',1)); counts[tid]=counts.get(tid,0)+1
