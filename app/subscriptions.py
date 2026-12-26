@@ -484,28 +484,76 @@ def create_router(db, require_user, require_admin):
         return {"ok": True, "total": len(rows), "active": active,
                 "subscriptions": [dict(row) for row in rows]}
 
+    def _admin_resolve_subscription_user(c, identifier):
+        value = str(identifier or "").strip()
+        if re.fullmatch(r"\\d{6}", value):
+            rows = c.execute("SELECT id FROM users WHERE id IN (SELECT user_id FROM auth_accounts) ORDER BY id").fetchall()
+            used = set()
+            for row in rows:
+                uid = str(row["id"])
+                candidate = 100000 + (int(hashlib.sha256(("maya-public-uid:" + uid).encode()).hexdigest()[:12], 16) % 900000)
+                start = candidate
+                while candidate in used:
+                    candidate = 100000 + ((candidate - 99999) % 900000)
+                    if candidate == start:
+                        raise RuntimeError("Six-digit UID space exhausted")
+                used.add(candidate)
+                if f"{candidate:06d}" == value:
+                    return uid, value
+            return None, value
+        row = c.execute("SELECT id FROM users WHERE id=?", (value,)).fetchone()
+        return (str(row["id"]), "") if row else (None, "")
+
+    @router.get("/api/admin/subscriptions/search")
+    def admin_subscription_user_search(request: Request, uid: str):
+        require_admin(request)
+        public_uid = "".join(ch for ch in str(uid) if ch.isdigit())
+        if len(public_uid) != 6:
+            raise HTTPException(400, "৬ সংখ্যার UID লিখুন")
+        c = db()
+        try:
+            user_id, _ = _admin_resolve_subscription_user(c, public_uid)
+            if not user_id:
+                raise HTTPException(404, "এই UID-তে কোনো সদস্য পাওয়া যায়নি")
+            row = c.execute("""SELECT u.id,u.name,s.plan_id,s.started_at,s.expires_at
+                FROM users u LEFT JOIN subscriptions s ON s.user_id=u.id WHERE u.id=?""", (user_id,)).fetchone()
+            if not row:
+                raise HTTPException(404, "সদস্য পাওয়া যায়নি")
+            active = bool(row["expires_at"] and float(row["expires_at"]) > time.time())
+            return {"ok": True, "user_id": user_id, "uid": public_uid,
+                    "name": row["name"] or "বন্ধু", "has_active_subscription": active,
+                    "plan_id": row["plan_id"], "expires_at": row["expires_at"]}
+        finally:
+            c.close()
+
     @router.post("/api/admin/subscriptions/grant/{user_id}")
     def admin_grant_subscription(user_id: str, request: Request):
         require_admin(request)
         c = db()
-        exists = c.execute("SELECT id FROM users WHERE id=?", (user_id,)).fetchone()
-        if not exists:
+        try:
+            resolved_id, public_uid = _admin_resolve_subscription_user(c, user_id)
+            if not resolved_id:
+                raise HTTPException(404, "এই UID-তে কোনো সদস্য পাওয়া যায়নি")
+            expiry = _activate(c, resolved_id, "admin_free_month", 30, "admin", secrets.token_hex(12))
+            c.commit()
+            return {"ok": True, "user_id": resolved_id, "uid": public_uid, "expires_at": expiry}
+        finally:
             c.close()
-            raise HTTPException(404, "UID পাওয়া যায়নি")
-        expiry = _activate(c, user_id, "admin_free_month", 30, "admin", secrets.token_hex(12))
-        c.commit()
-        c.close()
-        return {"ok": True, "expires_at": expiry}
 
     @router.delete("/api/admin/subscriptions/{user_id}")
     def admin_cancel_subscription(user_id: str, request: Request):
         require_admin(request)
         c = db()
-        cur = c.execute("DELETE FROM subscriptions WHERE user_id=?", (user_id,))
-        c.commit()
-        c.close()
-        if not cur.rowcount:
-            raise HTTPException(404, "Active subscription পাওয়া যায়নি")
-        return {"ok": True}
+        try:
+            resolved_id, public_uid = _admin_resolve_subscription_user(c, user_id)
+            if not resolved_id:
+                raise HTTPException(404, "এই UID-তে কোনো সদস্য পাওয়া যায়নি")
+            cur = c.execute("DELETE FROM subscriptions WHERE user_id=?", (resolved_id,))
+            c.commit()
+            if not cur.rowcount:
+                raise HTTPException(404, "এই সদস্যের Active Subscription পাওয়া যায়নি")
+            return {"ok": True, "user_id": resolved_id, "uid": public_uid}
+        finally:
+            c.close()
 
     return router
