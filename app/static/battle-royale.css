@@ -24,3 +24,9 @@
 #mayaVehiclePanel .touch{position:relative;left:auto;right:auto;bottom:auto;height:auto;padding:10px;min-width:58px}
 @media(max-width:380px){.touch{left:5px;right:5px;gap:5px}.stick{flex-basis:82px;width:82px;height:82px}.stick i{left:21px;top:21px}.actions{gap:3px}.actions button{flex-basis:39px;width:39px;height:39px}.actions #voice{flex-basis:39px;width:39px;height:39px}.actions #shoot{flex-basis:56px;width:56px;height:56px}}
 @media(min-width:800px){.touch{height:150px;padding:0 35px 12px}.stick{width:120px;height:120px;flex-basis:120px}.stick i{left:35px;top:35px;width:48px;height:48px}.actions{flex:0 0 auto;gap:9px}.actions button{width:60px;height:60px;flex-basis:60px}.actions #voice{width:52px;height:52px;flex-basis:52px}.actions #shoot{width:88px;height:88px;flex-basis:88px}}
+
+/* Stable, thumb-reachable touch controls and free-look surface. */
+#stage,#world{touch-action:none;overscroll-behavior:contain}
+#sprint{left:calc(50% - 116px)!important;bottom:138px!important;width:58px!important;height:42px!important;box-shadow:0 3px 12px #0009}
+#sprint.active{background:#e3b64b!important;color:#17232b!important;border-color:#fff0a8!important}
+@media(max-width:380px){#sprint{left:calc(50% - 105px)!important;bottom:130px!important;width:52px!important;height:38px!important}}
