@@ -3771,6 +3771,7 @@ def accept_friend_request(request_id:int,request:Request):
         c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(me,row['sender_id'],now))
         c.execute('INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?) ON CONFLICT(user_id,friend_id) DO NOTHING',(row['sender_id'],me,now))
         c.execute("UPDATE live_messages SET content=? WHERE sender_id=? AND receiver_id=? AND content LIKE ?",(_friend_request_message(request_id,'বন্ধু','accepted'),row['sender_id'],me,'MAYA_FRIEND_REQUEST:%'))
+        _insert_notification(c,row['sender_id'],'friend_accepted','Friend Request Accepted','আপনার Friend Request গ্রহণ করা হয়েছে।',f'friend-accepted:{request_id}',now)
     c.commit();c.close();return {'ok':True,'status':'accepted'}
 @app.post('/api/friends/requests/{request_id}/reject')
 def reject_friend_request(request_id:int,request:Request):
@@ -4222,6 +4223,7 @@ def toggle_story_like(status_id:int,request:Request):
         c.execute("INSERT INTO story_interactions(status_id,actor_id,kind,content,created) VALUES(?,?,'like','',?)",(status_id,me,time.time())); liked=True
         actor=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
         c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,story['user_id'],_story_ref_message((actor['name'] if actor else '') or 'বন্ধু','like',dict(story)),time.time()))
+        _insert_notification(c,story['user_id'],'story_like','Story Like',f"{(actor['name'] if actor else '') or 'বন্ধু'} আপনার Story-তে Like দিয়েছেন।",f"story-like:{status_id}:{me}",time.time())
     count=c.execute("SELECT count(*) FROM story_interactions WHERE status_id=? AND kind='like'",(status_id,)).fetchone()[0]
     c.commit();c.close()
     return {'ok':True,'liked':liked,'like_count':int(count)}
@@ -4239,6 +4241,7 @@ def comment_on_story(status_id:int,x:StoryCommentCreate,request:Request):
     actor=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
     cur=c.execute("INSERT INTO story_interactions(status_id,actor_id,kind,content,created) VALUES(?,?,'comment',?,?)",(status_id,me,content,time.time()))
     c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,story['user_id'],_story_ref_message((actor['name'] if actor else '') or 'বন্ধু','comment',dict(story),content),time.time()))
+    _insert_notification(c,story['user_id'],'story_comment','Story Comment',f"{(actor['name'] if actor else '') or 'বন্ধু'}: {content[:160]}",f"story-comment:{cur.lastrowid}",time.time())
     row=c.execute('SELECT id,created FROM story_interactions WHERE id=?',(cur.lastrowid,)).fetchone()
     referral_badges=_referral_public_badges(c).get(str(me),{})
     c.commit();c.close()
