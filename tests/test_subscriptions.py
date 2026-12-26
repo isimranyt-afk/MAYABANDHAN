@@ -7,11 +7,12 @@ def test_subscription_plan_amounts_and_durations_are_configured():
     ]
 
 
-def test_payee_name_matching_is_case_and_spacing_insensitive():
+def test_only_mayabandhan_is_an_accepted_payee_name():
     accepted = {_norm(name) for name in PAYEE_NAMES}
+    assert accepted == {"mayabandhan"}
     assert _norm("MayaBandhan") in accepted
-    assert _norm("IMRAN SHOP") in accepted
-    assert _norm("imran sekh") in accepted
+    assert _norm("IMRAN SHOP") not in accepted
+    assert _norm("imran sekh") not in accepted
     assert _norm("IMRAN WRONG") not in accepted
 
 
