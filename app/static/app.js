@@ -859,16 +859,16 @@ async function loadUserProfile(){
 }
 
 
-// Copyable MAYABANDHAN profile URLs (own profile and every Live user profile).
-async function copyMayaProfileUrl(profileId){
- const id=String(profileId||'').trim();if(!id){toast('Profile URL is not available');return}
- const url=new URL('/',location.origin);url.searchParams.set('profile',id);
- try{await navigator.clipboard.writeText(url.toString());toast('Profile URL copied')}
- catch(e){const field=document.createElement('textarea');field.value=url.toString();field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();try{document.execCommand('copy');toast('Profile URL copied')}catch(err){toast('Could not copy profile URL')}field.remove()}
+// Copy only the visible UID; no profile URL is generated.
+async function copyMayaUid(value){
+ const id=String(value||'').trim();
+ if(!id||id==='—'){toast('UID is not available');return}
+ try{await navigator.clipboard.writeText(id);toast('UID copied')}
+ catch(e){const field=document.createElement('textarea');field.value=id;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();try{document.execCommand('copy');toast('UID copied')}catch(err){toast('Could not copy UID')}field.remove()}
 }
 document.addEventListener('click',e=>{
- if(e.target.closest('#copyOwnProfileUrl')){e.preventDefault();copyMayaProfileUrl(uid)}
- if(e.target.closest('#copyLiveProfileUrl')){e.preventDefault();copyMayaProfileUrl(window.mayaCurrentPublicProfileId)}
+ if(e.target.closest('#copyOwnUid')){e.preventDefault();copyMayaUid($('#userProfileUid')?.textContent)}
+ if(e.target.closest('#copyLiveUid')){e.preventDefault();copyMayaUid($('#liveUserProfileUid')?.textContent)}
 });
 
 function applyLanguage(){
@@ -2083,8 +2083,6 @@ async function bootAuth(){
   uid=session.user_id;localStorage.maya_uid=uid;if(session.remember_token)localStorage.setItem('maya_remember_token',session.remember_token);if(session.recovery_device_token)localStorage.setItem('maya_recovery_device_token',session.recovery_device_token);displayName=session.name||displayName;
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
   splash?.classList.add('hidden');await init();
-  const requestedProfile=new URLSearchParams(location.search).get('profile');
-  if(requestedProfile)openLiveUserProfile({id:requestedProfile});
   return;
  }
  if(!sessionChecked&&localStorage.maya_uid){
