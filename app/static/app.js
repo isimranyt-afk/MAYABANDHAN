@@ -2093,7 +2093,7 @@ async function bootAuth(){
   hi:{heading:'🔔 सूचनाएँ',mark:'सभी पढ़ें',empty:'अभी कोई सूचना नहीं है',loading:'लोड हो रहा है…',friend_request:'नई Friend Request',friend_accepted:'Friend Request स्वीकार हुई',message:'नया Live Message',story_like:'आपकी Story को Like मिला',story_comment:'आपकी Story पर Comment',call:'आने वाली Call',subscription:'Subscription चालू हो गया',subscription_reminder:'Subscription लें',referral_reward:'Referral Reward मिला',announcement:'MAYABANDHAN का नया अपडेट'},
   en:{heading:'🔔 Notifications',mark:'Mark all read',empty:'No notifications yet',loading:'Loading…',friend_request:'New Friend Request',friend_accepted:'Friend Request Accepted',message:'New Live Message',story_like:'Your Story received a Like',story_comment:'New Story Comment',call:'Incoming Call',subscription:'Subscription Activated',subscription_reminder:'Get a Subscription',referral_reward:'Referral Reward Unlocked',announcement:'New MAYABANDHAN Update'}
  };
- const lang=()=>words[window.language||'bn']?window.language:'en';
+ const lang=()=>words[language||'bn']?language:'en';
  function unlock(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=audio||new C();if(audio.state==='suspended')audio.resume().catch(()=>{})}catch(e){}}
  function beep(){try{unlock();if(!audio||audio.state!=='running')return;const n=audio.currentTime;[0,.16].forEach((d,i)=>{const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(i?1046:784,n+d);g.gain.setValueAtTime(.0001,n+d);g.gain.exponentialRampToValueAtTime(.12,n+d+.025);g.gain.exponentialRampToValueAtTime(.0001,n+d+.2);o.connect(g);g.connect(audio.destination);o.start(n+d);o.stop(n+d+.22)})}catch(e){}}
  document.addEventListener('pointerdown',unlock,{once:true,passive:true});
@@ -2117,17 +2117,17 @@ async function bootAuth(){
   items.forEach(item=>{const row=document.createElement('article');row.className='notification-item'+(item.read_at?'':' unread');const icon=document.createElement('span');icon.textContent=icons[item.kind]||'🔔';const content=document.createElement('div'),title=document.createElement('b'),body=document.createElement('div'),time=document.createElement('small');const t=localized(item);title.textContent=t.title;body.textContent=t.body;time.textContent=new Date(Number(item.created)*1000).toLocaleString();content.append(title,body,time);row.append(icon,content);box.append(row)});
  }
  async function refresh(playSound=false){
-  if(!window.uid||window.uid==='undefined'||window.uid==='null')return;
-  try{const d=await api('/api/notifications/'+encodeURIComponent(window.uid));const count=Number(d.unread_count||0),badge=el('notificationBadge');if(badge){badge.textContent=count>99?'99+':String(count);badge.classList.toggle('hidden',count<1)}if(playSound&&count>lastUnread)beep();lastUnread=count;if(!el('notificationPanel')?.classList.contains('hidden'))render(d.notifications||[])}catch(e){}
+  if(!uid||uid==='undefined'||uid==='null')return;
+  try{const d=await api('/api/notifications/'+encodeURIComponent(uid));const count=Number(d.unread_count||0),badge=el('notificationBadge');if(badge){badge.textContent=count>99?'99+':String(count);badge.classList.toggle('hidden',count<1)}if(playSound&&count>lastUnread)beep();lastUnread=count;if(!el('notificationPanel')?.classList.contains('hidden'))render(d.notifications||[])}catch(e){}
  }
  async function open(){
-  const panel=el('notificationPanel');if(!panel||!window.uid)return;panel.classList.toggle('hidden');
-  if(!panel.classList.contains('hidden')){try{const d=await api('/api/notifications/'+encodeURIComponent(window.uid));render(d.notifications||[]);await api('/api/notifications/'+encodeURIComponent(window.uid)+'/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all:true})});await refresh(false)}catch(e){}}
+  const panel=el('notificationPanel');if(!panel||!uid)return;panel.classList.toggle('hidden');
+  if(!panel.classList.contains('hidden')){try{const d=await api('/api/notifications/'+encodeURIComponent(uid));render(d.notifications||[]);await api('/api/notifications/'+encodeURIComponent(uid)+'/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all:true})});await refresh(false)}catch(e){}}
  }
  function labels(){const w=words[lang()];if(el('notificationHeading'))el('notificationHeading').textContent=w.heading;if(el('notificationMarkAll'))el('notificationMarkAll').textContent=w.mark;if(el('notificationPanel')&&!el('notificationPanel').classList.contains('hidden'))refresh(false)}
  el('notificationButton')?.addEventListener('click',open);
  el('notificationClose')?.addEventListener('click',()=>el('notificationPanel')?.classList.add('hidden'));
- el('notificationMarkAll')?.addEventListener('click',async()=>{try{await api('/api/notifications/'+encodeURIComponent(window.uid)+'/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all:true})});await refresh(false)}catch(e){}});
+ el('notificationMarkAll')?.addEventListener('click',async()=>{try{await api('/api/notifications/'+encodeURIComponent(uid)+'/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all:true})});await refresh(false)}catch(e){}});
  el('language')?.addEventListener('change',labels);
  const init=()=>{labels();refresh(false);if(timer)clearInterval(timer);timer=setInterval(()=>refresh(true),20000)};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
