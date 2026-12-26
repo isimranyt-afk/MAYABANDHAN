@@ -170,6 +170,8 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS admin_auth (id INTEGER PRIMARY KEY CHECK(id=1), password_hash TEXT NOT NULL, updated REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS admin_drafts (id INTEGER PRIMARY KEY AUTOINCREMENT, unknown_id INTEGER, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT "", created REAL NOT NULL, read_at REAL, unique_key TEXT NOT NULL, UNIQUE(user_id,unique_key))')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications(user_id,created DESC)')
     con.execute('CREATE TABLE IF NOT EXISTS qa_features (feature TEXT NOT NULL, qa_key TEXT NOT NULL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_qa_features_feature ON qa_features(feature)')
     con.execute('CREATE TABLE IF NOT EXISTS qa_feature_df (feature TEXT PRIMARY KEY, n INTEGER NOT NULL)')
@@ -419,6 +421,56 @@ def require_user(request,user_id):
     if not session_uid or not hmac.compare_digest(session_uid,user_id):
         raise HTTPException(401,'লগইন করুন')
     return session_uid
+
+def _insert_notification(c,user_id,kind,title,body='',unique_key=None,created=None):
+    if not user_id or user_id==OFFICIAL_LIVE_ID:
+        return
+    stamp=float(created if created is not None else time.time())
+    key=str(unique_key or f"{kind}:{secrets.token_hex(10)}")
+    c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+        VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+        (str(user_id),str(kind),str(title)[:160],str(body)[:500],stamp,key))
+
+
+@app.get('/api/notifications/{user_id}')
+def get_notifications(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db();now=time.time()
+    # Daily subscription reminder: one reminder per calendar day while inactive.
+    sub=c.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(user_id,)).fetchone()
+    active=bool(sub and float(sub['expires_at'] or 0)>now)
+    if not active:
+        from datetime import datetime,timezone,timedelta
+        day=datetime.fromtimestamp(now,timezone(timedelta(hours=5,minutes=30))).strftime('%Y-%m-%d')
+        _insert_notification(c,user_id,'subscription_reminder','Subscription নিন','আপনার MAYABANDHAN অভিজ্ঞতা চালিয়ে যেতে আজই একটি Subscription Plan নিন।',f"subscription-reminder:{day}",now)
+    # Surface active admin announcements in the same inbox.
+    announcement=c.execute('SELECT id,message,created FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 1').fetchone()
+    if announcement:
+        _insert_notification(c,user_id,'announcement','MAYABANDHAN ঘোষণা',announcement['message'],f"announcement:{announcement['id']}",announcement['created'])
+    rows=c.execute('SELECT id,kind,title,body,created,read_at FROM notifications WHERE user_id=? ORDER BY created DESC,id DESC LIMIT 100',(user_id,)).fetchall()
+    unread=c.execute('SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read_at IS NULL',(user_id,)).fetchone()
+    c.commit();c.close()
+    return {'ok':True,'notifications':[dict(r) for r in rows],'unread_count':int(unread['n'] or 0)}
+
+
+@app.post('/api/notifications/{user_id}/read')
+async def mark_notifications_read(user_id:str,request:Request):
+    require_user(request,user_id)
+    try: payload=await request.json()
+    except Exception: payload={}
+    ids=payload.get('ids') if isinstance(payload,dict) else None
+    c=db();now=time.time()
+    if isinstance(ids,list) and ids:
+        safe=[int(x) for x in ids[:100] if str(x).isdigit()]
+        if safe:
+            marks=','.join('?' for _ in safe)
+            c.execute(f'UPDATE notifications SET read_at=? WHERE user_id=? AND id IN ({marks}) AND read_at IS NULL',[now,user_id,*safe])
+    elif isinstance(payload,dict) and payload.get('all'):
+        c.execute('UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL',(now,user_id))
+    c.commit();c.close()
+    return {'ok':True}
+
+
 
 class AuthRegister(BaseModel):
     identifier:str=Field(min_length=5,max_length=254)
