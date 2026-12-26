@@ -101,6 +101,7 @@ async function loadPlans(){
  });
 }
 async function selectPlan(p){
+ selectedPlanId=p.id;
  $("#mayaSubPlans").classList.add("hidden");$("#mayaSubPayment").classList.remove("hidden");
  $("#mayaSubSelected").textContent=planName(p)+" — ₹"+p.amount;
  $("#mayaSubMessage").textContent="";selectedFile=null;["#mayaSubCamera","#mayaSubGallery","#mayaSubFiles"].forEach(s=>{const el=$(s);el.value="";el.disabled=false;});$("#mayaSubPreview").classList.add("hidden");$("#mayaSubProgress").classList.add("hidden");$("#mayaSubPickerActions").classList.remove("hidden");$("#mayaSubBack").classList.remove("hidden");const ok=$("#mayaSubConfirmUpload");ok.textContent=T("confirmUpload");ok.onclick=()=>submit(selectedFile);ok.disabled=false;
@@ -175,15 +176,15 @@ async function submit(file){
   let text="";
   try{text=await ocr(file)}catch(ocrError){showPending(ocrError.message||"");return}
   progress(72,T("verify"));
-  const verifyForm=new FormData();verifyForm.append("ocr_text",text);
+  const verifyForm=new FormData();verifyForm.append("ocr_text",text);verifyForm.append("plan_id",selectedPlanId);
   try{
    const response=await postForm("/api/subscription/verify-upload/"+encodeURIComponent(uid)+"/"+encodeURIComponent(uploaded.upload_id),verifyForm,T("verify"));
    progress(100,T("done"));
    $("#mayaSubMessage").textContent=T("congrats")+" "+T("subscriptionSuccess");
-   if(response.expires_at)setSubscriptionCountdown(response.expires_at);else await refreshSubscriptionCountdown();
+   if(response.expires_at)setSubscriptionCountdown(response.expires_at);else await refreshSubscriptionCountdown();window.mayaRefreshNotifications?.();
    $("#mayaSubPreviewTitle").textContent=T("congrats");$("#mayaSubPickerActions").classList.add("hidden");$("#mayaSubBack").classList.add("hidden");
    confirm.textContent=T("closeSuccess");confirm.disabled=false;confirm.onclick=()=>$("#mayaSubscriptionModal").classList.add("hidden");
-  }catch(verifyError){showPending(verifyError.message||"")}
+  }catch(verifyError){$("#mayaSubMessage").textContent=localError(verifyError.message||T("paymentFailed"));progress(0,T("retry"));confirm.disabled=false;pickers.forEach(p=>p.disabled=false)}
  }catch(e){
   $("#mayaSubMessage").textContent=localError(e.message);progress(0,T("retry"));confirm.disabled=false;pickers.forEach(p=>p.disabled=false);
  }finally{busy=false}
