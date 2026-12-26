@@ -3920,6 +3920,12 @@ async def send_live_call_event(x:LiveCallEventCreate,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     if x.kind not in CALL_EVENT_KINDS: raise HTTPException(400,'Invalid call event')
+    if x.kind=='invite':
+        gate=db()
+        sub=gate.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(me,)).fetchone()
+        gate.close()
+        if not sub or float(sub["expires_at"] or 0)<=time.time():
+            raise HTTPException(402,"কল করতে Subscription নিন।")
     if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',x.call_id): raise HTTPException(400,'Invalid call ID')
     if x.receiver_id==me or x.receiver_id==OFFICIAL_LIVE_ID: raise HTTPException(400,'Invalid call participant')
     c=db()
@@ -6697,6 +6703,11 @@ def get_quiz_questions(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/answer')
 async def submit_quiz_answer(user_id:str,request:Request):
     require_user(request,user_id)
+    gate=db()
+    sub=gate.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(user_id,)).fetchone()
+    gate.close()
+    if not sub or float(sub["expires_at"] or 0)<=time.time():
+        raise HTTPException(402,"Quiz খেলতে Subscription নিন।")
     try:
         x=await request.json()
         qid=x.get('question_id','')
