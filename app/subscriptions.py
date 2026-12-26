@@ -267,12 +267,12 @@ def create_router(db, require_user, require_admin):
             if not matched_name:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("প্রাপকের নাম মেলেনি",upload_id)); c.commit()
                 raise HTTPException(422, "প্রাপকের নাম মেলেনি")
-            if not re.search(r"\\b(success(?:ful)?|completed|paid)\\b", text, re.I):
+            if not re.search(r"\b(success(?:ful)?|completed|paid)\b", text, re.I):
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্ট SUCCESS দেখাচ্ছে না",upload_id)); c.commit()
                 raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
-            amount_match = re.search(r"(?:₹|rs\\.?|inr)\\s*([0-9,]+(?:\\.\\d{1,2})?)|\\b([0-9,]+(?:\\.\\d{1,2})?)\\s*(?:inr|rs\\.?|rupees?)\\b", text, re.I)
+            amount_match = re.search(r"(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.\d{1,2})?)|\b([0-9,]+(?:\.\d{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", text, re.I)
             if not amount_match:
-                amount_match = re.search(r"(?:amount|paid|total)\\s*[:#-]?\\s*(?:₹|rs\\.?|inr)?\\s*([0-9,]+(?:\\.\\d{1,2})?)", text, re.I)
+                amount_match = re.search(r"(?:amount|paid|total)\s*[:#-]?\s*(?:₹|rs\.?|inr)?\s*([0-9,]+(?:\.\d{1,2})?)", text, re.I)
             if not amount_match:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্টের Amount পড়া যায়নি",upload_id)); c.commit()
                 raise HTTPException(422, "পেমেন্টের Amount পড়া যায়নি")
@@ -281,7 +281,7 @@ def create_router(db, require_user, require_admin):
             if not plan:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি",upload_id)); c.commit()
                 raise HTTPException(422, "Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি")
-            utr_match = re.search(r"(?:UTR(?:\\s*No\\.?)?|UPI\\s*Ref(?:erence)?(?:\\s*No\\.?)?|Transaction\\s*ID|Txn\\s*ID)\\s*[:#-]?\\s*([A-Z0-9]{10,24})", text, re.I)
+            utr_match = re.search(r"(?:UTR(?:\s*No\.?)?|UPI\s*Ref(?:erence)?(?:\s*No\.?)?|Transaction\s*ID|Txn\s*ID)\s*[:#-]?\s*([A-Z0-9]{10,24})", text, re.I)
             if not utr_match:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("UTR Number পড়া যায়নি",upload_id)); c.commit()
                 raise HTTPException(422, "UTR Number পড়া যায়নি")
