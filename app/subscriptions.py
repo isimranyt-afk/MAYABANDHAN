@@ -138,14 +138,14 @@ def create_router(db, require_user, require_admin):
             raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
         amount_match = re.search(r"(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.\d{1,2})?)|\b([0-9,]+(?:\.\d{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", text, re.I)
         if not amount_match:
-            amount_match = re.search(r"(?:amount|paid|total)\\s*[:#-]?\\s*(?:₹|rs\\.?|inr)?\\s*([0-9,]+(?:\\.\\d{1,2})?)", text, re.I)
+            amount_match = re.search(r"(?:amount|paid|total)\s*[:#-]?\s*(?:₹|rs\.?|inr)?\s*([0-9,]+(?:\.\d{1,2})?)", text, re.I)
         if not amount_match:
             raise HTTPException(422, "পেমেন্টের Amount পড়া যায়নি")
         amount = int(float((amount_match.group(1) or amount_match.group(2)).replace(",", "")))
         plan = next((p for p in PLANS if p["amount"] == amount), None)
         if not plan:
             raise HTTPException(422, "Amount কোনো Subscription Plan-এর সঙ্গে মেলেনি")
-        utr_match = re.search(r"(?:UTR|UPI\s*Ref(?:erence)?(?:\s*No)?|Transaction\s*ID|Txn\s*ID)\s*[:#-]?\s*([A-Z0-9]{10,24})", text, re.I)
+        utr_match = re.search(r"(?:UTR(?:\s*No\.?)?|UPI\s*Ref(?:erence)?(?:\s*No\.?)?|Transaction\s*ID|Txn\s*ID)\s*[:#-]?\s*([A-Z0-9]{10,24})", text, re.I)
         if not utr_match:
             raise HTTPException(422, "UTR Number পড়া যায়নি")
         utr = utr_match.group(1).upper()
