@@ -279,3 +279,59 @@
 .maya-call-card>button::before{content:'☎';display:block;color:#fff;font-size:31px;transform:rotate(135deg)}
 .maya-call-card>button:active{transform:translateX(-50%) scale(.94)}
 @media(max-width:420px){.maya-call-card{width:100%;min-height:calc(100dvh - 24px);height:calc(100dvh - 24px);padding-top:17vh}.maya-call-video-stage{width:98px;height:144px;right:12px;top:14px}}
+
+
+/* Home-only layout refresh: edge-to-edge categories with continuous gentle wandering. */
+#aiCompanionsHome{
+  width:calc(100% + 24px)!important;
+  max-width:none!important;
+  margin:0 -12px 0!important;
+  padding:12px 10px 30px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+}
+#aiCompanionsHome .ai-home-title{display:none!important}
+#aiCompanionsHome .ai-category-orbit{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  justify-items:center!important;
+  align-items:center!important;
+  gap:clamp(24px,5vh,42px) 8px!important;
+  width:100%!important;
+  min-height:calc(100dvh - 150px);
+  padding:8px 0 24px!important;
+  overflow:visible!important;
+}
+#aiCompanionsHome .ai-category-item{
+  width:100%!important;
+  animation:mayaCategoryWander 7.2s ease-in-out infinite!important;
+  will-change:transform;
+}
+#aiCompanionsHome .ai-category-item:nth-child(6n+2){animation-delay:-1.1s!important;animation-duration:8.1s!important}
+#aiCompanionsHome .ai-category-item:nth-child(6n+3){animation-delay:-2.4s!important;animation-duration:6.7s!important}
+#aiCompanionsHome .ai-category-item:nth-child(6n+4){animation-delay:-3.2s!important;animation-duration:8.6s!important}
+#aiCompanionsHome .ai-category-item:nth-child(6n+5){animation-delay:-4.1s!important;animation-duration:7.6s!important}
+#aiCompanionsHome .ai-category-item:nth-child(6n){animation-delay:-5.3s!important;animation-duration:6.9s!important}
+#aiCompanionsHome .ai-category-orbit>.ai-category-button{
+  animation:mayaCategoryWander 7.2s ease-in-out infinite!important;
+  will-change:transform;
+}
+#aiCompanionsHome .ai-category-orbit>.ai-category-button:nth-child(6n+2){animation-delay:-1.1s!important;animation-duration:8.1s!important}
+#aiCompanionsHome .ai-category-orbit>.ai-category-button:nth-child(6n+3){animation-delay:-2.4s!important;animation-duration:6.7s!important}
+#aiCompanionsHome .ai-category-orbit>.ai-category-button:nth-child(6n+4){animation-delay:-3.2s!important;animation-duration:8.6s!important}
+#aiCompanionsHome .ai-category-orbit>.ai-category-button:nth-child(6n+5){animation-delay:-4.1s!important;animation-duration:7.6s!important}
+#aiCompanionsHome .ai-category-orbit>.ai-category-button:nth-child(6n){animation-delay:-5.3s!important;animation-duration:6.9s!important}
+@keyframes mayaCategoryWander{
+  0%,100%{transform:translate(0,0) rotate(0deg)}
+  20%{transform:translate(9px,-13px) rotate(2deg)}
+  43%{transform:translate(-11px,-5px) rotate(-1.5deg)}
+  68%{transform:translate(7px,12px) rotate(1.5deg)}
+  86%{transform:translate(-8px,5px) rotate(-1deg)}
+}
+@media(prefers-reduced-motion:reduce){
+  #aiCompanionsHome .ai-category-item,
+  #aiCompanionsHome .ai-category-orbit>.ai-category-button{animation:none!important}
+}
