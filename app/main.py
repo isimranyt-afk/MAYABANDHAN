@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from app.database import connect as database_connect, init_postgres, postgres_enabled, create_backup_file
+from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router
 
 BASE=Path(__file__).resolve().parent
 load_dotenv(BASE.parent/'.env')
@@ -63,6 +64,7 @@ async def configure_data_dir():
     DB=Path(os.getenv('DATA_DIR',str(BASE.parent/'data')))/'maya.db'
     DB.parent.mkdir(parents=True,exist_ok=True)
     init_db()
+    init_subscription_schema(db)
     # Only expired rows in the two chat-message tables are pruned.
     _chat_cleanup_task=asyncio.create_task(_chat_message_cleanup_loop())
 
@@ -6750,3 +6752,7 @@ app.router.routes = _unique_routes
 @app.get('/health')
 def health():
     return {'ok': True}
+
+
+# Subscription endpoints are registered after authentication helpers are defined.
+app.include_router(create_subscription_router(db, require_user))
