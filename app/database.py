@@ -266,6 +266,9 @@ def init_postgres():
     """Fail fast if the prepared Neon schema is incomplete; never auto-create tables."""
     import psycopg
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        # Render can briefly run old and new instances together during a deploy.
+        # Serialize additive DDL so concurrent startups cannot deadlock on indexes.
+        conn.execute("SELECT pg_advisory_xact_lock(1296126537, 1)")
         rows = conn.execute(
             "SELECT table_name FROM information_schema.tables "
             "WHERE table_schema='public' AND table_name = ANY(%s)",
