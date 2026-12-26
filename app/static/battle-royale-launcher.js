@@ -29,8 +29,8 @@
     overlay.querySelector('.maya-royale-back').addEventListener('click',close);
     frame.addEventListener('load',()=>{
       try{
-        const back=frame.contentDocument&&frame.contentDocument.getElementById('back');
-        if(back)back.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();close();},true);
+        const doc=frame.contentDocument;
+        ['back','exit'].forEach(id=>{const control=doc&&doc.getElementById(id);if(control)control.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();close();},true);});
       }catch(_){}
     });
     history.pushState({mayaRoyaleInApp:true},'','#maya-royale');
