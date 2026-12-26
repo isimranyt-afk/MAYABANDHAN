@@ -280,7 +280,7 @@ def create_router(db, require_user, require_admin):
                     c.execute("UPDATE referrals SET status='paid',paid_at=? WHERE referred_id=? AND status!='paid'", (now, user_id))
                     paid = c.execute("SELECT COUNT(*) AS n FROM referrals WHERE referrer_id=? AND status='paid' AND paid_at IS NOT NULL", (referral["referrer_id"],)).fetchone()
                     count = int(paid["n"] or 0)
-                    for milestone, months in ((3,1),(6,2),(9,3)):
+                    for milestone, months in ((3,1),(6,2),(9,3),(12,4),(15,5),(18,6)):
                         if count >= milestone:
                             cur = c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
                                 VALUES(?,?,?,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
@@ -378,7 +378,7 @@ def create_router(db, require_user, require_admin):
                 c.execute("UPDATE referrals SET status='paid',paid_at=? WHERE referred_id=? AND status!='paid'", (now,user_id))
                 paid = c.execute("SELECT COUNT(*) AS n FROM referrals WHERE referrer_id=? AND status='paid' AND paid_at IS NOT NULL", (referral["referrer_id"],)).fetchone()
                 count = int(paid["n"] or 0)
-                for milestone,months in ((3,1),(6,2),(9,3)):
+                for milestone,months in ((3,1),(6,2),(9,3),(12,4),(15,5),(18,6)):
                     if count>=milestone:
                         cur = c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
                             VALUES(?,?,?,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
@@ -443,7 +443,7 @@ def create_router(db, require_user, require_admin):
                 c.execute("UPDATE referrals SET status='paid',paid_at=? WHERE referred_id=? AND status!='paid'", (now,row["user_id"]))
                 paid = c.execute("SELECT COUNT(*) AS n FROM referrals WHERE referrer_id=? AND status='paid' AND paid_at IS NOT NULL", (referral["referrer_id"],)).fetchone()
                 count = int(paid["n"] or 0)
-                for milestone,months in ((3,1),(6,2),(9,3)):
+                for milestone,months in ((3,1),(6,2),(9,3),(12,4),(15,5),(18,6)):
                     if count>=milestone:
                         cur = c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
                             VALUES(?,?,?,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
