@@ -123,8 +123,8 @@ def create_router(db, require_user, require_admin):
         if not raw or len(raw) > MAX_UPLOAD:
             raise HTTPException(413, "ছবির সাইজ ৮ MB-এর মধ্যে রাখুন")
         image_signatures = (
-            raw.startswith(b"\\xff\\xd8\\xff"),                         # JPEG
-            raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),             # PNG
+            raw.startswith(b"\xff\xd8\xff"),                         # JPEG
+            raw.startswith(b"\x89PNG\r\n\x1a\n"),             # PNG
             raw.startswith(b"RIFF") and raw[8:12] == b"WEBP",       # WebP
             raw.startswith((b"GIF87a", b"GIF89a")),                 # GIF
             raw.startswith(b"BM"),                                  # BMP
