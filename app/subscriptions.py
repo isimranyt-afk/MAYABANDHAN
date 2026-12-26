@@ -48,6 +48,26 @@ def _activate(c, uid, plan_id, days, source, source_id):
         (uid, source, str(source_id), int(days), now))
     return expiry
 
+def init_schema(db):
+    c = db()
+    c.execute("""CREATE TABLE IF NOT EXISTS subscription_sessions (
+        user_id TEXT PRIMARY KEY, last_activity REAL NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS subscriptions (
+        user_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at REAL NOT NULL,
+        expires_at REAL NOT NULL, source TEXT NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS subscription_payments (
+        id TEXT PRIMARY KEY, user_id TEXT NOT NULL, utr TEXT NOT NULL UNIQUE,
+        amount INTEGER NOT NULL, recipient TEXT NOT NULL, status TEXT NOT NULL,
+        screenshot_path TEXT NOT NULL DEFAULT '', created REAL NOT NULL, delete_after REAL NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS subscription_grants (
+        user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
+        days INTEGER NOT NULL, created REAL NOT NULL,
+        PRIMARY KEY(user_id,source,source_id))""")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_subscription_payments_user ON subscription_payments(user_id,created)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_subscriptions_expiry ON subscriptions(expires_at)")
+    c.commit()
+    c.close()
+
 def create_router(db, require_user):
     router = APIRouter()
 
