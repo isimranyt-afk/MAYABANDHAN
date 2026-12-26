@@ -7065,6 +7065,7 @@ def _quiz_round_question_ids(c,cycle,now=None):
     return chosen
 
 def _quiz_public_rankings(c):
+    _ensure_quiz_schema(c,seed_bank=False)
     rows=c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
       EXISTS(SELECT 1 FROM user_statuses st WHERE st.user_id=u.id AND st.expires>?) AS has_status,
       EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified
@@ -10561,6 +10562,7 @@ def _quiz_round_question_ids(c,cycle,now=None):
     return chosen
 
 def _quiz_public_rankings(c):
+    _ensure_quiz_schema(c,seed_bank=False)
     rows=c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
       EXISTS(SELECT 1 FROM user_statuses st WHERE st.user_id=u.id AND st.expires>?) AS has_status,
       EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified
@@ -14056,6 +14058,7 @@ def _quiz_round_question_ids(c,cycle,now=None):
     return chosen
 
 def _quiz_public_rankings(c):
+    _ensure_quiz_schema(c,seed_bank=False)
     rows=c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
       EXISTS(SELECT 1 FROM user_statuses st WHERE st.user_id=u.id AND st.expires>?) AS has_status,
       EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified
@@ -17556,6 +17559,7 @@ def _quiz_round_question_ids(c,cycle,now=None):
     return chosen
 
 def _quiz_public_rankings(c):
+    _ensure_quiz_schema(c,seed_bank=False)
     rows=c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
       EXISTS(SELECT 1 FROM user_statuses st WHERE st.user_id=u.id AND st.expires>?) AS has_status,
       EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified
