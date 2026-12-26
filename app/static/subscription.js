@@ -141,7 +141,7 @@ async function submit(file){
   progress(100,T("done"));
   $("#mayaSubMessage").textContent=T("congrats")+" "+T("subscriptionSuccess");
   if(response.expires_at)setSubscriptionCountdown(response.expires_at);else await refreshSubscriptionCountdown();
-  $("#mayaSubPreview").classList.add("hidden");$("#mayaSubFile").parentElement.classList.add("hidden");$("#mayaSubBack").classList.add("hidden");
+  $("#mayaSubPreviewTitle").textContent=T("congrats");$("#mayaSubFile").parentElement.classList.add("hidden");$("#mayaSubBack").classList.add("hidden");
   confirm.textContent=T("closeSuccess");confirm.disabled=false;confirm.onclick=()=>{$("#mayaSubscriptionModal").classList.add("hidden")};
  }catch(e){
   $("#mayaSubMessage").textContent=localError(e.message);progress(0,T("retry"));confirm.disabled=false;picker.disabled=false;
