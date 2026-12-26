@@ -23,6 +23,49 @@ WINDOW = 2 * 60 * 60
 def _norm(value):
     return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
 
+def _receipt_payment_timestamp(text):
+    """Parse common UPI receipt date/time formats as India Standard Time."""
+    from datetime import datetime, timezone, timedelta
+    ist = timezone(timedelta(hours=5, minutes=30))
+    patterns = [
+        (r"\b(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})[, ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",
+         ["%d %b %Y %I:%M %p", "%d %B %Y %I:%M %p", "%d %b %Y %I:%M:%S %p", "%d %B %Y %I:%M:%S %p"]),
+        (r"\b([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})[, ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b",
+         ["%b %d %Y %I:%M %p", "%B %d %Y %I:%M %p", "%b %d, %Y %I:%M %p", "%B %d, %Y %I:%M %p", "%b %d %Y %I:%M:%S %p", "%B %d %Y %I:%M:%S %p"]),
+        (r"\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})[, T]+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\b",
+         ["%d/%m/%Y %H:%M", "%d-%m-%Y %H:%M", "%d/%m/%Y %I:%M %p", "%d-%m-%Y %I:%M %p", "%d/%m/%y %H:%M", "%d-%m-%y %H:%M", "%d/%m/%y %I:%M %p", "%d-%m-%y %I:%M %p", "%d/%m/%Y %H:%M:%S", "%d-%m-%Y %H:%M:%S"]),
+        (r"\b(\d{4}-\d{2}-\d{2})[ T]+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\b",
+         ["%Y-%m-%d %H:%M", "%Y-%m-%d %I:%M %p", "%Y-%m-%d %H:%M:%S"]),
+    ]
+    for pattern, formats in patterns:
+        for match in re.finditer(pattern, text, re.I):
+            raw = re.sub(r"\s+", " ", (match.group(1) + " " + match.group(2)).replace(",", " ")).strip()
+            for fmt in formats:
+                try:
+                    return datetime.strptime(raw, fmt).replace(tzinfo=ist).timestamp()
+                except ValueError:
+                    continue
+    short = re.search(r"\b(\d{1,2}\s+[A-Za-z]{3,9})[, ]+(?:at\s+)?(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)\b", text, re.I)
+    if short:
+        raw = f"{short.group(1)} {datetime.now(ist).year} {short.group(2)}"
+        for fmt in ("%d %b %Y %I:%M %p", "%d %B %Y %I:%M %p", "%d %b %Y %I:%M:%S %p", "%d %B %Y %I:%M:%S %p"):
+            try:
+                return datetime.strptime(raw, fmt).replace(tzinfo=ist).timestamp()
+            except ValueError:
+                continue
+    return None
+
+
+def _payment_time_is_valid(receipt_text, session_started, now):
+    paid_at = _receipt_payment_timestamp(receipt_text)
+    if paid_at is None:
+        return False
+    tolerance = 90  # minute-rounded receipt OCR
+    return (paid_at >= float(session_started) - tolerance
+            and paid_at <= float(session_started) + WINDOW
+            and paid_at <= now + tolerance)
+
+
 def _cleanup(c, folder):
     now = time.time()
     rows = c.execute("SELECT id,screenshot_path FROM subscription_payments WHERE delete_after<=?", (now,)).fetchall()
@@ -145,6 +188,11 @@ def create_router(db, require_user, require_admin):
         # Accept common UPI receipt success labels, but never infer success from amount/name alone.
         if not re.search(r"\b(success(?:ful)?|completed|paid)\b", text, re.I):
             raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
+        session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
+        if not session or now - float(session["last_activity"]) > WINDOW:
+            raise HTTPException(410, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
+        if not _payment_time_is_valid(text, session["last_activity"], now):
+            raise HTTPException(422, "পেমেন্টের Date/Time ২ ঘণ্টার সেশনের সঙ্গে মেলেনি বা পড়া যায়নি")
         amount_match = re.search(r"(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.\d{1,2})?)|\b([0-9,]+(?:\.\d{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", text, re.I)
         if not amount_match:
             amount_match = re.search(r"(?:amount|paid|total)\s*[:#-]?\s*(?:₹|rs\.?|inr)?\s*([0-9,]+(?:\.\d{1,2})?)", text, re.I)
@@ -270,6 +318,9 @@ def create_router(db, require_user, require_admin):
             if not re.search(r"\b(success(?:ful)?|completed|paid)\b", text, re.I):
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্ট SUCCESS দেখাচ্ছে না",upload_id)); c.commit()
                 raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
+            if not _payment_time_is_valid(text, session["last_activity"], now):
+                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("পেমেন্টের Date/Time ২ ঘণ্টার সেশনের সঙ্গে মেলেনি বা পড়া যায়নি",upload_id)); c.commit()
+                raise HTTPException(422, "পেমেন্টের Date/Time ২ ঘণ্টার সেশনের সঙ্গে মেলেনি বা পড়া যায়নি")
             amount_match = re.search(r"(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.\d{1,2})?)|\b([0-9,]+(?:\.\d{1,2})?)\s*(?:inr|rs\.?|rupees?)\b", text, re.I)
             if not amount_match:
                 amount_match = re.search(r"(?:amount|paid|total)\s*[:#-]?\s*(?:₹|rs\.?|inr)?\s*([0-9,]+(?:\.\d{1,2})?)", text, re.I)
