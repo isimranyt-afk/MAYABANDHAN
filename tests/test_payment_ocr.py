@@ -31,4 +31,7 @@ def test_success_status_is_required():
 def test_extract_utr_only_from_labeled_transaction_reference():
     assert _extract_utr("UTR: 123456789012") == "123456789012"
     assert _extract_utr("UPI Transaction ID: abc123456789") == "ABC123456789"
+    assert _extract_utr("UTR No. 123456789012") == "123456789012"
+    assert _extract_utr("UPI Ref No: 123456789012") == "123456789012"
+    assert _extract_utr("UTR: ১২৩৪৫৬৭৮৯০১২") == "123456789012"
     assert _extract_utr("random number 123456789012") is None
