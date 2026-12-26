@@ -176,12 +176,12 @@ function amountFromOcrResult(result,canvas){
  if(!words.length)return null;
  const ctx=canvas.getContext("2d",{willReadFrequently:true});
  const candidates=[];
- const numeric=/^([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\\.([0-9]{1,2}))?$/;
- const currency=/₹|rs\\.?|inr|rupees?/i;
+ const numeric=/^([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.([0-9]{1,2}))?$/;
+ const currency=/₹|rs\.?|inr|rupees?/i;
  const labels=/amount|paid|total/i;
  const boxCenter=w=>(w.bbox.x0+w.bbox.x1)/2;
  for(let i=0;i<words.length;i++){
-  const w=words[i],raw=String(w.text||"").trim(),clean=raw.replace(/[₹,]/g,"").replace(/^(?:rs\\.?|inr)/i,"").replace(/(?:rs\\.?|inr)$/i,"");
+  const w=words[i],raw=String(w.text||"").trim(),clean=raw.replace(/[₹,]/g,"").replace(/^(?:rs\.?|inr)/i,"").replace(/(?:rs\.?|inr)$/i,"");
   const m=clean.match(numeric);if(!m)continue;
   const value=Number(clean.replace(/,/g,""));if(!Number.isFinite(value)||value<=0||value>10000000)continue;
   const cy=(w.bbox.y0+w.bbox.y1)/2,h=Math.max(1,w.bbox.y1-w.bbox.y0);
