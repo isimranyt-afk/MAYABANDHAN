@@ -4,9 +4,9 @@ const $=s=>document.querySelector(s);
 let plans=[], busy=false;
 const names=["MAYABANDHAN","IMRAN SHOP","IMRAN SEKH"];
 const I18N={
-bn:{choose:"আপনার প্ল্যান বেছে নিন",wait:"একটু অপেক্ষা করুন…",qrIntro:"QR কোড স্ক্যান করে যেকোনো UPI অ্যাপ থেকে পেমেন্ট করুন। তারপর পেমেন্টের স্ক্রিনশট আপলোড করুন। স্ক্রিনশটে প্রাপকের নাম, Amount, SUCCESS Status এবং UTR Number স্পষ্ট থাকতে হবে।",qr:"পেমেন্ট QR",download:"QR ডাউনলোড",swipe:"QR বদলাতে ডানে বা বামে সোয়াইপ করুন",upload:"ফাইল / গ্যালারি থেকে পেমেন্টের স্ক্রিনশট নির্বাচন করুন",back:"ফিরে যান",update:"প্ল্যান আপডেট",days:"দিন",save:"সাশ্রয়",pleaseLogin:"আগে লগইন করুন",readScreenshot:"একটু অপেক্ষা করুন… স্ক্রিনশট পড়া হচ্ছে",verify:"পেমেন্টের তথ্য যাচাই হচ্ছে",uploading:"একটু অপেক্ষা করুন… আপলোড হচ্ছে",done:"সম্পন্ন",activated:"সাবস্ক্রিপশন চালু হয়েছে",retry:"আবার চেষ্টা করুন",uploadFailed:"আপলোড ব্যর্থ হয়েছে",plansFailed:"প্ল্যান লোড করা যায়নি",loginAgain:"আবার লগইন করুন",paymentFailed:"পেমেন্ট যাচাই করা যায়নি",ocrFailed:"OCR লোড করা যায়নি",qrLabel:"পেমেন্ট QR"},
-hi:{choose:"अपना प्लान चुनें",wait:"कृपया प्रतीक्षा करें…",qrIntro:"QR कोड स्कैन करके किसी भी UPI ऐप से भुगतान करें। फिर भुगतान का स्क्रीनशॉट अपलोड करें। स्क्रीनशॉट में प्राप्तकर्ता का नाम, Amount, SUCCESS Status और UTR Number साफ़ दिखना चाहिए।",qr:"पेमेंट QR",download:"QR डाउनलोड करें",swipe:"QR बदलने के लिए दाएँ या बाएँ स्वाइप करें",upload:"फ़ाइल / गैलरी से भुगतान का स्क्रीनशॉट चुनें",back:"वापस जाएँ",update:"प्लान अपडेट करें",days:"दिन",save:"बचत",pleaseLogin:"कृपया पहले लॉगिन करें",readScreenshot:"कृपया प्रतीक्षा करें… स्क्रीनशॉट पढ़ा जा रहा है",verify:"भुगतान की जानकारी जाँची जा रही है",uploading:"कृपया प्रतीक्षा करें… अपलोड हो रहा है",done:"पूरा हुआ",activated:"सब्सक्रिप्शन सक्रिय हो गया है",retry:"फिर से कोशिश करें",uploadFailed:"अपलोड विफल हुआ",plansFailed:"प्लान लोड नहीं हो सके",loginAgain:"कृपया फिर से लॉगिन करें",paymentFailed:"भुगतान सत्यापित नहीं हो सका",ocrFailed:"OCR लोड नहीं हो सका",qrLabel:"पेमेंट QR"},
-en:{choose:"Choose your plan",wait:"Please wait…",qrIntro:"Scan the QR code with any UPI app to pay. Then upload your payment screenshot. The recipient name, amount, SUCCESS status and UTR number must be clearly visible.",qr:"Payment QR",download:"Download QR",swipe:"Swipe left or right to change the QR code",upload:"Choose payment screenshot from Files / Gallery",back:"Back",update:"Update Plan",days:"days",save:"Save",pleaseLogin:"Please log in first",readScreenshot:"Please wait… Reading screenshot",verify:"Verifying payment details",uploading:"Please wait… Uploading",done:"Done",activated:"Subscription activated",retry:"Please try again",uploadFailed:"Upload failed",plansFailed:"Could not load plans",loginAgain:"Please log in again",paymentFailed:"Payment could not be verified",ocrFailed:"OCR could not be loaded",qrLabel:"Payment QR"}};
+bn:{choose:"আপনার প্ল্যান বেছে নিন",wait:"একটু অপেক্ষা করুন…",qrIntro:"QR কোড স্ক্যান করে যেকোনো UPI অ্যাপ থেকে পেমেন্ট করুন। তারপর পেমেন্টের স্ক্রিনশট আপলোড করুন। স্ক্রিনশটে প্রাপকের নাম, Amount, SUCCESS Status এবং UTR Number স্পষ্ট থাকতে হবে।",qr:"পেমেন্ট QR",download:"QR ডাউনলোড",swipe:"QR বদলাতে ডানে বা বামে সোয়াইপ করুন",upload:"ফাইল / গ্যালারি থেকে পেমেন্টের স্ক্রিনশট নির্বাচন করুন",back:"ফিরে যান",update:"প্ল্যান আপডেট",days:"দিন",remaining:"দিন বাকি",save:"সাশ্রয়",pleaseLogin:"আগে লগইন করুন",readScreenshot:"একটু অপেক্ষা করুন… স্ক্রিনশট পড়া হচ্ছে",verify:"পেমেন্টের তথ্য যাচাই হচ্ছে",uploading:"একটু অপেক্ষা করুন… আপলোড হচ্ছে",done:"সম্পন্ন",activated:"সাবস্ক্রিপশন চালু হয়েছে",retry:"আবার চেষ্টা করুন",uploadFailed:"আপলোড ব্যর্থ হয়েছে",plansFailed:"প্ল্যান লোড করা যায়নি",loginAgain:"আবার লগইন করুন",paymentFailed:"পেমেন্ট যাচাই করা যায়নি",ocrFailed:"OCR লোড করা যায়নি",qrLabel:"পেমেন্ট QR"},
+hi:{choose:"अपना प्लान चुनें",wait:"कृपया प्रतीक्षा करें…",qrIntro:"QR कोड स्कैन करके किसी भी UPI ऐप से भुगतान करें। फिर भुगतान का स्क्रीनशॉट अपलोड करें। स्क्रीनशॉट में प्राप्तकर्ता का नाम, Amount, SUCCESS Status और UTR Number साफ़ दिखना चाहिए।",qr:"पेमेंट QR",download:"QR डाउनलोड करें",swipe:"QR बदलने के लिए दाएँ या बाएँ स्वाइप करें",upload:"फ़ाइल / गैलरी से भुगतान का स्क्रीनशॉट चुनें",back:"वापस जाएँ",update:"प्लान अपडेट करें",days:"दिन",remaining:"दिन बाकी",save:"बचत",pleaseLogin:"कृपया पहले लॉगिन करें",readScreenshot:"कृपया प्रतीक्षा करें… स्क्रीनशॉट पढ़ा जा रहा है",verify:"भुगतान की जानकारी जाँची जा रही है",uploading:"कृपया प्रतीक्षा करें… अपलोड हो रहा है",done:"पूरा हुआ",activated:"सब्सक्रिप्शन सक्रिय हो गया है",retry:"फिर से कोशिश करें",uploadFailed:"अपलोड विफल हुआ",plansFailed:"प्लान लोड नहीं हो सके",loginAgain:"कृपया फिर से लॉगिन करें",paymentFailed:"भुगतान सत्यापित नहीं हो सका",ocrFailed:"OCR लोड नहीं हो सका",qrLabel:"पेमेंट QR"},
+en:{choose:"Choose your plan",wait:"Please wait…",qrIntro:"Scan the QR code with any UPI app to pay. Then upload your payment screenshot. The recipient name, amount, SUCCESS status and UTR number must be clearly visible.",qr:"Payment QR",download:"Download QR",swipe:"Swipe left or right to change the QR code",upload:"Choose payment screenshot from Files / Gallery",back:"Back",update:"Update Plan",days:"days",remaining:"days left",save:"Save",pleaseLogin:"Please log in first",readScreenshot:"Please wait… Reading screenshot",verify:"Verifying payment details",uploading:"Please wait… Uploading",done:"Done",activated:"Subscription activated",retry:"Please try again",uploadFailed:"Upload failed",plansFailed:"Could not load plans",loginAgain:"Please log in again",paymentFailed:"Payment could not be verified",ocrFailed:"OCR could not be loaded",qrLabel:"Payment QR"}};
 const LANG=()=>{const v=localStorage.getItem("maya_language")||"bn";return I18N[v]?v:"en"};
 const T=k=>I18N[LANG()][k]||I18N.en[k]||k;
 const PLAN_NAMES={
@@ -45,7 +45,7 @@ function applyPaymentLanguage(){
  $("#mayaSubQrImage").setAttribute("alt",T("qrLabel"));
  $("#mayaSubQrPrev").setAttribute("aria-label",T("back"));
  $("#mayaSubQrNext").setAttribute("aria-label",T("download"));
- const update=$("#userUpdatePlan");if(update)update.textContent=T("update");
+ refreshSubscriptionCountdown();
 }
 
 function authHeaders(){const h={};const token=localStorage.getItem("maya_remember_token");if(token)h["X-Maya-Remember"]=token;return h;}
@@ -127,6 +127,8 @@ async function submit(file){
   xhr.upload.onprogress=e=>{if(e.lengthComputable)progress(45+Math.round(e.loaded/e.total*45),T("uploading")+" "+Math.round(e.loaded/e.total*100)+"%")};
   const response=await new Promise((resolve,reject)=>{xhr.onload=()=>{let d={};try{d=JSON.parse(xhr.responseText)}catch(e){};xhr.status>=200&&xhr.status<300?resolve(d):reject(new Error(localError(d.detail||T("paymentFailed"))))};xhr.onerror=()=>reject(new Error("Upload failed"));xhr.send(form)});
   progress(100,T("done"));$("#mayaSubMessage").textContent=localError(response.message||T("activated"));
+  if(response.expires_at)setSubscriptionCountdown(response.expires_at);
+  else await refreshSubscriptionCountdown();
   setTimeout(()=>{$("#mayaSubscriptionModal").classList.add("hidden")},1400);
  }catch(e){$("#mayaSubMessage").textContent=localError(e.message);progress(0,T("uploadFailed"))}
  finally{busy=false}
@@ -146,9 +148,35 @@ window.mayaRequireActiveSubscription=async function(){
 window.openMayaSubscription=open;
 const nativeFetch=window.fetch.bind(window);
 window.fetch=async(...args)=>{const response=await nativeFetch(...args);if(response.status===402){setTimeout(()=>open().catch(()=>{}),0)}return response};
+function setSubscriptionCountdown(expiresAt){
+ const button=$("#userUpdatePlan");if(!button)return;
+ const seconds=Math.max(0,Number(expiresAt)-Date.now()/1000);
+ const days=Math.ceil(seconds/86400);
+ if(days>0){
+  const locale=LANG()==="bn"?"bn-IN":LANG()==="hi"?"hi-IN":"en-IN";
+  button.textContent=new Intl.NumberFormat(locale).format(days)+" "+T("remaining");
+  button.dataset.subscriptionActive="1";button.disabled=true;button.onclick=null;
+ }else{
+  button.textContent=T("update");button.dataset.subscriptionActive="0";button.disabled=false;button.onclick=open;
+ }
+}
+async function refreshSubscriptionCountdown(){
+ const button=$("#userUpdatePlan");if(!button)return;
+ const uid=localStorage.getItem("maya_uid")||"";
+ if(!uid){setSubscriptionCountdown(0);return}
+ try{
+  const response=await fetch("/api/subscription/me/"+encodeURIComponent(uid),{credentials:"same-origin",headers:authHeaders(),cache:"no-store"});
+  const data=await response.json();
+  setSubscriptionCountdown(response.ok&&data.active&&data.subscription?data.subscription.expires_at:0);
+ }catch(e){if(button.dataset.subscriptionActive!=="1")setSubscriptionCountdown(0)}
+}
+window.mayaRefreshSubscriptionCountdown=refreshSubscriptionCountdown;
 document.addEventListener("DOMContentLoaded",()=>{
  ensureModal();
  const add=$("#userAddStatus");
  if(add&&!$("#userUpdatePlan")){const b=document.createElement("button");b.id="userUpdatePlan";b.type="button";b.className="user-add-status maya-update-plan";b.textContent=T("update");b.onclick=open;add.parentElement?.appendChild(b)}
+ refreshSubscriptionCountdown();
+ setInterval(refreshSubscriptionCountdown,60000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshSubscriptionCountdown()});
 });
 })();
