@@ -1673,3 +1673,7 @@ body>#mayaSubscriptionModal .maya-sub-panel{position:relative!important;z-index:
 .maya-sub-picker-btn input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .maya-sub-picker-btn:active{transform:scale(.97)}
 @media(max-width:360px){.maya-sub-picker-actions{gap:6px}.maya-sub-picker-btn{font-size:11px;padding:8px 2px}}
+
+
+/* Homepage request: remove the three-line intro above the categories only. */
+#homeView .home-options>.hero{display:none!important}
