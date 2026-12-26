@@ -1660,4 +1660,9 @@ html body .maya-sub-modal>.maya-sub-panel{
 html>#mayaSubscriptionModal{position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid;place-items:center;isolation:isolate}
 html>#mayaSubscriptionModal.hidden{display:none!important}
 html>#mayaSubscriptionModal .maya-sub-panel{position:relative;z-index:1;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
-\n\n/* The subscription dialog is appended to body; keep it above every modal, call overlay, and fixed app layer. */\nbody>#mayaSubscriptionModal{position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid!important;place-items:center!important;isolation:isolate!important;pointer-events:auto!important}\nbody>#mayaSubscriptionModal.hidden{display:none!important}\nbody>#mayaSubscriptionModal .maya-sub-panel{position:relative!important;z-index:1!important;max-height:calc(100dvh - 24px)!important;overflow-y:auto!important;overscroll-behavior:contain!important}\n
+
+
+/* The subscription dialog is appended to body; keep it above every modal, call overlay, and fixed app layer. */
+body>#mayaSubscriptionModal{position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid!important;place-items:center!important;isolation:isolate!important;pointer-events:auto!important}
+body>#mayaSubscriptionModal.hidden{display:none!important}
+body>#mayaSubscriptionModal .maya-sub-panel{position:relative!important;z-index:1!important;max-height:calc(100dvh - 24px)!important;overflow-y:auto!important;overscroll-behavior:contain!important}
