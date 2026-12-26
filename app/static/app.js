@@ -775,7 +775,7 @@ async function pollLiveMessages(){
  }catch(e){console.warn('Live chat refresh failed',e)}finally{liveMessagesFetchBusy=false;if(liveOtherUser&&epoch!==liveChatEpoch)setTimeout(pollLiveMessages,0)}
 }
 function updateLiveUnreadBadge(){const badge=$('#liveUnreadBadge');if(!badge)return;const show=liveUnreadTotal>liveBadgeDismissed&&$('#liveUsersModal').classList.contains('hidden');badge.classList.toggle('hidden',!show);badge.textContent=liveUnreadTotal>9?'9+':String(liveUnreadTotal)}
-async function refreshLiveUnread(){if(!uid)return;try{const data=await api('/api/live/unread');liveUnreadTotal=Number(data.unread_count||0);if(liveUnreadTotal<liveBadgeDismissed)liveBadgeDismissed=liveUnreadTotal;updateLiveUnreadBadge()}catch(e){}}
+async function refreshLiveUnread(){if(!uid||uid==='undefined'||uid==='null')return;try{const data=await api('/api/live/unread');liveUnreadTotal=Number(data.unread_count||0);if(liveUnreadTotal<liveBadgeDismissed)liveBadgeDismissed=liveUnreadTotal;updateLiveUnreadBadge()}catch(e){}}
 function stopLiveUnreadPolling(){if(liveUnreadTimer){clearInterval(liveUnreadTimer);liveUnreadTimer=null}}
 function startLiveUnreadPolling(){
  stopLiveUnreadPolling();
@@ -2100,7 +2100,7 @@ async function bootAuth(){
  }
  document.addEventListener('pointerdown',unlockNotificationAudio,{once:true,passive:true});
  function notificationTime(value){try{return new Date(Number(value)*1000).toLocaleString()}catch(e){return ''}}
- function notificationIcon(kind){return ({message:'💬',friend_request:'👥',call:'📞',subscription:'🎉',subscription_reminder:'⭐',referral_reward:'🎁',announcement:'📢'})[kind]||'🔔'}
+ function notificationIcon(kind){return ({message:'💬',friend_request:'👥',friend_accepted:'🤝',story_like:'❤️',story_comment:'💬',call:'📞',subscription:'🎉',subscription_reminder:'⭐',referral_reward:'🎁',announcement:'📢'})[kind]||'🔔'}
  function renderNotifications(items){
   const box=$n('notificationList');if(!box)return;
   box.replaceChildren();
@@ -2125,7 +2125,7 @@ async function bootAuth(){
   }catch(e){}
  }
  async function openNotifications(){
-  const panel=$n('notificationPanel');if(!panel)return;
+  const panel=$n('notificationPanel');if(!panel||!uid||uid==='undefined'||uid==='null')return;
   panel.classList.toggle('hidden');
   if(!panel.classList.contains('hidden')){
    try{const data=await api('/api/notifications/'+encodeURIComponent(window.uid));renderNotifications(data.notifications||[]);await api('/api/notifications/'+encodeURIComponent(window.uid)+'/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all:true})});await refreshNotifications(false)}catch(e){}
