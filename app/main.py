@@ -3752,7 +3752,9 @@ def create_friend_request(x:FriendRequestCreate,request:Request):
     else:
         cur=c.execute("INSERT INTO friend_requests(sender_id,receiver_id,status,created) VALUES(?,?,'pending',?)",(me,target_id,now));request_id=cur.lastrowid
     sender=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
-    c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,target_id,_friend_request_message(request_id,(sender['name'] if sender else '') or 'বন্ধু'),now))
+    sender_name=(sender['name'] if sender else '') or 'বন্ধু'
+    c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,target_id,_friend_request_message(request_id,sender_name),now))
+    _insert_notification(c,target_id,'friend_request','নতুন Friend Request',f'{sender_name} আপনাকে Friend Request পাঠিয়েছেন।',f'friend-request:{request_id}',now)
     c.commit();c.close();return {'ok':True,'status':'pending','request_id':request_id}
 @app.post('/api/friends/requests/{request_id}/accept')
 def accept_friend_request(request_id:int,request:Request):
@@ -4010,8 +4012,12 @@ async def send_live_call_event(x:LiveCallEventCreate,request:Request):
     if x.kind=='invite' and not membership['is_member'] and membership['call_exists']:
         c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
     body=json.dumps({'call_id':x.call_id,'kind':x.kind,'payload':x.payload,'from':me},ensure_ascii=False,separators=(',',':'))
-    cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,CALL_EVENT_PREFIX+x.call_id+':'+body,time.time()))
+    event_time=time.time()
+    cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,CALL_EVENT_PREFIX+x.call_id+':'+body,event_time))
     event={'id':cur.lastrowid,'call_id':x.call_id,'kind':x.kind,'payload':x.payload,'from':me}
+    if x.kind=='invite':
+        caller=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+        _insert_notification(c,x.receiver_id,'call','Incoming Call',f"{(caller['name'] if caller else '') or 'বন্ধু'} আপনাকে কল করছেন।",f"call:{x.call_id}",event_time)
     c.commit();c.close()
     await _publish_live_call_event(x.receiver_id,x.call_id,event)
     return {'ok':True}
@@ -4131,6 +4137,9 @@ def send_live_message(x:LiveMessageCreate,request:Request):
     delivered=now if presence and presence['last_seen']>now-90 else None
     cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created,delivered_at) VALUES(?,?,?,?,?)',(me,x.receiver_id,content,now,delivered))
     row=c.execute('SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
+    if x.receiver_id!=OFFICIAL_LIVE_ID:
+        sender_row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+        _insert_notification(c,x.receiver_id,'message','নতুন Live Message',f"{(sender_row['name'] if sender_row else '') or 'বন্ধু'}: {content[:180]}",f"live-message:{cur.lastrowid}",now)
     c.commit();c.close()
     return {'message':dict(row)}
 
