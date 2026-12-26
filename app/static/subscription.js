@@ -14,11 +14,13 @@ function ensureModal(){
   <section id="mayaSubPayment" class="maya-sub-payment hidden">
    <h3 id="mayaSubSelected"></h3>
    <p>QR Code স্ক্যান করে যেকোনো UPI অ্যাপ থেকে পেমেন্ট করুন। তারপর Payment Screenshot আপলোড করুন। Screenshot-এ প্রাপকের নাম, Amount, SUCCESS Status এবং UTR Number স্পষ্ট থাকতে হবে।</p>
-   <div class="maya-sub-qr-grid">
-    <figure><img src="/static/payment-qr-1.jpg" alt="PhonePe QR 1"><figcaption>Payment QR 1</figcaption><a download="MAYABANDHAN-Payment-QR-1.png">Download QR</a></figure>
-    <figure><img src="/static/payment-qr-2.jpg" alt="PhonePe QR 2"><figcaption>Payment QR 2</figcaption><a download="MAYABANDHAN-Payment-QR-2.png">Download QR</a></figure>
-    <figure><img src="/static/payment-qr-3.jpg" alt="PhonePe QR 3"><figcaption>Payment QR 3</figcaption><a download="MAYABANDHAN-Payment-QR-3.png">Download QR</a></figure>
+   <div class="maya-sub-qr-slider" id="mayaSubQrSlider" aria-label="Payment QR codes">
+    <button type="button" class="maya-sub-qr-arrow" id="mayaSubQrPrev" aria-label="Previous QR">‹</button>
+    <figure class="maya-sub-qr-card"><img id="mayaSubQrImage" alt="Payment QR code"><figcaption id="mayaSubQrCaption">Payment QR 1 of 3</figcaption><a id="mayaSubQrDownload" download="MAYABANDHAN-Payment-QR-1.png">Download QR</a></figure>
+    <button type="button" class="maya-sub-qr-arrow" id="mayaSubQrNext" aria-label="Next QR">›</button>
    </div>
+   <div class="maya-sub-qr-dots" id="mayaSubQrDots" aria-label="Select QR code"><button type="button" aria-label="QR 1"></button><button type="button" aria-label="QR 2"></button><button type="button" aria-label="QR 3"></button></div>
+   <p class="maya-sub-qr-hint">QR বদলাতে ডানে বা বামে স্লাইপ করুন</p>
    <label class="maya-sub-upload">ফাইল / গ্যালারি থেকে Payment Screenshot নির্বাচন করুন<input id="mayaSubFile" type="file" accept="image/*"></label>
    <div id="mayaSubProgress" class="maya-sub-progress hidden"><span id="mayaSubProgressText">Please wait…</span><div><i id="mayaSubProgressBar"></i></div></div>
    <p id="mayaSubMessage" role="status"></p>
@@ -26,7 +28,14 @@ function ensureModal(){
   </section>
  </section>`;
  document.body.appendChild(box);
- box.querySelectorAll(".maya-sub-qr-grid img").forEach((img,i)=>{img.src="data:image/png;base64,"+QR_DATA[i];const a=img.parentElement.querySelector("a[download]");if(a)a.href=img.src});
+ let qrIndex=0;
+ const showQr=(index)=>{qrIndex=(index+QR_DATA.length)%QR_DATA.length;const src="data:image/png;base64,"+QR_DATA[qrIndex];$("#mayaSubQrImage").src=src;$("#mayaSubQrCaption").textContent="Payment QR "+(qrIndex+1)+" of "+QR_DATA.length;$("#mayaSubQrDownload").href=src;$("#mayaSubQrDownload").download="MAYABANDHAN-Payment-QR-"+(qrIndex+1)+".png";$("#mayaSubQrDots").querySelectorAll("button").forEach((b,i)=>{b.classList.toggle("active",i===qrIndex);b.setAttribute("aria-current",i===qrIndex?"true":"false")})};
+ $("#mayaSubQrPrev").onclick=()=>showQr(qrIndex-1);$("#mayaSubQrNext").onclick=()=>showQr(qrIndex+1);
+ $("#mayaSubQrDots").querySelectorAll("button").forEach((b,i)=>b.onclick=()=>showQr(i));
+ const slider=$("#mayaSubQrSlider");let touchX=null;
+ slider.addEventListener("touchstart",e=>{touchX=e.changedTouches[0].clientX},{passive:true});
+ slider.addEventListener("touchend",e=>{if(touchX===null)return;const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>35)showQr(qrIndex+(dx<0?1:-1));touchX=null},{passive:true});
+ showQr(0);
  $("#mayaSubClose").onclick=()=>box.classList.add("hidden");
  $("#mayaSubBack").onclick=()=>{$("#mayaSubPayment").classList.add("hidden");$("#mayaSubPlans").classList.remove("hidden");};
  box.addEventListener("click",e=>{if(e.target===box)box.classList.add("hidden")});
