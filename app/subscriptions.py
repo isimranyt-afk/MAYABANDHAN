@@ -313,6 +313,9 @@ def create_router(db, require_user, require_admin):
                     VALUES(?,?,?,?,?,'matched',?,?,?,?,?)""",
                     (secrets.token_hex(16), user_id, receipt_ref, amount, matched_name, screenshot_hash, receipt_fingerprint, str(file_path), now, now + RETENTION))
                 expiry = _activate(c, user_id, plan["id"], plan["days"], "payment", receipt_ref)
+                c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+                    VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+                    (user_id,"subscription","Subscription Successful","অভিনন্দন! আপনার Subscription সফলভাবে চালু হয়েছে।",now,f"subscription:{receipt_fingerprint}"))
                 # A successful paid plan counts once for its original referrer.
                 referral = c.execute("SELECT referrer_id FROM referrals WHERE referred_id=?", (user_id,)).fetchone()
                 if referral and referral["referrer_id"] and referral["referrer_id"] != user_id:
@@ -425,6 +428,9 @@ def create_router(db, require_user, require_admin):
                 VALUES(?,?,?,?,?,'matched',?,?, '',?,?)""",
                 (secrets.token_hex(16),user_id,utr,amount,matched_name,upload["screenshot_hash"],receipt_fingerprint,now,now+RETENTION))
             expiry = _activate(c,user_id,plan["id"],plan["days"],"payment",utr)
+            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+                (user_id,"subscription","Subscription Successful","অভিনন্দন! আপনার Subscription সফলভাবে চালু হয়েছে।",now,f"subscription:{receipt_fingerprint}"))
             referral = c.execute("SELECT referrer_id FROM referrals WHERE referred_id=?", (user_id,)).fetchone()
             if referral and referral["referrer_id"] and referral["referrer_id"] != user_id:
                 c.execute("UPDATE referrals SET status='paid',paid_at=? WHERE referred_id=? AND status!='paid'", (now,user_id))
