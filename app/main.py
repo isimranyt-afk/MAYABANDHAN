@@ -4037,7 +4037,7 @@ def game_room_invite(x:GameRoomInvite,request:Request):
     if me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(403,'রুমের সদস্য নন')
     if state['started_at'] or state['finished']: c.close(); raise HTTPException(409,'ম্যাচ শুরু হয়ে গেছে')
     if len(state['members'])+len(state['pending_invites'])>=state['max_players']: c.close(); raise HTTPException(409,'রুম পূর্ণ')
-    target=c.execute('SELECT name FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
+    target=c.execute('SELECT name FROM users WHERE id=?',(x.receiver_id,)).fetchone()
     if not target or x.receiver_id==me: c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     if x.receiver_id in [m['id'] for m in state['members']] or x.receiver_id in state['pending_invites']: c.close(); return {'ok':True,'already_invited':True}
     _game_room_add(c,x.room_id,me,x.receiver_id,'invite',{'game_id':state['game_id']})
@@ -7576,7 +7576,7 @@ def game_room_invite(x:GameRoomInvite,request:Request):
     if me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(403,'রুমের সদস্য নন')
     if state['started_at'] or state['finished']: c.close(); raise HTTPException(409,'ম্যাচ শুরু হয়ে গেছে')
     if len(state['members'])+len(state['pending_invites'])>=state['max_players']: c.close(); raise HTTPException(409,'রুম পূর্ণ')
-    target=c.execute('SELECT name FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
+    target=c.execute('SELECT name FROM users WHERE id=?',(x.receiver_id,)).fetchone()
     if not target or x.receiver_id==me: c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     if x.receiver_id in [m['id'] for m in state['members']] or x.receiver_id in state['pending_invites']: c.close(); return {'ok':True,'already_invited':True}
     _game_room_add(c,x.room_id,me,x.receiver_id,'invite',{'game_id':state['game_id']})
@@ -11065,7 +11065,7 @@ def game_room_invite(x:GameRoomInvite,request:Request):
     if me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(403,'রুমের সদস্য নন')
     if state['started_at'] or state['finished']: c.close(); raise HTTPException(409,'ম্যাচ শুরু হয়ে গেছে')
     if len(state['members'])+len(state['pending_invites'])>=state['max_players']: c.close(); raise HTTPException(409,'রুম পূর্ণ')
-    target=c.execute('SELECT name FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
+    target=c.execute('SELECT name FROM users WHERE id=?',(x.receiver_id,)).fetchone()
     if not target or x.receiver_id==me: c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     if x.receiver_id in [m['id'] for m in state['members']] or x.receiver_id in state['pending_invites']: c.close(); return {'ok':True,'already_invited':True}
     _game_room_add(c,x.room_id,me,x.receiver_id,'invite',{'game_id':state['game_id']})
@@ -14564,7 +14564,7 @@ def game_room_invite(x:GameRoomInvite,request:Request):
     if me not in [m['id'] for m in state['members']]: c.close(); raise HTTPException(403,'রুমের সদস্য নন')
     if state['started_at'] or state['finished']: c.close(); raise HTTPException(409,'ম্যাচ শুরু হয়ে গেছে')
     if len(state['members'])+len(state['pending_invites'])>=state['max_players']: c.close(); raise HTTPException(409,'রুম পূর্ণ')
-    target=c.execute('SELECT name FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
+    target=c.execute('SELECT name FROM users WHERE id=?',(x.receiver_id,)).fetchone()
     if not target or x.receiver_id==me: c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     if x.receiver_id in [m['id'] for m in state['members']] or x.receiver_id in state['pending_invites']: c.close(); return {'ok':True,'already_invited':True}
     _game_room_add(c,x.room_id,me,x.receiver_id,'invite',{'game_id':state['game_id']})
@@ -17672,3 +17672,19 @@ def health():
     return {'ok': True}
 
 # Games Zone backend syntax validation checkpoint.
+
+
+# Final route de-duplication after all feature route declarations.
+# Keep the first handler for each path/method pair and prevent duplicate health routes.
+_seen_route_keys = set()
+_unique_routes = []
+for _route in app.router.routes:
+    _path = getattr(_route, 'path', None)
+    _methods = getattr(_route, 'methods', None)
+    if _path is not None and _methods:
+        _key = (_path, tuple(sorted(_methods)))
+        if _key in _seen_route_keys:
+            continue
+        _seen_route_keys.add(_key)
+    _unique_routes.append(_route)
+app.router.routes = _unique_routes
