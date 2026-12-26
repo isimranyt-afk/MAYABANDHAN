@@ -314,7 +314,15 @@ def create_router(db, require_user, require_admin):
         finally:
             c.close()
 
-    @router.get("/api/admin/subscription-uploads")
+
+    @router.get("/api/admin/live-call-config")
+    def admin_live_call_config(request: Request):
+        require_admin(request)
+        has_json = bool(os.getenv("TURN_ICE_SERVERS_JSON","").strip())
+        has_metered = bool(os.getenv("METERED_APP_DOMAIN","").strip() and os.getenv("METERED_TURN_API_KEY","").strip())
+        return {"turn_configured": has_json or has_metered,
+                "turn_json_configured": has_json, "metered_credentials_configured": has_metered}
+\n    @router.get("/api/admin/subscription-uploads")
     def admin_subscription_uploads(request: Request):
         require_admin(request)
         c = db()
