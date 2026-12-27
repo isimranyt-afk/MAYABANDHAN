@@ -4210,229 +4210,48 @@ _MAYA_STUN_FALLBACK=[
 ]
 
 @app.get('/api/live/calls/ice-servers')
-async def get_live_call_ice_servers(request:Request):
+def get_live_call_ice_servers(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    now=time.time()
-    if _MAYA_TURN_CACHE['servers'] and _MAYA_TURN_CACHE['expires']>now:
-        servers=_MAYA_TURN_CACHE['servers']
-    else:
-        servers=None
-        raw=os.getenv('TURN_ICE_SERVERS_JSON','').strip()
-        if raw:
-            try:
-                parsed=json.loads(raw)
-                if isinstance(parsed,list) and parsed: servers=parsed
-            except Exception: pass
-        if not servers:
-            domain=os.getenv('METERED_APP_DOMAIN','').strip().replace('https://','').replace('http://','').strip('/')
-            api_key=os.getenv('METERED_TURN_API_KEY','').strip()
-            if domain and api_key:
-                try:
-                    async with httpx.AsyncClient(timeout=4.0) as client:
-                        response=await client.get(f'https://{domain}/api/v1/turn/credentials',params={'apiKey':api_key})
-                        response.raise_for_status()
-                        parsed=response.json()
-                        if isinstance(parsed,list) and parsed: servers=parsed
-                except Exception as exc:
-                    print(f'[LIVE_CALL_TURN] credential fetch failed: {type(exc).__name__}')
-        servers=servers or _MAYA_STUN_FALLBACK
-        _MAYA_TURN_CACHE.update({'expires':now+300,'servers':servers})
-    has_turn=any('turn:' in str(server.get('urls','')) or 'turns:' in str(server.get('urls','')) for server in servers if isinstance(server,dict))
-    return {'iceServers':servers,'turnAvailable':has_turn}
-
+    raise HTTPException(410,'User-to-user calls are disabled')
 @app.websocket('/ws/live/calls')
 async def live_call_signal_socket(websocket:WebSocket,call_id:str):
-    me=_auth_session(websocket)
-    if not me or not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',call_id):
-        await websocket.close(code=4401);return
-    c=db()
-    try:
-        member=c.execute("SELECT 1 FROM live_messages WHERE content LIKE ? AND (sender_id=? OR receiver_id=?) LIMIT 1",(CALL_EVENT_PREFIX+call_id+':%',me,me)).fetchone()
-    finally: c.close()
-    if not member:
-        await websocket.close(code=4403);return
-    await websocket.accept()
-    key=(me,call_id)
-    async with _LIVE_CALL_SOCKET_LOCK: _LIVE_CALL_SOCKETS.setdefault(key,set()).add(websocket)
-    try:
-        await websocket.send_json({'type':'ready'})
-        while True:
-            try:
-                message=await asyncio.wait_for(websocket.receive_text(),timeout=25)
-                if message=='ping': await websocket.send_json({'type':'pong'})
-            except asyncio.TimeoutError:
-                await websocket.send_json({'type':'ping'})
-    except WebSocketDisconnect: pass
-    except Exception: pass
-    finally:
-        async with _LIVE_CALL_SOCKET_LOCK:
-            sockets=_LIVE_CALL_SOCKETS.get(key,set());sockets.discard(websocket)
-            if not sockets: _LIVE_CALL_SOCKETS.pop(key,None)
-
+    await websocket.close(code=4404)
 @app.post('/api/live/calls/events')
 async def send_live_call_event(x:LiveCallEventCreate,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    if x.kind not in CALL_EVENT_KINDS: raise HTTPException(400,'Invalid call event')
-    # Let users decline/end/leave even if a plan expires mid-call. Media and
-    # negotiation events still require an active subscription.
-    if x.kind not in {"decline","end","leave"}:
-        gate=db()
-        sub=gate.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(me,)).fetchone()
-        gate.close()
-        if not sub or float(sub["expires_at"] or 0)<=time.time():
-            raise HTTPException(402,"কল করতে Subscription নিন।")
-    if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',x.call_id): raise HTTPException(400,'Invalid call ID')
-    if x.receiver_id==me or x.receiver_id==OFFICIAL_LIVE_ID: raise HTTPException(400,'Invalid call participant')
-    c=db()
-    target=c.execute('SELECT u.id,p.last_seen FROM users u LEFT JOIN live_presence p ON p.user_id=u.id WHERE u.id=? AND u.id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
-    if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
-    if x.kind=='invite' and not (target['last_seen'] and target['last_seen']>time.time()-90):
-        c.close()
-        return {'ok':True,'delivered':False,'recipient_online':False}
-    call_pattern=CALL_EVENT_PREFIX+x.call_id+':%'
-    membership=c.execute(
-        "SELECT EXISTS(SELECT 1 FROM live_messages WHERE content LIKE ? AND (sender_id=? OR receiver_id=?)) AS is_member, "
-        "EXISTS(SELECT 1 FROM live_messages WHERE content LIKE ?) AS call_exists",
-        (call_pattern,me,me,call_pattern),
-    ).fetchone()
-    if x.kind!='invite' and not membership['is_member']:
-        c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
-    if x.kind=='invite' and not membership['is_member'] and membership['call_exists']:
-        c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
-    body=json.dumps({'call_id':x.call_id,'kind':x.kind,'payload':x.payload,'from':me},ensure_ascii=False,separators=(',',':'))
-    cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,x.receiver_id,CALL_EVENT_PREFIX+x.call_id+':'+body,time.time()))
-    if x.kind=='invite':
-        caller=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
-        _insert_notification(c,x.receiver_id,'call','Incoming Call',f"{(caller['name'] if caller else '') or 'বন্ধু'} আপনাকে কল করছেন।",f'call:{x.call_id}',time.time())
-    event={'id':cur.lastrowid,'call_id':x.call_id,'kind':x.kind,'payload':x.payload,'from':me}
-    c.commit();c.close()
-    await _publish_live_call_event(x.receiver_id,x.call_id,event)
-    return {'ok':True}
-
+    raise HTTPException(410,'User-to-user calls are disabled')
 @app.get('/api/live/calls/incoming')
 def get_live_call_invites(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    c=db()
-    rows=c.execute("SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND created>? ORDER BY id DESC LIMIT 10",(me,CALL_EVENT_PREFIX+'%"kind":"invite"%',time.time()-180)).fetchall()
-    out=[]
-    for row in rows:
-        try:
-            raw=str(row['content']);payload=json.loads(raw[raw.index('{'):])
-            if payload.get('kind')=='invite':
-                responded=c.execute("SELECT 1 FROM live_messages WHERE sender_id=? AND content LIKE ? AND created>? LIMIT 1",(me,CALL_EVENT_PREFIX+payload.get('call_id','')+':%',row['created'])).fetchone()
-                if responded: continue
-                payload.update({'id':row['id'],'created':row['created']});out.append(payload)
-        except Exception:continue
-    c.close()
-    return {'invites':out}
-
+    raise HTTPException(410,'User-to-user calls are disabled')
 @app.get('/api/live/calls/events')
 def get_live_call_events(request:Request,call_id:str,after:int=0):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',call_id): raise HTTPException(400,'Invalid call ID')
-    c=db()
-    rows=c.execute('SELECT id,sender_id,content,created FROM live_messages WHERE receiver_id=? AND content LIKE ? AND id>? AND created>? ORDER BY id ASC LIMIT 100',(me,CALL_EVENT_PREFIX+call_id+':%',max(0,after),time.time()-7200)).fetchall()
-    c.close();events=[]
-    for row in rows:
-        try:
-            item=json.loads(str(row['content'])[len(CALL_EVENT_PREFIX+call_id+':'):])
-            item.update({'id':row['id'],'created':row['created']})
-            events.append(item)
-        except Exception: continue
-    return {'events':events}
-
+    raise HTTPException(410,'User-to-user calls are disabled')
 @app.post('/api/live/calls/log')
 def save_live_call_log(request:Request,receiver_id:str,kind:str,duration:int,call_id:str,outcome:str='completed',started_at:float=0):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    if receiver_id==me or receiver_id==OFFICIAL_LIVE_ID or kind not in ('audio','video','group') or outcome not in ('completed','declined','missed'):
-        raise HTTPException(400,'Invalid call log')
-    if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',call_id): raise HTTPException(400,'Invalid call ID')
-    c=db()
-    target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(receiver_id,)).fetchone()
-    if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
-    membership=c.execute("SELECT 1 FROM live_messages WHERE content LIKE ? AND ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) LIMIT 1",(CALL_EVENT_PREFIX+call_id+':%',me,receiver_id,receiver_id,me)).fetchone()
-    if not membership and outcome!='missed': c.close();raise HTTPException(403,'কলের অংশগ্রহণকারী নন')
-    seconds=max(0,min(86400,int(duration)))
-    called_at=max(0,min(time.time(),float(started_at or time.time())))
-    content='MAYA_CALL_LOG:'+json.dumps({'kind':kind,'duration':seconds,'minutes':seconds//60,'ended':True,'outcome':outcome,'called_at':called_at},separators=(',',':'))
-    cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(me,receiver_id,content,time.time()))
-    row=c.execute('SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
-    c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created) VALUES(?,?,?,?)',(receiver_id,me,content,time.time()))
-    c.commit();c.close()
-    return {'message':dict(row)}
-
+    raise HTTPException(410,'User-to-user calls are disabled')
 @app.get('/api/live/unread')
 def live_unread_count(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    c=db()
-    c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,time.time()))
-    count=c.execute("SELECT count(*) FROM live_messages WHERE receiver_id=? AND read_at IS NULL AND created>? AND substr(content,1,14)!='MAYA_CALL_EVT:'",(me,time.time()-CHAT_RETENTION_SECONDS)).fetchone()[0]
-    c.close()
-    return {'unread_count':int(count or 0)}
-
+    raise HTTPException(410,'User-to-user messaging is disabled')
 @app.get('/api/live/messages/{other_user_id}')
 def live_messages(other_user_id:str,request:Request,after:int=0):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    if other_user_id==me: raise HTTPException(400,'নিজের সঙ্গে চ্যাট করা যাবে না')
-    c=db()
-    if other_user_id==OFFICIAL_LIVE_ID:
-        other={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN'}
-    else:
-        other=c.execute('SELECT u.id,u.name FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(other_user_id,)).fetchone()
-        if not other: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
-    now=time.time()
-    c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=?",(now,now-1800))
-    if other_user_id!=OFFICIAL_LIVE_ID:
-        presence=c.execute('SELECT last_seen FROM live_presence WHERE user_id=?',(other_user_id,)).fetchone()
-        if presence and presence['last_seen']>now-90:c.execute("UPDATE live_messages SET delivered_at=COALESCE(delivered_at,?) WHERE sender_id=? AND receiver_id=? AND delivered_at IS NULL AND substr(content,1,14)!='MAYA_CALL_EVT:'",(now,me,other_user_id))
-    rows=c.execute("""SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages
-      WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND id>? AND created>? AND substr(content,1,14)!='MAYA_CALL_EVT:'
-      ORDER BY id ASC LIMIT 200""",(me,other_user_id,other_user_id,me,max(0,after),now-CHAT_RETENTION_SECONDS)).fetchall()
-    c.execute("UPDATE live_messages SET read_at=? WHERE sender_id=? AND receiver_id=? AND read_at IS NULL AND created>? AND substr(content,1,14)!='MAYA_CALL_EVT:'",(time.time(),other_user_id,me,now-CHAT_RETENTION_SECONDS))
-    receipts=c.execute("SELECT id,read_at,delivered_at FROM live_messages WHERE sender_id=? AND receiver_id=? AND created>? AND substr(content,1,14)!='MAYA_CALL_EVT:' ORDER BY id DESC LIMIT 200",(me,other_user_id,now-CHAT_RETENTION_SECONDS)).fetchall()
-    c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=? AND ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?))",(now,now-1800,me,other_user_id,other_user_id,me))
-    friend_requests=c.execute('SELECT id,status FROM friend_requests WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)',(me,other_user_id,other_user_id,me)).fetchall()
-    for fr in friend_requests:
-        if fr['status']=='expired':
-            c.execute("UPDATE live_messages SET content=? WHERE ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) AND content LIKE ?",(_friend_request_message(fr['id'],'বন্ধু','expired'),me,other_user_id,other_user_id,me,'MAYA_FRIEND_REQUEST:%'))
-    c.commit();c.close()
-    return {'user':{'id':other['id'],'name':other['name'] or 'বন্ধু'},'messages':[dict(r) for r in rows],'receipts':[dict(r) for r in receipts],'friend_requests':[dict(r) for r in friend_requests]}
-
+    raise HTTPException(410,'User-to-user messaging is disabled')
 @app.post('/api/live/messages')
 def send_live_message(x:LiveMessageCreate,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    access_db=db()
-    access_sub=access_db.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(me,)).fetchone()
-    access_db.close()
-    if not access_sub or float(access_sub["expires_at"] or 0)<=time.time():
-        raise HTTPException(402,"Live Chat মেসেজ পাঠাতে Subscription নিন।")
-    content=x.content.strip()
-    if not content: raise HTTPException(400,'মেসেজ লিখুন')
-    if content.startswith(('MAYA_CALL_EVT:','MAYA_CALL_LOG:')): raise HTTPException(400,'Invalid message type')
-    if x.receiver_id==me: raise HTTPException(400,'নিজেকে মেসেজ পাঠানো যাবে না')
-    c=db()
-    if x.receiver_id!=OFFICIAL_LIVE_ID:
-        target=c.execute('SELECT u.id,p.last_seen FROM users u LEFT JOIN live_presence p ON p.user_id=u.id WHERE u.id=? AND u.id IN (SELECT user_id FROM auth_accounts)',(x.receiver_id,)).fetchone()
-        if not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
-    now=time.time();presence=c.execute('SELECT last_seen FROM live_presence WHERE user_id=?',(x.receiver_id,)).fetchone() if x.receiver_id!=OFFICIAL_LIVE_ID else None
-    delivered=now if presence and presence['last_seen']>now-90 else None
-    cur=c.execute('INSERT INTO live_messages(sender_id,receiver_id,content,created,delivered_at) VALUES(?,?,?,?,?)',(me,x.receiver_id,content,now,delivered))
-    row=c.execute('SELECT id,sender_id,receiver_id,content,created,read_at,delivered_at FROM live_messages WHERE id=?',(cur.lastrowid,)).fetchone()
-    if x.receiver_id!=OFFICIAL_LIVE_ID:
-        sender_row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
-        _insert_notification(c,x.receiver_id,'message','New Live Message',f"{(sender_row['name'] if sender_row else '') or 'বন্ধু'}: {content[:180]}",f'live-message:{cur.lastrowid}',now)
-    c.commit();c.close()
-    return {'message':dict(row)}
-
-
+    raise HTTPException(410,'User-to-user messaging is disabled')
 @app.get('/api/live/status/{user_id}')
 def get_live_status(user_id:str,request:Request):
     me=_auth_session(request)
