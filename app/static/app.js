@@ -2361,6 +2361,7 @@ async function bootAuth(){
  });
  document.addEventListener('keydown',event=>{if(event.key==='Escape')close()});
  faq?.addEventListener('click',()=>{close()});
+ helpSupport?.addEventListener('click',()=>{close()});
 })();
 
 /* MAYABANDHAN A-to-Z app guide: language follows the active app language. */
@@ -2451,11 +2452,8 @@ async function bootAuth(){
  }
  faq.addEventListener('click',open);
  closeBtn?.addEventListener('click',close);
- modal.addEventListener('click',e=>{if(e.target===modal)close()});
+ modal.addEventListener('click',e=>{e.stopPropagation();if(e.target===modal)close()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.classList.contains('hidden'))close()});
  window.mayaRenderAppGuide=render;
 })();
 
-(()=>{
-  helpSupport?.addEventListener('click',()=>{close()});
-})();
