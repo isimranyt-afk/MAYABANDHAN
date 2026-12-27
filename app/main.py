@@ -464,6 +464,11 @@ def get_notifications(user_id:str,request:Request):
     announcements=c.execute('SELECT id,message,created FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 30').fetchall()
     for announcement in announcements:
         _insert_notification(c,user_id,'announcement','MAYABANDHAN Update',announcement['message'],f"announcement:{announcement['id']}",announcement['created'])
+    official_stories=c.execute("""SELECT id,content,created FROM user_statuses
+        WHERE user_id=? AND expires>? ORDER BY created DESC LIMIT 30""",(OFFICIAL_LIVE_ID,now)).fetchall()
+    for story in official_stories:
+        _insert_notification(c,user_id,'official_story','MAYABANDHAN Story',story['content'],
+            f"official-story:{story['id']}",story['created'])
     rows=c.execute('SELECT id,kind,title,body,created,read_at FROM notifications WHERE user_id=? ORDER BY created DESC,id DESC LIMIT 100',(user_id,)).fetchall()
     unread=c.execute('SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read_at IS NULL',(user_id,)).fetchone()
     c.commit();c.close()
@@ -6755,6 +6760,21 @@ def _quiz_month_key(now=None):
     return time.strftime("%Y-%m",time.gmtime(stamp+19800))
 
 
+def _quiz_season_info(now=None):
+    """Season 1 starts in Dec 2026; each season ends at the next IST month boundary."""
+    from datetime import datetime, timezone, timedelta
+    ist=timezone(timedelta(hours=5,minutes=30))
+    stamp=time.time() if now is None else float(now)
+    local=datetime.fromtimestamp(stamp,timezone.utc).astimezone(ist)
+    serial=local.year*12+local.month
+    season=max(1,serial-(2026*12+12)+1)
+    if local.month==12:
+        next_month=datetime(local.year+1,1,1,tzinfo=ist)
+    else:
+        next_month=datetime(local.year,local.month+1,1,tzinfo=ist)
+    return season,next_month.timestamp()
+
+
 def _quiz_public_rankings(c):
     rows=c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
       EXISTS(SELECT 1 FROM user_statuses st WHERE st.user_id=u.id AND st.expires>?) AS has_status,
@@ -6779,8 +6799,10 @@ def get_quiz_questions(user_id:str,request:Request):
             WHERE q.active=1 AND (u.question_id IS NULL OR u.last_used<=?)""",(time.time()-10*24*60*60,)).fetchone()['n']
         score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
         c.close()
+        season_number,season_ends_at=_quiz_season_info()
         return {'questions':[],'points':int(score['points'] or 0) if score else 0,'cycle_id':cycle,
-            'seconds_remaining':remaining,'next_index':0,'bank_shortage':True,'available_question_count':int(available or 0)}
+            'seconds_remaining':remaining,'next_index':0,'bank_shortage':True,'available_question_count':int(available or 0),
+            'season_number':season_number,'season_ends_at':season_ends_at}
     marks=','.join(['?']*len(chosen_ids))
     rows=c.execute('SELECT id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en FROM quiz_questions WHERE active=1 AND id IN ('+marks+')',(tuple(chosen_ids))).fetchall()
     row_map={str(x['id']):x for x in rows}
@@ -6796,8 +6818,10 @@ def get_quiz_questions(user_id:str,request:Request):
             'answered':bool(a),'was_correct':bool(a['correct']) if a else False,'correct_answer':None})
     next_index=next((i for i,q in enumerate(questions) if not q['answered']),len(questions))
     c.close()
+    season_number,season_ends_at=_quiz_season_info()
     return {'questions':questions,'points':int(score['points'] or 0) if score else 0,'cycle_id':cycle,
-        'seconds_remaining':remaining,'next_index':next_index,'bank_shortage':False}
+        'seconds_remaining':remaining,'next_index':next_index,'bank_shortage':False,
+        'season_number':season_number,'season_ends_at':season_ends_at}
 
 @app.post('/api/quiz/{user_id}/answer')
 async def submit_quiz_answer(user_id:str,request:Request):
