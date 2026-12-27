@@ -146,6 +146,29 @@ def _activate(c, uid, plan_id, days, source, source_id):
         (uid, source, str(source_id), int(days), now))
     return expiry
 
+
+def grant_referral_rewards(c, referrer_id, paid_count=None, now=None):
+    """Grant one free 30-day extension for every three verified paid referrals."""
+    stamp = time.time() if now is None else float(now)
+    if paid_count is None:
+        row = c.execute("SELECT COUNT(*) AS n FROM referrals WHERE referrer_id=? AND status='paid' AND paid_at IS NOT NULL",
+                        (referrer_id,)).fetchone()
+        paid_count = int(row["n"] or 0)
+    granted = 0
+    for milestone in range(3, int(paid_count) + 1, 3):
+        cur = c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
+            VALUES(?,?,1,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
+            (referrer_id, milestone, stamp))
+        if cur.rowcount:
+            _activate(c, referrer_id, f"referral_{milestone}", 30, "referral",
+                      f"{milestone}:{referrer_id}")
+            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+                (referrer_id, "referral_reward", "Referral Reward Unlocked", "", stamp,
+                 f"referral-reward:{milestone}"))
+            granted += 1
+    return granted
+
 def init_schema(db):
     c = db()
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_sessions (
@@ -302,16 +325,7 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
                 c.execute("UPDATE referrals SET status='paid',paid_at=? WHERE referred_id=? AND status!='paid'", (now,user_id))
                 paid = c.execute("SELECT COUNT(*) AS n FROM referrals WHERE referrer_id=? AND status='paid' AND paid_at IS NOT NULL", (referral["referrer_id"],)).fetchone()
                 count = int(paid["n"] or 0)
-                for milestone,months in ((3,1),(6,2),(9,3)):
-                    if count >= milestone:
-                        cur = c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
-                            VALUES(?,?,?,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
-                            (referral["referrer_id"],milestone,months,now))
-                        if cur.rowcount:
-                            _activate(c,referral["referrer_id"],f"referral_{milestone}",months*30,"referral",f"{milestone}:{referral['referrer_id']}")
-                            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
-                                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
-                                (referral["referrer_id"],"referral_reward","Referral Reward Unlocked","",now,f"referral-reward:{milestone}"))
+                grant_referral_rewards(c, referral["referrer_id"], count, now)
             c.execute("UPDATE subscription_uploads SET status='verified',failure_reason='' WHERE id=?", (upload_id,))
             c.commit()
             print(f"[SUBSCRIPTION_PROCESS] verified upload_id={upload_id} user_id={user_id} plan={plan['id']} amount={amount}")
@@ -415,16 +429,7 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
                 c.execute("UPDATE referrals SET status='paid',paid_at=? WHERE referred_id=? AND status!='paid'", (now,user_id))
                 paid = c.execute("SELECT COUNT(*) AS n FROM referrals WHERE referrer_id=? AND status='paid' AND paid_at IS NOT NULL", (referral["referrer_id"],)).fetchone()
                 count = int(paid["n"] or 0)
-                for milestone,months in ((3,1),(6,2),(9,3)):
-                    if count>=milestone:
-                        cur = c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
-                            VALUES(?,?,?,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
-                            (referral["referrer_id"],milestone,months,now))
-                        if cur.rowcount:
-                            _activate(c,referral["referrer_id"],f"referral_{milestone}",months*30,"referral",f"{milestone}:{referral['referrer_id']}")
-                            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
-                                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
-                                (referral["referrer_id"],"referral_reward","Referral Reward Unlocked","",now,f"referral-reward:{milestone}"))
+                grant_referral_rewards(c, referral["referrer_id"], count, now)
             c.execute("UPDATE subscription_uploads SET status='verified',failure_reason='' WHERE id=?", (upload_id,))
             c.commit()
             print(f"[SUBSCRIPTION_VERIFY] amount_matched upload_id={upload_id} user_id={user_id} plan={plan['id']} amount={amount}")
@@ -483,13 +488,7 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
                 c.execute("UPDATE referrals SET status='paid',paid_at=? WHERE referred_id=? AND status!='paid'", (now,row["user_id"]))
                 paid = c.execute("SELECT COUNT(*) AS n FROM referrals WHERE referrer_id=? AND status='paid' AND paid_at IS NOT NULL", (referral["referrer_id"],)).fetchone()
                 count = int(paid["n"] or 0)
-                for milestone,months in ((3,1),(6,2),(9,3)):
-                    if count>=milestone:
-                        cur = c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
-                            VALUES(?,?,?,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
-                            (referral["referrer_id"],milestone,months,now))
-                        if cur.rowcount:
-                            _activate(c,referral["referrer_id"],f"referral_{milestone}",months*30,"referral",f"{milestone}:{referral['referrer_id']}")
+                grant_referral_rewards(c, referral["referrer_id"], count, now)
             c.execute("UPDATE subscription_uploads SET status='approved',failure_reason='' WHERE id=?", (upload_id,))
             c.commit()
             print(f"[SUBSCRIPTION_REVIEW] admin-approved upload_id={upload_id} user_id={row['user_id']} plan={plan['id']}")
