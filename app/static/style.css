@@ -2058,3 +2058,29 @@ body:not(.chat-open) header.top .header-tools .header-notification-button{
  display:flex!important;align-items:center!important;justify-content:center!important;
  margin:0!important;padding:0!important;
 }
+
+
+/* Compact three-dot header menu and its slim vertical popup. */
+.header-menu-button{
+ flex:0 0 32px!important;width:32px!important;height:32px!important;
+ gap:3px!important;border-radius:8px!important;
+}
+.header-menu-button span{width:16px!important;height:2px!important}
+@media(max-width:700px){
+ .header-menu-button{width:30px!important;height:30px!important;flex-basis:30px!important;gap:3px!important}
+ .header-menu-button span{width:16px!important;height:2px!important}
+}
+.header-menu-popup{
+ position:fixed;top:calc(env(safe-area-inset-top,0px) + 46px);right:8px;
+ z-index:120100;width:116px;min-height:142px;box-sizing:border-box;
+ padding:10px 8px;border:1px solid #e9b9df;border-radius:15px;
+ background:linear-gradient(160deg,#382047,#21132f);
+ box-shadow:0 12px 30px #0008;
+ display:flex;flex-direction:column;align-items:stretch;gap:8px;
+}
+.header-menu-popup.hidden{display:none!important}
+.header-menu-popup button{
+ width:100%;min-height:40px;padding:8px 6px;border:1px solid #ffffff45;
+ border-radius:10px;background:linear-gradient(135deg,#ed72b3,#9a4bb2);
+ color:#fff;font-size:13px;font-weight:850;letter-spacing:.2px;
+}
