@@ -6661,6 +6661,21 @@ def _ensure_quiz_schema(c,seed_bank=True):
       question_id TEXT NOT NULL, month_key TEXT NOT NULL, cycle_id INTEGER NOT NULL,
       PRIMARY KEY(question_id,month_key))""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_migrations(name TEXT PRIMARY KEY, applied REAL NOT NULL)""")
+    usage_backfill=c.execute("SELECT name FROM quiz_migrations WHERE name='quiz_month_usage_backfill_v1'").fetchone()
+    if not usage_backfill:
+        # Preserve all question usage from earlier rounds in this same month,
+        # so the new monthly no-repeat rule starts without recycling old questions.
+        for old_round in c.execute('SELECT cycle_id,question_ids,created FROM quiz_rounds').fetchall():
+            try:
+                old_ids=json.loads(old_round['question_ids'])
+            except Exception:
+                old_ids=[]
+            old_month=_quiz_month_key(old_round['created'])
+            for old_qid in old_ids:
+                c.execute("""INSERT INTO quiz_question_month_usage(question_id,month_key,cycle_id)
+                    VALUES(?,?,?) ON CONFLICT(question_id,month_key) DO NOTHING""",
+                    (str(old_qid),old_month,int(old_round['cycle_id'])))
+        c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('quiz_month_usage_backfill_v1',?)",(time.time(),))
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_question_fingerprints(fingerprint TEXT PRIMARY KEY, question_id TEXT NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_activity_claims(
       user_id TEXT NOT NULL, day_key TEXT NOT NULL, feature_key TEXT NOT NULL, created REAL NOT NULL,
