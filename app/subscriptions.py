@@ -84,7 +84,7 @@ def _ocr_screenshot(raw):
     except Exception as exc:
         print(f"[SUBSCRIPTION_OCR] RapidOCR unavailable: {type(exc).__name__}: {exc}")
 
-    has_merchant = "MAYABANDHAN" in rapid_text
+    has_merchant = _norm("MAYABANDHAN") in _norm(rapid_text)
     has_amount = bool(_OCR_AMOUNT_PATTERN.search(rapid_text))
     if has_merchant and has_amount:
         return rapid_text, "RapidOCR"
@@ -312,7 +312,7 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
             text, ocr_engine = await asyncio.to_thread(_ocr_screenshot, upload["screenshot_data"])
             if len(text) > 12000:
                 raise HTTPException(422, "স্ক্রিনশটের তথ্য পড়া যায়নি")
-            if "MAYABANDHAN" not in text:
+            if _norm("MAYABANDHAN") not in _norm(text):
                 raise HTTPException(422, "প্রাপকের নাম মেলেনি")
             parsed_amount = extract_payment_amount(text)
             if parsed_amount is None:
@@ -415,7 +415,7 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
             text, ocr_engine = await asyncio.to_thread(_ocr_screenshot, upload["screenshot_data"])
             if len(text)>12000:
                 raise HTTPException(422, "স্ক্রিনশটের তথ্য পড়া যায়নি")
-            if "MAYABANDHAN" not in text:
+            if _norm("MAYABANDHAN") not in _norm(text):
                 raise HTTPException(422, "প্রাপকের নাম মেলেনি")
             parsed_amount = extract_payment_amount(text)
             if parsed_amount is None:
