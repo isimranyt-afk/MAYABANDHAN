@@ -6821,7 +6821,7 @@ def _ensure_quiz_schema(c,seed_bank=True):
     authored_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='authored_question_bank_v2'").fetchone()
     if not authored_marker:
         # Retire synthetic variants that only rephrased one base question.
-        c.execute("UPDATE quiz_questions SET active=0 WHERE id LIKE 'qg%' OR id LIKE 'qc%'")
+        c.execute("UPDATE quiz_questions SET active=0 WHERE substr(id,1,2) IN ('qg','qc')")
         authored_rows=[]; authored_fingerprints=[]
         base_rows=list(_QUIZ_CATEGORY_BANK.items())
         for index,(category,base) in enumerate(base_rows,1):
