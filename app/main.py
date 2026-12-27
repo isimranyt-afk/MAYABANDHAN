@@ -6921,7 +6921,14 @@ def _sync_quiz_season_badges(c, current_month=None):
         season=_quiz_season_number_for_month(month_key)
         next_month_dt=datetime(year+(1 if month==12 else 0),1 if month==12 else month+1,1,tzinfo=ist)
         next_month=float(next_month_dt.timestamp())
-        # Include all accounts created before the exact IST season boundary.
+        # Remove any legacy snapshot accidentally assigned to an account created
+        # after this season ended. A signup during the month remains eligible.
+        c.execute("""DELETE FROM quiz_season_badges
+            WHERE month_key=? AND user_id IN (
+              SELECT id FROM users WHERE COALESCE(created,0)>=?
+            )""",(month_key,next_month))
+        # Users who signed up by the end of this IST calendar season are eligible;
+        # later signups must never receive this season's badge or rank.
         rows=c.execute("""SELECT u.id,COALESCE(s.points,0) AS points,u.created
             FROM users u JOIN auth_accounts a ON a.user_id=u.id
             LEFT JOIN quiz_monthly_scores s ON s.user_id=u.id AND s.month_key=?
