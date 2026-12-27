@@ -1806,3 +1806,18 @@ html>#liveUsersModal:has(#liveChatPane:not(.hidden)) .live-directory-search{disp
 .quiz-game-choice:disabled{opacity:.8}
 .quiz-game-choice.correct{border-color:#4ade80;background:#14532d}
 .quiz-game-choice.wrong{border-color:#fb7185;background:#7f1d1d}
+
+/* Quiz category cards open their own five-question overlay; badge galleries swipe horizontally. */
+.quiz-activities-head b{font-size:15px}
+.quiz-activity-card{min-height:58px;font-size:13px}
+.quiz-game-modal{z-index:10080}
+.quiz-game-panel{width:min(440px,100%);max-height:min(86dvh,760px);padding:18px}
+.quiz-game-panel>header{align-items:center;gap:12px;margin-bottom:10px}
+.quiz-game-panel>header b{font-size:18px}
+.quiz-game-panel>header button{width:42px;height:42px;border:1px solid #ffffff35;border-radius:50%;background:#ffffff18;color:#fff;font-size:26px;line-height:1}
+.quiz-game-count{display:block;text-align:center;color:#d8c5ed;font-weight:800}
+.quiz-game-error{text-align:center;color:#ffb4c0;font-weight:700}
+.quiz-profile-badges{min-width:0}
+.quiz-profile-badges-grid{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;max-width:100%;overflow-x:auto!important;overflow-y:hidden!important;padding:8px 2px 12px!important;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+.quiz-profile-badge-item{flex:0 0 auto!important;scroll-snap-align:start}
+.quiz-profile-badges-grid:focus-visible{outline:2px solid #e6b5ff;outline-offset:2px;border-radius:8px}
