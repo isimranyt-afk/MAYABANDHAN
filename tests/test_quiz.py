@@ -1,6 +1,6 @@
 import sqlite3
 
-from app.main import _ensure_quiz_schema, _quiz_round_question_ids
+from app.main import _ensure_quiz_schema, _quiz_round_question_ids, _quiz_season_info
 
 
 def test_global_quiz_round_is_stable_and_respects_ten_day_cooldown():
@@ -41,3 +41,14 @@ def test_seed_answer_positions_are_not_always_first():
     conn.close()
 
 
+
+
+def test_quiz_season_one_starts_december_2026_and_changes_at_ist_month_boundary():
+    from datetime import datetime, timezone, timedelta
+    ist=timezone(timedelta(hours=5,minutes=30))
+    dec31=datetime(2026,12,31,18,29,59,tzinfo=timezone.utc).timestamp()
+    jan1=datetime(2026,12,31,18,30,0,tzinfo=timezone.utc).timestamp()
+    assert _quiz_season_info(dec31)[0] == 1
+    assert _quiz_season_info(jan1)[0] == 2
+    assert _quiz_season_info(dec31)[1] == datetime(2027,1,1,0,0,0,tzinfo=ist).timestamp()
+    assert _quiz_season_info(jan1)[1] == datetime(2027,2,1,0,0,0,tzinfo=ist).timestamp()
