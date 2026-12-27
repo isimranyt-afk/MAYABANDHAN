@@ -3882,11 +3882,12 @@ def get_live_profile(user_id:str,request:Request):
         favorite=bool(c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,user_id)).fetchone())
         public_uid=_public_uid_map(c).get(row['id'])
     referral_badges=_referral_public_badges(c).get(str(user_id),{}) if user_id!=OFFICIAL_LIVE_ID else {'membership_tier':'Official','referral_verified':False,'quiz_verified':False,'referral_rank':None}
+    avatar_choice=(_user_avatar_map(c).get(str(user_id)) or _default_user_avatar(user_id)) if user_id!=OFFICIAL_LIVE_ID else ''
     friend_count=int(c.execute('SELECT COUNT(*) FROM friends WHERE user_id=?',(user_id,)).fetchone()[0] or 0) if user_id!=OFFICIAL_LIVE_ID else 0
     now=time.time();statuses=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC',(user_id,now)).fetchall()
     quiz_badges=_quiz_profile_badges(c,user_id) if user_id!=OFFICIAL_LIVE_ID else []
     quiz_rank,quiz_points=_quiz_current_rank(c,user_id) if user_id!=OFFICIAL_LIVE_ID else (None,0)
-    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'avatar_url':_public_profile_avatar_url(user_id),'is_friend':friend,'is_favorite':favorite,'friend_count':friend_count,'quiz_badges':quiz_badges,'quiz_rank':quiz_rank,'quiz_points':quiz_points,**referral_badges},'statuses':[dict(s) for s in statuses]}
+    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'avatar':avatar_choice,'avatar_url':_public_profile_avatar_url(user_id),'is_friend':friend,'is_favorite':favorite,'friend_count':friend_count,'quiz_badges':quiz_badges,'quiz_rank':quiz_rank,'quiz_points':quiz_points,**referral_badges},'statuses':[dict(s) for s in statuses]}
 
 @app.get('/api/live/users')
 def live_users(request:Request):
@@ -4190,9 +4191,10 @@ def get_live_status(user_id:str,request:Request):
             c.close(); raise HTTPException(404,'ইউজার পাওয়া যায়নি')
     now=time.time()
     referral_badges=_referral_public_badges(c).get(str(user_id),{}) if user_id!=OFFICIAL_LIVE_ID else {'membership_tier':'Official','referral_verified':False,'referral_rank':None}
+    avatar_choice=(_user_avatar_map(c).get(str(user_id)) or _default_user_avatar(user_id)) if user_id!=OFFICIAL_LIVE_ID else ''
     rows=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC LIMIT 20',(user_id,now)).fetchall()
     c.close()
-    return {'user':{'id':target['id'],'name':target['name'] or 'বন্ধু','avatar_url':_public_profile_avatar_url(user_id),**referral_badges},'statuses':[dict(r) for r in rows]}
+    return {'user':{'id':target['id'],'name':target['name'] or 'বন্ধু','avatar':avatar_choice,'avatar_url':_public_profile_avatar_url(user_id),**referral_badges},'statuses':[dict(r) for r in rows]}
 
 @app.post('/api/live/status')
 def create_live_status(x:UserStatusCreate,request:Request):
