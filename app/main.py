@@ -165,6 +165,8 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS answer_cache (character_id INTEGER NOT NULL, language TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT, created REAL NOT NULL, PRIMARY KEY(character_id,language,question))')
     con.execute('CREATE TABLE IF NOT EXISTS romantic_qa (key TEXT NOT NULL, answer TEXT NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS multilingual_qa (language TEXT NOT NULL, key TEXT NOT NULL, answer TEXT NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS ai_category_custom_qa (category_id INTEGER NOT NULL, language TEXT NOT NULL, question_key TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, created REAL NOT NULL, PRIMARY KEY(category_id,language,question_key))')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_ai_category_custom_qa_lookup ON ai_category_custom_qa(category_id,language)')
     con.execute('CREATE TABLE IF NOT EXISTS multilingual_qa_rotation (language TEXT NOT NULL, key TEXT NOT NULL, last_rowid INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(language,key))')
     con.execute('CREATE INDEX IF NOT EXISTS idx_multilingual_qa_lang_key ON multilingual_qa(language,key)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_romantic_qa_key ON romantic_qa(key)')
@@ -2871,10 +2873,98 @@ def _find_category_qa_entry(category_id, language, text):
     return None
 
 
+
+
+class AdminCategoryQA(BaseModel):
+    category_id: int = Field(ge=0, le=9)
+    language: str
+    question: str = Field(min_length=1, max_length=1000)
+    answer: str = Field(min_length=1, max_length=4000)
+
+class AdminCategoryQABulk(BaseModel):
+    category_id: int = Field(ge=0, le=9)
+    language: str
+    text: str = Field(min_length=1, max_length=2000000)
+
+def _validate_category_qa_language(language):
+    language = str(language or '').strip().lower()
+    if language not in ('bn', 'hi', 'en'):
+        raise HTTPException(400, 'ভাষা নির্বাচন করুন।')
+    return language
+
+def _save_category_qa_rows(connection, category_id, language, records):
+    saved = 0
+    now = time.time()
+    for question, answer in records:
+        original_question = str(question or '').strip()
+        question_key = norm(original_question)
+        answer = str(answer or '').strip()
+        if not question_key or not answer:
+            continue
+        connection.execute('''INSERT INTO ai_category_custom_qa(category_id,language,question_key,question,answer,created)
+            VALUES(?,?,?,?,?,?) ON CONFLICT(category_id,language,question_key)
+            DO UPDATE SET question=excluded.question,answer=excluded.answer,created=excluded.created''',
+            (category_id, language, question_key, original_question, answer, now))
+        saved += 1
+    return saved
+
+@app.get('/api/admin/category-qa')
+def admin_category_qa_stats(request: Request):
+    require_admin(request)
+    c = db()
+    rows = c.execute('SELECT category_id,language,count(*) AS total FROM ai_category_custom_qa GROUP BY category_id,language').fetchall()
+    totals = {lang: 0 for lang in ('bn','hi','en')}
+    categories = []
+    for row in rows:
+        categories.append({'category_id': row['category_id'], 'language': row['language'], 'total': row['total']})
+        totals[row['language']] = totals.get(row['language'], 0) + row['total']
+    c.close()
+    return {'ok': True, 'totals': totals, 'categories': categories,
+            'category_names': [{'bn': x['bn'], 'hi': x['hi'], 'en': x['en']} for x in AI_COMPANION_CATEGORIES]}
+
+@app.post('/api/admin/category-qa')
+def admin_category_qa_add(x: AdminCategoryQA, request: Request):
+    require_admin(request)
+    language = _validate_category_qa_language(x.language)
+    if x.category_id >= len(AI_COMPANION_CATEGORIES):
+        raise HTTPException(400, 'চরিত্রের বিভাগ সঠিক নয়।')
+    c = db()
+    saved = _save_category_qa_rows(c, x.category_id, language, [(x.question, x.answer)])
+    c.commit()
+    total = c.execute('SELECT count(*) FROM ai_category_custom_qa WHERE category_id=? AND language=?', (x.category_id, language)).fetchone()[0]
+    c.close()
+    return {'ok': True, 'saved': saved, 'total': total}
+
+@app.post('/api/admin/category-qa/bulk')
+def admin_category_qa_bulk(x: AdminCategoryQABulk, request: Request):
+    require_admin(request)
+    language = _validate_category_qa_language(x.language)
+    if x.category_id >= len(AI_COMPANION_CATEGORIES):
+        raise HTTPException(400, 'চরিত্রের বিভাগ সঠিক নয়।')
+    records = _parse_qa_import(x.text)
+    if not records:
+        raise HTTPException(400, 'প্রশ্ন||উত্তর ফরম্যাটে প্রশ্ন–উত্তর দিন।')
+    c = db()
+    saved = _save_category_qa_rows(c, x.category_id, language, records)
+    c.commit()
+    total = c.execute('SELECT count(*) FROM ai_category_custom_qa WHERE category_id=? AND language=?', (x.category_id, language)).fetchone()[0]
+    c.close()
+    return {'ok': True, 'parsed': len(records), 'saved': saved, 'total': total}
+
+
 def ai_category_qa_answer(category_id, text, language, character_id=None, include_metadata=False):
     if not isinstance(category_id, int) or not 0 <= category_id < 10 or language not in ('bn', 'hi', 'en'):
         return None
     key = norm(text)
+    if key:
+        custom_connection = db()
+        custom_row = custom_connection.execute('SELECT answer FROM ai_category_custom_qa WHERE category_id=? AND language=? AND question_key=?', (category_id, language, key)).fetchone()
+        custom_connection.close()
+        if custom_row and _reply_matches_language(custom_row['answer'], language):
+            custom_answer = custom_row['answer']
+            if include_metadata:
+                return {'reply': custom_answer, 'category_suggestion': None}
+            return custom_answer
     target = _category_redirect_target(text, language=language, exclude_category=category_id)
     if target is not None and target != category_id:
         cat_name = str(AI_COMPANION_CATEGORIES[target][language]).strip()
@@ -4818,7 +4908,7 @@ def clear_announcement(request:Request,x_admin_key:Optional[str]=Header(default=
 @app.get('/api/admin/stats')
 def stats(request:Request,x_admin_key:Optional[str]=Header(default=None)):
     require_admin(request,x_admin_key)
-    c=db(); result={'users':c.execute('SELECT count(*) FROM users').fetchone()[0],'messages':c.execute('SELECT count(*) FROM messages').fetchone()[0],'unknown':c.execute('SELECT count(*) FROM unknown').fetchone()[0],'qa_records':c.execute('SELECT count(*) FROM qa').fetchone()[0]}; c.close(); return result
+    c=db(); result={'users':c.execute('SELECT count(*) FROM users').fetchone()[0],'messages':c.execute('SELECT count(*) FROM messages').fetchone()[0],'unknown':c.execute('SELECT count(*) FROM unknown').fetchone()[0],'qa_records':c.execute('SELECT count(*) FROM qa').fetchone()[0],'category_qa_records':c.execute('SELECT count(*) FROM ai_category_custom_qa').fetchone()[0]}; c.close(); return result
 
 class AdminBlueTickGrant(BaseModel):
     user_id:str=Field(min_length=1,max_length=200)
