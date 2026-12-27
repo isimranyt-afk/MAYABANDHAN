@@ -6800,7 +6800,7 @@ def _quiz_season_number_for_month(month_key):
 def _sync_quiz_season_badges(c, current_month=None):
     """Lock every completed scoring month once; retain each user's final monthly rank."""
     current_month=current_month or _quiz_month_key()
-    months=c.execute("SELECT DISTINCT month_key FROM quiz_monthly_scores WHERE month_key<? ORDER BY month_key",(current_month,)).fetchall()
+    months=c.execute("SELECT DISTINCT month_key FROM quiz_monthly_scores WHERE month_key>='2026-12' AND month_key<? ORDER BY month_key",(current_month,)).fetchall()
     for item in months:
         month_key=str(item['month_key'])
         season=_quiz_season_number_for_month(month_key)
