@@ -494,6 +494,9 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
             if not row: raise HTTPException(404,"আপলোড পাওয়া যায়নি")
             if row["status"]!="pending": raise HTTPException(409,"এই আপলোডের রিভিউ সম্পন্ন হয়েছে")
             expiry = _activate(c,row["user_id"],plan["id"],plan["days"],"admin_payment_review",upload_id)
+            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+                (row["user_id"],"subscription","Subscription Approved","",now,f"admin-subscription-approved:{upload_id}"))
             referral = c.execute("SELECT referrer_id FROM referrals WHERE referred_id=?", (row["user_id"],)).fetchone()
             if referral and referral["referrer_id"] and referral["referrer_id"] != row["user_id"]:
                 c.execute("UPDATE referrals SET status='paid',paid_at=? WHERE referred_id=? AND status!='paid'", (now,row["user_id"]))
@@ -516,6 +519,9 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
             if not row: raise HTTPException(404,"আপলোড পাওয়া যায়নি")
             if row["status"]!="pending": raise HTTPException(409,"এই আপলোডের রিভিউ সম্পন্ন হয়েছে")
             c.execute("UPDATE subscription_uploads SET status='rejected',failure_reason='Admin rejected' WHERE id=?", (upload_id,))
+            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+                (row["user_id"],"subscription_rejected","Subscription Review Update","আপনার পেমেন্ট রিভিউ অনুমোদিত হয়নি। Help & Support-এ যোগাযোগ করুন।",time.time(),f"admin-subscription-rejected:{upload_id}"))
             c.commit()
             return {"ok":True}
         finally:
@@ -574,7 +580,11 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
         if not exists:
             c.close()
             raise HTTPException(404, "UID পাওয়া যায়নি")
-        expiry = _activate(c, resolved_user_id, "admin_free_month", 30, "admin", secrets.token_hex(12))
+        grant_id=secrets.token_hex(12)
+        expiry = _activate(c, resolved_user_id, "admin_free_month", 30, "admin", grant_id)
+        c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+            VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+            (resolved_user_id,"subscription","Subscription Activated","Admin has added a free subscription to your account.",time.time(),f"admin-subscription-grant:{grant_id}"))
         c.commit()
         c.close()
         return {"ok": True, "expires_at": expiry}
@@ -588,6 +598,10 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
             c.close()
             raise HTTPException(404, "UID পাওয়া যায়নি")
         cur = c.execute("DELETE FROM subscriptions WHERE user_id=?", (resolved_user_id,))
+        if cur.rowcount:
+            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+                (resolved_user_id,"subscription_cancelled","Subscription Cancelled","আপনার Subscription Admin থেকে বাতিল করা হয়েছে।",time.time(),f"admin-subscription-cancel:{int(time.time())}"))
         c.commit()
         c.close()
         if not cur.rowcount:
