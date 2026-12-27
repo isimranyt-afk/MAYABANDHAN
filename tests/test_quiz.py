@@ -77,7 +77,7 @@ def test_completed_quiz_season_badges_are_snapshotted_and_locked_once():
     _sync_quiz_season_badges(conn, current_month="2027-01")
     rows = conn.execute("SELECT user_id,season_number,rank,points FROM quiz_season_badges ORDER BY rank").fetchall()
     assert [(r["user_id"], r["season_number"], r["rank"], r["points"]) for r in rows] == [
-        ("u1", 1, 1, 12), ("u2", 1, 2, 8)
+        ("u1", 1, 1, 12), ("u2", 1, 2, 8), ("u3", 1, 3, 0)
     ]
     assert conn.execute("SELECT 1 FROM quiz_season_badges WHERE user_id='u4' AND month_key='2026-12'").fetchone() is None
     # The same account becomes eligible from the first season after signup.
@@ -87,6 +87,6 @@ def test_completed_quiz_season_badges_are_snapshotted_and_locked_once():
     conn.execute("UPDATE quiz_monthly_scores SET points=99 WHERE user_id='u2' AND month_key='2026-11'")
     _sync_quiz_season_badges(conn, current_month="2027-01")
     locked = conn.execute("SELECT user_id,rank,points FROM quiz_season_badges WHERE month_key='2026-12' ORDER BY rank").fetchall()
-    assert [(r["user_id"], r["rank"], r["points"]) for r in locked] == [("u1", 1, 12), ("u2", 2, 8)]
+    assert [(r["user_id"], r["rank"], r["points"]) for r in locked] == [("u1", 1, 12), ("u2", 2, 8), ("u3", 3, 0)]
     assert _quiz_season_number_for_month("2027-01") == 2
     conn.close()
