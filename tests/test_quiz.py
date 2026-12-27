@@ -20,8 +20,14 @@ def test_global_quiz_round_is_stable_and_respects_ten_day_cooldown():
         assert not used.intersection(ids)
         used.update(ids)
 
-    # The bundled multilingual bank is large enough for ten days of five-question rounds.
-    assert conn.execute("SELECT COUNT(*) FROM quiz_questions WHERE active=1").fetchone()[0] >= 7200
+    # The bank now contains only authored questions, not thousands of fake
+    # rewordings of the same ten base questions.
+    assert conn.execute("SELECT COUNT(*) FROM quiz_questions WHERE active=1").fetchone()[0] >= 70
+    for category in _QUIZ_CATEGORY_IDS:
+        assert conn.execute(
+            "SELECT COUNT(*) FROM quiz_questions WHERE active=1 AND category=?",
+            (category,),
+        ).fetchone()[0] >= 5
 
     # Once ten days have elapsed, the first used questions become eligible again.
     recycled = _quiz_round_question_ids(conn, 300, now=start + 10 * 86400 + 4 * 600)
