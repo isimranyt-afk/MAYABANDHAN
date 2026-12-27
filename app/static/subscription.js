@@ -282,10 +282,11 @@ async function ocr(file){
  throw new Error(T("ocrFailed")+(lastError&&lastError.message?" ("+lastError.message+")":""));
 }
 function progress(p,label){
+ const value=Math.max(0,Math.min(100,Math.round(Number(p)||0)));
  $("#mayaSubProgress").classList.remove("hidden");
  $("#mayaSubProgress").classList.add("maya-sub-processing");
- $("#mayaSubProgressText").textContent=label;
- $("#mayaSubProgressBar").style.width="100%";
+ $("#mayaSubProgressText").textContent=label+" · "+value+"%";
+ $("#mayaSubProgressBar").style.width=value+"%";
 }
 async function submit(file){
  if(busy||!file)return;
@@ -307,8 +308,15 @@ async function submit(file){
   $("#mayaSubPickerActions").classList.add("hidden");
   back.classList.add("hidden");
   $("#mayaSubMessage").textContent="";
-  progress(100,T("processing"));
+  let currentProgress=0;
+  progress(0,T("processing"));
   processingState=true;
+  const progressTimer=setInterval(()=>{
+   if(currentProgress<95){
+    currentProgress=Math.min(95,currentProgress+(currentProgress<60?2:1));
+    progress(currentProgress,T("processing"));
+   }
+  },650);
   try{history.pushState({mayaSubscriptionProcessing:true},"",location.href)}catch(e){}
   const form=new FormData();
   form.append("screenshot",file,file.name||"payment-screenshot.jpg");
@@ -320,14 +328,21 @@ async function submit(file){
    xhr.timeout=180000;
    const remember=localStorage.getItem("maya_remember_token");
    if(remember)xhr.setRequestHeader("X-Maya-Remember",remember);
+   xhr.upload.onprogress=event=>{
+    if(event.lengthComputable){
+     currentProgress=Math.max(currentProgress,Math.min(35,Math.round(event.loaded/event.total*35)));
+     progress(currentProgress,T("uploading"));
+    }
+   };
    xhr.onload=()=>{
+    clearInterval(progressTimer);
     let data={};try{data=JSON.parse(xhr.responseText)}catch(e){}
     if(xhr.status>=200&&xhr.status<300)resolve(data);
     else reject(new Error(localError(data.detail||T("paymentFailed"))));
    };
-   xhr.onerror=()=>reject(new Error(T("uploadFailed")));
-   xhr.onabort=()=>reject(new Error(T("uploadFailed")));
-   xhr.ontimeout=()=>reject(new Error(T("uploadFailed")));
+   xhr.onerror=()=>{clearInterval(progressTimer);reject(new Error(T("uploadFailed")))};
+   xhr.onabort=()=>{clearInterval(progressTimer);reject(new Error(T("uploadFailed")))};
+   xhr.ontimeout=()=>{clearInterval(progressTimer);reject(new Error(T("uploadFailed")))};
    xhr.send(form);
   });
   progress(100,T("done"));
