@@ -2622,6 +2622,92 @@ def _load_ai_category_file(category_id):
     except Exception:
         return {}
 
+def _build_custom_category_qa_index(rows):
+    """Build a language-specific lookup index for admin-added category Q&A."""
+    entries = []
+    exact = {}
+    postings = {}
+    stop = {'the','and','you','your','are','for','with','what','when','where','how','can','could','would','ami','tumi','tomar','amar','ki','kya','tum','hai','ho'}
+    for row in rows:
+        category_id = int(row['category_id'])
+        question = str(row['question'] or '').strip()
+        answer = str(row['answer'] or '').strip()
+        if not question or not answer:
+            continue
+        key = norm(question)
+        roman = norm(_indic_to_roman(key)) if re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', key) else key
+        idx = len(entries)
+        entries.append((category_id, question, answer))
+        for variant in {key, roman}:
+            if variant:
+                exact.setdefault(variant, []).append(idx)
+        for token in set(re.findall(r'[a-z0-9]{3,}', roman)):
+            if token not in stop:
+                postings.setdefault(token, []).append(idx)
+    return {'entries': tuple(entries), 'exact': exact, 'postings': postings}
+
+
+@lru_cache(maxsize=3)
+def _custom_category_qa_index(language):
+    """Load admin Q&A once per selected language; cleared whenever admin saves rows."""
+    if language not in ('bn', 'hi', 'en'):
+        return {'entries': (), 'exact': {}, 'postings': {}}
+    connection = db()
+    try:
+        rows = connection.execute(
+            'SELECT category_id,question,answer FROM ai_category_custom_qa WHERE language=? ORDER BY category_id,question_key',
+            (language,)
+        ).fetchall()
+        return _build_custom_category_qa_index(rows)
+    except Exception as exc:
+        print('[CATEGORY_QA_CUSTOM_INDEX] load failed:', type(exc).__name__)
+        return {'entries': (), 'exact': {}, 'postings': {}}
+    finally:
+        connection.close()
+
+
+def _find_custom_category_qa_match(text, language, exclude_category=None, preferred_category=None, index=None):
+    """Find a saved admin Q&A across categories without leaking its answer to another category."""
+    index = index if index is not None else _custom_category_qa_index(language)
+    entries = index.get('entries', ())
+    if not entries:
+        return None
+    query = norm(text)
+    if not query:
+        return None
+    has_indic = bool(re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', query))
+    roman_query = norm(_indic_to_roman(query)) if has_indic else query
+    exact_ids = set(index.get('exact', {}).get(query, ()))
+    exact_ids.update(index.get('exact', {}).get(roman_query, ()))
+    if exact_ids:
+        ordered = sorted(exact_ids, key=lambda i: (entries[i][0] != preferred_category, i))
+        for idx in ordered:
+            category_id, question, answer = entries[idx]
+            if category_id != exclude_category:
+                return category_id, answer, question
+
+    stop = {'the','and','you','your','are','for','with','what','when','where','how','can','could','would','ami','tumi','tomar','amar','ki','kya','tum','hai','ho'}
+    tokens = {t for t in re.findall(r'[a-z0-9]{3,}', roman_query) if t not in stop}
+    if not tokens:
+        return None
+    scores = {}
+    postings = index.get('postings', {})
+    for token in tokens:
+        for idx in postings.get(token, ()):
+            if entries[idx][0] != exclude_category:
+                scores[idx] = scores.get(idx, 0) + 1
+    minimum = 2 if len(tokens) >= 2 else 1
+    candidates = sorted(
+        ((score, idx) for idx, score in scores.items() if score >= minimum),
+        key=lambda item: (entries[item[1]][0] != preferred_category, -item[0], item[1])
+    )
+    for _, idx in candidates[:200]:
+        category_id, question, answer = entries[idx]
+        if _qa_question_matches(text, question):
+            return category_id, answer, question
+    return None
+
+
 def _category_redirect_target(text, language=None, exclude_category=None):
     """Detect a better-fit category from intent rules and the complete category Q&A bank.
 
@@ -2629,6 +2715,9 @@ def _category_redirect_target(text, language=None, exclude_category=None):
     can be routed even when they do not contain one of the small set of legacy keywords.
     """
     raw = norm(text)
+    custom_match = _find_custom_category_qa_match(text, language or 'en', exclude_category=exclude_category)
+    if custom_match:
+        return custom_match[0]
     rules = [
       (5, r'\b(wife|marriage|married life|husband|spouse|shaadi|shadi|biye|biya|bou|bouma|patni|biwi|grihostho|sangsar)\b|বিয়ে|বিয়ে|বউ|স্ত্রী|স্বামী|সংসার|शादी|पत्नी|पति|विवाह'),
       (2, r'\b(breakup|break up|ex partner|ex boyfriend|ex girlfriend|heartbreak|separation|tuta dil|mon bhanga|alag ho gaye|chhod diya|breakup memories|after breakup|ex|move on|separation pain)\b|ব্রেকআপ|বিচ্ছেদ|প্রাক্তন|সম্পর্ক ভেঙে|दिल टूट|ब्रेकअप|अलग हो गए'),
@@ -2931,6 +3020,7 @@ def admin_category_qa_add(x: AdminCategoryQA, request: Request):
     c = db()
     saved = _save_category_qa_rows(c, x.category_id, language, [(x.question, x.answer)])
     c.commit()
+    _custom_category_qa_index.cache_clear()
     total = c.execute('SELECT count(*) FROM ai_category_custom_qa WHERE category_id=? AND language=?', (x.category_id, language)).fetchone()[0]
     c.close()
     return {'ok': True, 'saved': saved, 'total': total}
@@ -2947,6 +3037,7 @@ def admin_category_qa_bulk(x: AdminCategoryQABulk, request: Request):
     c = db()
     saved = _save_category_qa_rows(c, x.category_id, language, records)
     c.commit()
+    _custom_category_qa_index.cache_clear()
     total = c.execute('SELECT count(*) FROM ai_category_custom_qa WHERE category_id=? AND language=?', (x.category_id, language)).fetchone()[0]
     c.close()
     return {'ok': True, 'parsed': len(records), 'saved': saved, 'total': total}
@@ -2955,17 +3046,13 @@ def admin_category_qa_bulk(x: AdminCategoryQABulk, request: Request):
 def ai_category_qa_answer(category_id, text, language, character_id=None, include_metadata=False):
     if not isinstance(category_id, int) or not 0 <= category_id < 10 or language not in ('bn', 'hi', 'en'):
         return None
-    key = norm(text)
-    if key:
-        custom_connection = db()
-        custom_row = custom_connection.execute('SELECT answer FROM ai_category_custom_qa WHERE category_id=? AND language=? AND question_key=?', (category_id, language, key)).fetchone()
-        custom_connection.close()
-        if custom_row and _reply_matches_language(custom_row['answer'], language):
-            custom_answer = custom_row['answer']
-            if include_metadata:
-                return {'reply': custom_answer, 'category_suggestion': None}
-            return custom_answer
-    target = _category_redirect_target(text, language=language, exclude_category=category_id)
+    custom_match = _find_custom_category_qa_match(text, language, preferred_category=category_id)
+    if custom_match and custom_match[0] == category_id and _reply_matches_language(custom_match[1], language):
+        custom_answer = custom_match[1]
+        if include_metadata:
+            return {'reply': custom_answer, 'category_suggestion': None}
+        return custom_answer
+    target = custom_match[0] if custom_match and custom_match[0] != category_id else _category_redirect_target(text, language=language, exclude_category=category_id)
     if target is not None and target != category_id:
         cat_name = str(AI_COMPANION_CATEGORIES[target][language]).strip()
         # These are the actual 20 generated character profiles assigned to this category.
@@ -3524,8 +3611,18 @@ async def chat(x:Chat,request:Request):
         # ordinary conversation must use the lightweight offline persona path.
         category_knowledge_intent = bool(re.search(
             r'(?:\b(?:explain|define|definition of|meaning of|how to|how does|what causes|tell me about|information about|who was|when did|where is|compare|difference between|benefits of|types of)\b|অর্থ কী|মানে কী|কীভাবে কাজ|পার্থক্য কী|উপকারিতা কী|ব্যাখ্যা কর|বিস্তারিত বল|তথ্য দাও|समझाओ|व्याख्या|जानकारी दो|अर्थ क्या|कैसे काम|अंतर क्या|फायदे क्या)', text, re.I))
-        if 20 <= cid < 220 and category_knowledge_intent:
-            qa_result = ai_category_qa_answer((cid - 20) // 20, text, x.language, character_id=cid, include_metadata=True)
+        if 20 <= cid < 220:
+            source_category = (cid - 20) // 20
+            # Admin-added Q&A is checked for every message, not only formal
+            # "explain/define" prompts, so future entries route automatically.
+            custom_qa_match = _find_custom_category_qa_match(
+                text, x.language, preferred_category=source_category
+            )
+        else:
+            source_category = None
+            custom_qa_match = None
+        if 20 <= cid < 220 and (category_knowledge_intent or custom_qa_match):
+            qa_result = ai_category_qa_answer(source_category, text, x.language, character_id=cid, include_metadata=True)
             answer = qa_result.get('reply') if isinstance(qa_result, dict) else qa_result
             category_suggestion = qa_result.get('category_suggestion') if isinstance(qa_result, dict) else None
             if answer:
