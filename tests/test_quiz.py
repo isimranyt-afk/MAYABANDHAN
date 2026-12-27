@@ -1,6 +1,6 @@
 import sqlite3
 
-from app.main import _ensure_quiz_schema, _quiz_round_question_ids, _quiz_season_info
+from app.main import _ensure_quiz_schema, _quiz_round_question_ids, _quiz_season_info, _sync_quiz_season_badges, _quiz_season_number_for_month
 
 
 def test_global_quiz_round_is_stable_and_respects_ten_day_cooldown():
@@ -52,3 +52,29 @@ def test_quiz_season_one_starts_december_2026_and_changes_at_ist_month_boundary(
     assert _quiz_season_info(jan1)[0] == 2
     assert _quiz_season_info(dec31)[1] == datetime(2027,1,1,0,0,0,tzinfo=ist).timestamp()
     assert _quiz_season_info(jan1)[1] == datetime(2027,2,1,0,0,0,tzinfo=ist).timestamp()
+
+
+def test_completed_quiz_season_badges_are_snapshotted_and_locked_once():
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    _ensure_quiz_schema(conn)
+    conn.execute("CREATE TABLE users(id TEXT PRIMARY KEY, name TEXT, created REAL)")
+    conn.execute("CREATE TABLE auth_accounts(user_id TEXT PRIMARY KEY)")
+    conn.executemany("INSERT INTO users(id,name,created) VALUES(?,?,?)", [
+        ("u1", "First", 1.0), ("u2", "Second", 2.0), ("u3", "No points", 3.0)
+    ])
+    conn.executemany("INSERT INTO auth_accounts(user_id) VALUES(?)", [("u1",), ("u2",), ("u3",)])
+    conn.executemany("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?)", [
+        ("u1", "2026-11", 12, 10.0), ("u2", "2026-11", 8, 11.0), ("u3", "2026-11", 0, 12.0)
+    ])
+    _sync_quiz_season_badges(conn, current_month="2026-12")
+    rows = conn.execute("SELECT user_id,season_number,rank,points FROM quiz_season_badges ORDER BY rank").fetchall()
+    assert [(r["user_id"], r["season_number"], r["rank"], r["points"]) for r in rows] == [
+        ("u1", 1, 1, 12), ("u2", 1, 2, 8)
+    ]
+    conn.execute("UPDATE quiz_monthly_scores SET points=99 WHERE user_id='u2' AND month_key='2026-11'")
+    _sync_quiz_season_badges(conn, current_month="2026-12")
+    locked = conn.execute("SELECT user_id,rank,points FROM quiz_season_badges ORDER BY rank").fetchall()
+    assert [(r["user_id"], r["rank"], r["points"]) for r in locked] == [("u1", 1, 12), ("u2", 2, 8)]
+    assert _quiz_season_number_for_month("2027-01") == 2
+    conn.close()
