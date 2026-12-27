@@ -7074,7 +7074,9 @@ async def submit_quiz_answer(user_id:str,request:Request):
     if cycle_id!=current:raise HTTPException(409,'This quiz round has ended. New questions are ready.')
     c=db();_ensure_quiz_schema(c)
     daily_free=_quiz_daily_free_answer_usage(c,user_id)
+    if not postgres_enabled(): c.execute("BEGIN IMMEDIATE")
     _quiz_lock_user_daily_answers(c,user_id,daily_free["day_start"])
+    daily_free=_quiz_daily_free_answer_usage(c,user_id)
     if not _quiz_user_has_active_subscription(c,user_id) and daily_free["used"]>=2:
         c.close()
         raise HTTPException(402,"আজকের ২টি ফ্রি কুইজ উত্তর শেষ। আরও খেলতে Subscription নিন।")
@@ -7161,6 +7163,7 @@ async def submit_quiz_category_answer(user_id:str,category:str,request:Request):
     c=db();_ensure_quiz_schema(c,seed_bank=False)
     daily_free=_quiz_daily_free_answer_usage(c,user_id)
     _quiz_lock_user_daily_answers(c,user_id,daily_free["day_start"])
+    daily_free=_quiz_daily_free_answer_usage(c,user_id)
     if not _quiz_user_has_active_subscription(c,user_id) and daily_free["used"]>=2:
         c.close()
         raise HTTPException(402,"আজকের ২টি ফ্রি কুইজ উত্তর শেষ। আরও খেলতে Subscription নিন।")
