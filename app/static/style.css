@@ -1733,3 +1733,16 @@ body>#mayaSubscriptionModal .maya-sub-panel{position:relative!important;z-index:
 .user-profile-about-actions{display:inline-flex;align-items:center;gap:5px;margin-left:auto}
 .user-profile-about-head #userAboutEdit{width:25px;height:25px;padding:4px}
 .user-profile-about-head #userAboutEdit svg{width:14px;height:14px}
+
+/* Single full-screen subscription processing state: fixed at 100% until server verification finishes. */
+html body .maya-sub-progress.maya-sub-processing{
+ position:fixed!important;inset:0!important;z-index:2147483647!important;
+ display:flex!important;flex-direction:column!important;justify-content:center!important;
+ box-sizing:border-box!important;margin:0!important;padding:28px!important;
+ background:rgba(18,10,25,.97)!important;color:#fff!important;
+ text-align:center!important;font-size:17px!important;font-weight:900!important;
+}
+html body .maya-sub-progress.maya-sub-processing>span,
+html body .maya-sub-progress.maya-sub-processing>div{position:relative;z-index:1;width:100%}
+html body .maya-sub-progress.maya-sub-processing>div{height:13px!important;margin-top:18px!important;background:#ffffff35!important}
+html body .maya-sub-progress.maya-sub-processing i{width:100%!important;background:linear-gradient(90deg,#e99bce,#ffe0a8)!important}
