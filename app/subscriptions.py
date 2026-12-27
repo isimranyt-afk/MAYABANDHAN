@@ -156,12 +156,19 @@ def grant_referral_rewards(c, referrer_id, paid_count=None, now=None):
         paid_count = int(row["n"] or 0)
     granted = 0
     for milestone in range(3, int(paid_count) + 1, 3):
-        cur = c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
+        c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
             VALUES(?,?,1,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
             (referrer_id, milestone, stamp))
-        if cur.rowcount:
-            _activate(c, referrer_id, f"referral_{milestone}", 30, "referral",
-                      f"{milestone}:{referrer_id}")
+        # Older versions could create a reward-ledger credit without activating it.
+        # Normalize the ledger to one month per milestone and backfill only missing grants.
+        c.execute("UPDATE referral_reward_ledger SET months=1 WHERE user_id=? AND milestone=?",
+                  (referrer_id, milestone))
+        source_id = f"{milestone}:{referrer_id}"
+        existing_grant = c.execute("""SELECT 1 FROM subscription_grants
+            WHERE user_id=? AND source='referral' AND source_id=?""",
+            (referrer_id, source_id)).fetchone()
+        if not existing_grant:
+            _activate(c, referrer_id, f"referral_{milestone}", 30, "referral", source_id)
             c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
                 VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
                 (referrer_id, "referral_reward", "Referral Reward Unlocked", "", stamp,
