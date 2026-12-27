@@ -105,11 +105,16 @@ function showComingSoon(selected,source='app'){
  const powered=$('.coming-soon-powered');if(powered){const strong=powered.querySelector('strong');powered.replaceChildren(document.createTextNode('Powered by '),...(strong?[strong]:[]));}
  screen.setAttribute('aria-label','Coming soon');screen.dataset.source=source;screen.classList.remove('hidden');screen.setAttribute('aria-hidden','false');
 }
-function closeComingSoon(){const screen=$('#comingSoonScreen');if(!screen)return;screen.classList.add('hidden');screen.setAttribute('aria-hidden','true');['#language','#authLanguage','#gateLanguage'].forEach(id=>{const el=$(id);if(el)el.value=language})}
+function closeComingSoon(){
+ const screen=$('#comingSoonScreen');if(!screen)return;
+ const source=screen.dataset.source||'app';screen.classList.add('hidden');screen.setAttribute('aria-hidden','true');
+ const values={'#language':language,'#authLanguage':authPageLanguage,'#gateLanguage':gateUiLanguage};
+ Object.entries(values).forEach(([id,value])=>{const el=$(id);if(el)el.value=value});
+}
 $('#comingSoonBack')?.addEventListener('click',closeComingSoon);
 function setSupportedLanguage(selected){
  if(!ACTIVE_LANGUAGES.includes(selected))return;
- if(!['bn','hi','en'].includes(selected)){showComingSoon(selected,'app');$('#language').value=language;$('#authLanguage').value=language;return}
+ if(!['bn','hi','en'].includes(selected)){showComingSoon(selected,'app');$('#language').value=language;return}
  language=selected;localStorage.maya_language=language;$('#language').value=language;$('#authLanguage').value=language;closeComingSoon();applyLanguage();
  renderCards();window.mountMayaAICompanions?.();if(userStoryItems.length&&userStoryOwner)renderUserStory();if(liveOtherUser)refreshLiveUsers();
  if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}
@@ -1973,7 +1978,7 @@ function applyAuthLanguage(){
  const sel=$('#authLanguage');if(sel)sel.value=authPageLanguage;
  setAuthMode(authMode);applyBrandLanguage();
 }
-$('#authLanguage')?.addEventListener('change',e=>{const selected=e.target.value;if(!authLocales[selected])return;authPageLanguage=selected;localStorage.setItem('maya_auth_language',selected);localStorage.setItem('maya_gate_language',selected);applyAuthLanguage()});
+$('#authLanguage')?.addEventListener('change',e=>{const selected=e.target.value;if(!authLocales[selected])return;if(!['bn','hi','en'].includes(selected)){showComingSoon(selected,'auth');e.target.value=authPageLanguage;return}authPageLanguage=selected;localStorage.setItem('maya_auth_language',selected);localStorage.setItem('maya_gate_language',selected);applyAuthLanguage()});
 const authOtpUi={
  bn:{send:'Send OTP',continue:'Continue',label:'OTP এখানে দিন',fab:'এখানে OTP আসবে',title:'আপনার OTP',wait:'অপেক্ষা করুন…',ready:'OTP এসে গেছে। বাটনে চাপ দিয়ে দেখুন।',changed:'নাম, নম্বর বা পাসওয়ার্ড বদলেছে। আবার Send OTP চাপুন।',missing:'OTP আসার পর এখানে লিখুন'},
  hi:{send:'OTP भेजें',continue:'जारी रखें',label:'यहाँ OTP दर्ज करें',fab:'यहाँ OTP आएगा',title:'आपका OTP',wait:'कृपया प्रतीक्षा करें…',ready:'OTP आ गया है। बटन दबाकर देखें।',changed:'नाम, नंबर या पासवर्ड बदल गया। फिर से OTP भेजें।',missing:'OTP आने के बाद यहाँ दर्ज करें'},
@@ -2165,6 +2170,7 @@ async function bootAuth(){
    gateLanguage.addEventListener('change',()=>{
     const selected=gateLanguage.value;
     if(!supportedGateLanguages.includes(selected))return;
+    if(!['bn','hi','en'].includes(selected)){showComingSoon(selected,'gate');gateLanguage.value=gateUiLanguage;return}
     gateUiLanguage=selected;authPageLanguage=selected;
     localStorage.setItem('maya_gate_language',selected);
     localStorage.setItem('maya_auth_language',selected);
