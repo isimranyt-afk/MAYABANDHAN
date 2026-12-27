@@ -175,6 +175,44 @@ def test_v8_addon_has_10000_unique_templates_per_category_and_language():
 
 
 
+
+
+def test_admin_added_category_questions_route_across_categories_in_each_language():
+    from app.main import _build_custom_category_qa_index, _find_custom_category_qa_match
+    for language, question, answer in (
+        ("bn", "তুমি কি আমার স্কুলের বন্ধুত্বের গল্প শুনবে", "বাংলা উত্তর"),
+        ("hi", "क्या तुम मेरी स्कूल की दोस्ती की कहानी सुनोगे", "हिंदी उत्तर"),
+        ("en", "Would you listen to my school friendship story", "English answer"),
+    ):
+        index = _build_custom_category_qa_index([
+            {"category_id": 8, "question": question, "answer": answer}
+        ])
+        match = _find_custom_category_qa_match(
+            question, language, exclude_category=0, index=index
+        )
+        assert match == (8, answer, question)
+        # The category that owns the Q&A keeps its own answer; it is not
+        # redirected to a different category.
+        own_match = _find_custom_category_qa_match(
+            question, language, preferred_category=8, index=index
+        )
+        assert own_match == (8, answer, question)
+
+
+def test_admin_custom_q_and_a_is_never_shared_as_an_answer_with_another_category():
+    from app.main import _build_custom_category_qa_index, _find_custom_category_qa_match
+    index = _build_custom_category_qa_index([
+        {"category_id": 0, "question": "How do you plan a romantic date", "answer": "Romantic category answer"}
+    ])
+    cross_match = _find_custom_category_qa_match(
+        "How do you plan a romantic date", "en", exclude_category=1, index=index
+    )
+    assert cross_match[0] == 0
+    assert cross_match[1] == "Romantic category answer"
+    assert _find_custom_category_qa_match(
+        "How do you plan a romantic date", "en", exclude_category=0, index=index
+    ) is None
+
 def test_full_category_qa_bank_routes_questions_to_the_matching_other_category():
     # Use real loaded Q&A questions, not hand-picked category keywords.
     source_category = 0
