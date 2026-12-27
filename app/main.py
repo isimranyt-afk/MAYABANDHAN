@@ -6857,4 +6857,4 @@ def health():
 
 
 # Subscription endpoints are registered after authentication helpers are defined.
-app.include_router(create_subscription_router(db, require_user, require_admin))
+app.include_router(create_subscription_router(db, require_user, require_admin, _public_uid_map))
