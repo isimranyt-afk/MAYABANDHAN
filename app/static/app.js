@@ -833,8 +833,16 @@ $('#liveUsersModal').addEventListener('click',e=>{if(e.target.id==='liveUsersMod
 async function init(){
  $('#language').value=language; applyLanguage();
  const languageSelector=$('#language');
- // Use the original language flow: setSupportedLanguage opens the existing
- // Coming Soon screen for every language other than Bengali, Hindi, and English.
+ // Intercept unsupported-language changes before any other change handler can
+ // apply the selected language. This is the previously working Coming Soon flow.
+ languageSelector.addEventListener('change',event=>{
+  const selected=languageSelector.value;
+  if(!['bn','hi','en'].includes(selected)){
+   event.preventDefault();event.stopImmediatePropagation();
+   showComingSoon(selected,'app');
+   languageSelector.value=language;
+  }
+ },true);
  languageSelector.onchange=()=>setSupportedLanguage(languageSelector.value);
  try{
   chars=await api('/api/characters');chars=chars.sort((a,b)=>a.id-b.id);
