@@ -363,5 +363,6 @@ $('verifyOtp').onclick=async()=>{try{const j=await req('/api/admin/verify-otp',{
 $('savePassword').onclick=async()=>{const button=$('savePassword'),pw=$('newPassword').value,confirm=$('confirmPassword').value;if(pw.length<10){$('setupMsg').textContent='কমপক্ষে ১০ অক্ষরের পাসওয়ার্ড দিন।';return}if(pw!==confirm){$('setupMsg').textContent='দুটি পাসওয়ার্ড মিলছে না। আবার পরীক্ষা করুন।';return}button.disabled=true;button.textContent='সেভ হচ্ছে…';$('setupMsg').textContent='পাসওয়ার্ড নিরাপদে সেভ হচ্ছে…';try{const saved=await req('/api/admin/create-password',{method:'POST',body:JSON.stringify({email:$('setupEmail').value.trim(),token:verifiedToken,new_password:pw})});if(!saved.ok)throw Error(saved.message||'পাসওয়ার্ড সেভ হয়নি');verifiedToken='';$('newPassword').value='';$('confirmPassword').value='';$('password').value='';$('email').value=$('setupEmail').value.trim();$('setup').classList.add('hidden');$('login').classList.remove('hidden');$('loginMsg').textContent='পাসওয়ার্ড সফলভাবে সেভ হয়েছে। এবার নতুন পাসওয়ার্ড দিয়ে লগইন করুন।';$('setupMsg').textContent=''}catch(e){$('setupMsg').textContent=e.message||'পাসওয়ার্ড সেভ হয়নি। আবার চেষ্টা করুন।'}finally{button.disabled=false;button.textContent='পাসওয়ার্ড সেভ করুন'}};
 start();
 </script>
+<script src="/static/admin-category-qa.js?v=1"></script>
 </body>
 </html>
