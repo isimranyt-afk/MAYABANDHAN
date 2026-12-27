@@ -112,6 +112,20 @@ function closeComingSoon(){
  Object.entries(values).forEach(([id,value])=>{const el=$(id);if(el)el.value=value});
 }
 $('#comingSoonBack')?.addEventListener('click',closeComingSoon);
+/* Keep unsupported app-language choices on the existing Coming Soon screen.
+   Delegate at document level so the header selector is caught even if the
+   header is rebuilt after login or its own handlers are rebound. */
+document.addEventListener('change',event=>{
+ const selector=event.target;
+ if(!selector||selector.id!=='language')return;
+ const selected=selector.value;
+ if(['bn','hi','en'].includes(selected))return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ showComingSoon(selected,'app');
+ selector.value=language;
+},true);
+
 function setSupportedLanguage(selected){
  if(!ACTIVE_LANGUAGES.includes(selected))return;
  if(!['bn','hi','en'].includes(selected)){showComingSoon(selected,'app');$('#language').value=language;$('#authLanguage').value=language;return}
@@ -2321,3 +2335,179 @@ async function bootAuth(){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
  window.mayaRefreshNotifications=()=>refresh(false);
 })();;
+
+
+/* Slim header menu popup controller. */
+(()=>{
+ if(window.mayaHeaderMenuController)return;
+ window.mayaHeaderMenuController=true;
+ const button=document.getElementById('headerMenuButton');
+ const popup=document.getElementById('headerMenuPopup');
+ const faq=document.getElementById('menuFaqButton');
+  const helpSupport=document.getElementById('menuHelpSupportButton');
+ if(!button||!popup)return;
+ const close=()=>{popup.classList.add('hidden');button.setAttribute('aria-expanded','false')};
+ button.setAttribute('aria-haspopup','true');
+ button.setAttribute('aria-expanded','false');
+ button.addEventListener('click',event=>{
+  event.stopPropagation();
+  const opening=popup.classList.contains('hidden');
+  popup.classList.toggle('hidden',!opening);
+  button.setAttribute('aria-expanded',String(opening));
+ });
+ popup.addEventListener('click',event=>event.stopPropagation());
+ document.addEventListener('click',event=>{
+  if(!popup.classList.contains('hidden')&&!popup.contains(event.target)&&event.target!==button)close();
+ });
+ document.addEventListener('keydown',event=>{if(event.key==='Escape')close()});
+ faq?.addEventListener('click',()=>{close()});
+ helpSupport?.addEventListener('click',()=>{close()});
+})();
+
+/* MAYABANDHAN A-to-Z app guide: fully localized Bengali, Hindi and English. */
+(()=>{
+ const modal=document.getElementById('mayaAppGuide'),body=document.getElementById('mayaAppGuideBody'),closeBtn=document.getElementById('mayaAppGuideClose'),faq=document.getElementById('menuFaqButton'),menu=document.getElementById('headerMenuPopup'),menuToggle=document.getElementById('headerMenuButton');
+ if(!modal||!body||!faq)return;
+ const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const guide={
+ bn:{title:'MAYABANDHAN · সম্পূর্ণ ব্যবহার নির্দেশিকা',intro:'বন্ধুত্ব, বাস্তব সদস্যদের সঙ্গে পরিচয়, প্রোফাইল, Live, Story, Quiz, Referral, Subscription ও Payment—কোথায় কী পাবেন এবং কীভাবে ব্যবহার করবেন, ধাপে ধাপে জানুন।',welcome:'MAYABANDHAN-এ স্বাগতম। নিজের ভাষায় মানুষের সঙ্গে পরিচিত হন, বন্ধুত্ব গড়ুন এবং নিরাপদে প্রতিটি সুবিধা ব্যবহার করুন। 💗',steps:[
+ ['১. MAYABANDHAN কী','MAYABANDHAN হলো মানুষের সঙ্গে পরিচিত হওয়া, বন্ধুত্ব, প্রোফাইল, Live, Story, Quiz, Referral এবং সদস্যপদ সুবিধার একটি সামাজিক প্ল্যাটফর্ম।'],
+ ['২. ভাষা নির্বাচন','Language অপশন থেকে বাংলা, हिन्दी অথবা English বেছে নিন। নির্বাচিত ভাষা অনুযায়ী অ্যাপের সমর্থিত লেখা, FAQ এবং Help & Support দেখাবে।'],
+ ['৩. অ্যাকাউন্ট তৈরি ও লগইন','নতুন হলে Create Account বেছে নাম, মোবাইল নম্বর বা ইমেইল দিন, OTP যাচাই করে পাসওয়ার্ড তৈরি করুন। আগে অ্যাকাউন্ট থাকলে Login করুন। পাসওয়ার্ড ভুলে গেলে Forgot Password ব্যবহার করুন।'],
+ ['৪. নিজের প্রোফাইল সাজানো','Profile থেকে নিজের নাম, ছবি, About এবং UID দেখুন। উপলভ্য Edit অপশন দিয়ে পরিচিতি সুন্দরভাবে লিখুন। OTP, পাসওয়ার্ড, UPI PIN বা ব্যাংকের গোপন তথ্য প্রোফাইলে দেবেন না।'],
+ ['৫. নতুন মানুষের সঙ্গে পরিচয়','Home-এর Live বাটনে যান। All তালিকায় বর্তমানে উপলভ্য সদস্যদের প্রোফাইল দেখুন। নাম বা ছবিতে চাপলে প্রোফাইল খুলবে। সদস্যরা যুক্ত হলে তাঁদের প্রকৃত অ্যাকাউন্টের নাম ও প্রোফাইলই দেখানো হবে; উদাহরণ হিসেবে বানানো নামকে বাস্তব সদস্য বলে দেখানো হয় না।'],
+ ['৬. Friend Request ও বন্ধুত্ব','যাঁর সঙ্গে পরিচিত হতে চান তাঁর Profile খুলে Friend Request পাঠান। আপনার কাছে আসা অনুরোধ Notification-এ পাবেন। সেখান থেকে Accept বা Reject করুন। গ্রহণ হলে তিনি আপনার Friend তালিকায় যুক্ত হবেন।'],
+ ['৭. Favorite ও অনলাইন অবস্থা','পছন্দের সদস্যের Profile বা Live তালিকায় Favorite অপশন থাকলে সেটি চাপুন। Favorite ট্যাবে পরে তাঁকে সহজে খুঁজে পাবেন। Online/Offline চিহ্ন সংযোগের অবস্থা বোঝায়; সব সময় তাৎক্ষণিক উপস্থিতির নিশ্চয়তা নয়।'],
+ ['৮. Live Chat ও বার্তার টিক','Live তালিকা থেকে সদস্যের সঙ্গে উপলভ্য Chat খুলুন। এক টিক পাঠানো, দুই টিক পৌঁছানো এবং নীল টিক দেখা হওয়ার অবস্থা বোঝায়—চ্যাট স্ক্রিনের বর্তমান নির্দেশনাই অনুসরণ করুন। কিছু মেসেজিং সুবিধায় Subscription লাগতে পারে।'],
+ ['৯. Voice, Video ও Live','Voice/Video Call বর্তমানে বন্ধ রয়েছে। ভবিষ্যতে সুবিধাটি চালু হলে অ্যাপে তার উপলভ্যতা ও নির্দেশনা দেখানো হবে।'],
+ ['১০. Story ও Status','Profile-এর Story/Status অংশ থেকে উপলভ্য হলে নিজের Story পোস্ট করুন এবং অন্যদের Story দেখুন। পোস্ট করার সময় প্রদর্শিত মেয়াদ ও নিয়ম অনুসরণ করুন। নিজের Story মুছতে Story খুলে Delete অপশন থাকলে ব্যবহার করুন।'],
+ ['১১. Quiz কীভাবে খেলবেন','Home-এর Quiz খুলে পছন্দের বিষয় নির্বাচন করুন। প্রতিটি রাউন্ডে পাঁচটি প্রশ্ন থাকে। সঠিক উত্তরে ৫ পয়েন্ট যোগ হয়। একই প্রশ্নের উত্তর একবারই দেওয়া যায়; রাউন্ড শেষ হলে নতুন প্রশ্নের জন্য স্ক্রিনে দেখানো সময় অপেক্ষা করুন।'],
+ ['১২. Quiz-এর ফ্রি সীমা ও র‍্যাঙ্ক','সব বিষয় মিলিয়ে প্রতিদিন যেকোনো ২টি প্রশ্নের উত্তর ফ্রি। ভারতীয় সময় রাত ১২টায় ফ্রি উত্তর রিসেট হয়। এরপর আনলিমিটেড উত্তর দিতে Subscription লাগে। Quiz দেখা ফ্রি। শীর্ষ ২০০ লিডারবোর্ডে র‍্যাঙ্ক দেখা যায়; মাসের ১ তারিখ রাত ১২টায় পয়েন্ট রিসেট হয়। কমপক্ষে ৫ পয়েন্টসহ শীর্ষ ১০ জন সবুজ যাচাইকরণ টিক পান।'],
+ ['১৩. Referral Link ও Code','Referral পেজে আপনার ব্যক্তিগত Referral Link ও Code পাবেন। Copy Link বা Copy Code চাপুন এবং বন্ধুদের পাঠান। শুধু লিংক খোলা হলে রেফারেল গণনা হয় না; নতুন ব্যবহারকারী আপনার লিংক দিয়ে এসে OTP যাচাই করে অ্যাকাউন্ট খুললে রেফারেল যুক্ত হয়।'],
+ ['১৪. Referral গণনা ও পুরস্কার','প্রতি নতুন অ্যাকাউন্ট একবারই গণনা হয়; নিজের লিংক নিজে ব্যবহার করলে গণনা হয় না। রেফারেল ব্যাজ ও র‍্যাঙ্ক সফল সাইনআপ অনুযায়ী বাড়ে। প্রতি ৩টি সফল পেইড রেফারেলে ১ মাসের ফ্রি Subscription স্বয়ংক্রিয়ভাবে যোগ হয়। শীর্ষ ২০০ তালিকা দেখা যায়; কমপক্ষে ১টি সফল রেফারেল থাকা Top 10 সদস্য Blue Tick পান।'],
+ ['১৫. Membership Tier','সফল Signup-এর সংখ্যা অনুযায়ী স্তর: Starter Member—০, Light Member—১, Superstar Member—৩, Silver—৫, Gold—৮, Diamond—১২, Ultra—১৫, Premium Ultra—১৮, Super Ultra—২০। Referral পেজে আপনার বর্তমান স্তর ও অগ্রগতি দেখুন।'],
+ ['১৬. Free ব্যবহার ও Subscription','Free অ্যাকাউন্টে অ্যাপের বিভাগ দেখা, প্রোফাইল ব্রাউজ এবং সাধারণ Friend Request পাঠানো যায়। দৈনিক ২০টি Character Chat বার্তার সীমা শেষ হলে, Live Chat মেসেজ, Call, Quiz-এর দৈনিক ২টি ফ্রি উত্তরের পর এবং অন্যান্য লক করা সুবিধায় Subscription লাগতে পারে। লক স্ক্রিনে দেখানো শর্তই চূড়ান্ত।'],
+ ['১৭. Subscription Plan ও দাম','বর্তমান প্ল্যান: ১ মাস—₹৯৯ (৩০ দিন); ২ মাস—₹১৭৯ (৬০ দিন); ৩ মাস—₹২৪৯ (৯০ দিন); ৬ মাস—₹৩৯৯ (১৮০ দিন); ১ বছর—₹৪৯৯ (৩৬৫ দিন)। কেনার আগে Subscription স্ক্রিনে দাম ও মেয়াদ আবার মিলিয়ে নিন। যাচাই শেষে প্ল্যান সক্রিয় হলে মেয়াদ শুরু হয়।'],
+ ['১৮. QR Code ও PhonePe/UPI Payment','Subscription খুলে পছন্দের প্ল্যান বেছে নিন। স্ক্রিনে থাকা তিনটি Payment QR-এর মধ্যে সোয়াইপ করে QR বেছে নিতে পারেন; QR ডাউনলোডও করা যায়। PhonePe বা অন্য সমর্থিত UPI অ্যাপ দিয়ে QR স্ক্যান করুন। পেমেন্টের আগে প্রাপকের নাম MAYABANDHAN এবং সঠিক Amount মিলিয়ে নিন।'],
+ ['১৯. Screenshot, UTR ও যাচাই','পেমেন্ট সফল হলে আসল Success স্ক্রিনশটটি Subscription পেজে ফিরে Upload করুন। স্ক্রিনে UTR/Transaction ID চাইলে পেমেন্ট অ্যাপের Transaction Details থেকে দিন। Subscription পেজ খোলার পর ২ ঘণ্টার মধ্যে জমা দিতে হবে। স্ক্রিনশটের Amount ও প্রাপকের নাম মেলানো হয়; এটি ব্যাংকের সরাসরি Settlement নিশ্চয়তা নয়। Pending বা Failed পেমেন্ট সফল ধরে নেবেন না।'],
+ ['২০. Payment সমস্যা ও সহায়তা','Amount না মিললে, স্ক্রিনশট পড়া না গেলে, UTR ভুল হলে বা সময় শেষ হলে Help & Support ব্যবহার করুন। প্রয়োজনে Telegram Support Team-এর সাহায্য নিন। কখনো OTP, UPI PIN বা পাসওয়ার্ড পাঠাবেন না।'],
+ ['২১. Notification ও Official পেজ','Notification বাটনে Friend Request, অ্যাকাউন্ট ও পেমেন্ট-সংক্রান্ত বার্তা দেখুন। MAYABANDHAN Official প্রোফাইল বা Story সাধারণ সদস্যের প্রোফাইল থেকে আলাদা হতে পারে।'],
+ ['২২. App Install, Update ও Logout','Install App দিয়ে সমর্থিত ডিভাইসে Home Screen-এ অ্যাপ যোগ করুন। আপডেট পেতে ইন্টারনেট চালু রেখে অ্যাপ আবার খুলুন। Profile থেকে Logout করলে পরে আবার Login করতে পারবেন। Account Delete স্থায়ী হতে পারে—নিশ্চিত করার আগে সতর্কবার্তা পড়ুন।'],
+ ['২৩. নিরাপদ ব্যবহার','অপরিচিত ব্যক্তিকে টাকা পাঠাবেন না, ব্যক্তিগত নথি প্রকাশ করবেন না এবং OTP, পাসওয়ার্ড বা UPI PIN কারও সঙ্গে শেয়ার করবেন না। সম্মানজনক আচরণ করুন এবং সন্দেহজনক অ্যাকাউন্ট রিপোর্ট করুন।']
+ ]},
+ hi:{title:'MAYABANDHAN · पूरी उपयोग गाइड',intro:'दोस्ती, वास्तविक सदस्यों से परिचय, Profile, Live, Story, Quiz, Referral, Subscription और Payment—हर सुविधा कहाँ मिलेगी और कैसे इस्तेमाल होगी, जानें।',welcome:'MAYABANDHAN में आपका स्वागत है। अपनी भाषा में लोगों से जुड़ें, दोस्ती बनाएँ और सभी सुविधाओं का सुरक्षित उपयोग करें। 💗',steps:[
+ ['१. MAYABANDHAN क्या है','MAYABANDHAN लोगों से मिलने, दोस्ती, Profile, Live, Story, Quiz, Referral और सदस्यता सुविधाओं वाला एक सामाजिक प्लेटफ़ॉर्म है।'],
+ ['२. भाषा चुनें','Language विकल्प में বাংলা, हिन्दी या English चुनें। ऐप का समर्थित टेक्स्ट, FAQ और Help & Support चुनी हुई भाषा में दिखेगा।'],
+ ['३. अकाउंट बनाएँ और Login करें','नए हैं तो Create Account चुनें, नाम और मोबाइल नंबर या ईमेल भरें, OTP सत्यापित करें और पासवर्ड बनाएँ। पहले से अकाउंट है तो Login करें। पासवर्ड भूलने पर Forgot Password चुनें।'],
+ ['४. Profile तैयार करें','Profile में अपना नाम, फोटो, About और UID देखें। उपलब्ध Edit विकल्प से परिचय लिखें। OTP, पासवर्ड, UPI PIN या बैंक की गोपनीय जानकारी साझा न करें।'],
+ ['५. नए लोगों से मिलें','Home पर Live दबाएँ और All सूची में उपलब्ध सदस्यों की Profile देखें। नाम या फोटो पर टैप करके Profile खोलें। सदस्य जुड़ने पर उनके वास्तविक अकाउंट का नाम और Profile दिखेगा; काल्पनिक नामों को वास्तविक सदस्य बताकर नहीं दिखाया जाएगा।'],
+ ['६. Friend Request और दोस्ती','जिससे जुड़ना चाहते हैं उसकी Profile खोलकर Friend Request भेजें। आने वाली रिक्वेस्ट Notification में मिलेगी। वहाँ Accept या Reject चुनें। स्वीकार होने पर वह सदस्य आपकी Friend सूची में जुड़ जाएगा।'],
+ ['७. Favorite और Online स्थिति','पसंदीदा सदस्य की Profile या Live सूची में Favorite विकल्प उपलब्ध हो तो चुनें। बाद में Favorite टैब में उन्हें ढूँढें। Online/Offline संकेत कनेक्शन की स्थिति बताता है, हर समय लाइव उपस्थिति की गारंटी नहीं।'],
+ ['८. Live Chat और टिक','Live सूची से उपलब्ध Chat खोलें। एक टिक भेजे जाने, दो टिक पहुँचने और नीला टिक देखे जाने का संकेत है—चैट स्क्रीन पर दी गई मौजूदा जानकारी देखें। कुछ मैसेजिंग सुविधाओं के लिए Subscription लग सकता है।'],
+ ['९. Voice, Video और Live','Voice/Video कॉल फिलहाल बंद हैं। सुविधा भविष्य में चालू होने पर ऐप में उसकी उपलब्धता और निर्देश दिखेंगे।'],
+ ['१०. Story और Status','Profile के Story/Status भाग से उपलब्ध होने पर Story पोस्ट करें और दूसरों की Story देखें। पोस्ट करते समय दिखाई गई अवधि और नियम मानें। अपनी Story हटाने के लिए Delete विकल्प उपलब्ध हो तो चुनें।'],
+ ['११. Quiz कैसे खेलें','Home से Quiz खोलें और विषय चुनें। हर राउंड में पाँच सवाल होते हैं। सही जवाब पर ५ अंक मिलते हैं। हर सवाल का जवाब एक बार दे सकते हैं; राउंड पूरा होने पर स्क्रीन पर दिखाए गए समय के बाद नया राउंड शुरू करें।'],
+ ['१२. Quiz की मुफ़्त सीमा और रैंक','सभी श्रेणियों को मिलाकर रोज़ कोई भी २ सवाल मुफ़्त हैं। भारतीय समय रात १२ बजे सीमा रीसेट होती है। उसके बाद अनलिमिटेड जवाब के लिए Subscription चाहिए। Quiz देखना मुफ़्त है। Top 200 Leaderboard में रैंक देखें। हर महीने की १ तारीख रात १२ बजे अंक रीसेट होते हैं। कम से कम ५ अंक वाले Top 10 सदस्यों को हरा Verification Tick मिलता है।'],
+ ['१३. Referral Link और Code','Referral पेज पर अपना निजी Referral Link और Code देखें। Copy Link या Copy Code दबाकर दोस्तों को भेजें। केवल लिंक खोलने से Referral नहीं गिना जाता; नया सदस्य आपके लिंक से आकर OTP सत्यापित करके अकाउंट बनाए तभी Referral जुड़ता है।'],
+ ['१४. Referral गिनती और इनाम','हर नया अकाउंट केवल एक बार गिना जाता है; खुद अपना लिंक इस्तेमाल नहीं कर सकते। सफल Signup से बैज और रैंक बढ़ते हैं। हर ३ सफल Paid Referral पर १ महीने का मुफ़्त Subscription अपने-आप जुड़ता है। Top 200 सूची उपलब्ध है; कम से कम १ सफल Referral वाले Top 10 सदस्य Blue Tick पाते हैं।'],
+ ['१५. Membership Tier','सफल Signup की संख्या के अनुसार स्तर: Starter Member—०, Light Member—१, Superstar Member—३, Silver—५, Gold—८, Diamond—१२, Ultra—१५, Premium Ultra—१८ और Super Ultra—२०। Referral पेज पर अपना वर्तमान स्तर और प्रगति देखें।'],
+ ['१६. Free और Subscription','Free अकाउंट में ऐप ब्राउज़ करना, Profile देखना और सामान्य Friend Request भेजना संभव है। रोज़ के २० Character Chat संदेश पूरे होने पर, Live Chat संदेश, Call, Quiz के २ मुफ़्त जवाबों के बाद और अन्य लॉक सुविधाओं के लिए Subscription लग सकता है।'],
+ ['१७. Subscription Plan और कीमत','मौजूदा प्लान: १ महीना—₹९९ (३० दिन); २ महीने—₹१७९ (६० दिन); ३ महीने—₹२४९ (९० दिन); ६ महीने—₹३९९ (१८० दिन); १ साल—₹४९९ (३६५ दिन)। भुगतान से पहले Subscription स्क्रीन पर कीमत और अवधि जाँचें। प्लान सत्यापन के बाद सक्रिय होने पर अवधि शुरू होती है।'],
+ ['१८. QR Code और PhonePe/UPI','Subscription में प्लान चुनें। स्क्रीन पर तीन Payment QR हैं; स्वाइप करके बदलें या QR डाउनलोड करें। PhonePe या किसी समर्थित UPI ऐप से QR स्कैन करें। भुगतान से पहले Payee Name MAYABANDHAN और सही राशि जाँचें।'],
+ ['१९. Screenshot, UTR और Verification','सफल भुगतान के बाद असली Success स्क्रीनशॉट Subscription पेज पर Upload करें। UTR/Transaction ID माँगा जाए तो भुगतान ऐप के Transaction Details से दें। Subscription पेज खोलने के २ घंटे के भीतर सबमिट करें। स्क्रीनशॉट का Amount और Payee Name मिलाया जाता है; यह बैंक से सीधे Settlement की गारंटी नहीं है। Pending या Failed भुगतान सफल न मानें।'],
+ ['२०. Payment समस्या और सहायता','राशि न मिले, स्क्रीनशॉट पढ़ा न जाए, UTR गलत हो या समय समाप्त हो तो Help & Support खोलें। ज़रूरत पर Telegram Support Team से मदद लें। OTP, UPI PIN या पासवर्ड कभी न भेजें।'],
+ ['२१. Notification और Official पेज','Notification में Friend Request, अकाउंट और भुगतान से जुड़े संदेश देखें। MAYABANDHAN Official Profile या Story सामान्य सदस्यों से अलग हो सकती है।'],
+ ['२२. Install, Update और Logout','Install App से समर्थित डिवाइस पर Home Screen में ऐप जोड़ें। अपडेट के लिए इंटरनेट चालू रखकर ऐप दोबारा खोलें। Profile से Logout करें। Account Delete स्थायी हो सकता है—पुष्टि से पहले चेतावनी पढ़ें।'],
+ ['२३. सुरक्षित उपयोग','अनजान व्यक्ति को पैसे न भेजें, निजी दस्तावेज़ सार्वजनिक न करें और OTP, पासवर्ड या UPI PIN साझा न करें। सम्मानजनक व्यवहार करें और संदिग्ध अकाउंट रिपोर्ट करें।']
+ ]},
+ en:{title:'MAYABANDHAN · Complete User Guide',intro:'Learn where to find and how to use friendship, real-member discovery, profiles, Live, Stories, Quiz, Referrals, Subscriptions and Payments.',welcome:'Welcome to MAYABANDHAN. Meet people in your language, build friendships and use every feature safely. 💗',steps:[
+ ['1. What is MAYABANDHAN?','MAYABANDHAN is a social platform for meeting people, making friends, profiles, Live, Stories, Quiz, Referrals and membership features.'],
+ ['2. Choose your language','Choose বাংলা, हिन्दी or English from Language. Supported app text, FAQ and Help & Support follow your selected language.'],
+ ['3. Create an account and log in','Choose Create Account, enter your name and mobile number or email, verify the OTP and create a password. Existing members can log in. Use Forgot Password if needed.'],
+ ['4. Set up your Profile','View your name, photo, About and UID in Profile. Use available Edit options to introduce yourself. Never share an OTP, password, UPI PIN or confidential banking information.'],
+ ['5. Meet new people','Tap Live on Home and browse currently available members in All. Tap a name or photo to open a Profile. As people join, their real account names and profiles appear; invented names are not presented as real members.'],
+ ['6. Friend Requests and friendships','Open a member’s Profile and send a Friend Request. Incoming requests appear in Notifications. Choose Accept or Reject. Once accepted, the member appears in your Friend list.'],
+ ['7. Favorites and online status','Use Favorite on a member’s Profile or Live card when available. Find them later in the Favorite tab. Online/Offline indicates connection status, not guaranteed real-time availability.'],
+ ['8. Live Chat and message ticks','Open an available Chat from the Live list. One tick means sent, two ticks delivered and a blue tick seen, according to the current in-chat legend. Some messaging features may require a Subscription.'],
+ ['9. Voice, Video and Live','Voice/Video calls are currently disabled. If enabled in a future release, the app will show their availability and instructions.'],
+ ['10. Stories and Status','Post a Story from Profile when available and view other members’ Stories. Follow the duration and rules shown while posting. Use Delete on your own Story if available.'],
+ ['11. How to play Quiz','Open Quiz from Home and choose a topic. Each round contains five questions. A correct answer earns 5 points. Each question can be answered once; wait for the on-screen timer before the next round.'],
+ ['12. Quiz free limit and ranking','You can answer any 2 questions free per day across all categories. The allowance resets at 12:00 AM India time. A Subscription provides unlimited answers. Browsing Quiz is free. View the Top 200 Leaderboard. Points reset at 12:00 AM India time on the first day of each month. The Top 10 members with at least 5 points receive a green verification tick.'],
+ ['13. Referral Link and Code','Find your personal Referral Link and Code on the Referral page. Use Copy Link or Copy Code to share them. Opening a link alone does not count; a new member must sign up through your link and verify their account by OTP.'],
+ ['14. Referral counting and rewards','Each new account counts once; self-referrals do not count. Successful signups increase referral badges and rank. Every 3 successful paid referrals automatically earn 1 free month of Subscription. The Top 200 leaderboard is available; Top 10 members with at least 1 successful referral receive a Blue Tick.'],
+ ['15. Membership tiers','Tier thresholds by successful signups: Starter Member—0, Light Member—1, Superstar Member—3, Silver—5, Gold—8, Diamond—12, Ultra—15, Premium Ultra—18 and Super Ultra—20. Track your current tier and progress on the Referral page.'],
+ ['16. Free access and Subscription','Free members can browse the app, view profiles and send ordinary Friend Requests. A Subscription may be needed after the daily 20 Character Chat messages, for Live Chat messaging, Calls, Quiz answers after the 2 free daily answers, and other locked features.'],
+ ['17. Subscription plans and prices','Current plans: 1 month—₹99 (30 days); 2 months—₹179 (60 days); 3 months—₹249 (90 days); 6 months—₹399 (180 days); 1 year—₹499 (365 days). Recheck the price and duration on the Subscription screen before paying. The term starts when the plan is activated after verification.'],
+ ['18. QR Code and PhonePe/UPI payment','Choose a plan in Subscription. Three payment QR codes are available; swipe to switch or download a QR. Scan using PhonePe or another supported UPI app. Confirm the payee name MAYABANDHAN and exact amount before paying.'],
+ ['19. Screenshot, UTR and verification','After a successful payment, upload the original Success screenshot on the Subscription page. If requested, enter the UTR/Transaction ID from your payment app’s Transaction Details. Submit within 2 hours after opening the Subscription page. Screenshot amount and payee are checked; this is not direct bank-settlement confirmation. Pending or Failed payments are not successful.'],
+ ['20. Payment issues and support','If the amount does not match, the screenshot cannot be read, the UTR is incorrect or the time window expires, open Help & Support. Contact the Telegram Support Team if needed. Never send an OTP, UPI PIN or password.'],
+ ['21. Notifications and Official page','Use Notifications for Friend Requests and account or payment notices. The MAYABANDHAN Official Profile or Story may appear separately from regular member profiles.'],
+ ['22. Install, update and logout','Use Install App to add MAYABANDHAN to your supported device’s Home Screen. Reopen the app with an internet connection to receive updates. Log out from Profile. Account deletion may be permanent; read the warning first.'],
+ ['23. Stay safe','Do not send money to strangers or publish private documents. Never share OTPs, passwords or UPI PINs. Treat others respectfully and report suspicious accounts.']
+ ]}
+ }; function render(){
+  const selected=document.getElementById('language')?.value;const saved=(()=>{try{return localStorage.getItem('maya_language')}catch(e){return ''}})();const lang=['bn','hi','en'].includes(selected)?selected:(['bn','hi','en'].includes(saved)?saved:(['bn','hi','en'].includes(window.language)?window.language:(typeof language!=='undefined'&&['bn','hi','en'].includes(language)?language:'bn')));
+  const data=guide[lang]||guide.bn;
+  document.getElementById('mayaAppGuideTitle').textContent=data.title;
+  body.innerHTML='<p class="maya-guide-intro">'+esc(data.intro)+'</p>'+data.steps.map(s=>'<article class="maya-guide-step"><h3>'+esc(s[0])+'</h3><p>'+esc(s[1])+'</p></article>').join('')+'<section class="maya-guide-welcome"><h3>'+(lang==='bn'?'💗 MAYABANDHAN পরিবারের পক্ষ থেকে':lang==='hi'?'💗 MAYABANDHAN परिवार की ओर से':'💗 A message from the MAYABANDHAN family')+'</h3><p>'+esc(data.welcome)+'</p></section>';
+  const showcase=document.createElement('section');showcase.className='maya-guide-member-showcase';
+  const showcaseTitle=lang==='bn'?'সদস্যদের পরিচিতি':lang==='hi'?'सदस्यों से परिचय':'Meet members';
+  const showcaseHint=lang==='bn'?'এখানে প্রকৃত MAYABANDHAN সদস্যদের প্রোফাইল থেকেই নাম ও পরিচিতি দেখানো হয়। সদস্যদের আগ্রহ অনুযায়ী বিভাগে সাজানো হবে।':lang==='hi'?'यहाँ वास्तविक MAYABANDHAN सदस्यों की Profile से नाम और परिचय दिखाए जाते हैं। उनकी रुचि के अनुसार श्रेणियाँ बनाई जाती हैं।':'Names and introductions come only from real MAYABANDHAN member profiles and are grouped by interests where their About details allow.';
+  const sh=document.createElement('h3');sh.textContent=showcaseTitle;const hint=document.createElement('p');hint.textContent=showcaseHint;showcase.append(sh,hint);
+  const waiting=document.createElement('p');waiting.textContent=lang==='bn'?'সদস্যদের পরিচিতি লোড হচ্ছে…':lang==='hi'?'सदस्यों की जानकारी लोड हो रही है…':'Loading member profiles…';showcase.append(waiting);body.append(showcase);
+  (async()=>{
+   try{
+    const response=await fetch('/api/live/users?language='+encodeURIComponent(lang),{credentials:'same-origin',headers:{'Accept':'application/json'}});
+    if(!response.ok)throw new Error('members unavailable');
+    const payload=await response.json();
+    const members=(payload.users||[]).filter(u=>u&&!u.is_official&&u.id&&u.id!==payload.me?.id&&u.name).slice(0,20);
+    const profiles=await Promise.all(members.map(async u=>{try{const r=await fetch('/api/profile/'+encodeURIComponent(u.id),{credentials:'same-origin',headers:{'Accept':'application/json'}});if(!r.ok)return {...u,about:''};const p=await r.json();return {...u,...p}}catch(e){return {...u,about:''}}}));
+    const groups=lang==='bn'?[
+     ['বন্ধুত্ব ও আড্ডা',['বন্ধু','বন্ধুত্ব','আড্ডা','গল্প','কথা','friend','chat']],
+     ['পড়াশোনা ও জ্ঞান',['পড়াশোনা','শিক্ষা','পড়ি','বই','study','education','learn']],
+     ['গান, শিল্প ও সৃজনশীলতা',['গান','সঙ্গীত','আঁকা','শিল্প','নাচ','music','art','dance']],
+     ['ভ্রমণ ও প্রকৃতি',['ভ্রমণ','ঘুরতে','প্রকৃতি','ভ্রমণপ্রিয়','travel','nature']]
+    ]:lang==='hi'?[
+     ['दोस्ती और बातचीत',['दोस्त','दोस्ती','बातचीत','कहानी','friend','chat']],
+     ['पढ़ाई और ज्ञान',['पढ़ाई','शिक्षा','किताब','अध्ययन','study','education','learn']],
+     ['संगीत, कला और रचनात्मकता',['गाना','संगीत','चित्र','कला','नृत्य','music','art','dance']],
+     ['यात्रा और प्रकृति',['यात्रा','घूमना','प्रकृति','travel','nature']]
+    ]:[
+     ['Friendship and conversation',['friend','friendship','chat','story','conversation']],
+     ['Study and learning',['study','education','book','learning','knowledge']],
+     ['Music, art and creativity',['music','sing','art','dance','draw','creative']],
+     ['Travel and nature',['travel','nature','trip','hiking','explore']]
+    ];
+    showcase.replaceChildren(sh,hint);
+    if(!profiles.length){const empty=document.createElement('p');empty.textContent=lang==='bn'?'এখনো অন্য কোনো সদস্যের প্রোফাইল পাওয়া যায়নি। নতুন সদস্য যুক্ত হলে তাঁদের প্রকৃত নাম এখানে দেখা যাবে।':lang==='hi'?'अभी किसी अन्य सदस्य की Profile उपलब्ध नहीं है। नए सदस्य जुड़ने पर उनके वास्तविक नाम यहाँ दिखेंगे।':'No other member profiles are available yet. Real member names will appear here as people join.';showcase.append(empty);return}
+    for(const [title,keys] of groups){
+     const matched=profiles.filter(u=>keys.some(k=>(String(u.about||'')+' '+String(u.name||'')).toLocaleLowerCase().includes(k.toLocaleLowerCase()))).slice(0,5);
+     const section=document.createElement('div');section.className='maya-guide-member-group';const heading=document.createElement('h4');heading.textContent=title;section.append(heading);
+     if(!matched.length){const empty=document.createElement('p');empty.textContent=lang==='bn'?'এই আগ্রহের বিভাগে এখনো পর্যাপ্ত সদস্যের পরিচিতি নেই।':lang==='hi'?'इस रुचि श्रेणी में अभी पर्याप्त सदस्य परिचय उपलब्ध नहीं हैं।':'There are not enough member introductions in this interest group yet.';section.append(empty)}
+     else matched.forEach(u=>{const card=document.createElement('article');card.className='maya-guide-member-card';const name=document.createElement('strong');name.textContent=u.name;const praise=document.createElement('p');praise.textContent=lang==='bn'?'নিজের পরিচিতি ও আগ্রহ সুন্দরভাবে তুলে ধরেছেন।':lang==='hi'?'इन्होंने अपना परिचय और रुचियाँ बहुत अच्छे से साझा की हैं।':'They have shared their introduction and interests thoughtfully.';const about=document.createElement('p');about.textContent=String(u.about||'').trim()||(lang==='bn'?'প্রোফাইল দেখে পরিচিত হন এবং ভালো লাগলে Friend Request পাঠান।':lang==='hi'?'Profile देखकर परिचय करें और पसंद आने पर Friend Request भेजें।':'View the profile and send a Friend Request if you would like to connect.');card.append(name,praise,about);section.append(card)});
+     showcase.append(section);
+    }
+   }catch(e){const msg=document.createElement('p');msg.textContent=lang==='bn'?'সদস্যদের পরিচিতি এই মুহূর্তে লোড করা যাচ্ছে না। পরে আবার দেখুন।':lang==='hi'?'सदस्यों की जानकारी अभी लोड नहीं हो सकी। बाद में फिर देखें।':'Member profiles could not be loaded right now. Please try again later.';showcase.replaceChildren(sh,hint,msg)}
+  })();
+  const showcaseStyle=document.createElement('style');showcaseStyle.textContent='.maya-guide-member-showcase{margin:14px 0;padding:14px;border:1px solid #e7b3d633;border-radius:16px;background:#ffffff09}.maya-guide-member-showcase>h3{margin:0 0 6px;color:#ffd3eb}.maya-guide-member-showcase>p{font-size:12px;line-height:1.7;color:#eee3f0}.maya-guide-member-group{margin-top:12px;padding-top:10px;border-top:1px solid #ffffff20}.maya-guide-member-group h4{margin:0 0 8px;color:#f5c9e4}.maya-guide-member-card{margin:7px 0;padding:10px;border-radius:10px;background:#ffffff0b}.maya-guide-member-card strong{color:#fff}.maya-guide-member-card p,.maya-guide-member-group>p{margin:4px 0 0;font-size:12px;line-height:1.65;color:#eee3f0}';if(!document.getElementById('mayaGuideMemberStyle')){showcaseStyle.id='mayaGuideMemberStyle';document.head.append(showcaseStyle)}
+
+ }
+ function open(){
+  render();
+  modal.classList.remove('hidden');
+  if(menu){menu.classList.add('hidden');menuToggle?.setAttribute('aria-expanded','false')}
+  document.body.style.overflow='hidden';
+  closeBtn?.focus();
+ }
+ function close(){
+  modal.classList.add('hidden');
+  document.body.style.overflow='';
+  if(menu){menu.classList.add('hidden');menuToggle?.setAttribute('aria-expanded','false')}
+  faq?.focus();
+ }
+ faq.addEventListener('click',open);
+ closeBtn?.addEventListener('click',close);
+ modal.addEventListener('click',e=>{e.stopPropagation();if(e.target===modal)close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.classList.contains('hidden'))close()});
+ window.mayaRenderAppGuide=render;
+})();
