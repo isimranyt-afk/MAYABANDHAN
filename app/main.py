@@ -6647,10 +6647,64 @@ def _generated_quiz_questions():
     return result
 
 
+
+
+_QUIZ_CATEGORY_BANK = {
+'logic_lab':('যুক্তি ও বিশ্লেষণ','तर्क और विश्लेषण','Logic & Analysis',
+'একটি ধারার পরের সংখ্যা কোনটি: ২, ৪, ৮, ১৬, ?','अगली संख्या क्या है: २, ४, ८, १६, ?','What is the next number: 2, 4, 8, 16, ?',['৩২','২৪','৩০','২০'],['३२','२४','३०','२०'],['32','24','30','20'],0),
+'science_frontier':('বিজ্ঞান ও আবিষ্কার','विज्ञान और खोज','Science & Discovery',
+'সমুদ্রপৃষ্ঠে বিশুদ্ধ পানি সাধারণত কত ডিগ্রি সেলসিয়াসে ফুটে?','समुद्र तल पर शुद्ध पानी सामान्यतः कितने डिग्री सेल्सियस पर उबलता है?','At sea level, at what temperature does pure water usually boil in Celsius?',['১০০','৯০','৮০','১২০'],['१००','९०','८०','१२०'],['100','90','80','120'],0),
+'world_history':('ইতিহাস ও সভ্যতা','इतिहास और सभ्यताएँ','History & Civilizations',
+'প্রাচীন মিশরের পিরামিডগুলো মূলত কী হিসেবে নির্মিত হয়েছিল?','प्राचीन मिस्र के पिरामिड मुख्यतः किस रूप में बनाए गए थे?','What were the pyramids of ancient Egypt primarily built as?',['সমাধি','বাজার','বিদ্যালয়','বন্দর'],['मकबरे','बाज़ार','विद्यालय','बंदरगाह'],['Tombs','Markets','Schools','Ports'],0),
+'world_geography':('ভূগোল ও বিশ্ব','भूगोल और विश्व','Geography & World',
+'পৃথিবীর বৃহত্তম মহাসাগর কোনটি?','पृथ्वी का सबसे बड़ा महासागर कौन-सा है?','Which is the largest ocean on Earth?',['প্রশান্ত মহাসাগর','আটলান্টিক মহাসাগর','ভারত মহাসাগর','আর্কটিক মহাসাগর'],['प्रशांत महासागर','अटलांटिक महासागर','हिंद महासागर','आर्कटिक महासागर'],['Pacific Ocean','Atlantic Ocean','Indian Ocean','Arctic Ocean'],0),
+'math_challenge':('গণিত ও সংখ্যা','गणित और संख्याएँ','Mathematics & Numbers',
+'একটি সংখ্যার ২৫% যদি ২০ হয়, সংখ্যাটি কত?','किसी संख्या का २५% यदि २० है, तो संख्या कितनी है?','If 25% of a number is 20, what is the number?',['৮০','৬০','১০০','৪০'],['८०','६०','१००','४०'],['80','60','100','40'],0),
+'space_quest':('মহাকাশ ও জ্যোতির্বিজ্ঞান','अंतरिक्ष और खगोल','Space & Astronomy',
+'সৌরজগতের সবচেয়ে বড় গ্রহ কোনটি?','सौरमंडल का सबसे बड़ा ग्रह कौन-सा है?','Which is the largest planet in our solar system?',['বৃহস্পতি','শনি','পৃথিবী','মঙ্গল'],['बृहस्पति','शनि','पृथ्वी','मंगल'],['Jupiter','Saturn','Earth','Mars'],0),
+'life_science':('জীববিজ্ঞান ও প্রকৃতি','जीवविज्ञान और प्रकृति','Biology & Nature',
+'উদ্ভিদ সালোকসংশ্লেষণের সময় কোন গ্যাস গ্রহণ করে?','पौधे प्रकाश संश्लेषण के दौरान कौन-सी गैस लेते हैं?','Which gas do plants absorb during photosynthesis?',['কার্বন ডাই-অক্সাইড','অক্সিজেন','নাইট্রোজেন','হাইড্রোজেন'],['कार्बन डाइऑक्साइड','ऑक्सीजन','नाइट्रोजन','हाइड्रोजन'],['Carbon dioxide','Oxygen','Nitrogen','Hydrogen'],0),
+'language_literature':('সাহিত্য ও ভাষা','साहित्य और भाषा','Literature & Language',
+'বাংলা বর্ণমালায় স্বরবর্ণের সংখ্যা কত?','बांग्ला वर्णमाला में स्वरवर्णों की संख्या कितनी है?','How many vowel letters are traditionally counted in the Bengali alphabet?',['১১','৭','৯','১৩'],['११','७','९','१३'],['11','7','9','13'],0),
+'technology_cyber':('প্রযুক্তি ও কম্পিউটার','तकनीक और कंप्यूटिंग','Technology & Computing',
+'কম্পিউটারের CPU-কে সাধারণত কী বলা হয়?','कंप्यूटर के CPU को आमतौर पर क्या कहा जाता है?','What is the CPU commonly called?',['কম্পিউটারের মস্তিষ্ক','স্থায়ী মেমোরি','গ্রাফিক্স স্ক্রিন','বিদ্যুৎ সরবরাহ'],['कंप्यूटर का दिमाग','स्थायी मेमोरी','ग्राफ़िक्स स्क्रीन','बिजली की आपूर्ति'],['The computer’s brain','Permanent memory','Graphics screen','Power supply'],0),
+'mystery_reasoning':('রহস্য ও কঠিন ধাঁধা','रहस्य और कठिन पहेलियाँ','Mystery & Riddles',
+'দুই বাবা ও দুই ছেলে তিনটি আম ভাগ করে প্রত্যেকে একটি করে পেল। কীভাবে?','दो पिता और दो बेटों ने तीन आम बाँटे और हर एक को एक मिला। कैसे?','Two fathers and two sons shared three mangoes, one each. How?',['তারা তিন প্রজন্মের তিনজন','একজন আম খায়নি','একটি আম কাটা হয়েছিল','ভাগ সমান ছিল না'],['वे तीन पीढ़ियों के तीन लोग थे','एक ने आम नहीं खाया','एक आम काटा गया था','बँटवारा बराबर नहीं था'],['They were three people across three generations','One did not eat','One mango was cut','The shares were unequal'],0)
+};
+const _QUIZ_CATEGORY_IDS=Object.keys(_QUIZ_CATEGORY_BANK);
+function _generated_category_quiz_questions(){
+ const moments=[['সকালে','सुबह','in the morning'],['দুপুরে','दोपहर में','at noon'],['বিকেলে','शाम को','in the afternoon'],['রাতে','रात में','at night'],['ছুটির দিনে','छुट्टी के दिन','on a day off'],['ভ্রমণের সময়','यात्रा के समय','while travelling'],['ক্লাসে','कक्षा में','in class'],['বন্ধুদের সঙ্গে','दोस्तों के साथ','with friends'],['বাড়িতে','घर पर','at home'],['নতুন কিছু শেখার সময়','कुछ नया सीखते समय','while learning something new']];
+ const places=[['লাইব্রেরিতে','पुस्तकालय में','in a library'],['পার্কে','पार्क में','in a park'],['ক্যাম্পাসে','कैंपस में','on campus'],['বাড়ির ছাদে','घर की छत पर','on a rooftop'],['অনলাইন কুইজে','ऑनलाइन क्विज़ में','in an online quiz'],['ভ্রমণপথে','सफ़र में','on a journey'],['বিজ্ঞানাগারে','प्रयोगशाला में','in a laboratory'],['খেলার মাঠে','खेल के मैदान में','on a playground'],['বইয়ের দোকানে','किताबों की दुकान में','in a bookshop'],['দলীয় আলোচনায়','समूह चर्चा में','in a group discussion']];
+ const result=[];
+ for(const category of _QUIZ_CATEGORY_IDS){
+  const b=_QUIZ_CATEGORY_BANK[category];
+  for(let i=0;i<120;i++){
+   const a=moments[i%10],p=places[Math.floor(i/10)%10];
+   const bn=a[0]+' '+p[0]+' এই প্রশ্নটি ভাবো: '+b[3];
+   const hi=a[1]+' '+p[1]+' इस सवाल पर सोचें: '+b[4];
+   const en='Think about this question '+a[2]+' '+p[2]+': '+b[5];
+   result.push([category,bn,hi,en,b[6],b[7],b[8],b[9],i]);
+  }
+ }
+ return result;
+}
+function _quiz_category_cycle(category,now=None){
+ cycle,remaining=_quiz_cycle(now)
+ return cycle,remaining
+}
+
 def _ensure_quiz_schema(c,seed_bank=True):
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_questions(
       id TEXT PRIMARY KEY, category TEXT NOT NULL, text_bn TEXT NOT NULL, text_hi TEXT NOT NULL, text_en TEXT NOT NULL,
       options_bn TEXT NOT NULL, options_hi TEXT NOT NULL, options_en TEXT NOT NULL, correct_index INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1)""")
+
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_category_rounds(
+      category TEXT NOT NULL, cycle_id INTEGER NOT NULL, question_ids TEXT NOT NULL, created REAL NOT NULL,
+      PRIMARY KEY(category,cycle_id))""")
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_category_answers(
+      user_id TEXT NOT NULL, category TEXT NOT NULL, cycle_id INTEGER NOT NULL, question_id TEXT NOT NULL,
+      choice INTEGER NOT NULL, correct INTEGER NOT NULL, created REAL NOT NULL,
+      PRIMARY KEY(user_id,category,cycle_id,question_id))""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_scores(user_id TEXT PRIMARY KEY, points INTEGER NOT NULL DEFAULT 0, updated REAL NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_monthly_scores(
       user_id TEXT NOT NULL, month_key TEXT NOT NULL, points INTEGER NOT NULL DEFAULT 0,
@@ -6769,6 +6823,23 @@ def _ensure_quiz_schema(c,seed_bank=True):
         c.executemany('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',fingerprint_rows)
         c.executemany('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO NOTHING',question_rows)
         c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('generated_bank_month_24000_v2',?)",(time.time(),))
+
+    category_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='category_bank_v1'").fetchone()
+    if not category_marker:
+        category_rows=[]; category_fingerprints=[]
+        for q in _generated_category_quiz_questions():
+            category,bn,hi,en,ob,oh,oe,correct,index=q
+            fingerprint=hashlib.sha256(norm(en).encode('utf-8')).hexdigest()
+            qid='qc'+fingerprint[:24]
+            order=list(range(4)); random.Random('maya-category-'+category+'-'+str(index)).shuffle(order)
+            opts=[[items[k] for k in order] for items in (ob,oh,oe)]
+            randomized_correct=order.index(int(correct))
+            category_fingerprints.append((fingerprint,qid))
+            category_rows.append((qid,category,bn,hi,en,json.dumps(opts[0],ensure_ascii=False),
+                json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),randomized_correct))
+        c.executemany('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',category_fingerprints)
+        c.executemany('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO NOTHING',category_rows)
+        c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('category_bank_v1',?)",(time.time(),))
     c.commit()
 
 def _quiz_cycle(now=None):
@@ -6990,6 +7061,87 @@ async def submit_quiz_answer(user_id:str,request:Request):
     correct_answer=options[int(row['correct_index'])]
     c.close()
     return {'ok':True,'correct':correct,'correct_index':int(row['correct_index']),'correct_answer':correct_answer,'points':int(score['points'] or 0),'seconds_remaining':remaining}
+
+@app.get('/api/quiz/{user_id}/category/{category}')
+def get_quiz_category_questions(user_id:str,category:str,request:Request):
+    require_user(request,user_id)
+    if category not in _QUIZ_CATEGORY_IDS: raise HTTPException(404,'Unknown quiz category')
+    lang=request.query_params.get('language','en')
+    lang=lang if lang in ('bn','hi','en') else 'en'
+    c=db();_ensure_quiz_schema(c,seed_bank=False)
+    cycle,remaining=_quiz_cycle()
+    lock_id=2026122600+_QUIZ_CATEGORY_IDS.index(category)
+    if postgres_enabled(): c.execute('SELECT pg_advisory_xact_lock(?)',(lock_id,))
+    else: c.execute('BEGIN IMMEDIATE')
+    existing=c.execute('SELECT question_ids FROM quiz_category_rounds WHERE category=? AND cycle_id=?',(category,cycle)).fetchone()
+    if existing:
+        try: chosen=[str(x) for x in json.loads(existing['question_ids'])]
+        except Exception: chosen=[]
+    else:
+        month_key=_quiz_month_key()
+        eligible=c.execute("""SELECT q.id FROM quiz_questions q
+            LEFT JOIN quiz_question_month_usage u ON u.question_id=q.id AND u.month_key=?
+            WHERE q.active=1 AND q.category=? AND u.question_id IS NULL ORDER BY q.id""",(month_key,category)).fetchall()
+        ids=[str(x['id']) for x in eligible]
+        chosen=sorted(random.Random(str(cycle)+category).sample(ids,5)) if len(ids)>=5 else []
+        c.execute('INSERT INTO quiz_category_rounds(category,cycle_id,question_ids,created) VALUES(?,?,?,?) ON CONFLICT(category,cycle_id) DO NOTHING',
+            (category,cycle,json.dumps(chosen,separators=(',',':')),time.time()))
+        saved=c.execute('SELECT question_ids FROM quiz_category_rounds WHERE category=? AND cycle_id=?',(category,cycle)).fetchone()
+        try: chosen=[str(x) for x in json.loads(saved['question_ids'])] if saved else []
+        except Exception: chosen=[]
+        for qid in chosen:
+            c.execute("""INSERT INTO quiz_question_month_usage(question_id,month_key,cycle_id)
+                VALUES(?,?,?) ON CONFLICT(question_id,month_key) DO NOTHING""",(qid,month_key,cycle))
+    if not chosen:
+        c.commit(); c.close()
+        raise HTTPException(503,'Category question bank is preparing a new round.')
+    marks=','.join(['?']*len(chosen))
+    rows=c.execute('SELECT id,text_bn,text_hi,text_en,options_bn,options_hi,options_en FROM quiz_questions WHERE id IN ('+marks+')',tuple(chosen)).fetchall()
+    by_id={str(x['id']):x for x in rows}; ordered=[by_id[x] for x in chosen if x in by_id]
+    answers=c.execute('SELECT question_id,choice,correct FROM quiz_category_answers WHERE user_id=? AND category=? AND cycle_id=?',(user_id,category,cycle)).fetchall()
+    amap={str(x['question_id']):x for x in answers}
+    textcol,optscol={'bn':('text_bn','options_bn'),'hi':('text_hi','options_hi'),'en':('text_en','options_en')}[lang]
+    questions=[{'id':r['id'],'text':r[textcol],'options':json.loads(r[optscol]),
+        'answered':r['id'] in amap,'was_correct':bool(amap[r['id']]['correct']) if r['id'] in amap else False}
+        for r in ordered]
+    next_index=next((i for i,q in enumerate(questions) if not q['answered']),len(questions))
+    score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
+    c.commit();c.close()
+    return {'questions':questions,'points':int(score['points'] or 0) if score else 0,'cycle_id':cycle,
+        'seconds_remaining':remaining,'next_index':next_index,'category':category,'bank_shortage':False}
+
+@app.post('/api/quiz/{user_id}/category/{category}/answer')
+async def submit_quiz_category_answer(user_id:str,category:str,request:Request):
+    require_user(request,user_id)
+    if category not in _QUIZ_CATEGORY_IDS: raise HTTPException(404,'Unknown quiz category')
+    gate=db(); sub=gate.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(user_id,)).fetchone(); gate.close()
+    if not sub or float(sub['expires_at'] or 0)<=time.time(): raise HTTPException(402,'Quiz খেলতে Subscription নিন।')
+    try: payload=await request.json(); qid=payload.get('question_id',''); choice=payload.get('choice',-1); cycle_id=payload.get('cycle_id',-1)
+    except Exception: raise HTTPException(400,'Invalid answer')
+    if not isinstance(qid,str) or not qid or isinstance(choice,bool) or not isinstance(choice,int) or isinstance(cycle_id,bool) or not isinstance(cycle_id,int):
+        raise HTTPException(400,'Invalid answer')
+    current,remaining=_quiz_cycle()
+    if cycle_id!=current: raise HTTPException(409,'This quiz round has ended. New questions are ready.')
+    c=db();_ensure_quiz_schema(c,seed_bank=False)
+    round_row=c.execute('SELECT question_ids FROM quiz_category_rounds WHERE category=? AND cycle_id=?',(category,current)).fetchone()
+    try: allowed=set(json.loads(round_row['question_ids'])) if round_row else set()
+    except Exception: allowed=set()
+    if qid not in allowed: c.close(); raise HTTPException(403,'Question is not in this category round.')
+    row=c.execute('SELECT correct_index,options_bn,options_hi,options_en FROM quiz_questions WHERE id=? AND category=? AND active=1',(qid,category)).fetchone()
+    if not row: c.close(); raise HTTPException(404,'Question not found')
+    if choice<0 or choice>=4: c.close(); raise HTTPException(400,'Invalid option')
+    inserted=c.execute('INSERT INTO quiz_category_answers(user_id,category,cycle_id,question_id,choice,correct,created) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id,category,cycle_id,question_id) DO NOTHING',
+        (user_id,category,current,qid,choice,int(choice==int(row['correct_index'])),time.time()))
+    if inserted.rowcount!=1: c.close(); raise HTTPException(409,'You have already answered this question.')
+    correct=choice==int(row['correct_index']); now=time.time(); month_key=_quiz_month_key(now)
+    c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated',
+        (user_id,month_key,5 if correct else 0,now))
+    score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,month_key)).fetchone()
+    options=json.loads(row[{'bn':'options_bn','hi':'options_hi','en':'options_en'}.get(payload.get('language','en'),'options_en')])
+    c.commit();c.close()
+    return {'ok':True,'correct':correct,'correct_index':int(row['correct_index']),'correct_answer':options[int(row['correct_index'])],
+        'points':int(score['points'] or 0),'seconds_remaining':remaining}
+
 @app.get('/api/quiz/{user_id}/activities')
 def get_quiz_activities(user_id:str,request:Request):
     require_user(request,user_id)
