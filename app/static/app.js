@@ -2449,6 +2449,47 @@ async function bootAuth(){
   const data=guide[lang]||guide.bn;
   document.getElementById('mayaAppGuideTitle').textContent=data.title;
   body.innerHTML='<p class="maya-guide-intro">'+esc(data.intro)+'</p>'+data.steps.map(s=>'<article class="maya-guide-step"><h3>'+esc(s[0])+'</h3><p>'+esc(s[1])+'</p></article>').join('')+'<section class="maya-guide-welcome"><h3>'+(lang==='bn'?'💗 MAYABANDHAN পরিবারের পক্ষ থেকে':lang==='hi'?'💗 MAYABANDHAN परिवार की ओर से':'💗 A message from the MAYABANDHAN family')+'</h3><p>'+esc(data.welcome)+'</p></section>';
+  const showcase=document.createElement('section');showcase.className='maya-guide-member-showcase';
+  const showcaseTitle=lang==='bn'?'সদস্যদের পরিচিতি':lang==='hi'?'सदस्यों से परिचय':'Meet members';
+  const showcaseHint=lang==='bn'?'এখানে প্রকৃত MAYABANDHAN সদস্যদের প্রোফাইল থেকেই নাম ও পরিচিতি দেখানো হয়। সদস্যদের আগ্রহ অনুযায়ী বিভাগে সাজানো হবে।':lang==='hi'?'यहाँ वास्तविक MAYABANDHAN सदस्यों की Profile से नाम और परिचय दिखाए जाते हैं। उनकी रुचि के अनुसार श्रेणियाँ बनाई जाती हैं।':'Names and introductions come only from real MAYABANDHAN member profiles and are grouped by interests where their About details allow.';
+  const sh=document.createElement('h3');sh.textContent=showcaseTitle;const hint=document.createElement('p');hint.textContent=showcaseHint;showcase.append(sh,hint);
+  const waiting=document.createElement('p');waiting.textContent=lang==='bn'?'সদস্যদের পরিচিতি লোড হচ্ছে…':lang==='hi'?'सदस्यों की जानकारी लोड हो रही है…':'Loading member profiles…';showcase.append(waiting);body.append(showcase);
+  (async()=>{
+   try{
+    const response=await fetch('/api/live/users?language='+encodeURIComponent(lang),{credentials:'same-origin',headers:{'Accept':'application/json'}});
+    if(!response.ok)throw new Error('members unavailable');
+    const payload=await response.json();
+    const members=(payload.users||[]).filter(u=>u&&!u.is_official&&u.id&&u.name).slice(0,40);
+    const profiles=await Promise.all(members.map(async u=>{try{const r=await fetch('/api/profile/'+encodeURIComponent(u.id),{credentials:'same-origin',headers:{'Accept':'application/json'}});if(!r.ok)return {...u,about:''};const p=await r.json();return {...u,...p}}catch(e){return {...u,about:''}}}));
+    const groups=lang==='bn'?[
+     ['বন্ধুত্ব ও আড্ডা',['বন্ধু','বন্ধুত্ব','আড্ডা','গল্প','কথা','friend','chat']],
+     ['পড়াশোনা ও জ্ঞান',['পড়াশোনা','শিক্ষা','পড়ি','বই','study','education','learn']],
+     ['গান, শিল্প ও সৃজনশীলতা',['গান','সঙ্গীত','আঁকা','শিল্প','নাচ','music','art','dance']],
+     ['ভ্রমণ ও প্রকৃতি',['ভ্রমণ','ঘুরতে','প্রকৃতি','ভ্রমণপ্রিয়','travel','nature']]
+    ]:lang==='hi'?[
+     ['दोस्ती और बातचीत',['दोस्त','दोस्ती','बातचीत','कहानी','friend','chat']],
+     ['पढ़ाई और ज्ञान',['पढ़ाई','शिक्षा','किताब','अध्ययन','study','education','learn']],
+     ['संगीत, कला और रचनात्मकता',['गाना','संगीत','चित्र','कला','नृत्य','music','art','dance']],
+     ['यात्रा और प्रकृति',['यात्रा','घूमना','प्रकृति','travel','nature']]
+    ]:[
+     ['Friendship and conversation',['friend','friendship','chat','story','conversation']],
+     ['Study and learning',['study','education','book','learning','knowledge']],
+     ['Music, art and creativity',['music','sing','art','dance','draw','creative']],
+     ['Travel and nature',['travel','nature','trip','hiking','explore']]
+    ];
+    showcase.replaceChildren(sh,hint);
+    if(!profiles.length){const empty=document.createElement('p');empty.textContent=lang==='bn'?'এখনো অন্য কোনো সদস্যের প্রোফাইল পাওয়া যায়নি। নতুন সদস্য যুক্ত হলে তাঁদের প্রকৃত নাম এখানে দেখা যাবে।':lang==='hi'?'अभी किसी अन्य सदस्य की Profile उपलब्ध नहीं है। नए सदस्य जुड़ने पर उनके वास्तविक नाम यहाँ दिखेंगे।':'No other member profiles are available yet. Real member names will appear here as people join.';showcase.append(empty);return}
+    for(const [title,keys] of groups){
+     const matched=profiles.filter(u=>keys.some(k=>(String(u.about||'')+' '+String(u.name||'')).toLocaleLowerCase().includes(k.toLocaleLowerCase()))).slice(0,5);
+     const section=document.createElement('div');section.className='maya-guide-member-group';const heading=document.createElement('h4');heading.textContent=title;section.append(heading);
+     if(!matched.length){const empty=document.createElement('p');empty.textContent=lang==='bn'?'এই আগ্রহের বিভাগে এখনো পর্যাপ্ত সদস্যের পরিচিতি নেই।':lang==='hi'?'इस रुचि श्रेणी में अभी पर्याप्त सदस्य परिचय उपलब्ध नहीं हैं।':'There are not enough member introductions in this interest group yet.';section.append(empty)}
+     else matched.forEach(u=>{const card=document.createElement('article');card.className='maya-guide-member-card';const name=document.createElement('strong');name.textContent=u.name;const about=document.createElement('p');about.textContent=String(u.about||'').trim()||(lang==='bn'?'প্রোফাইল দেখে পরিচিত হন এবং ভালো লাগলে Friend Request পাঠান।':lang==='hi'?'Profile देखकर परिचय करें और पसंद आने पर Friend Request भेजें।':'View the profile and send a Friend Request if you would like to connect.');card.append(name,about);section.append(card)});
+     showcase.append(section);
+    }
+   }catch(e){const msg=document.createElement('p');msg.textContent=lang==='bn'?'সদস্যদের পরিচিতি এই মুহূর্তে লোড করা যাচ্ছে না। পরে আবার দেখুন।':lang==='hi'?'सदस्यों की जानकारी अभी लोड नहीं हो सकी। बाद में फिर देखें।':'Member profiles could not be loaded right now. Please try again later.';showcase.replaceChildren(sh,hint,msg)}
+  })();
+  const showcaseStyle=document.createElement('style');showcaseStyle.textContent='.maya-guide-member-showcase{margin:14px 0;padding:14px;border:1px solid #e7b3d633;border-radius:16px;background:#ffffff09}.maya-guide-member-showcase>h3{margin:0 0 6px;color:#ffd3eb}.maya-guide-member-showcase>p{font-size:12px;line-height:1.7;color:#eee3f0}.maya-guide-member-group{margin-top:12px;padding-top:10px;border-top:1px solid #ffffff20}.maya-guide-member-group h4{margin:0 0 8px;color:#f5c9e4}.maya-guide-member-card{margin:7px 0;padding:10px;border-radius:10px;background:#ffffff0b}.maya-guide-member-card strong{color:#fff}.maya-guide-member-card p,.maya-guide-member-group>p{margin:4px 0 0;font-size:12px;line-height:1.65;color:#eee3f0}';if(!document.getElementById('mayaGuideMemberStyle')){showcaseStyle.id='mayaGuideMemberStyle';document.head.append(showcaseStyle)}
+
  }
  function open(){
   render();
