@@ -492,6 +492,25 @@ async def mark_notifications_read(user_id:str,request:Request):
     c.commit();c.close()
     return {'ok':True}
 
+@app.delete('/api/notifications/{user_id}')
+async def delete_notifications(user_id:str,request:Request):
+    require_user(request,user_id)
+    try: payload=await request.json()
+    except Exception: payload={}
+    ids=payload.get('ids') if isinstance(payload,dict) else None
+    delete_all=bool(isinstance(payload,dict) and payload.get('all'))
+    c=db()
+    if delete_all:
+        c.execute('DELETE FROM notifications WHERE user_id=?',(user_id,))
+    elif isinstance(ids,list):
+        safe=list(dict.fromkeys(int(x) for x in ids[:100] if str(x).isdigit()))
+        if safe:
+            marks=','.join('?' for _ in safe)
+            c.execute(f'DELETE FROM notifications WHERE user_id=? AND id IN ({marks})',[user_id,*safe])
+    c.commit();c.close()
+    return {'ok':True}
+
+
 
 def _ensure_official_welcome(c,uid,name,language='bn'):
     exists=c.execute('SELECT 1 FROM live_messages WHERE sender_id=? AND receiver_id=? LIMIT 1',(OFFICIAL_LIVE_ID,uid)).fetchone()
