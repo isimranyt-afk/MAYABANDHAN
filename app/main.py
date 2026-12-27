@@ -6926,6 +6926,17 @@ async def submit_quiz_answer(user_id:str,request:Request):
     correct_answer=options[int(row['correct_index'])]
     c.close()
     return {'ok':True,'correct':correct,'correct_index':int(row['correct_index']),'correct_answer':correct_answer,'points':int(score['points'] or 0),'seconds_remaining':remaining}
+@app.get('/api/quiz/{user_id}/activities')
+def get_quiz_activities(user_id:str,request:Request):
+    require_user(request,user_id)
+    now=time.time()
+    day_key=time.strftime('%Y-%m-%d',time.gmtime(now+19800))
+    c=db();_ensure_quiz_schema(c,seed_bank=False)
+    rows=c.execute('SELECT feature_key FROM quiz_activity_claims WHERE user_id=? AND day_key=?',(user_id,day_key)).fetchall()
+    c.close()
+    return {'ok':True,'completed':[str(r['feature_key']) for r in rows],'day_key':day_key}
+
+
 @app.post('/api/quiz/{user_id}/activity')
 async def claim_quiz_activity(user_id:str,request:Request):
     require_user(request,user_id)
@@ -6953,7 +6964,7 @@ async def claim_quiz_activity(user_id:str,request:Request):
     if inserted.rowcount!=1:
         score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,month_key)).fetchone()
         c.close()
-        raise HTTPException(409,detail={'message':'আজকের এই অ্যাক্টিভিটির ১ পয়েন্ট ইতিমধ্যে নেওয়া হয়েছে।','points':int(score['points'] or 0) if score else 0})
+        return {'ok':True,'already_claimed':True,'awarded_points':0,'points':int(score['points'] or 0) if score else 0,'day_key':day_key}
     c.execute("""INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,1,?)
         ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+1,updated=excluded.updated""",(user_id,month_key,now))
     score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,month_key)).fetchone()
