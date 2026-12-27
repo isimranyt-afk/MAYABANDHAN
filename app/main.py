@@ -6966,8 +6966,8 @@ async def claim_quiz_activity(user_id:str,request:Request):
         score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,month_key)).fetchone()
         c.close()
         return {'ok':True,'already_claimed':True,'awarded_points':0,'points':int(score['points'] or 0) if score else 0,'day_key':day_key}
-    c.execute("""INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,1,?)
-        ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+1,updated=excluded.updated""",(user_id,month_key,now))
+    c.execute("""INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,5,?)
+        ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+5,updated=excluded.updated""",(user_id,month_key,now))
     score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,month_key)).fetchone()
     c.commit();points=int(score['points'] or 0)
     c.close()
