@@ -2997,6 +2997,19 @@ def _save_category_qa_rows(connection, category_id, language, records):
         saved += 1
     return saved
 
+@app.get('/api/admin/category-qa/entries')
+def admin_category_qa_entries(category_id: int, language: str, request: Request):
+    require_admin(request)
+    language = _validate_category_qa_language(language)
+    if category_id < 0 or category_id >= len(AI_COMPANION_CATEGORIES):
+        raise HTTPException(400, 'চরিত্রের বিভাগ সঠিক নয়।')
+    c = db()
+    rows = c.execute('''SELECT question,answer,created FROM ai_category_custom_qa
+        WHERE category_id=? AND language=? ORDER BY created DESC, question COLLATE NOCASE''',
+        (category_id, language)).fetchall()
+    c.close()
+    return {'ok': True, 'entries': [{'question': row['question'], 'answer': row['answer'], 'created': row['created']} for row in rows]}
+
 @app.get('/api/admin/category-qa')
 def admin_category_qa_stats(request: Request):
     require_admin(request)
