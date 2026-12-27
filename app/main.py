@@ -6688,10 +6688,6 @@ function _generated_category_quiz_questions(){
  }
  return result;
 }
-function _quiz_category_cycle(category,now=None){
- cycle,remaining=_quiz_cycle(now)
- return cycle,remaining
-}
 
 def _ensure_quiz_schema(c,seed_bank=True):
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_questions(
