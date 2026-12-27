@@ -2045,3 +2045,16 @@ header.top .header-tools{padding-right:48px!important}
  .header-menu-button{width:36px!important;height:36px!important;flex-basis:36px!important;gap:4px}
  .header-menu-button span{width:18px;height:2px}
 }
+
+/* Keep the notification bell pinned to the viewport's top-right corner.
+   Match the more-specific mobile grid selector above so it cannot reset to relative. */
+body:not(.chat-open) header.top .header-tools .header-notification-button{
+ position:fixed!important;
+ inset:auto 5px auto auto!important;
+ top:calc(env(safe-area-inset-top,0px) + 4px)!important;
+ right:5px!important;
+ z-index:120000!important;
+ width:40px!important;min-width:40px!important;height:40px!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ margin:0!important;padding:0!important;
+}
