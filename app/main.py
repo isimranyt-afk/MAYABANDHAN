@@ -7053,7 +7053,7 @@ def get_quiz_category_questions(user_id:str,category:str,request:Request):
     if category not in _QUIZ_CATEGORY_IDS: raise HTTPException(404,'Unknown quiz category')
     lang=request.query_params.get('language','en')
     lang=lang if lang in ('bn','hi','en') else 'en'
-    c=db();_ensure_quiz_schema(c,seed_bank=False)
+    c=db();_ensure_quiz_schema(c,seed_bank=True)
     cycle,remaining=_quiz_cycle()
     lock_id=2026122600+_QUIZ_CATEGORY_IDS.index(category)
     if postgres_enabled(): c.execute('SELECT pg_advisory_xact_lock(?)',(lock_id,))
