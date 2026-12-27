@@ -6908,15 +6908,20 @@ def _quiz_season_number_for_month(month_key):
 
 
 def _sync_quiz_season_badges(c, current_month=None):
-    """Lock every completed scoring month once; retain each user's final monthly rank."""
+    """Finalize every elapsed IST calendar season once, preserving permanent user badges."""
+    from datetime import datetime, timezone, timedelta
     current_month=current_month or _quiz_month_key()
-    months=c.execute("SELECT DISTINCT month_key FROM quiz_monthly_scores WHERE month_key>='2026-12' AND month_key<? ORDER BY month_key",(current_month,)).fetchall()
-    for item in months:
-        month_key=str(item['month_key'])
+    # Walk calendar months, not score rows: even a month with zero quiz activity
+    # must produce a zero-point badge and final serial rank for every eligible account.
+    year,month=2026,12
+    target_year,target_month=(int(part) for part in current_month.split('-',1))
+    ist=timezone(timedelta(hours=5,minutes=30))
+    while (year,month)<(target_year,target_month):
+        month_key=f"{year:04d}-{month:02d}"
         season=_quiz_season_number_for_month(month_key)
-        year,month=(int(part) for part in month_key.split('-',1))
-        next_month=datetime(year+(1 if month==12 else 0),1 if month==12 else month+1,1).timestamp()
-        # Snapshot every account that existed by season end, including users with zero points.
+        next_month_dt=datetime(year+(1 if month==12 else 0),1 if month==12 else month+1,1,tzinfo=ist)
+        next_month=float(next_month_dt.timestamp())
+        # Include all accounts created before the exact IST season boundary.
         rows=c.execute("""SELECT u.id,COALESCE(s.points,0) AS points,u.created
             FROM users u JOIN auth_accounts a ON a.user_id=u.id
             LEFT JOIN quiz_monthly_scores s ON s.user_id=u.id AND s.month_key=?
@@ -6927,6 +6932,10 @@ def _sync_quiz_season_badges(c, current_month=None):
             c.execute("""INSERT INTO quiz_season_badges(user_id,month_key,season_number,rank,points,awarded)
                 VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,month_key) DO NOTHING""",
                 (str(row['id']),month_key,season,rank,int(row['points'] or 0),stamp))
+        if month==12:
+            year,month=year+1,1
+        else:
+            month+=1
     c.commit()
 
 
