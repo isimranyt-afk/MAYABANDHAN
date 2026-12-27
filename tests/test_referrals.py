@@ -63,7 +63,8 @@ def test_referral_is_counted_only_after_verified_registration(monkeypatch):
         assert data["successful_signups"] == 1
         assert data["paid_subscribers"] == 0
         assert data["reward_months"] == 0
-        assert data["payment_rewards_ready"] is False
+        assert data["payment_rewards_ready"] is True
+        assert data["reward_credit_only"] is False
         assert data["rank"] == 1
         assert data["me"]["name"] == "Referral Test"
         assert data["me"]["tier"] == "Light Member"
