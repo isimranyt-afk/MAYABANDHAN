@@ -73,7 +73,7 @@
   function findAnswer(q){const n=normalize(q);let best=null,bestScore=0;for(const t of topics){const sc=scoreQuery(n,t.a);if(sc>bestScore){best=t;bestScore=sc}}return bestScore>=4?best:null}
   function send(q){q=String(q||'').trim();if(!q)return;const l=getLang();add('user',q);input.value='';const matched=findAnswer(q);const typing=add('typing',ui[l].typing);window.setTimeout(()=>{typing.remove();const reply=matched?matched.r[{bn:0,hi:1,en:2}[l]]:ui[l].fallback;add('team',reply,!matched)},650)}
   function open(){syncMenuLanguage();const l=getLang(),t=ui[l];byId('mayaSupportTitle').textContent=t.title;byId('mayaSupportHint').textContent=t.hint;input.placeholder=t.placeholder;byId('mayaSupportSend').textContent=t.send;messages.replaceChildren();add('team',t.welcome);quick.replaceChildren();const ids=[0,2,7,11,20,23,27,34];t.quick.forEach((label,i)=>{const topic=topics[ids[i]];if(!topic)return;const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>send(topic.q[{bn:0,hi:1,en:2}[l]]));quick.append(b)});byId('mayaSupportContact')?.remove();modal.classList.remove('hidden');document.body.style.overflow='hidden';input.focus()}
-Capture handlers prevent the older limited FAQ chat listeners from running.
+  // Capture handlers prevent the older limited FAQ chat listeners from running.
  trigger.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();byId('headerMenuPopup')?.classList.add('hidden');open()},true);
  close.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();shut()},true);
  form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();send(input.value)},true);
