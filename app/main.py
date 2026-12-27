@@ -6683,19 +6683,50 @@ _QUIZ_CATEGORY_BANK = {
 _QUIZ_CATEGORY_IDS = tuple(_QUIZ_CATEGORY_BANK.keys())
 
 def _generated_category_quiz_questions():
-    moments = [('সকালে','सुबह','in the morning'),('দুপুরে','दोपहर में','at noon'),('বিকেলে','शाम को','in the afternoon'),('রাতে','रात में','at night'),('ছুটির দিনে','छुट्टी के दिन','on a day off'),('ভ্রমণের সময়','यात्रा के समय','while travelling'),('ক্লাসে','कक्षा में','in class'),('বন্ধুদের সঙ্গে','दोस्तों के साथ','with friends'),('বাড়িতে','घर पर','at home'),('নতুন কিছু শেখার সময়','कुछ नया सीखते समय','while learning something new')]
-    places = [('লাইব্রেরিতে','पुस्तकालय में','in a library'),('পার্কে','पार्क में','in a park'),('ক্যাম্পাসে','कैंपस में','on campus'),('বাড়ির ছাদে','घर की छत पर','on a rooftop'),('অনলাইন কুইজে','ऑनलाइन क्विज़ में','in an online quiz'),('ভ্রমণপথে','सफ़र में','on a journey'),('বিজ্ঞানাগারে','प्रयोगशाला में','in a laboratory'),('খেলার মাঠে','खेल के मैदान में','on a playground'),('বইয়ের দোকানে','किताबों की दुकान में','in a bookshop'),('দলীয় আলোচনায়','समूह चर्चा में','in a group discussion')]
-    moods = [('সহজ','आसान','easy'),('চ্যালেঞ্জিং','चुनौतीपूर्ण','challenging'),('মজার','मज़ेदार','fun'),('দ্রুত','तेज़','quick'),('মনোযোগ দিয়ে','ध्यान से','focused'),('কঠিন','कठिन','difficult'),('কৌতূহলী মনে','जिज्ञासा से','curious'),('প্রতিযোগিতায়','प्रतियोगिता में','competitive'),('অনুশীলনে','अभ्यास में','practice'),('পরীক্ষার আগে','परीक्षा से पहले','before an exam'),('দলগতভাবে','टीम में','as a team'),('নিজে নিজে','अकेले','independently')]
-    result = []
-    for category, base in _QUIZ_CATEGORY_BANK.items():
-        bn, hi, en, ob, oh, oe, correct = base
-        for i in range(1200):
-            a, p, mood = moments[i % 10], places[(i // 10) % 10], moods[(i // 100) % 12]
-            text_bn = f"{a[0]} {p[0]} {mood[0]} ভাবো: {bn}"
-            text_hi = f"{a[1]} {p[1]} {mood[1]} सोचें: {hi}"
-            text_en = f"Think {mood[2]} {a[2]} {p[2]}: {en}"
-            result.append((category, text_bn, text_hi, text_en, ob, oh, oe, correct, i))
-    return result
+    """Return authored, genuinely different questions; never manufacture variants by rewording one seed."""
+    rows = [
+('logic_lab','একটি ত্রিভুজের তিন কোণের যোগফল কত?','त्रिभुज के तीनों कोणों का योग कितना होता है?','What is the sum of the three angles of a triangle?',['১৮০°','৯০°','২৭০°','৩৬০°'],['१८०°','९०°','२७०°','३६०°'],['180°','90°','270°','360°'],0),
+('logic_lab','একটি বর্গের বাহু দ্বিগুণ হলে ক্ষেত্রফল কত গুণ হয়?','वर्ग की भुजा दोगुनी करने पर क्षेत्रफल कितने गुना होता है?','If a square’s side doubles, how many times larger is its area?',['৪ গুণ','২ গুণ','৩ গুণ','৮ গুণ'],['४ गुना','२ गुना','३ गुना','८ गुना'],['4 times','2 times','3 times','8 times'],0),
+('logic_lab','ঘড়িতে ঠিক ৩টায় ঘণ্টা ও মিনিটের কাঁটার কোণ কত?','ठीक ३ बजे घंटे और मिनट की सुई के बीच कोण कितना होता है?','At exactly 3:00, what angle is between the clock hands?',['৯০°','৬০°','১২০°','১৮০°'],['९०°','६०°','१२०°','१८०°'],['90°','60°','120°','180°'],0),
+('logic_lab','এক ডজনের অর্ধেক কতটি?','एक दर्जन का आधा कितना होता है?','How many items are half a dozen?',['৬','৪','৮','১২'],['६','४','८','१२'],['6','4','8','12'],0),
+('science_frontier','শব্দ কোন মাধ্যমে চলতে পারে না?','ध्वनि किस माध्यम में यात्रा नहीं कर सकती?','Through which medium can sound not travel?',['শূন্যস্থান','পানি','বায়ু','লোহা'],['निर्वात','पानी','हवा','लोहा'],['Vacuum','Water','Air','Iron'],0),
+('science_frontier','মানবদেহের রক্ত পাম্প করে কোন অঙ্গ?','मानव शरीर में रक्त पंप करने वाला अंग कौन-सा है?','Which organ pumps blood through the human body?',['হৃদপিণ্ড','ফুসফুস','যকৃত','বৃক্ক'],['हृदय','फेफड़े','यकृत','गुर्दे'],['Heart','Lungs','Liver','Kidneys'],0),
+('science_frontier','পানির রাসায়নিক সংকেত কী?','पानी का रासायनिक सूत्र क्या है?','What is the chemical formula for water?',['H₂O','CO₂','O₂','NaCl'],['H₂O','CO₂','O₂','NaCl'],['H₂O','CO₂','O₂','NaCl'],0),
+('science_frontier','উদ্ভিদের কোন অংশ প্রধানত পানি শোষণ করে?','पौधे का कौन-सा भाग मुख्यतः पानी सोखता है?','Which part of a plant mainly absorbs water?',['মূল','পাতা','ফুল','ফল'],['जड़','पत्ती','फूल','फल'],['Roots','Leaves','Flowers','Fruits'],0),
+('world_history','তাজমহল কে নির্মাণ করিয়েছিলেন?','ताजमहल किसने बनवाया था?','Who commissioned the Taj Mahal?',['শাহজাহান','আকবর','বাবর','ঔরঙ্গজেব'],['शाहजहाँ','अकबर','बाबर','औरंगज़ेब'],['Shah Jahan','Akbar','Babur','Aurangzeb'],0),
+('world_history','প্রথম বিশ্বযুদ্ধ শেষ হয় কোন সালে?','प्रथम विश्व युद्ध किस वर्ष समाप्त हुआ?','In which year did World War I end?',['১৯১৮','১৯১৪','১৯৩৯','১৯৪৫'],['१९१८','१९१४','१९३९','१९४५'],['1918','1914','1939','1945'],0),
+('world_history','মুদ্রণযন্ত্রের উন্নয়নের সঙ্গে কোন ব্যক্তির নাম বিশেষভাবে জড়িত?','मुद्रण प्रेस के विकास से किस व्यक्ति का नाम विशेष रूप से जुड़ा है?','Which person is especially associated with the development of the printing press in Europe?',['জোহানেস গুটেনবার্গ','আইজ্যাক নিউটন','গ্যালিলিও','মার্কো পোলো'],['योहानेस गुटेनबर्ग','आइज़ैक न्यूटन','गैलीलियो','मार्को पोलो'],['Johannes Gutenberg','Isaac Newton','Galileo','Marco Polo'],0),
+('world_history','ভারতের স্বাধীনতা লাভের বছর কোনটি?','भारत को स्वतंत्रता किस वर्ष मिली?','In which year did India gain independence?',['১৯৪৭','১৯৫০','১৯৩৫','১৯৪২'],['१९४७','१९५०','१९३५','१९४२'],['1947','1950','1935','1942'],0),
+('world_geography','পৃথিবীর সর্বোচ্চ পর্বতশৃঙ্গ কোনটি?','पृथ्वी की सबसे ऊँची पर्वत चोटी कौन-सी है?','What is the highest mountain peak on Earth?',['মাউন্ট এভারেস্ট','K2','কাঞ্চনজঙ্ঘা','মাকালু'],['माउंट एवरेस्ट','K2','कंचनजंघा','मकालू'],['Mount Everest','K2','Kangchenjunga','Makalu'],0),
+('world_geography','জাপানের রাজধানী কোনটি?','जापान की राजधानी कौन-सी है?','What is the capital of Japan?',['টোকিও','কিয়োটো','ওসাকা','নাগোয়া'],['टोक्यो','क्योटो','ओसाका','नागोया'],['Tokyo','Kyoto','Osaka','Nagoya'],0),
+('world_geography','আয়তনে বিশ্বের বৃহত্তম দেশ কোনটি?','क्षेत्रफल के अनुसार दुनिया का सबसे बड़ा देश कौन-सा है?','Which is the world’s largest country by area?',['রাশিয়া','কানাডা','চীন','যুক্তরাষ্ট্র'],['रूस','कनाडा','चीन','अमेरिका'],['Russia','Canada','China','United States'],0),
+('world_geography','পৃথিবীর দীর্ঘতম স্থলভাগের পর্বতমালা কোনটি?','दुनिया की सबसे लंबी महाद्वीपीय पर्वत श्रृंखला कौन-सी है?','What is the world’s longest continental mountain range?',['আন্দিজ','হিমালয়','আল্পস','রকি'],['एंडीज़','हिमालय','आल्प्स','रॉकी'],['Andes','Himalayas','Alps','Rockies'],0),
+('math_challenge','১৫-এর ২০ শতাংশ কত?','१५ का २० प्रतिशत कितना है?','What is 20 percent of 15?',['৩','২','৪','৫'],['३','२','४','५'],['3','2','4','5'],0),
+('math_challenge','১২ × ৮ কত?','१२ × ८ कितना होता है?','What is 12 × 8?',['৯৬','৮৬','১০৮','৮৪'],['९६','८६','१०८','८४'],['96','86','108','84'],0),
+('math_challenge','একটি সমকোণের পরিমাণ কত ডিগ্রি?','समकोण कितने अंश का होता है?','How many degrees are in a right angle?',['৯০°','৪৫°','১৮০°','৩৬০°'],['९०°','४५°','१८०°','३६०°'],['90°','45°','180°','360°'],0),
+('math_challenge','৭²-এর মান কত?','७² का मान कितना है?','What is the value of 7 squared?',['৪৯','১৪','২১','৫৬'],['४९','१४','२१','५६'],['49','14','21','56'],0),
+('space_quest','পৃথিবীর সবচেয়ে কাছের নক্ষত্র কোনটি?','पृथ्वी का सबसे निकटतम तारा कौन-सा है?','What is the closest star to Earth?',['সূর্য','সিরিয়াস','প্রক্সিমা সেন্টরি','ভেগা'],['सूर्य','सीरियस','प्रॉक्सिमा सेंटॉरी','वेगा'],['The Sun','Sirius','Proxima Centauri','Vega'],0),
+('space_quest','লাল গ্রহ নামে পরিচিত কোন গ্রহ?','लाल ग्रह किस ग्रह को कहा जाता है?','Which planet is known as the Red Planet?',['মঙ্গল','শুক্র','বুধ','শনি'],['मंगल','शुक्र','बुध','शनि'],['Mars','Venus','Mercury','Saturn'],0),
+('space_quest','চাঁদ পৃথিবীকে একবার প্রদক্ষিণ করতে প্রায় কত সময় নেয়?','चंद्रमा पृथ्वी की एक परिक्रमा लगभग कितने समय में करता है?','About how long does the Moon take to orbit Earth once?',['২৭.৩ দিন','২৪ ঘণ্টা','৩৬৫ দিন','৭ দিন'],['२७.३ दिन','२४ घंटे','३६५ दिन','७ दिन'],['27.3 days','24 hours','365 days','7 days'],0),
+('space_quest','সূর্যের সবচেয়ে কাছের গ্রহ কোনটি?','सूर्य के सबसे निकट कौन-सा ग्रह है?','Which planet is closest to the Sun?',['বুধ','শুক্র','পৃথিবী','মঙ্গল'],['बुध','शुक्र','पृथ्वी','मंगल'],['Mercury','Venus','Earth','Mars'],0),
+('life_science','মানুষের শরীরে সাধারণত কয়টি ফুসফুস থাকে?','मनुष्य के शरीर में सामान्यतः कितने फेफड़े होते हैं?','How many lungs does a human usually have?',['২টি','১টি','৩টি','৪টি'],['२','१','३','४'],['Two','One','Three','Four'],0),
+('life_science','রক্তের লাল রঙের জন্য প্রধানত কোন পদার্থ দায়ী?','रक्त के लाल रंग के लिए मुख्यतः कौन-सा पदार्थ जिम्मेदार है?','Which substance mainly gives blood its red colour?',['হিমোগ্লোবিন','ইনসুলিন','কেরাটিন','ক্লোরোফিল'],['हीमोग्लोबिन','इंसुलिन','केराटिन','क्लोरोफिल'],['Haemoglobin','Insulin','Keratin','Chlorophyll'],0),
+('life_science','মানবদেহের সবচেয়ে বড় অঙ্গ কোনটি?','मानव शरीर का सबसे बड़ा अंग कौन-सा है?','What is the largest organ of the human body?',['ত্বক','যকৃত','হৃদপিণ্ড','মস্তিষ্ক'],['त्वचा','यकृत','हृदय','मस्तिष्क'],['Skin','Liver','Heart','Brain'],0),
+('life_science','ভিটামিন C-এর অভাবে কোন রোগ হতে পারে?','विटामिन C की कमी से कौन-सा रोग हो सकता है?','Which disease can result from vitamin C deficiency?',['স্কার্ভি','রিকেটস','রাতকানা','বেরিবেরি'],['स्कर्वी','रिकेट्स','रतौंधी','बेरीबेरी'],['Scurvy','Rickets','Night blindness','Beriberi'],0),
+('language_literature','“গীতাঞ্জলি” গ্রন্থের রচয়িতা কে?','“गीतांजलि” के लेखक कौन हैं?','Who wrote “Gitanjali”?',['রবীন্দ্রনাথ ঠাকুর','কাজী নজরুল ইসলাম','বঙ্কিমচন্দ্র চট্টোপাধ্যায়','শরৎচন্দ্র চট্টোপাধ্যায়'],['रवीन्द्रनाथ ठाकुर','काज़ी नज़रुल इस्लाम','बंकिमचंद्र चट्टोपाध्याय','शरतचंद्र चट्टोपाध्याय'],['Rabindranath Tagore','Kazi Nazrul Islam','Bankim Chandra Chatterjee','Sarat Chandra Chattopadhyay'],0),
+('language_literature','“রামচরিতমানস” কে রচনা করেন?','“रामचरितमानस” की रचना किसने की?','Who composed the Ramcharitmanas?',['তুলসীদাস','কবীর','সুরদাস','কালিদাস'],['तुलसीदास','कबीर','सूरदास','कालिदास'],['Tulsidas','Kabir','Surdas','Kalidasa'],0),
+('language_literature','ইংরেজি বর্ণমালায় মোট কয়টি অক্ষর আছে?','अंग्रेज़ी वर्णमाला में कुल कितने अक्षर हैं?','How many letters are in the English alphabet?',['২৬','২৪','২৫','২৮'],['२६','२४','२५','२८'],['26','24','25','28'],0),
+('language_literature','“পথের পাঁচালী” উপন্যাসের লেখক কে?','“पथेर पांचाली” उपन्यास के लेखक कौन हैं?','Who wrote the novel “Pather Panchali”?',['বিভূতিভূষণ বন্দ্যোপাধ্যায়','তারাশঙ্কর বন্দ্যোপাধ্যায়','মানিক বন্দ্যোপাধ্যায়','জীবনানন্দ দাশ'],['विभूतिभूषण বন্দ্যোপाध्याय','ताराशंकर বন্দ्योपाध्याय','मानिक বন্দ्योपाध्याय','जीबनानंद दास'],['Bibhutibhushan Bandyopadhyay','Tarashankar Bandyopadhyay','Manik Bandyopadhyay','Jibanananda Das'],0),
+('technology_cyber','HTML-এর পূর্ণরূপ কী?','HTML का पूरा नाम क्या है?','What does HTML stand for?',['HyperText Markup Language','High Transfer Machine Link','Home Tool Markup Language','Hyperlink Text Mode Language'],['HyperText Markup Language','High Transfer Machine Link','Home Tool Markup Language','Hyperlink Text Mode Language'],['HyperText Markup Language','High Transfer Machine Link','Home Tool Markup Language','Hyperlink Text Mode Language'],0),
+('technology_cyber','ওয়েবসাইটের নিরাপদ সংযোগে সাধারণত কোন প্রোটোকল ব্যবহৃত হয়?','वेबसाइट के सुरक्षित कनेक्शन में सामान्यतः कौन-सा प्रोटोकॉल उपयोग होता है?','Which protocol is commonly used for secure website connections?',['HTTPS','FTP','HTTP','SMTP'],['HTTPS','FTP','HTTP','SMTP'],['HTTPS','FTP','HTTP','SMTP'],0),
+('technology_cyber','কম্পিউটারে বাইনারি সংখ্যা পদ্ধতিতে কোন দুটি অঙ্ক ব্যবহৃত হয়?','कंप्यूटर की बाइनरी संख्या प्रणाली में कौन-से दो अंक होते हैं?','Which two digits are used in the binary number system?',['০ ও ১','১ ও ২','০ ও ২','২ ও ৩'],['० और १','१ और २','० और २','२ और ३'],['0 and 1','1 and 2','0 and 2','2 and 3'],0),
+('technology_cyber','ই-মেইল পাঠানোর জন্য সাধারণত কোন প্রোটোকল ব্যবহৃত হয়?','ईमेल भेजने के लिए सामान्यतः कौन-सा प्रोटोकॉल उपयोग होता है?','Which protocol is commonly used to send email?',['SMTP','HTML','USB','JPEG'],['SMTP','HTML','USB','JPEG'],['SMTP','HTML','USB','JPEG'],0),
+('mystery_reasoning','একটি ঘরে ৫টি মোমবাতি জ্বলছিল। ২টি নিভিয়ে দিলে শেষে কয়টি মোমবাতি থাকবে?','एक कमरे में ५ मोमबत्तियाँ जल रही थीं। २ बुझा दीं, अंत में कितनी बचेंगी?','Five candles are burning. If two are blown out, how many candles remain at the end?',['২টি','৩টি','৫টি','০টি'],['२','३','५','०'],['2','3','5','0'],0),
+('mystery_reasoning','একটি দৌড়ে তুমি দ্বিতীয় স্থানে থাকা ব্যক্তিকে পেরিয়ে গেলে, এখন তোমার স্থান কত?','दौड़ में तुम दूसरे स्थान वाले को पार कर लेते हो, अब तुम्हारा स्थान क्या है?','In a race, you overtake the person in second place. What place are you now?',['দ্বিতীয়','প্রথম','তৃতীয়','চতুর্থ'],['दूसरा','पहला','तीसरा','चौथा'],['Second','First','Third','Fourth'],0),
+('mystery_reasoning','বছরের কোন মাসে ২৮ দিন থাকে?','साल के किस महीने में २८ दिन होते हैं?','Which month of the year has 28 days?',['সব মাসে','শুধু ফেব্রুয়ারি','জানুয়ারি','এপ্রিল'],['सभी महीनों में','केवल फरवरी','जनवरी','अप्रैल'],['All months','Only February','January','April'],0),
+('mystery_reasoning','একটি বৈদ্যুতিক ট্রেন উত্তর দিকে যাচ্ছে। ধোঁয়া কোন দিকে যাবে?','एक इलेक्ट्रिक ट्रेन उत्तर की ओर जा रही है। धुआँ किस दिशा में जाएगा?','An electric train is travelling north. Which way does its smoke go?',['ধোঁয়া হয় না','উত্তরে','দক্ষিণে','পূর্বে'],['धुआँ नहीं होता','उत्तर','दक्षिण','पूर्व'],['It has no smoke','North','South','East'],0),
+]
+    return [(cat,bn,hi,en,ob,oh,oe,correct,index) for index,(cat,bn,hi,en,ob,oh,oe,correct) in enumerate(rows,1)]
 
 def _ensure_quiz_schema(c,seed_bank=True):
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_questions(
@@ -6787,63 +6818,23 @@ def _ensure_quiz_schema(c,seed_bank=True):
             c.execute('UPDATE quiz_questions SET options_bn=?,options_hi=?,options_en=?,correct_index=? WHERE id=?',
               (json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),correct,qid))
         c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('seed_options_randomized_v1',?)",(time.time(),))
-    generated_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='generated_bank_7200_v1'").fetchone()
-    if not generated_marker:
-        # Keep the original 20 curated seeds and add 7,180 distinct localized scenario variants.
-        generated=_generated_quiz_questions()[20:]
-        fingerprint_rows=[]
-        question_rows=[]
-        for index,q in enumerate(generated,21):
-            category,text_bn,text_hi,text_en,ob,oh,oe,correct=q
-            fingerprint=hashlib.sha256(norm(text_en).encode('utf-8')).hexdigest()
-            qid='qg'+fingerprint[:24]
-            fingerprint_rows.append((fingerprint,qid))
-            order=list(range(4))
-            random.Random('mayabandhan-quiz-generated-'+str(index)).shuffle(order)
-            opts=[[items[j] for j in order] for items in (ob,oh,oe)]
-            randomized_correct=order.index(int(correct))
-            question_rows.append((qid,category,text_bn,text_hi,text_en,json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),randomized_correct))
-        # Bulk insert avoids thousands of individual database round trips on first startup.
-        c.executemany('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',fingerprint_rows)
-        c.executemany('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO NOTHING',question_rows)
-        c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('generated_bank_7200_v1',?)",(time.time(),))
-    monthly_bank_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='generated_bank_month_24000_v2'").fetchone()
-    if not monthly_bank_marker:
-        # Expand the bank to 24,000 distinct questions: enough for five questions
-        # every ten minutes throughout a 31-day month without any monthly repeats.
-        generated=_generated_quiz_questions()[20:]
-        fingerprint_rows=[]
-        question_rows=[]
-        for index,q in enumerate(generated,21):
-            category,text_bn,text_hi,text_en,ob,oh,oe,correct=q
-            fingerprint=hashlib.sha256(norm(text_en).encode('utf-8')).hexdigest()
-            qid='qg'+fingerprint[:24]
-            fingerprint_rows.append((fingerprint,qid))
-            order=list(range(4))
-            random.Random('mayabandhan-quiz-month-bank-'+str(index)).shuffle(order)
-            opts=[[items[j] for j in order] for items in (ob,oh,oe)]
-            randomized_correct=order.index(int(correct))
-            question_rows.append((qid,category,text_bn,text_hi,text_en,json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),randomized_correct))
-        c.executemany('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',fingerprint_rows)
-        c.executemany('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO NOTHING',question_rows)
-        c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('generated_bank_month_24000_v2',?)",(time.time(),))
-
-    category_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='category_bank_v1'").fetchone()
-    if not category_marker:
-        category_rows=[]; category_fingerprints=[]
-        for q in _generated_category_quiz_questions():
-            category,bn,hi,en,ob,oh,oe,correct,index=q
+    authored_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='authored_question_bank_v2'").fetchone()
+    if not authored_marker:
+        # Retire synthetic variants that only rephrased one base question.
+        c.execute("UPDATE quiz_questions SET active=0 WHERE id LIKE 'qg%' OR id LIKE 'qc%'")
+        authored_rows=[]; authored_fingerprints=[]
+        for index,q in enumerate(_generated_category_quiz_questions(),1):
+            category,bn,hi,en,ob,oh,oe,correct,_=q
             fingerprint=hashlib.sha256(norm(en).encode('utf-8')).hexdigest()
-            qid='qc'+fingerprint[:24]
-            order=list(range(4)); random.Random('maya-category-'+category+'-'+str(index)).shuffle(order)
-            opts=[[items[k] for k in order] for items in (ob,oh,oe)]
+            qid='qa'+fingerprint[:24]
+            order=list(range(4)); random.Random('mayabandhan-authored-v2-'+str(index)).shuffle(order)
+            opts=[[items[j] for j in order] for items in (ob,oh,oe)]
             randomized_correct=order.index(int(correct))
-            category_fingerprints.append((fingerprint,qid))
-            category_rows.append((qid,category,bn,hi,en,json.dumps(opts[0],ensure_ascii=False),
-                json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),randomized_correct))
-        c.executemany('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',category_fingerprints)
-        c.executemany('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO NOTHING',category_rows)
-        c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('category_bank_v1',?)",(time.time(),))
+            authored_fingerprints.append((fingerprint,qid))
+            authored_rows.append((qid,category,bn,hi,en,json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),randomized_correct))
+        c.executemany('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',authored_fingerprints)
+        c.executemany('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO UPDATE SET active=1',authored_rows)
+        c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('authored_question_bank_v2',?)",(time.time(),))
     c.commit()
 
 def _quiz_cycle(now=None):
