@@ -1876,46 +1876,75 @@ html>#liveUsersModal:has(#liveChatPane:not(.hidden)) .live-directory-search{disp
 
 
 
-/* Corrected MAYABANDHAN mobile header: three equal colored controls + bare bell at far right. */
+
+/* Final mobile header placement: three action buttons grouped left-to-right,
+   notification replaces the language control's former far-right edge. */
 @media (max-width: 700px) {
   body:not(.chat-open) header.top {
     display:grid !important;
-    grid-template-columns:minmax(0, .92fr) minmax(0, 1.55fr) !important;
+    grid-template-columns:40px minmax(0,1fr) !important;
+    grid-template-rows:auto auto !important;
+    grid-template-areas:"profile brand" "tools tools" !important;
     align-items:center !important;
-    gap:5px !important;
-    width:100%;
-    box-sizing:border-box;
+    gap:7px 9px !important;
+    width:100% !important;
+    box-sizing:border-box !important;
   }
-  body:not(.chat-open) header.top .brand { min-width:0; overflow:hidden; }
-  body:not(.chat-open) header.top .brand b { white-space:nowrap; }
+  body:not(.chat-open) header.top .profile-notification-stack {
+    grid-area:profile !important;
+    justify-self:start !important;
+    min-width:0 !important;
+  }
+  body:not(.chat-open) header.top .brand {
+    grid-area:brand !important;
+    min-width:0 !important;
+    overflow:hidden !important;
+  }
+  body:not(.chat-open) header.top .brand b { white-space:nowrap !important; }
   body:not(.chat-open) header.top .brand small {
-    display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    display:block !important;
+    white-space:nowrap !important;
+    overflow:hidden !important;
+    text-overflow:ellipsis !important;
   }
+  body:not(.chat-open) header.top .home-powered { display:none !important; }
   body:not(.chat-open) header.top .header-tools {
+    grid-area:tools !important;
     display:grid !important;
-    grid-template-columns:repeat(3,minmax(0,1fr)) 24px !important;
+    grid-template-columns:repeat(3,minmax(0,1fr)) 34px !important;
     align-items:center !important;
-    gap:4px !important;
-    width:100%; min-width:0; max-width:none !important;
-    flex-wrap:nowrap !important;
+    gap:6px !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    margin:0 !important;
+    padding:0 !important;
+    box-sizing:border-box !important;
   }
   body:not(.chat-open) header.top .header-tools #shareApp,
   body:not(.chat-open) header.top .header-tools #quizOpen,
   body:not(.chat-open) header.top .header-tools .lang-label {
     display:flex !important;
-    align-items:center; justify-content:center;
-    box-sizing:border-box;
-    width:100% !important; min-width:0 !important;
-    height:32px; min-height:32px;
-    margin:0; padding:0 2px !important;
+    align-items:center !important;
+    justify-content:center !important;
+    width:100% !important;
+    min-width:0 !important;
+    height:34px !important;
+    min-height:34px !important;
+    margin:0 !important;
+    padding:0 4px !important;
+    box-sizing:border-box !important;
     border:1px solid #ffffff75 !important;
     border-radius:999px !important;
     color:#fff !important;
-    font-size:9px !important; font-weight:850 !important;
-    line-height:1.05; text-align:center;
-    white-space:nowrap; overflow:hidden;
+    font-size:clamp(9px,2.7vw,12px) !important;
+    font-weight:850 !important;
+    line-height:1.05 !important;
+    text-align:center !important;
+    white-space:nowrap !important;
+    overflow:hidden !important;
     box-shadow:0 2px 9px #08051055,inset 0 1px 0 #ffffff55 !important;
-    text-shadow:0 1px 2px #24102f88;
+    text-shadow:0 1px 2px #24102f88 !important;
   }
   body:not(.chat-open) header.top .header-tools #shareApp {
     background:linear-gradient(135deg,#ff72b6 0%,#c63d91 52%,#873d9f 100%) !important;
@@ -1928,34 +1957,62 @@ html>#liveUsersModal:has(#liveChatPane:not(.hidden)) .live-directory-search{disp
   }
   body:not(.chat-open) header.top .header-tools .lang-label > span { display:none !important; }
   body:not(.chat-open) header.top .header-tools .lang-label select {
-    display:block; appearance:none; -webkit-appearance:none;
-    width:100% !important; max-width:100% !important; min-width:0 !important;
-    height:30px; margin:0; padding:0 1px !important;
-    border:0 !important; outline:0;
-    background:transparent !important; color:#fff !important;
-    font:inherit; font-size:9px !important; font-weight:850 !important;
-    text-align:center; text-align-last:center;
+    display:block !important;
+    appearance:none !important;
+    -webkit-appearance:none !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    height:32px !important;
+    margin:0 !important;
+    padding:0 1px !important;
+    border:0 !important;
+    outline:0 !important;
+    background:transparent !important;
+    color:#fff !important;
+    font:inherit !important;
+    font-size:inherit !important;
+    font-weight:850 !important;
+    text-align:center !important;
+    text-align-last:center !important;
   }
   body:not(.chat-open) header.top .header-tools .lang-label select option {
-    color:#24152f; background:#fff;
+    color:#24152f !important;
+    background:#fff !important;
   }
   body:not(.chat-open) header.top .header-tools #installApp { display:none !important; }
-  /* Bell is intentionally unboxed: icon only, anchored at the far-right end. */
   body:not(.chat-open) header.top .header-tools .header-notification-button {
-    position:relative !important; inset:auto !important;
-    display:flex !important; align-items:center; justify-content:center;
-    justify-self:end;
-    width:24px !important; min-width:24px !important; max-width:24px !important;
-    height:32px !important; min-height:32px !important;
-    margin:0 !important; padding:0 !important;
-    border:0 !important; border-radius:0 !important;
-    background:transparent !important; color:inherit !important;
-    box-shadow:none !important; filter:none !important;
-    font-size:22px !important; line-height:1 !important;
+    position:relative !important;
+    inset:auto !important;
+    display:flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    justify-self:end !important;
+    align-self:center !important;
+    grid-column:4 !important;
+    width:34px !important;
+    min-width:34px !important;
+    max-width:34px !important;
+    height:34px !important;
+    min-height:34px !important;
+    margin:0 !important;
+    padding:0 !important;
+    border:0 !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    color:inherit !important;
+    box-shadow:none !important;
+    filter:none !important;
+    font-size:24px !important;
+    line-height:1 !important;
   }
   body:not(.chat-open) header.top .header-tools .header-notification-button .notification-badge {
-    top:-3px !important; right:-4px !important;
+    top:-3px !important;
+    right:-2px !important;
   }
 }
-/* Remove the accidental page-wide star overlay; only the three controls are colored. */
+@media (max-width: 380px) {
+  body:not(.chat-open) header.top .header-tools { gap:4px !important; grid-template-columns:repeat(3,minmax(0,1fr)) 30px !important; }
+  body:not(.chat-open) header.top .header-tools .header-notification-button { width:30px !important;min-width:30px !important;max-width:30px !important; }
+}
 body:not(.chat-open)::before { content:none !important; display:none !important; }
