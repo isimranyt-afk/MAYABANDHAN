@@ -2269,6 +2269,10 @@ async function bootAuth(){
    const content=document.createElement('div');content.className='notification-item-content';
    const title=document.createElement('b'),body=document.createElement('div'),time=document.createElement('small'),t=localized(item);
    title.textContent=t.title;body.textContent=t.body;time.textContent=new Date(Number(item.created)*1000).toLocaleString();content.append(title,body,time);
+   if(item.kind==='friend_request'&&Number(item.request_id)>0){
+    const accept=document.createElement('button');accept.type='button';accept.className='notification-accept-friend';accept.textContent=lang()==='bn'?'অ্যাকসেপ্ট':lang()==='hi'?'स्वीकार करें':'Accept';
+    accept.addEventListener('click',async e=>{e.stopPropagation();accept.disabled=true;try{await api('/api/friends/requests/'+Number(item.request_id)+'/accept',{method:'POST'});toast(lang()==='bn'?'Friend Request গ্রহণ করা হয়েছে':lang()==='hi'?'Friend Request स्वीकार कर लिया गया':'Friend Request accepted');await refresh(false)}catch(err){toast(err.message||'Request failed');accept.disabled=false}});content.appendChild(accept);
+   }
    const remove=document.createElement('button');remove.type='button';remove.className='notification-delete-one';remove.textContent='×';remove.setAttribute('aria-label',lang()==='bn'?'ডিলিট':lang()==='hi'?'मिटाएँ':'Delete');remove.addEventListener('click',e=>{e.stopPropagation();deleteItems([id])});
    const check=document.createElement('span');check.className='notification-select-check';check.textContent=selectedIds.has(id)?'✓':'';
    row.append(icon,content,remove,check);
@@ -2281,7 +2285,7 @@ async function bootAuth(){
  }
  async function deleteItems(ids,all=false){
   if(!uid)return;
-  try{await api('/api/notifications/'+encodeURIComponent(uid),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify(all?{all:true}:{ids})});selectedIds.clear();selectionMode=false;await refresh(false)}catch(e){}
+  try{const removeIds=all?currentItems.map(x=>Number(x.id)):ids.map(Number);const pending=currentItems.filter(x=>removeIds.includes(Number(x.id))&&x.kind==='friend_request'&&Number(x.request_id)>0);for(const item of pending){try{await api('/api/friends/requests/'+Number(item.request_id)+'/reject',{method:'POST'})}catch(e){}}await api('/api/notifications/'+encodeURIComponent(uid),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify(all?{all:true}:{ids})});selectedIds.clear();selectionMode=false;await refresh(false)}catch(e){}
  }
  async function refresh(playSound=false){
   if(!uid||uid==='undefined'||uid==='null')return;
