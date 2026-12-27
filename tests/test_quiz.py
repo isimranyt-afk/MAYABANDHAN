@@ -1,6 +1,6 @@
 import sqlite3
 
-from app.main import _ensure_quiz_schema, _quiz_round_question_ids, _quiz_season_info, _sync_quiz_season_badges, _quiz_season_number_for_month
+from app.main import _ensure_quiz_schema, _quiz_round_question_ids, _quiz_season_info, _sync_quiz_season_badges, _quiz_season_number_for_month, _quiz_daily_free_answer_usage
 
 
 def test_global_quiz_round_is_stable_and_respects_ten_day_cooldown():
@@ -89,4 +89,32 @@ def test_completed_quiz_season_badges_are_snapshotted_and_locked_once():
     locked = conn.execute("SELECT user_id,rank,points FROM quiz_season_badges WHERE month_key='2026-12' ORDER BY rank").fetchall()
     assert [(r["user_id"], r["rank"], r["points"]) for r in locked] == [("u1", 1, 12), ("u2", 2, 8), ("u3", 3, 0)]
     assert _quiz_season_number_for_month("2027-01") == 2
+    conn.close()
+
+
+
+def test_daily_free_quiz_answers_are_shared_across_categories_and_reset_at_ist_midnight():
+    from datetime import datetime, timezone, timedelta
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    _ensure_quiz_schema(conn)
+    ist = timezone(timedelta(hours=5, minutes=30))
+    day_start = datetime(2026, 12, 27, 0, 0, tzinfo=ist).timestamp()
+    conn.execute(
+        "INSERT INTO quiz_answers(user_id,cycle_id,question_id,choice,correct,created) VALUES(?,?,?,?,?,?)",
+        ("u1", 10, "global-q1", 0, 1, day_start + 100))
+    conn.execute(
+        "INSERT INTO quiz_category_answers(user_id,category,cycle_id,question_id,choice,correct,created) VALUES(?,?,?,?,?,?,?)",
+        ("u1", "science", 10, "cat-q1", 1, 0, day_start + 200))
+    usage = _quiz_daily_free_answer_usage(conn, "u1", now=day_start + 300)
+    assert usage["used"] == 2
+    assert usage["remaining"] == 0
+    # Previous-day answers do not consume today's free allowance.
+    yesterday = day_start - 1
+    conn.execute(
+        "INSERT INTO quiz_answers(user_id,cycle_id,question_id,choice,correct,created) VALUES(?,?,?,?,?,?)",
+        ("u1", 9, "old-q", 0, 1, yesterday))
+    next_day = _quiz_daily_free_answer_usage(conn, "u1", now=day_start + 86400 + 10)
+    assert next_day["used"] == 0
+    assert next_day["remaining"] == 2
     conn.close()
