@@ -4,9 +4,9 @@ const $=s=>document.querySelector(s);
 let plans=[], busy=false, selectedFile=null, selectedPlanId='';
 const names=["MAYABANDHAN","IMRAN SHOP","IMRAN SEKH"];
 const I18N={
-bn:{choose:"আপনার প্ল্যান বেছে নিন",wait:"একটু অপেক্ষা করুন…",qrIntro:"যেকোনো UPI অ্যাপ দিয়ে পেমেন্ট করুন। ছবিতে MAYABANDHAN নাম এবং সঠিক Amount স্পষ্ট দেখা যায়—এমন স্ক্রিনশট আপলোড করুন।",payExact:"এই প্ল্যানের জন্য ঠিক এই Amount-টাই পেমেন্ট করুন:",qr:"পেমেন্ট QR",download:"QR ডাউনলোড",swipe:"QR বদলাতে ডানে বা বামে সোয়াইপ করুন",upload:"পেমেন্টের স্ক্রিনশট অবশ্যই আপলোড করতে হবে",camera:"ক্যামেরা",gallery:"গ্যালারি",files:"ফাইলস",preview:"নির্বাচিত ছবি",confirmUpload:"ছবি আপলোড করুন ও যাচাই করুন",changePhoto:"অন্য ছবি বেছে নিন",congrats:"অভিনন্দন!",subscriptionSuccess:"আপনার সাবস্ক্রিপশন সফলভাবে চালু হয়েছে।",closeSuccess:"ঠিক আছে",back:"ফিরে যান",update:"প্ল্যান আপডেট",days:"দিন",remaining:"দিন বাকি",save:"সাশ্রয়",pleaseLogin:"আগে লগইন করুন",readScreenshot:"একটু অপেক্ষা করুন… স্ক্রিনশট পড়া হচ্ছে",verify:"পেমেন্টের তথ্য যাচাই হচ্ছে",uploading:"একটু অপেক্ষা করুন… আপলোড হচ্ছে",done:"সম্পন্ন",activated:"সাবস্ক্রিপশন চালু হয়েছে",retry:"আবার চেষ্টা করুন",uploadFailed:"আপলোড ব্যর্থ হয়েছে",uploadedPending:"স্ক্রিনশট সার্ভারে আপলোড হয়েছে",uploadedPendingMessage:"স্ক্রিনশটের Amount স্বয়ংক্রিয়ভাবে পড়া যায়নি। Amount স্পষ্ট দেখা যায় এমন ছবি দিয়ে আবার চেষ্টা করুন।",plansFailed:"প্ল্যান লোড করা যায়নি",loginAgain:"আবার লগইন করুন",paymentFailed:"পেমেন্ট যাচাই করা যায়নি",ocrFailed:"OCR লোড করা যায়নি",qrLabel:"পেমেন্ট QR"},
-hi:{choose:"अपना प्लान चुनें",wait:"कृपया प्रतीक्षा करें…",qrIntro:"किसी भी UPI ऐप से भुगतान करें। ऐसी साफ़ तस्वीर अपलोड करें जिसमें प्राप्तकर्ता का नाम और सही Amount दिखे।",payExact:"इस प्लान के लिए बिल्कुल इतनी ही राशि का भुगतान करें:",qr:"पेमेंट QR",download:"QR डाउनलोड करें",swipe:"QR बदलने के लिए दाएँ या बाएँ स्वाइप करें",upload:"भुगतान का स्क्रीनशॉट अपलोड करना अनिवार्य है",camera:"कैमरा",gallery:"गैलरी",files:"फ़ाइलें",preview:"चुनी गई तस्वीर",confirmUpload:"तस्वीर अपलोड करें और जाँचें",changePhoto:"दूसरी तस्वीर चुनें",congrats:"बधाई हो!",subscriptionSuccess:"आपका सब्सक्रिप्शन सफलतापूर्वक सक्रिय हो गया है।",closeSuccess:"ठीक है",back:"वापस जाएँ",update:"प्लान अपडेट करें",days:"दिन",remaining:"दिन बाकी",save:"बचत",pleaseLogin:"कृपया पहले लॉगिन करें",readScreenshot:"कृपया प्रतीक्षा करें… स्क्रीनशॉट पढ़ा जा रहा है",verify:"भुगतान की जानकारी जाँची जा रही है",uploading:"कृपया प्रतीक्षा करें… अपलोड हो रहा है",done:"पूरा हुआ",activated:"सब्सक्रिप्शन सक्रिय हो गया है",retry:"फिर से कोशिश करें",uploadFailed:"अपलोड विफल हुआ",uploadedPending:"स्क्रीनशॉट सर्वर पर अपलोड हो गया",uploadedPendingMessage:"स्क्रीनशॉट का Amount अपने आप नहीं पढ़ा जा सका। सही Amount साफ़ दिखने वाली तस्वीर से फिर कोशिश करें।",plansFailed:"प्लान लोड नहीं हो सके",loginAgain:"कृपया फिर से लॉगिन करें",paymentFailed:"भुगतान सत्यापित नहीं हो सका",ocrFailed:"OCR लोड नहीं हो सका",qrLabel:"पेमेंट QR"},
-en:{choose:"Choose your plan",wait:"Please wait…",qrIntro:"Use any UPI app. Upload a clear screenshot showing MAYABANDHAN and the exact amount.",payExact:"Pay exactly this amount for the selected plan:",qr:"Payment QR",download:"Download QR",swipe:"Swipe left or right to change the QR code",upload:"Payment screenshot is required. Please upload it.",camera:"Camera",gallery:"Gallery",files:"Files",preview:"Selected image",confirmUpload:"Upload image and verify",changePhoto:"Choose another image",congrats:"Congratulations!",subscriptionSuccess:"Your subscription has been activated successfully.",closeSuccess:"OK",back:"Back",update:"Update Plan",days:"days",remaining:"days left",save:"Save",pleaseLogin:"Please log in first",readScreenshot:"Please wait… Reading screenshot",verify:"Verifying payment details",uploading:"Please wait… Uploading",done:"Done",activated:"Subscription activated",retry:"Please try again",uploadFailed:"Upload failed",uploadedPending:"Screenshot uploaded to server",uploadedPendingMessage:"The amount could not be read automatically. Please retry with a clear screenshot showing the exact selected-plan amount.",plansFailed:"Could not load plans",loginAgain:"Please log in again",paymentFailed:"Payment could not be verified",ocrFailed:"OCR could not be loaded",qrLabel:"Payment QR"}};
+bn:{choose:"আপনার প্ল্যান বেছে নিন",wait:"একটু অপেক্ষা করুন…",qrIntro:"যেকোনো UPI অ্যাপ দিয়ে পেমেন্ট করুন। ছবিতে MAYABANDHAN নাম এবং সঠিক Amount স্পষ্ট দেখা যায়—এমন স্ক্রিনশট আপলোড করুন।",payExact:"এই প্ল্যানের জন্য ঠিক এই Amount-টাই পেমেন্ট করুন:",qr:"পেমেন্ট QR",download:"QR ডাউনলোড",swipe:"QR বদলাতে ডানে বা বামে সোয়াইপ করুন",upload:"পেমেন্টের স্ক্রিনশট অবশ্যই আপলোড করতে হবে",camera:"ক্যামেরা",gallery:"গ্যালারি",files:"ফাইলস",preview:"নির্বাচিত ছবি",confirmUpload:"ছবি আপলোড করুন ও যাচাই করুন",changePhoto:"অন্য ছবি বেছে নিন",congrats:"অভিনন্দন!",subscriptionSuccess:"আপনার সাবস্ক্রিপশন সফলভাবে চালু হয়েছে।",closeSuccess:"ঠিক আছে",back:"ফিরে যান",update:"প্ল্যান আপডেট",days:"দিন",remaining:"দিন বাকি",save:"সাশ্রয়",pleaseLogin:"আগে লগইন করুন",readScreenshot:"একটু অপেক্ষা করুন… স্ক্রিনশট পড়া হচ্ছে",verify:"পেমেন্টের তথ্য যাচাই হচ্ছে",uploading:"একটু অপেক্ষা করুন… আপলোড হচ্ছে",done:"সম্পন্ন",activated:"সাবস্ক্রিপশন চালু হয়েছে",retry:"আবার চেষ্টা করুন",uploadFailed:"আপলোড ব্যর্থ হয়েছে",uploadedPending:"স্ক্রিনশট সার্ভারে আপলোড হয়েছে",uploadedPendingMessage:"স্ক্রিনশটের Amount স্বয়ংক্রিয়ভাবে পড়া যায়নি। Amount স্পষ্ট দেখা যায় এমন ছবি দিয়ে আবার চেষ্টা করুন।",plansFailed:"প্ল্যান লোড করা যায়নি",loginAgain:"আবার লগইন করুন",paymentFailed:"পেমেন্ট যাচাই করা যায়নি",ocrFailed:"OCR লোড করা যায়নি",qrLabel:"পেমেন্ট QR",processing:"Processing 100% · Please do not back"},
+hi:{choose:"अपना प्लान चुनें",wait:"कृपया प्रतीक्षा करें…",qrIntro:"किसी भी UPI ऐप से भुगतान करें।",payExact:"इस प्लान के लिए बिल्कुल इतनी ही राशि का भुगतान करें:",qr:"पेमेंट QR",download:"QR डाउनलोड करें",swipe:"QR बदलने के लिए दाएँ या बाएँ स्वाइप करें",upload:"भुगतान का स्क्रीनशॉट अपलोड करना अनिवार्य है",camera:"कैमरा",gallery:"गैलरी",files:"फ़ाइलें",preview:"चुनी गई तस्वीर",confirmUpload:"तस्वीर अपलोड करें और जाँचें",changePhoto:"दूसरी तस्वीर चुनें",congrats:"बधाई हो!",subscriptionSuccess:"आपका सब्सक्रिप्शन सफलतापूर्वक सक्रिय हो गया है।",closeSuccess:"ठीक है",back:"वापस जाएँ",update:"प्लान अपडेट करें",days:"दिन",remaining:"दिन बाकी",save:"बचत",pleaseLogin:"कृपया पहले लॉगिन करें",readScreenshot:"कृपया प्रतीक्षा करें… स्क्रीनशॉट पढ़ा जा रहा है",verify:"भुगतान की जानकारी जाँची जा रही है",uploading:"कृपया प्रतीक्षा करें… अपलोड हो रहा है",done:"पूरा हुआ",activated:"सब्सक्रिप्शन सक्रिय हो गया है",retry:"फिर से कोशिश करें",uploadFailed:"अपलोड विफल हुआ",uploadedPending:"स्क्रीनशॉट सर्वर पर अपलोड हो गया",uploadedPendingMessage:"स्क्रीनशॉट का Amount अपने आप नहीं पढ़ा जा सका। सही Amount साफ़ दिखने वाली तस्वीर से फिर कोशिश करें।",plansFailed:"प्लान लोड नहीं हो सके",loginAgain:"कृपया फिर से लॉगिन करें",paymentFailed:"भुगतान सत्यापित नहीं हो सका",ocrFailed:"OCR लोड नहीं हो सका",qrLabel:"पेमेंट QR",processing:"Processing 100% · Please do not back"},
+en:{choose:"Choose your plan",wait:"Please wait…",qrIntro:"Pay using any UPI app.",payExact:"Pay exactly this amount for the selected plan:",qr:"Payment QR",download:"Download QR",swipe:"Swipe left or right to change the QR code",upload:"Payment screenshot is required. Please upload it.",camera:"Camera",gallery:"Gallery",files:"Files",preview:"Selected image",confirmUpload:"Upload image and verify",changePhoto:"Choose another image",congrats:"Congratulations!",subscriptionSuccess:"Your subscription has been activated successfully.",closeSuccess:"OK",back:"Back",update:"Update Plan",days:"days",remaining:"days left",save:"Save",pleaseLogin:"Please log in first",readScreenshot:"Please wait… Reading screenshot",verify:"Verifying payment details",uploading:"Please wait… Uploading",done:"Done",activated:"Subscription activated",retry:"Please try again",uploadFailed:"Upload failed",uploadedPending:"Screenshot uploaded to server",uploadedPendingMessage:"The amount could not be read automatically. Please retry with a clear screenshot showing the exact selected-plan amount.",plansFailed:"Could not load plans",loginAgain:"Please log in again",paymentFailed:"Payment could not be verified",ocrFailed:"OCR could not be loaded",qrLabel:"Payment QR",processing:"Processing 100% · Please do not back"}};
 const LANG=()=>{const v=localStorage.getItem("maya_language")||"bn";return I18N[v]?v:"en"};
 const T=k=>I18N[LANG()][k]||I18N.en[k]||k;
 const PLAN_NAMES={
@@ -281,48 +281,81 @@ async function ocr(file){
  }catch(e){lastError=e}
  throw new Error(T("ocrFailed")+(lastError&&lastError.message?" ("+lastError.message+")":""));
 }
-function progress(p,label){$("#mayaSubProgress").classList.remove("hidden");$("#mayaSubProgressText").textContent=label;$("#mayaSubProgressBar").style.width=Math.max(0,Math.min(100,p))+"%";}
+function progress(p,label){
+ $("#mayaSubProgress").classList.remove("hidden");
+ $("#mayaSubProgress").classList.add("maya-sub-processing");
+ $("#mayaSubProgressText").textContent=label;
+ $("#mayaSubProgressBar").style.width="100%";
+}
 async function submit(file){
- if(busy||!file)return;busy=true;const uid=localStorage.getItem("maya_uid")||"";
+ if(busy||!file)return;
+ busy=true;
+ const uid=localStorage.getItem("maya_uid")||"";
  const confirm=$("#mayaSubConfirmUpload"),pickers=["#mayaSubCamera","#mayaSubGallery","#mayaSubFiles"].map(s=>$(s));
- const postForm=(url,form,label)=>new Promise((resolve,reject)=>{
-  const xhr=new XMLHttpRequest();xhr.open("POST",url);xhr.withCredentials=true;xhr.timeout=120000;
-  const remember=localStorage.getItem("maya_remember_token");if(remember)xhr.setRequestHeader("X-Maya-Remember",remember);
-  xhr.upload.onprogress=e=>{if(e.lengthComputable){const pct=Math.round(e.loaded/e.total*100);progress(8+Math.round(pct*.52),label+" "+pct+"%")}};
-  xhr.onload=()=>{let d={};try{d=JSON.parse(xhr.responseText)}catch(e){};xhr.status>=200&&xhr.status<300?resolve(d):reject(new Error(localError(d.detail||T("paymentFailed"))))};
-  xhr.onerror=()=>reject(new Error(T("uploadFailed")));xhr.onabort=()=>reject(new Error(T("uploadFailed")));
-  xhr.ontimeout=()=>reject(new Error(T("uploadFailed")));xhr.send(form);
- });
- const showPending=(message)=>{
-  pickers.forEach(p=>p.disabled=false);
-  progress(100,T("uploadedPending"));$("#mayaSubMessage").textContent=T("uploadedPendingMessage")+(message?"\n"+message:"");
-  confirm.textContent=T("closeSuccess");confirm.disabled=false;confirm.onclick=()=>$("#mayaSubscriptionModal").classList.add("hidden");
+ const back=$("#mayaSubBack");
+ const modal=$("#mayaSubscriptionModal");
+ let processingState=false;
+ const holdBack=()=>{
+  if(!busy)return;
+  try{history.pushState({mayaSubscriptionProcessing:true},"",location.href)}catch(e){}
  };
  try{
   if(!uid)throw new Error(T("pleaseLogin"));
   if((file.type&&!file.type.startsWith("image/"))||(!file.type&&!/\.(jpe?g|png|webp|gif|bmp)$/i.test(file.name||"")))throw new Error(T("uploadFailed"));
   if(file.size>8*1024*1024)throw new Error(localError("ছবির সাইজ ৮ MB-এর মধ্যে রাখুন"));
   confirm.disabled=true;pickers.forEach(p=>p.disabled=true);
-  progress(5,T("uploading"));
-  const uploadForm=new FormData();uploadForm.append("screenshot",file,file.name||"payment-screenshot.jpg");
-  const uploaded=await postForm("/api/subscription/receipt-upload/"+encodeURIComponent(uid),uploadForm,T("uploading"));
-  if(!uploaded.uploaded||!uploaded.upload_id)throw new Error(T("uploadFailed"));
-  progress(65,T("verify"));
-  const verifyForm=new FormData();verifyForm.append("plan_id",selectedPlanId);
-  try{
-   const response=await postForm("/api/subscription/verify-upload/"+encodeURIComponent(uid)+"/"+encodeURIComponent(uploaded.upload_id),verifyForm,T("verify"));
-   progress(100,T("done"));
-   const recognizedText=String(response.ocr_text||"").trim().slice(0,4000);
-   $("#mayaSubMessage").textContent=T("congrats");
-   if(response.expires_at)setSubscriptionCountdown(response.expires_at);else await refreshSubscriptionCountdown();window.mayaRefreshNotifications?.();
-   $("#mayaSubPreviewTitle").textContent=T("congrats");$("#mayaSubPickerActions").classList.add("hidden");$("#mayaSubBack").classList.add("hidden");
-   confirm.textContent=T("closeSuccess");confirm.disabled=false;confirm.onclick=()=>$("#mayaSubscriptionModal").classList.add("hidden");
-   setTimeout(()=>{window.location.assign("/");},2000);
-  }catch(verifyError){$("#mayaSubMessage").textContent="Please try again";progress(0,T("retry"));confirm.disabled=false;pickers.forEach(p=>p.disabled=false)}
+  $("#mayaSubPickerActions").classList.add("hidden");
+  back.classList.add("hidden");
+  $("#mayaSubMessage").textContent="";
+  progress(100,T("processing"));
+  processingState=true;
+  try{history.pushState({mayaSubscriptionProcessing:true},"",location.href)}catch(e){}
+  const form=new FormData();
+  form.append("screenshot",file,file.name||"payment-screenshot.jpg");
+  form.append("plan_id",selectedPlanId);
+  const response=await new Promise((resolve,reject)=>{
+   const xhr=new XMLHttpRequest();
+   xhr.open("POST","/api/subscription/process-receipt/"+encodeURIComponent(uid));
+   xhr.withCredentials=true;
+   xhr.timeout=180000;
+   const remember=localStorage.getItem("maya_remember_token");
+   if(remember)xhr.setRequestHeader("X-Maya-Remember",remember);
+   xhr.onload=()=>{
+    let data={};try{data=JSON.parse(xhr.responseText)}catch(e){}
+    if(xhr.status>=200&&xhr.status<300)resolve(data);
+    else reject(new Error(localError(data.detail||T("paymentFailed"))));
+   };
+   xhr.onerror=()=>reject(new Error(T("uploadFailed")));
+   xhr.onabort=()=>reject(new Error(T("uploadFailed")));
+   xhr.ontimeout=()=>reject(new Error(T("uploadFailed")));
+   xhr.send(form);
+  });
+  progress(100,T("done"));
+  if(response.expires_at)setSubscriptionCountdown(response.expires_at);
+  else await refreshSubscriptionCountdown();
+  window.mayaRefreshNotifications?.();
+  $("#mayaSubMessage").textContent=T("congrats");
+  $("#mayaSubPreviewTitle").textContent=T("congrats");
+  $("#mayaSubProgress").classList.remove("maya-sub-processing");
+  $("#mayaSubPickerActions").classList.add("hidden");
+  back.classList.add("hidden");
+  confirm.textContent=T("closeSuccess");confirm.disabled=false;
+  confirm.onclick=()=>modal.classList.add("hidden");
+  setTimeout(()=>{window.location.assign("/")},2000);
  }catch(e){
-  $("#mayaSubMessage").textContent="Please try again";progress(0,T("retry"));confirm.disabled=false;pickers.forEach(p=>p.disabled=false);
- }finally{busy=false}
+  $("#mayaSubProgress").classList.add("hidden");
+  $("#mayaSubProgress").classList.remove("maya-sub-processing");
+  $("#mayaSubMessage").textContent="Please try again";
+  $("#mayaSubPickerActions").classList.remove("hidden");
+  back.classList.remove("hidden");
+  confirm.disabled=false;pickers.forEach(p=>p.disabled=false);
+  confirm.textContent=T("confirmUpload");confirm.onclick=()=>submit(selectedFile);
+ }finally{
+  busy=false;
+ }
 }
+window.addEventListener("popstate",()=>{if(busy)holdBack()});
+window.addEventListener("beforeunload",e=>{if(busy){e.preventDefault();e.returnValue=""}});
 function previewSelectedFile(file){
  selectedFile=file||null;
  const preview=$("#mayaSubPreview"),img=$("#mayaSubPreviewImage"),name=$("#mayaSubFileName"),confirm=$("#mayaSubConfirmUpload");
