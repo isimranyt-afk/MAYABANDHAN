@@ -6603,7 +6603,11 @@ def _generated_quiz_questions():
       ('বিকেলের আড্ডায়','शाम की गपशप में','during an evening hangout'),
       ('রাতের গল্পের সময়','रात की बातों के समय','during late-night chats'),
       ('ছুটির দিনে','छुट्टी के दिन','on a day off'),
-      ('সপ্তাহান্তে','वीकेंड पर','at the weekend')
+      ('সপ্তাহান্তে','वीकेंड पर','at the weekend'),
+      ('বৃষ্টির দিনে','बारिश के दिन','on a rainy day'),
+      ('ভ্রমণের পথে','सफ़र के दौरान','while travelling'),
+      ('উৎসবের সকালে','त्योहार की सुबह','on a festival morning'),
+      ('অবসরের বিকেলে','फुर्सत की दोपहर','during a free afternoon')
     ]
     places = [
       ('বন্ধুদের আড্ডায়','दोस्तों की महफ़िल में','at a friends’ hangout'),
@@ -6611,7 +6615,11 @@ def _generated_quiz_questions():
       ('বাড়ির ছাদে','घर की छत पर','on the rooftop at home'),
       ('ক্যাফেতে বসে','कैफ़े में बैठकर','while sitting in a café'),
       ('বাসের অপেক্ষায়','बस का इंतज़ार करते हुए','while waiting for a bus'),
-      ('অনলাইন গ্রুপে','ऑनलाइन ग्रुप में','in an online group')
+      ('অনলাইন গ্রুপে','ऑनलाइन ग्रुप में','in an online group'),
+      ('পার্কের বেঞ্চে','पार्क की बेंच पर','on a park bench'),
+      ('ট্রেনের কামরায়','ट्रेन के डिब्बे में','inside a train carriage'),
+      ('সমুদ্রের ধারে','समुद्र किनारे','beside the sea'),
+      ('বইয়ের দোকানে','किताबों की दुकान में','inside a bookshop')
     ]
     moods = [
       ('হালকা মজার','हल्के-फुल्के मज़ेदार','light-hearted and funny'),
@@ -6623,7 +6631,9 @@ def _generated_quiz_questions():
       ('শান্ত','शांत','relaxed'),
       ('উৎসবমুখর','जश्न भरा','festive'),
       ('স্বপ্নময়','सपनों जैसा','dreamy'),
-      ('চমকপ্রদ','दिलचस्प','surprising')
+      ('চমকপ্রদ','दिलचस्प','surprising'),
+      ('রহস্যময়','रहस्यमय','mysterious'),
+      ('অনুপ্রেরণামূলক','प्रेरणादायक','inspiring')
     ]
     result=[]
     for base in _QUIZ_SEED_QUESTIONS:
@@ -6647,6 +6657,9 @@ def _ensure_quiz_schema(c,seed_bank=True):
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_answers(user_id TEXT NOT NULL, cycle_id INTEGER NOT NULL, question_id TEXT NOT NULL, choice INTEGER NOT NULL, correct INTEGER NOT NULL, created REAL NOT NULL, PRIMARY KEY(user_id,cycle_id,question_id))""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_rounds(cycle_id INTEGER PRIMARY KEY, question_ids TEXT NOT NULL, created REAL NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_question_usage(question_id TEXT PRIMARY KEY, last_used REAL NOT NULL, cycle_id INTEGER NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_question_month_usage(
+      question_id TEXT NOT NULL, month_key TEXT NOT NULL, cycle_id INTEGER NOT NULL,
+      PRIMARY KEY(question_id,month_key))""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_migrations(name TEXT PRIMARY KEY, applied REAL NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_question_fingerprints(fingerprint TEXT PRIMARY KEY, question_id TEXT NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_activity_claims(
@@ -6720,18 +6733,42 @@ def _ensure_quiz_schema(c,seed_bank=True):
         c.executemany('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',fingerprint_rows)
         c.executemany('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO NOTHING',question_rows)
         c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('generated_bank_7200_v1',?)",(time.time(),))
+    monthly_bank_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='generated_bank_month_24000_v2'").fetchone()
+    if not monthly_bank_marker:
+        # Expand the bank to 24,000 distinct questions: enough for five questions
+        # every ten minutes throughout a 31-day month without any monthly repeats.
+        generated=_generated_quiz_questions()[20:]
+        fingerprint_rows=[]
+        question_rows=[]
+        for index,q in enumerate(generated,21):
+            category,text_bn,text_hi,text_en,ob,oh,oe,correct=q
+            fingerprint=hashlib.sha256(norm(text_en).encode('utf-8')).hexdigest()
+            qid='qg'+fingerprint[:24]
+            fingerprint_rows.append((fingerprint,qid))
+            order=list(range(4))
+            random.Random('mayabandhan-quiz-month-bank-'+str(index)).shuffle(order)
+            opts=[[items[j] for j in order] for items in (ob,oh,oe)]
+            randomized_correct=order.index(int(correct))
+            question_rows.append((qid,category,text_bn,text_hi,text_en,json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),randomized_correct))
+        c.executemany('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',fingerprint_rows)
+        c.executemany('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO NOTHING',question_rows)
+        c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('generated_bank_month_24000_v2',?)",(time.time(),))
     c.commit()
 
 def _quiz_cycle(now=None):
     stamp=int(time.time() if now is None else now)
     cycle=stamp//600
-    return cycle,(cycle+1)*600-stamp
+    # Scope the round ID to the IST month so a round straddling month-end
+    # cannot carry last month's questions into the new monthly question pool.
+    local=time.gmtime(stamp+19800)
+    month_serial=local.tm_year*12+local.tm_mon
+    return cycle+month_serial*5000,(cycle+1)*600-stamp
 
 def _quiz_round_question_ids(c,cycle,now=None):
-    """Persist one global five-question set per 10-minute cycle; never reuse within 10 days.
+    """Persist one global five-question set per 10-minute cycle; never repeat in an IST month.
 
-    Serialize round creation across app workers so two simultaneous requests cannot
-    reserve the same question for different cycles inside the 10-day cooldown.
+    Every user receives the same five questions for a cycle. A question can be used
+    only once in the month, and the eligible pool resets automatically next month.
     """
     if postgres_enabled():
         c.execute('SELECT pg_advisory_xact_lock(2026122501)')
@@ -6746,11 +6783,12 @@ def _quiz_round_question_ids(c,cycle,now=None):
         c.commit()
         return result
     stamp=float(time.time() if now is None else now)
-    cutoff=stamp-(10*24*60*60)
+    month_key=_quiz_month_key(stamp)
     eligible=c.execute("""SELECT q.id FROM quiz_questions q
-        LEFT JOIN quiz_question_usage u ON u.question_id=q.id
-        WHERE q.active=1 AND (u.question_id IS NULL OR u.last_used<=?)
-        ORDER BY q.id""",(cutoff,)).fetchall()
+        LEFT JOIN quiz_question_month_usage u
+          ON u.question_id=q.id AND u.month_key=?
+        WHERE q.active=1 AND u.question_id IS NULL
+        ORDER BY q.id""",(month_key,)).fetchall()
     ids=[str(x['id']) for x in eligible]
     if len(ids)>=5:
         chosen=sorted(random.Random(cycle).sample(ids,5))
@@ -6763,6 +6801,8 @@ def _quiz_round_question_ids(c,cycle,now=None):
     except Exception:chosen=[]
     if chosen:
         for qid in chosen:
+            c.execute("""INSERT INTO quiz_question_month_usage(question_id,month_key,cycle_id)
+                VALUES(?,?,?) ON CONFLICT(question_id,month_key) DO NOTHING""",(qid,month_key,cycle))
             c.execute("""INSERT INTO quiz_question_usage(question_id,last_used,cycle_id) VALUES(?,?,?)
                 ON CONFLICT(question_id) DO UPDATE SET last_used=excluded.last_used,cycle_id=excluded.cycle_id""",(qid,stamp,cycle))
     c.commit()
@@ -6855,9 +6895,11 @@ def get_quiz_questions(user_id:str,request:Request):
     c=db();_ensure_quiz_schema(c);cycle,remaining=_quiz_cycle()
     chosen_ids=_quiz_round_question_ids(c,cycle)
     if not chosen_ids:
+        month_key=_quiz_month_key()
         available=c.execute("""SELECT COUNT(*) AS n FROM quiz_questions q
-            LEFT JOIN quiz_question_usage u ON u.question_id=q.id
-            WHERE q.active=1 AND (u.question_id IS NULL OR u.last_used<=?)""",(time.time()-10*24*60*60,)).fetchone()['n']
+            LEFT JOIN quiz_question_month_usage u
+              ON u.question_id=q.id AND u.month_key=?
+            WHERE q.active=1 AND u.question_id IS NULL""",(month_key,)).fetchone()['n']
         score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
         c.close()
         season_number,season_ends_at=_quiz_season_info()
