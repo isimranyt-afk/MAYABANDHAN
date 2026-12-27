@@ -131,6 +131,23 @@ body.admin-open #panel{min-height:100svh}
     <div class="qa-actions"><button id="bulkQaSubmit" type="button">সব প্রশ্ন–উত্তর যোগ করুন</button></div>
     <p class="qa-status" id="bulkStatus" aria-live="polite"></p>
   </section>
+
+  <section class="qa-card" id="characterCategoryQaCard">
+    <h2>চরিত্রের প্রশ্ন–উত্তর পরিচালনা</h2>
+    <p class="qa-muted">চরিত্রের বিভাগ বেছে নিয়ে বাংলা, হিন্দি বা ইংরেজিতে প্রশ্ন–উত্তর যোগ করুন। সংরক্ষিত উত্তর সেই বিভাগের চরিত্রদের উত্তরে আগে ব্যবহার হবে।</p>
+    <div class="qa-stats"><div class="qa-stat">বাংলা মোট<strong id="categoryQaBn">০</strong></div><div class="qa-stat">হিন্দি মোট<strong id="categoryQaHi">০</strong></div><div class="qa-stat">ইংরেজি মোট<strong id="categoryQaEn">০</strong></div></div>
+    <div class="qa-actions" style="flex-wrap:wrap" id="categoryQaCategoryButtons"></div>
+    <p class="qa-muted" id="categoryQaSelected">প্রথমে একটি চরিত্রের বিভাগ বেছে নিন।</p>
+    <div class="qa-actions" style="flex-wrap:wrap" id="categoryQaLanguageButtons"><button type="button" data-category-language="bn">বাংলা</button><button type="button" data-category-language="hi">হিন্দি</button><button type="button" data-category-language="en">ইংরেজি</button></div>
+    <p class="qa-muted" id="categoryQaCount">এই বিভাগের প্রশ্ন–উত্তর: ০</p>
+    <label for="categoryQaQuestion">প্রশ্ন</label><textarea id="categoryQaQuestion" maxlength="1000" placeholder="প্রশ্ন লিখুন"></textarea>
+    <label for="categoryQaAnswer">উত্তর</label><textarea id="categoryQaAnswer" maxlength="4000" placeholder="চরিত্রের উত্তর লিখুন"></textarea>
+    <div class="qa-actions"><button id="categoryQaSave" type="button">একটি প্রশ্ন–উত্তর সংরক্ষণ</button></div>
+    <p class="qa-muted">একসাথে অনেক যোগ করতে প্রতিটি লাইনে প্রশ্ন||উত্তর লিখুন।</p>
+    <label for="categoryQaBulk">একসাথে অনেক প্রশ্ন–উত্তর</label><textarea id="categoryQaBulk" style="min-height:180px" placeholder="তোমার নাম কী? || আমার নাম মায়া।&#10;তুমি কেমন আছো? || আমি ভালো আছি।"></textarea>
+    <div class="qa-actions"><button id="categoryQaBulkSave" type="button">সবগুলো সংরক্ষণ</button><button id="categoryQaRefresh" type="button">সংখ্যা রিফ্রেশ</button></div>
+    <p class="qa-status" id="categoryQaStatus" aria-live="polite"></p>
+  </section>
   <section class="qa-card" id="subscriptionAdminCard">
     <h2>যারা সাবস্ক্রিপশন নিয়েছে</h2>
     <div class="qa-stats"><div class="qa-stat">মোট<strong id="subTotal">0</strong></div><div class="qa-stat">এখন Active<strong id="subActive">0</strong></div></div>
@@ -250,7 +267,22 @@ async function loadPanel(){
   try{const s=await req('/api/admin/stats');$('qaCount').textContent=s.qa_records??0;$('userCount').textContent=s.users??0;$('unknownCount').textContent=s.unknown??0}
   catch(e){$('singleStatus').textContent=e.message}
 }
-async function start(){$('loginBtn').disabled=true;$('sendOtp').disabled=true;try{const cfg=await req('/api/admin/config');if(cfg.email){$('email').value=cfg.email;$('setupEmail').value=cfg.email}const configured=!!cfg.password_configured;$('loginBtn').disabled=!configured;$('showSetup').textContent=configured?'পাসওয়ার্ড রিসেট করুন':'প্রথমে অ্যাডমিন পাসওয়ার্ড তৈরি করুন';$('loginMsg').textContent=configured?'অ্যাডমিন ইমেইল যাচাই হয়েছে। পাসওয়ার্ড দিয়ে লগইন করুন।':'এখনও অ্যাডমিন পাসওয়ার্ড সেট করা নেই। প্রথমে OTP যাচাই করে পাসওয়ার্ড তৈরি করুন।';$('sendOtp').disabled=false}catch(e){$('loginMsg').textContent='অ্যাডমিন সেটিংস লোড হয়নি: '+e.message}try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel();await loadBlueTickStatus();await loadSubscriptions();await loadPendingPayments();await loadLiveCallConfig()}}catch(e){}}
+async function start(){$('loginBtn').disabled=true;$('sendOtp').disabled=true;try{const cfg=await req('/api/admin/config');if(cfg.email){$('email').value=cfg.email;$('setupEmail').value=cfg.email}const configured=!!cfg.password_configured;$('loginBtn').disabled=!configured;$('showSetup').textContent=configured?'পাসওয়ার্ড রিসেট করুন':'প্রথমে অ্যাডমিন পাসওয়ার্ড তৈরি করুন';$('loginMsg').textContent=configured?'অ্যাডমিন ইমেইল যাচাই হয়েছে। পাসওয়ার্ড দিয়ে লগইন করুন।':'এখনও অ্যাডমিন পাসওয়ার্ড সেট করা নেই। প্রথমে OTP যাচাই করে পাসওয়ার্ড তৈরি করুন।';$('sendOtp').disabled=false}catch(e){$('loginMsg').textContent='অ্যাডমিন সেটিংস লোড হয়নি: '+e.message}try{const s=await req('/api/admin/session');if(s.authenticated){$('login').classList.add('hidden');$('setup').classList.add('hidden');$('panel').classList.remove('hidden');document.body.classList.add('admin-open');await loadPanel();await refreshCategoryQa();await loadBlueTickStatus();await loadSubscriptions();await loadPendingPayments();await loadLiveCallConfig()}}catch(e){}}
+
+let selectedCategoryQa=-1, selectedCategoryQaLanguage='bn', categoryQaData=null;
+async function refreshCategoryQa(){
+ const data=await req('/api/admin/category-qa');categoryQaData=data;
+ $('categoryQaBn').textContent=data.totals.bn??0;$('categoryQaHi').textContent=data.totals.hi??0;$('categoryQaEn').textContent=data.totals.en??0;
+ const host=$('categoryQaCategoryButtons');host.replaceChildren();
+ data.category_names.forEach((names,index)=>{const b=document.createElement('button');b.type='button';b.textContent=names.bn;b.dataset.categoryId=String(index);b.style.opacity=selectedCategoryQa===index?'1':'.82';b.onclick=()=>{selectedCategoryQa=index;$('categoryQaSelected').textContent='নির্বাচিত বিভাগ: '+names.bn;refreshCategoryQaCount();host.querySelectorAll('button').forEach(x=>x.style.opacity=x===b?'1':'.72')};host.append(b)});
+ refreshCategoryQaCount();
+}
+function refreshCategoryQaCount(){if(!categoryQaData||selectedCategoryQa<0){$('categoryQaCount').textContent='এই বিভাগের প্রশ্ন–উত্তর: ০';return}const total={bn:0,hi:0,en:0};categoryQaData.categories.forEach(x=>{if(x.category_id===selectedCategoryQa)total[x.language]=x.total});$('categoryQaCount').textContent='এই বিভাগের মোট: বাংলা '+total.bn+' | হিন্দি '+total.hi+' | ইংরেজি '+total.en+' — নির্বাচিত ভাষা: '+total[selectedCategoryQaLanguage]}
+document.querySelectorAll('[data-category-language]').forEach(b=>b.addEventListener('click',()=>{selectedCategoryQaLanguage=b.dataset.categoryLanguage;refreshCategoryQaCount()}));
+$('categoryQaSave').onclick=async()=>{const status=$('categoryQaStatus');if(selectedCategoryQa<0){status.textContent='আগে চরিত্রের বিভাগ বেছে নিন।';return}const question=$('categoryQaQuestion').value.trim(),answer=$('categoryQaAnswer').value.trim();if(!question||!answer){status.textContent='প্রশ্ন ও উত্তর দুটোই লিখুন।';return}$('categoryQaSave').disabled=true;status.textContent='সংরক্ষণ হচ্ছে…';try{const r=await req('/api/admin/category-qa',{method:'POST',body:JSON.stringify({category_id:selectedCategoryQa,language:selectedCategoryQaLanguage,question,answer})});status.textContent='সংরক্ষিত হয়েছে। নির্বাচিত ভাষায় মোট: '+r.total;$('categoryQaQuestion').value='';$('categoryQaAnswer').value='';await refreshCategoryQa()}catch(e){status.textContent=e.message}finally{$('categoryQaSave').disabled=false}};
+$('categoryQaBulkSave').onclick=async()=>{const status=$('categoryQaStatus'),raw=$('categoryQaBulk').value.trim();if(selectedCategoryQa<0){status.textContent='আগে চরিত্রের বিভাগ বেছে নিন।';return}if(!raw){status.textContent='প্রশ্ন||উত্তরের তালিকা লিখুন।';return}$('categoryQaBulkSave').disabled=true;status.textContent='সবগুলো যাচাই করে সংরক্ষণ হচ্ছে…';try{const r=await req('/api/admin/category-qa/bulk',{method:'POST',body:JSON.stringify({category_id:selectedCategoryQa,language:selectedCategoryQaLanguage,text:raw})});status.textContent='সম্পন্ন। শনাক্ত: '+r.parsed+' | সংরক্ষিত: '+r.saved+' | মোট: '+r.total;$('categoryQaBulk').value='';await refreshCategoryQa()}catch(e){status.textContent=e.message}finally{$('categoryQaBulkSave').disabled=false}};
+$('categoryQaRefresh').onclick=async()=>{try{await refreshCategoryQa();$('categoryQaStatus').textContent='সংখ্যা রিফ্রেশ হয়েছে।'}catch(e){$('categoryQaStatus').textContent=e.message}};
+
 $('singleQaForm').addEventListener('submit',async e=>{
   e.preventDefault();const status=$('singleStatus');status.textContent='সেভ হচ্ছে…';
   try{const j=await req('/api/admin/answers',{method:'POST',body:JSON.stringify({question:$('singleQuestion').value,answer:$('singleAnswer').value})});status.textContent='সফল! প্রশ্ন–উত্তর যোগ হয়েছে। এই প্রশ্নের মোট উত্তর: '+j.answers_for_question;$('singleQuestion').value='';$('singleAnswer').value='';await loadPanel()}
