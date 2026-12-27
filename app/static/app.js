@@ -638,7 +638,7 @@ async function mayaPollIncomingCalls(){
  }catch(e){}
  mayaIncomingCallTimer=setTimeout(mayaPollIncomingCalls,document.hidden?6000:1000);
 }
-mayaPollIncomingCalls();
+// User-to-user calls are disabled; incoming-call polling is stopped.
 
 function renderLiveUsers(users){
  const box=$('#liveUsersList');if(!box)return;box.replaceChildren();
@@ -658,13 +658,9 @@ function renderLiveUsers(users){
   // Story presence is shown by the avatar ring; omit the redundant “Story available” label.
   if(user.is_friend)details.appendChild(liveText('small','live-friend-label',liveL('friend')));
   if(Number(user.unread_count||0)>0)details.appendChild(liveText('i','live-unread-badge live-user-unread',Number(user.unread_count)>9?'9+':String(user.unread_count)));
-  details.onclick=e=>{e.stopPropagation();if(selected==='friend'&&user.is_friend)openFriendCancelDialog(user);else openLiveChat(user)};
+  details.onclick=e=>{e.stopPropagation();if(selected==='friend'&&user.is_friend)openFriendCancelDialog(user);else openLiveUserProfile(user)};
   const actions=liveText('span','live-user-actions','');
   if(!user.is_official){
-   const chat=liveText('button','maya-live-call-btn maya-live-chat-btn','Chat');chat.type='button';chat.title=liveL('chat');chat.onclick=e=>{e.stopPropagation();openLiveChat(user)};
-   const audio=liveText('button','maya-live-call-btn maya-live-audio-btn','Audio');audio.type='button';audio.title=mayaCallText('অডিও কল','ऑडियो कॉल','Audio Call');audio.setAttribute('aria-label',audio.title);audio.onclick=e=>{e.stopPropagation();mayaStartLiveCall(user,'audio')};
-   const video=liveText('button','maya-live-call-btn maya-live-video-btn','Video');video.type='button';video.title=mayaCallText('ভিডিও কল','वीडियो कॉल','Video Call');video.setAttribute('aria-label',video.title);video.onclick=e=>{e.stopPropagation();mayaStartLiveCall(user,'video')};
-   actions.append(chat,audio,video);
   }
   if(!user.is_official&&user.is_friend){const group=liveText('button','live-friend-hug','🫂');group.type='button';group.title=liveL('viewFriends');group.setAttribute('aria-label',group.title);group.onclick=e=>{e.stopPropagation();openFriendCancelDialog(user)};actions.append(group);}else if(selected==='all'&&!user.is_official&&!user.is_friend){
    const add=liveText('button','live-user-add-friend','');add.type='button';add.title=language==='bn'?'ফ্রেন্ড রিকোয়েস্ট পাঠান':language==='hi'?'फ्रेंड रिक्वेस्ट भेजें':'Send friend request';add.setAttribute('aria-label',language==='bn'?'ফ্রেন্ড যোগ করুন':language==='hi'?'दोस्त जोड़ें':'Add friend');
@@ -673,7 +669,7 @@ function renderLiveUsers(users){
    add.onclick=async e=>{e.stopPropagation();if(user.is_request_pending)return;const value=user.public_uid||'';if(!value){toast(language==='bn'?'UID পাওয়া যায়নি':language==='hi'?'UID नहीं मिला':'UID not found');return}add.disabled=true;try{const r=await api('/api/friends/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiver_uid:value})});if(r.status==='pending'){user.is_request_pending=true;add.disabled=false;add.innerHTML='<span aria-hidden="true">✓</span>';add.classList.add('request-pending');add.title=language==='bn'?'রিকোয়েস্ট পাঠানো হয়েছে':language==='hi'?'अनुरोध भेजा गया':'Request sent'}else if(r.status==='accepted'){user.is_friend=true;refreshLiveUsers()}toast(r.status==='accepted'?(language==='bn'?'তোমরা এখন বন্ধু':language==='hi'?'अब आप दोस्त हैं':'You are now friends'):(language==='bn'?'ফ্রেন্ড রিকোয়েস্ট পাঠানো হয়েছে':language==='hi'?'फ्रेंड रिक्वेस्ट भेजा गया':'Friend request sent'))}catch(err){add.disabled=false;toast(err.message)}};
    actions.append(add);
   }
-  row.append(avatar,details,actions,liveText('span','live-user-arrow','›'));row.addEventListener('click',()=>openLiveChat(user));box.appendChild(row);
+  row.append(avatar,details,actions,liveText('span','live-user-arrow','›'));row.addEventListener('click',()=>{if(selected==='friend'&&user.is_friend)openFriendCancelDialog(user);else openLiveUserProfile(user)});box.appendChild(row);
  });
 }
 function openLiveUserActions(user){
@@ -714,20 +710,14 @@ function openLiveUserProfile(user){
   if(!statusButton){statusButton=document.createElement('button');statusButton.id='liveUserProfileViewStatus';statusButton.type='button';statusButton.textContent=language==='bn'?'স্ট্যাটাস দেখুন':language==='hi'?'स्टेटस देखें':'View Status';$('#liveUserProfileAbout').closest('.live-profile-about').insertAdjacentElement('afterend',statusButton)}
   statusButton.hidden=!statuses.length;statusButton.onclick=()=>{if(statuses.length){modal.classList.add('hidden');openUserStories(user.id,data.user.name||user.name,data)}};
   avatar.classList.toggle('has-character-status',statuses.length>0);avatar.style.cursor=statuses.length?'pointer':'default';avatar.onclick=()=>{if(statuses.length){modal.classList.add('hidden');openUserStories(user.id,data.user.name||user.name,data)}};
-  const chatButton=$('#liveUserProfileOpenChat');chatButton.hidden=!!user.is_official;chatButton.onclick=()=>{modal.classList.add('hidden');if($('#liveUsersModal').classList.contains('hidden'))window.mayaOpenLiveChatFromExternal(user);else{liveChatReturnToOrigin=false;openLiveChat(user)}};
-  let profileActions=card.querySelector('.live-profile-call-actions');if(!profileActions){profileActions=document.createElement('div');profileActions.className='live-profile-call-actions';chatButton.insertAdjacentElement('afterend',profileActions)}profileActions.replaceChildren();profileActions.hidden=!!user.is_official;
-  if(!user.is_official){[['audio',mayaCallText('অডিও কল','ऑडियो कॉल','Audio Call')],['video',mayaCallText('ভিডিও কল','वीडियो कॉल','Video Call')]].forEach(([kind,label])=>{const button=document.createElement('button');button.type='button';button.className='live-profile-call-button';button.textContent=label;button.onclick=async()=>{const external=$('#liveUsersModal').classList.contains('hidden');if(external&&typeof window.mayaRequireActiveSubscription==='function'){const allowed=await window.mayaRequireActiveSubscription();if(!allowed)return}modal.classList.add('hidden');if(external)window.mayaStartLiveCallFromExternal(user,kind);else mayaStartLiveCall(user,kind)};profileActions.appendChild(button)})}
   modal.onclick=e=>{if(e.target===modal){liveProfileRequestToken++;modal.classList.add('hidden')}};
  }).catch(e=>{if(requestToken===liveProfileRequestToken&&!modalNode.classList.contains('hidden'))toast(e.message)});
 }
 window.openLiveUserProfile=openLiveUserProfile;
 
-function mayaLiveActionEscape(value){return String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")}
-window.mayaLiveActionMarkup=function(user){if(!user?.id||user.is_official)return '';const id=mayaLiveActionEscape(user.id),name=mayaLiveActionEscape(user.name||'Member'),avatar=mayaLiveActionEscape(user.avatar_url||'');return '<div class="maya-leader-actions"><button type="button" title="Chat" aria-label="Chat" data-maya-live-action="chat" data-maya-user-id="'+id+'" data-maya-user-name="'+name+'" data-maya-user-avatar="'+avatar+'">Chat</button><button type="button" title="Audio Call" aria-label="Audio Call" data-maya-live-action="audio" data-maya-user-id="'+id+'" data-maya-user-name="'+name+'" data-maya-user-avatar="'+avatar+'">Audio</button><button type="button" title="Video Call" aria-label="Video Call" data-maya-live-action="video" data-maya-user-id="'+id+'" data-maya-user-name="'+name+'" data-maya-user-avatar="'+avatar+'">Video</button></div>'};
-window.mayaOpenLiveChatFromExternal=function(user){if(!user?.id)return;liveChatReturnToOrigin=true;$('#liveUsersModal')?.classList.remove('hidden');$('#liveChatPane')?.classList.add('hidden');$('#liveUsersList')?.classList.remove('hidden');startLivePolling();openLiveChat(user)};
-window.mayaStartLiveCallFromExternal=async function(user,kind){if(!user?.id)return;mayaCallReturnToOrigin=true;await mayaStartLiveCall(user,kind);if(!mayaLiveCall)mayaCallReturnToOrigin=false};
-document.addEventListener('click',e=>{const b=e.target?.closest?.('[data-maya-live-action]');if(!b)return;e.preventDefault();e.stopPropagation();const user={id:b.dataset.mayaUserId,name:b.dataset.mayaUserName||'Member',avatar_url:b.dataset.mayaUserAvatar||''};const action=b.dataset.mayaLiveAction;if(action==='chat')window.mayaOpenLiveChatFromExternal(user);else if(action==='audio')window.mayaStartLiveCallFromExternal(user,'audio');else if(action==='video')window.mayaStartLiveCallFromExternal(user,'video')});
-
+window.mayaLiveActionMarkup=function(){return ''};
+window.mayaOpenLiveChatFromExternal=()=>{};
+window.mayaStartLiveCallFromExternal=()=>{};
 function syncLiveFavoriteButton(user){const b=$('#liveChatFavorite');if(!b)return;b.hidden=!!user?.is_official;b.style.setProperty('display',user?.is_official?'none':'','important');const fav=!!user?.is_favorite;b.classList.toggle('active',fav);b.textContent=fav?'★':'☆'}
 function syncLiveChatFriendButton(user){const b=$('#liveChatAddFriend');if(!b)return;b.hidden=!!user?.is_official;b.style.setProperty('display',user?.is_official?'none':'','important');const done=!!(user?.is_friend||user?.is_request_pending);b.classList.toggle('sent',done);b.disabled=done;b.textContent=done?'✓':'＋';b.title=user?.is_friend?(language==='bn'?'তোমরা বন্ধু':language==='hi'?'आप दोस्त हैं':'You are friends'):user?.is_request_pending?(language==='bn'?'রিকোয়েস্ট পাঠানো হয়েছে':language==='hi'?'अनुरोध भेजा गया':'Request sent'):(language==='bn'?'ফ্রেন্ড রিকোয়েস্ট পাঠান':language==='hi'?'फ्रेंड रिक्वेस्ट भेजें':'Send friend request')}
 $('#liveChatAddFriend')?.addEventListener('click',async()=>{const user=liveOtherUser;if(!user||user.is_friend||user.is_request_pending)return;if(user.is_official){const b=$('#liveChatAddFriend');b.disabled=true;try{await api('/api/live/official-friend',{method:'POST'});user.is_friend=true;syncLiveChatFriendButton(user);const cached=(window.liveCachedUsers||[]).find(x=>x.id===user.id);if(cached)cached.is_friend=true;toast(language==='bn'?'MAYABANDHAN বন্ধু তালিকায় যোগ হয়েছে':language==='hi'?'MAYABANDHAN मित्र सूची में जुड़ गया':'MAYABANDHAN added to friends')}catch(e){b.disabled=false;toast(e.message)}return}const value=user.public_uid||'';if(!value){toast(language==='bn'?'UID পাওয়া যায়নি':language==='hi'?'UID नहीं मिला':'UID not found');return}const b=$('#liveChatAddFriend');b.disabled=true;try{const r=await api('/api/friends/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiver_uid:value})});if(liveOtherUser?.id!==user.id)return;if(r.status==='pending'){user.is_request_pending=true;syncLiveChatFriendButton(user);const cached=(window.liveCachedUsers||[]).find(x=>x.id===user.id);if(cached)cached.is_request_pending=true}else if(r.status==='accepted'){user.is_friend=true;syncLiveChatFriendButton(user);const cached=(window.liveCachedUsers||[]).find(x=>x.id===user.id);if(cached)cached.is_friend=true}toast(r.status==='accepted'?(language==='bn'?'তোমরা এখন বন্ধু':language==='hi'?'अब आप दोस्त हैं':'You are now friends'):(language==='bn'?'ফ্রেন্ড রিকোয়েস্ট পাঠানো হয়েছে':language==='hi'?'फ्रेंड रिक्वेस्ट भेजा गया':'Friend request sent'))}catch(e){b.disabled=false;toast(e.message)}});
