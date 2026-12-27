@@ -185,8 +185,15 @@ async def subscription_cleanup_loop(db):
             print(f"[SUBSCRIPTION_CLEANUP] {type(exc).__name__}: {exc}")
         await asyncio.sleep(3600)
 
-def create_router(db, require_user, require_admin):
+def create_router(db, require_user, require_admin, public_uid_map=None):
     router = APIRouter()
+
+    def resolve_admin_user_id(value):
+        raw = str(value or '').strip()
+        if len(raw) == 6 and raw.isdigit() and public_uid_map is not None:
+            mapping = public_uid_map(db())
+            return next((user_id for user_id, public_uid in mapping.items() if str(public_uid) == raw), None)
+        return raw
 
     @router.get("/api/subscription/plans")
     def subscription_plans(request: Request):
@@ -423,9 +430,12 @@ def create_router(db, require_user, require_admin):
         require_admin(request)
         c = db()
         try:
+            resolved_user_id = resolve_admin_user_id(user_id)
+            if not resolved_user_id:
+                raise HTTPException(404, "এই UID-এর কোনো অ্যাকাউন্ট পাওয়া যায়নি")
             row = c.execute("""SELECT u.id,u.name,s.plan_id,s.started_at,s.expires_at,s.source
                 FROM users u LEFT JOIN subscriptions s ON s.user_id=u.id
-                WHERE u.id=?""", (user_id,)).fetchone()
+                WHERE u.id=?""", (resolved_user_id,)).fetchone()
             if not row:
                 raise HTTPException(404, "এই UID-এর কোনো অ্যাকাউন্ট পাওয়া যায়নি")
             data = dict(row)
@@ -450,11 +460,12 @@ def create_router(db, require_user, require_admin):
     def admin_grant_subscription(user_id: str, request: Request):
         require_admin(request)
         c = db()
-        exists = c.execute("SELECT id FROM users WHERE id=?", (user_id,)).fetchone()
+        resolved_user_id = resolve_admin_user_id(user_id)
+        exists = c.execute("SELECT id FROM users WHERE id=?", (resolved_user_id,)).fetchone() if resolved_user_id else None
         if not exists:
             c.close()
             raise HTTPException(404, "UID পাওয়া যায়নি")
-        expiry = _activate(c, user_id, "admin_free_month", 30, "admin", secrets.token_hex(12))
+        expiry = _activate(c, resolved_user_id, "admin_free_month", 30, "admin", secrets.token_hex(12))
         c.commit()
         c.close()
         return {"ok": True, "expires_at": expiry}
@@ -463,7 +474,11 @@ def create_router(db, require_user, require_admin):
     def admin_cancel_subscription(user_id: str, request: Request):
         require_admin(request)
         c = db()
-        cur = c.execute("DELETE FROM subscriptions WHERE user_id=?", (user_id,))
+        resolved_user_id = resolve_admin_user_id(user_id)
+        if not resolved_user_id:
+            c.close()
+            raise HTTPException(404, "UID পাওয়া যায়নি")
+        cur = c.execute("DELETE FROM subscriptions WHERE user_id=?", (resolved_user_id,))
         c.commit()
         c.close()
         if not cur.rowcount:
