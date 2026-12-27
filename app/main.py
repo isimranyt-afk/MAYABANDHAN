@@ -850,7 +850,9 @@ AI_COMPANION_CATEGORIES = [
     {'bn':'কিউট বেবি টক','hi':'क्यूट बेबी टॉक','en':'Cute Baby Talk','style':'আদুরে, খেলাচ্ছলে ও বন্ধুত্বপূর্ণ'},
     {'bn':'ডেটিং পার্টনার','hi':'डेटिंग पार्टनर','en':'Dating Partner','style':'আলাপী, কৌতূহলী ও সীমারেখার প্রতি শ্রদ্ধাশীল'},
     {'bn':'ছোটবেলার বন্ধু','hi':'बचपन की दोस्त','en':'Childhood Friend','style':'নস্টালজিক, আন্তরিক ও মজার'},
-    {'bn':'মিসিং ইউ পার্টনার','hi':'मिस यू पार्टनर','en':'Missing You Partner','style':'স্নেহপূর্ণ, মনোযোগী ও কোমল'}
+    {'bn':'মিসিং ইউ পার্টনার','hi':'मिस यू पार्टनर','en':'Missing You Partner','style':'স্নেহপূর্ণ, মনোযোগী ও কোমল'},
+    {'bn':'সর্বজ্ঞানী পার্টনার','hi':'सर्वज्ञानी पार्टनर','en':'All-Knowing Partner','style':'জ্ঞানভিত্তিক, যুক্তিপূর্ণ, ধৈর্যশীল ও নিরপেক্ষ'},
+    {'bn':'বিশ্বজ্ঞানী পার্টনার','hi':'विश्वज्ञानी पार्टनर','en':'World-Knowledge Partner','style':'বিশ্বমুখী, কৌতূহলী, বিশ্লেষণধর্মী ও সহজবোধ্য'}
 ]
 _AI_FIRST_NAMES = {
  'bn':["রিয়া","তৃষা","মেঘলা","ইশিতা","সোহিনী","পায়েল","নন্দিনী","অনন্যা","মৌ","দিশা","পূজা","স্নেহা","তানিয়া","অদিতি","কেয়া","মিমি","শ্রেয়া","প্রিয়া","ঋতু","জুঁই","আর্না","আরোহী","আশনা","আস্থা","আয়ুষী","আভা","অভিলাষা","অদ্রিজা","অহনা","আয়েশা","আকাঙ্ক্ষা","অক্ষরা","আলিশা","অমৃতা","অনামিকা","আনিকা","অঞ্জলি","অংশিকা","অনুষ্কা","অপর্ণা","অর্পিতা","আরুশি","আশিমা","অবনী","অবন্তিকা","বাণী","বরখা","ভাবনা","ভূমিকা","বৃন্দা","চৈতালি","চান্দনি","চারু","দামিনী","দীপা","দীপিকা","দেবিকা","ধারা","ধৃতি","দিয়া","ঈশা","একতা","এলিনা","ঈশানী","ফাল্গুনী","গরিমা","গৌরী","গায়ত্রী","গীত","গীতালি","হেমা","হিমানি","হীরল","ইনা","ইভা","জয়া","ঝানভি","জিজ্ঞাসা","কল্যাণী","কাম্যা","কণিকা","করিশ্মা","কাশিশ","কবিতা","খুশি","কৃতি","কুহু","লক্ষ্মী","লাবণ্য","লীনা","লিপিকা","মাহি","মহিমা","মালিনী","মনীষা","মঞ্জরী","মেধা","মিহিকা","মৃণাল","নয়না","নম্রতা","নব্যা","নেহা","নিহারিকা","নিশা","নিত্যা","নূর","ঐন্দ্রিলা","ওজস্বী","পার্নিকা","পারুল","প্রণতি","প্রার্থনা","প্রিশা","রচনা","রাধিকা","রাগিণী","রাইনা","রাজনন্দিনী","রাখী","রাশি","রেহা","ঋদ্ধি","রিমা","ঋষিকা","ঋতিকা","রোশনি","রুহি","সানভি","সাহানা","সাক্ষী","সালোনি","সামাইরা","সমীক্ষা","সঞ্জনা","সারিকা","সেজল","শালিনী","শানায়া","শর্মিলা","শিবানী","শুভাঙ্গী","সিমরন","স্মিতা","সোনাল","সোনম","সৃষ্টি","সুহানি","সুকন্যা","স্বরা","তানিশা","তন্বী","তারা","তিস্তা","তৃণা","উর্মি","উর্বশী","বৈদেহী","বৈশালী","বর্তিকা","বংশিকা","বর্ষা","বেদিকা","বিধি","যামিনী","যশিকা","জারা","জোয়া","অপেক্ষা","অন্বিতা","আরাধ্যা","অস্মিতা","ভক্তি","ছবি","দময়ন্তী","গার্গী","হারিণী","ইলা","ইন্দিরা","ইরা","জীবিকা","জ্যোতি","কাঞ্চন","কিরণ","কোমল","কুসুম","মাধবী","মধুরা","মানসী","মিতালী","মৃদুলা","মুক্তা","নূপুর","পল্লবী","পিহু","পূনম","প্রণবী","প্রীতি","পূর্বী","সানিকা"],
@@ -858,17 +860,17 @@ _AI_FIRST_NAMES = {
  'en':["Riya","Trisha","Megha","Ishita","Sohini","Payel","Nandini","Ananya","Mou","Disha","Puja","Sneha","Tania","Aditi","Keya","Mimi","Shreya","Priya","Ritu","Juhi","Aarna","Aarohi","Aashna","Aastha","Aayushi","Abha","Abhilasha","Adrija","Ahana","Aisha","Akanksha","Akshara","Alisha","Amrita","Anamika","Anika","Anjali","Anshika","Anushka","Aparna","Arpita","Arushi","Ashima","Avani","Avantika","Bani","Barkha","Bhavna","Bhumika","Brinda","Chaitali","Chandni","Charu","Damini","Deepa","Deepika","Devika","Dhara","Dhruti","Diya","Eesha","Ekta","Elina","Eshani","Falguni","Garima","Gauri","Gayatri","Geet","Gitali","Hema","Himani","Hiral","Ina","Iva","Jaya","Jhanvi","Jigyasa","Kalyani","Kamya","Kanika","Karishma","Kashish","Kavita","Khushi","Kriti","Kuhu","Lakshmi","Lavanya","Leena","Lipika","Mahi","Mahima","Malini","Manisha","Manjari","Medha","Mihika","Mrinal","Naina","Namrata","Navya","Neha","Niharika","Nisha","Nitya","Noor","Oindrila","Ojasvi","Parnika","Parul","Pranati","Prarthana","Prisha","Rachana","Radhika","Ragini","Raina","Rajnandini","Rakhi","Rashi","Reha","Riddhi","Rima","Rishika","Ritika","Roshni","Ruhi","Saanvi","Sahana","Sakshi","Saloni","Samaira","Samiksha","Sanjana","Sarika","Sejal","Shalini","Shanaya","Sharmila","Shivani","Shubhangi","Simran","Smita","Sonal","Sonam","Srishti","Suhani","Sukanya","Swara","Tanisha","Tanvi","Tara","Teesta","Trina","Urmi","Urvashi","Vaidehi","Vaishali","Vartika","Vanshika","Varsha","Vedika","Vidhi","Yamini","Yashika","Zara","Zoya","Apeksha","Anvita","Aradhya","Asmita","Bhakti","Chhavi","Damayanti","Gargee","Harini","Ila","Indira","Ira","Jivika","Jyoti","Kanchan","Kiran","Komal","Kusum","Madhavi","Madhura","Mansi","Mitali","Mridula","Mukta","Nupur","Pallavi","Pihu","Poonam","Pranavi","Preeti","Purvi","Sanika"]
 }
 _AI_SURNAMES = {
- 'bn':['সেন','দাস','রায়','চৌধুরী','মিত্র','বসু','দত্ত','মজুমদার','ঘোষ','সাহা'],
- 'hi':['सेन','दास','राय','चौधरी','मित्रा','बोस','दत्ता','मजूमदार','घोष','साहा'],
- 'en':['Sen','Das','Ray','Chowdhury','Mitra','Bose','Dutta','Majumdar','Ghosh','Saha']
+ 'bn':['সেন','দাস','রায়','চৌধুরী','মিত্র','বসু','দত্ত','মজুমদার','ঘোষ','সাহা','জ্ঞানী','বিশ্ব'],
+ 'hi':['सेन','दास','राय','चौधरी','मित्रा','बोस','दत्ता','मजूमदार','घोष','साहा','ज्ञानी','विश्व'],
+ 'en':['Sen','Das','Ray','Chowdhury','Mitra','Bose','Dutta','Majumdar','Ghosh','Saha','Knowledge','World']
 }
 def ai_companion_profile(cid):
-    if not isinstance(cid,int) or not 20 <= cid < 220:
+    if not isinstance(cid,int) or not 20 <= cid < 260:
         return None
     cat=(cid-20)//20
     idx=(cid-20)
     c=AI_COMPANION_CATEGORIES[cat]
-    name=_AI_FIRST_NAMES['bn'][idx]+' '+_AI_SURNAMES['bn'][cat]
+    name=_AI_FIRST_NAMES['bn'][idx % len(_AI_FIRST_NAMES['bn'])]+' '+_AI_SURNAMES['bn'][cat]
     return {
         'id':cid,'name':name,'age':22+(idx%7),'city':'কলকাতা',
         'loc':'কলকাতা','category_id':cat,'category':c,
@@ -879,7 +881,7 @@ def ai_companion_profile(cid):
 
 def _identity_profile(cid, base):
     """Deterministic fictional identity for each of the 200 AI companions (IDs 20-219)."""
-    if not isinstance(cid,int) or not 20 <= cid < 220:
+    if not isinstance(cid,int) or not 20 <= cid < 260:
         return base
     import random as _random
     r=_random.Random(cid * 7919 + 37)
@@ -927,10 +929,10 @@ def profile_context(cid):
     """Build each deterministic companion profile once, then reuse it across chat turns."""
     existing=next((x for x in ALL_CHARS if x.get('id')==cid),None)
     base=existing or ai_companion_profile(cid)
-    return _identity_profile(cid,base) if base and 20 <= cid < 220 else base
+    return _identity_profile(cid,base) if base and 20 <= cid < 260 else base
 
 def _identity_answer(text,cid,language='bn'):
-    if not isinstance(cid,int) or not 20 <= cid < 220: return None
+    if not isinstance(cid,int) or not 20 <= cid < 260: return None
     p=profile_context(cid); d=p.get('identity',{})
     if not d: return None
     q=norm(text)
@@ -1154,7 +1156,7 @@ def ai_category_unknown_reply(category_id, text, language, history, character_id
       'hi': ['अच्छा,','सुनो,','हम्म,','जानते हो,','एक बात कहूँ,','मुझे लगता है,','सच कहूँ तो,','मेरे ख़याल से,','चलो,','एक छोटी बात,','सोचूँ तो,','प्यार से कहूँ,','हँसते हुए कहूँ,','दिल खोलकर कहूँ,','मेरी छोटी-सी राय है,','तुम्हें ध्यान में रखकर कहूँ,','थोड़ा शायराना होकर कहूँ,','दोस्त की तरह कहूँ,','नरमी से कहूँ,','खुलकर कहूँ,'],
       'en': ['Well,','Listen,','Hmm,','You know,','Can I say something?','I feel that','Honestly,','My thought is,','Come on,','One little thought:','When I think about it,','Let me say this sweetly:','With a smile,','Speaking openly,','My small take is,','Thinking of you,','A little poetically,','As a friend,','Gently,','To be direct,']
     }
-    voice_index = (character_id - 20) % 20 if isinstance(character_id, int) and 20 <= character_id < 220 else 0
+    voice_index = (character_id - 20) % 20 if isinstance(character_id, int) and 20 <= character_id < 260 else 0
     voice = voice_openers[language][voice_index]
     stories = category_stories[language][category_id]
     # A gentle romantic touch is woven into every unknown-question reply.
@@ -1303,7 +1305,7 @@ def _is_romanized_bengali_input(text):
 
 def _relationship_corpus_reply(cid, text, language, history):
     """Select the next short reply from the 40,000-record relationship dialogue corpus."""
-    if not isinstance(cid, int) or not 20 <= cid < 220:
+    if not isinstance(cid, int) or not 20 <= cid < 260:
         return None
     data = REL_DIALOGUES
     L = language if language in ('bn', 'hi', 'en') else 'bn'
@@ -1486,7 +1488,7 @@ def _relationship_short_turn(cid, text, language, history):
 
 def _natural_conversation_reply(cid, text, language, history):
     """Natural, varied offline conversation for AI companions in the selected app language."""
-    if not isinstance(cid,int) or not 20 <= cid < 220: return None
+    if not isinstance(cid,int) or not 20 <= cid < 260: return None
     p=profile_context(cid) or {}; d=p.get('identity',{}); q=_conversation_input(text)
     L=language if language in ('bn','hi','en') else 'bn'
     # Hindi script must always receive a Hindi-script answer, even if a cached
@@ -2087,7 +2089,7 @@ def profile_intents(text):
 
 def profile_reply(text, cid, adult=False, language='bn'):
     p=profile_context(cid)
-    if cid<0 or cid>=220: return None
+    if cid<0 or cid>=260: return None
     if not p:
         # The original 0–19 profile pack is absent from this repository. Keep
         # the known final character name from the route contract, and never
@@ -2965,7 +2967,7 @@ def _find_category_qa_entry(category_id, language, text):
 
 
 class AdminCategoryQA(BaseModel):
-    category_id: int = Field(ge=0, le=9)
+    category_id: int = Field(ge=0, le=11)
     language: str
     question: str = Field(min_length=1, max_length=1000)
     answer: str = Field(min_length=1, max_length=4000)
@@ -3057,6 +3059,30 @@ def admin_category_qa_bulk(x: AdminCategoryQABulk, request: Request):
 
 
 def ai_category_qa_answer(category_id, text, language, character_id=None, include_metadata=False):
+    # Knowledge partners search every saved admin Q&A and all ten authored banks.
+    # They never redirect users or suggest another character.
+    if isinstance(category_id, int) and category_id in (10, 11) and language in ('bn', 'hi', 'en'):
+        shared_match = _find_custom_category_qa_match(text, language)
+        if shared_match and _reply_matches_language(shared_match[1], language):
+            reply = shared_match[1]
+            openers = {
+                'bn': ['সব দিক বিবেচনা করে বলছি—', 'বিষয়টা সহজ করে বুঝিয়ে বলি—'],
+                'hi': ['हर पहलू देखकर बताता/बताती हूँ—', 'इसे आसान तरीके से समझाता/समझाती हूँ—'],
+                'en': ['Looking at the full picture—', 'Let me explain this clearly—']
+            }
+            reply = openers[(language)][(category_id - 10) % 2] + reply
+            return {'reply': reply, 'category_suggestion': None} if include_metadata else reply
+        for source_category in range(10):
+            shared_answer = _find_category_qa_entry(source_category, language, text)
+            if shared_answer and _reply_matches_language(shared_answer, language):
+                prefixes = {
+                    'bn': ['যুক্তি ও তথ্য মিলিয়ে বলছি—', 'বিশ্বের নানা দিক বিবেচনা করে বলছি—'],
+                    'hi': ['तथ्य और तर्क के आधार पर कहूँ तो—', 'दुनिया के अलग-अलग नज़रियों से देखें तो—'],
+                    'en': ['Looking at the facts and reasoning—', 'From a wider world perspective—']
+                }
+                voiced_answer = prefixes[language][category_id - 10] + shared_answer
+                return {'reply': voiced_answer, 'category_suggestion': None} if include_metadata else voiced_answer
+        return {'reply': None, 'category_suggestion': None} if include_metadata else None
     if not isinstance(category_id, int) or not 0 <= category_id < 10 or language not in ('bn', 'hi', 'en'):
         return None
     custom_match = _find_custom_category_qa_match(text, language, preferred_category=category_id)
@@ -3187,7 +3213,7 @@ def ai_category_qa_answer(category_id, text, language, character_id=None, includ
         return reply
     answer = _find_category_qa_entry(category_id, language, text)
     if answer and _reply_matches_language(answer, language):
-        if isinstance(character_id, int) and 20 <= character_id < 220:
+        if isinstance(character_id, int) and 20 <= character_id < 260:
             style = _CATEGORY_CHARACTER_VOICES[language][(character_id - 20) % 20]
             answer = f"{style} {answer}"
         if include_metadata:
@@ -3389,13 +3415,13 @@ class Setup(BaseModel):
     character_id:int=Field(default=0,ge=0,le=19)
 class Chat(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
-    character_id:int=Field(ge=0,le=219)
+    character_id:int=Field(ge=0,le=259)
     language:str=Field(default='bn')
     session_id:str=Field(default='',max_length=100)
     text:str=Field(min_length=1,max_length=4000)
 class ChatEvent(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
-    character_id:int=Field(ge=0,le=219)
+    character_id:int=Field(ge=0,le=259)
     session_id:str=Field(default='',max_length=100)
     event_type:str=Field(min_length=1,max_length=40)
     role:str=Field(default='user',max_length=10)
@@ -3624,17 +3650,18 @@ async def chat(x:Chat,request:Request):
         # ordinary conversation must use the lightweight offline persona path.
         category_knowledge_intent = bool(re.search(
             r'(?:\b(?:explain|define|definition of|meaning of|how to|how does|what causes|tell me about|information about|who was|when did|where is|compare|difference between|benefits of|types of)\b|অর্থ কী|মানে কী|কীভাবে কাজ|পার্থক্য কী|উপকারিতা কী|ব্যাখ্যা কর|বিস্তারিত বল|তথ্য দাও|समझाओ|व्याख्या|जानकारी दो|अर्थ क्या|कैसे काम|अंतर क्या|फायदे क्या)', text, re.I))
-        if 20 <= cid < 220:
+        if 20 <= cid < 260:
             source_category = (cid - 20) // 20
             # Admin-added Q&A is checked for every message, not only formal
             # "explain/define" prompts, so future entries route automatically.
-            custom_qa_match = _find_custom_category_qa_match(
-                text, x.language, preferred_category=source_category
-            )
+            custom_qa_match = (_find_custom_category_qa_match(text, x.language)
+                if source_category >= 10 else _find_custom_category_qa_match(
+                    text, x.language, preferred_category=source_category
+                ))
         else:
             source_category = None
             custom_qa_match = None
-        if 20 <= cid < 220 and (category_knowledge_intent or custom_qa_match):
+        if 20 <= cid < 260 and (category_knowledge_intent or custom_qa_match):
             qa_result = ai_category_qa_answer(source_category, text, x.language, character_id=cid, include_metadata=True)
             answer = qa_result.get('reply') if isinstance(qa_result, dict) else qa_result
             category_suggestion = qa_result.get('category_suggestion') if isinstance(qa_result, dict) else None
@@ -3704,9 +3731,26 @@ async def chat(x:Chat,request:Request):
             answer=local; provider='Original bot knowledge'
         # AI companion IDs 20–219 use their own category-aware offline persona.
         # This keeps every category usable even when no external model key is configured.
-        if not answer and 20 <= cid < 220:
+        if not answer and 20 <= cid < 260:
             answer=_natural_conversation_reply(cid,text,x.language,hist)
             if answer:
+                if cid >= 220:
+                    partner_voice = {
+                        'bn': [
+                            ['একটু যুক্তি দিয়ে ভাবলে—', 'তথ্যগুলো মিলিয়ে দেখলে—', 'চলো, বিষয়টা পরিষ্কার করি—'],
+                            ['বিশ্বের নানা অভিজ্ঞতা থেকে দেখলে—', 'বড় পরিসরে ভাবলে—', 'বিভিন্ন দিক মিলিয়ে বলি—']
+                        ],
+                        'hi': [
+                            ['थोड़ा तर्क से सोचें तो—', 'तथ्यों को मिलाकर देखें तो—', 'चलो, बात साफ़ करते हैं—'],
+                            ['दुनिया के अलग-अलग अनुभव देखें तो—', 'बड़े नज़रिए से सोचें तो—', 'कई पहलुओं को मिलाकर कहूँ तो—']
+                        ],
+                        'en': [
+                            ['Thinking it through logically—', 'Putting the facts together—', 'Let’s make this clear—'],
+                            ['Looking at experiences around the world—', 'Taking a wider view—', 'Considering different perspectives—']
+                        ]
+                    }
+                    voice_group = 0 if cid < 240 else 1
+                    answer = random.choice(partner_voice[x.language][voice_group]) + ' ' + answer
                 provider='AI companion natural conversation (offline)'
         if not answer and 20 <= cid < 220:
             answer=ai_companion_offline_reply(cid,text,x.language,hist)

@@ -14,8 +14,8 @@ const cats=[
  {icon:'💋',bn:'ডেটিং পার্টনার',hi:'डेटिंग पार्टनर',en:'Dating Partner',role:['ডেটিং সঙ্গী','डेटिंग साथी','Dating Partner']},
  {icon:'🌻',bn:'ছোটবেলার বন্ধু',hi:'बचपन की दोस्त',en:'Childhood Friend',role:['শৈশবের বন্ধু','बचपन की दोस्त','Childhood Friend']},
  {icon:'🥺',bn:'মিসিং ইউ পার্টনার',hi:'मिस यू पार्टनर',en:'Missing You Partner',role:['অপেক্ষার সঙ্গী','याद करने वाली साथी','Missing You Partner']},
- {icon:'📚',bn:'স্টাডি পার্টনার',hi:'स्टडी पार्टनर',en:'Study Partner',role:['পড়ার সঙ্গী','पढ़ाई की साथी','Study Companion']},
- {icon:'✈️',bn:'ট্রাভেল পার্টনার',hi:'ट्रैवल पार्टनर',en:'Travel Partner',role:['ভ্রমণের সঙ্গী','सफ़र की साथी','Travel Companion']}
+ {icon:'📚',bn:'সর্বজ্ঞানী পার্টনার',hi:'सर्वज्ञानी पार्टनर',en:'All-Knowing Partner',role:['সর্বজ্ঞ সঙ্গী','सर्वज्ञानी साथी','All-Knowing Companion']},
+ {icon:'🌐',bn:'বিশ্বজ্ঞানী পার্টনার',hi:'विश्वज्ञानी पार्टनर',en:'World-Knowledge Partner',role:['বিশ্বজ্ঞানী সঙ্গী','विश्वज्ञान साथी','World-Knowledge Companion']}
 ];
 const extraCharacterNames={
  bn:[
