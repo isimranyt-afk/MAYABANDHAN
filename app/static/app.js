@@ -2459,7 +2459,7 @@ async function bootAuth(){
     const response=await fetch('/api/live/users?language='+encodeURIComponent(lang),{credentials:'same-origin',headers:{'Accept':'application/json'}});
     if(!response.ok)throw new Error('members unavailable');
     const payload=await response.json();
-    const members=(payload.users||[]).filter(u=>u&&!u.is_official&&u.id&&u.name).slice(0,40);
+    const members=(payload.users||[]).filter(u=>u&&!u.is_official&&u.id&&u.id!==payload.me?.id&&u.name).slice(0,40);
     const profiles=await Promise.all(members.map(async u=>{try{const r=await fetch('/api/profile/'+encodeURIComponent(u.id),{credentials:'same-origin',headers:{'Accept':'application/json'}});if(!r.ok)return {...u,about:''};const p=await r.json();return {...u,...p}}catch(e){return {...u,about:''}}}));
     const groups=lang==='bn'?[
      ['বন্ধুত্ব ও আড্ডা',['বন্ধু','বন্ধুত্ব','আড্ডা','গল্প','কথা','friend','chat']],
