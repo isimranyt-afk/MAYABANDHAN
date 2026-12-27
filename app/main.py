@@ -6823,7 +6823,17 @@ def _ensure_quiz_schema(c,seed_bank=True):
         # Retire synthetic variants that only rephrased one base question.
         c.execute("UPDATE quiz_questions SET active=0 WHERE id LIKE 'qg%' OR id LIKE 'qc%'")
         authored_rows=[]; authored_fingerprints=[]
-        for index,q in enumerate(_generated_category_quiz_questions(),1):
+        base_rows=list(_QUIZ_CATEGORY_BANK.items())
+        for index,(category,base) in enumerate(base_rows,1):
+            bn,hi,en,ob,oh,oe,correct=base
+            fingerprint=hashlib.sha256(norm(en).encode('utf-8')).hexdigest()
+            qid='qb'+fingerprint[:24]
+            order=list(range(4)); random.Random('mayabandhan-category-base-'+str(index)).shuffle(order)
+            opts=[[items[j] for j in order] for items in (ob,oh,oe)]
+            randomized_correct=order.index(int(correct))
+            authored_fingerprints.append((fingerprint,qid))
+            authored_rows.append((qid,category,bn,hi,en,json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),json.dumps(opts[2],ensure_ascii=False),randomized_correct))
+        for index,q in enumerate(_generated_category_quiz_questions(),len(base_rows)+1):
             category,bn,hi,en,ob,oh,oe,correct,_=q
             fingerprint=hashlib.sha256(norm(en).encode('utf-8')).hexdigest()
             qid='qa'+fingerprint[:24]
@@ -6862,8 +6872,18 @@ def _quiz_round_question_ids(c,cycle,now=None):
             result=[str(x) for x in json.loads(existing['question_ids'])]
         except Exception:
             result=[]
-        c.commit()
-        return result
+        if len(result)==5:
+            marks=','.join('?' for _ in result)
+            valid=c.execute('SELECT COUNT(*) AS n FROM quiz_questions WHERE active=1 AND id IN ('+marks+')',tuple(result)).fetchone()['n']
+            if int(valid or 0)==5:
+                c.commit()
+                return result
+        # The previous round may contain retired synthetic questions. Rebuild this
+        # cycle from the authored pool rather than showing stale/repeated content.
+        c.execute('DELETE FROM quiz_rounds WHERE cycle_id=?',(cycle,))
+        if result:
+            marks=','.join('?' for _ in result)
+            c.execute('DELETE FROM quiz_question_month_usage WHERE cycle_id=? AND question_id IN ('+marks+')',[cycle,*result])
     stamp=float(time.time() if now is None else now)
     month_key=_quiz_month_key(stamp)
     eligible=c.execute("""SELECT q.id FROM quiz_questions q
@@ -7125,7 +7145,14 @@ def get_quiz_category_questions(user_id:str,category:str,request:Request):
     if existing:
         try: chosen=[str(x) for x in json.loads(existing['question_ids'])]
         except Exception: chosen=[]
-    else:
+        if len(chosen)==5:
+            marks=','.join('?' for _ in chosen)
+            valid=c.execute('SELECT COUNT(*) AS n FROM quiz_questions WHERE active=1 AND category=? AND id IN ('+marks+')',[category,*chosen]).fetchone()['n']
+            if int(valid or 0)!=5:
+                c.execute('DELETE FROM quiz_category_rounds WHERE category=? AND cycle_id=?',(category,cycle))
+                c.execute('DELETE FROM quiz_question_month_usage WHERE cycle_id=? AND question_id IN ('+marks+')',[cycle,*chosen])
+                existing=None
+    if not existing:
         month_key=_quiz_month_key()
         eligible=c.execute("""SELECT q.id FROM quiz_questions q
             LEFT JOIN quiz_question_month_usage u ON u.question_id=q.id AND u.month_key=?
