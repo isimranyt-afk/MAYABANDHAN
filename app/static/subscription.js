@@ -85,8 +85,9 @@ function ensureModal(){
  slider.addEventListener("touchend",e=>{if(touchX===null)return;const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>35)showQr(qrIndex+(dx<0?1:-1));touchX=null},{passive:true});
  showQr(0);
  const closeSubscription=()=>{if(busy)return;box.classList.add("hidden");};
- $("#mayaSubClose").onclick=closeSubscription;
- $("#mayaSubBack").onclick=closeSubscription;
+ const backSubscription=()=>{if(busy)return;const payment=$("#mayaSubPayment"),plansBox=$("#mayaSubPlans");if(payment&&!payment.classList.contains("hidden")){payment.classList.add("hidden");plansBox.classList.remove("hidden");selectedFile=null;selectedPlanId="";$("#mayaSubMessage").textContent="";return;}closeSubscription();};
+ $("#mayaSubClose").onclick=e=>{e.preventDefault();e.stopPropagation();backSubscription();};
+ $("#mayaSubBack").onclick=e=>{e.preventDefault();e.stopPropagation();backSubscription();};
  box.addEventListener("click",e=>{if(e.target===box)closeSubscription()});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.classList.contains("hidden")){if(busy){e.preventDefault();return;}closeSubscription()}});
 }
