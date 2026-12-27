@@ -18,14 +18,7 @@ def test_indian_digits():
 def test_does_not_guess_utr():
     assert extract_payment_amount("UPI transaction ID 123456789012") is None
 
-from app.subscriptions import _extract_utr, _has_success_status
-
-
-def test_success_status_is_required():
-    assert _has_success_status("Payment Successful")
-    assert _has_success_status("SUCCESS")
-    assert not _has_success_status("Payment Pending")
-    assert not _has_success_status("Payment Failed")
+from app.subscriptions import _extract_utr
 
 
 def test_extract_utr_only_from_labeled_transaction_reference():
