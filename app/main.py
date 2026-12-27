@@ -6728,6 +6728,42 @@ def _generated_category_quiz_questions():
 ]
     return [(cat,bn,hi,en,ob,oh,oe,correct,index) for index,(cat,bn,hi,en,ob,oh,oe,correct) in enumerate(rows,1)]
 
+
+def _authored_quiz_v3_questions():
+    """Additional original multilingual questions; each entry tests a distinct fact or skill."""
+    return [
+('logic_lab','একটি সংখ্যার ২৫% হলো ২০। সংখ্যাটি কত?','किसी संख्या का २५% २० है। वह संख्या क्या है?','25% of a number is 20. What is the number?',['৮০','৬০','১০০','৪০'],['८०','६०','१००','४०'],['80','60','100','40'],0),
+('logic_lab','ধারাটি সম্পূর্ণ করো: ২, ৬, ১২, ২০, ৩০, __','श्रृंखला पूरी करें: २, ६, १२, २०, ३०, __','Complete the sequence: 2, 6, 12, 20, 30, __',['৪২','৪০','৩৬','৪৪'],['४२','४०','३६','४४'],['42','40','36','44'],0),
+('logic_lab','একটি ঘনকের কয়টি তল থাকে?','एक घन के कितने फलक होते हैं?','How many faces does a cube have?',['৬','৪','৮','১২'],['६','४','८','१२'],['6','4','8','12'],0),
+('science_frontier','সমুদ্রপৃষ্ঠে বিশুদ্ধ পানি প্রায় কত ডিগ্রি সেলসিয়াসে ফুটে?','समुद्र तल पर शुद्ध पानी लगभग कितने डिग्री सेल्सियस पर उबलता है?','At sea level, pure water boils at approximately how many degrees Celsius?',['১০০','৯০','৮০','১২০'],['१००','९०','८०','१२०'],['100','90','80','120'],0),
+('science_frontier','বিদ্যুৎ প্রবাহের SI একক কী?','विद्युत धारा की SI इकाई क्या है?','What is the SI unit of electric current?',['অ্যাম্পিয়ার','ভোল্ট','ওয়াট','ওহম'],['एम्पियर','वोल्ट','वाट','ओम'],['Ampere','Volt','Watt','Ohm'],0),
+('science_frontier','কোন গ্যাস উদ্ভিদ সালোকসংশ্লেষণে গ্রহণ করে?','प्रकाश संश्लेषण में पौधे कौन-सी गैस लेते हैं?','Which gas do plants absorb for photosynthesis?',['কার্বন ডাই-অক্সাইড','অক্সিজেন','নাইট্রোজেন','হাইড্রোজেন'],['कार्बन डाइऑक्साइड','ऑक्सीजन','नाइट्रोजन','हाइड्रोजन'],['Carbon dioxide','Oxygen','Nitrogen','Hydrogen'],0),
+('world_history','প্রাচীন মিশরের পিরামিডগুলো প্রধানত কী হিসেবে ব্যবহৃত হতো?','प्राचीन मिस्र के पिरामिड मुख्यतः किस रूप में उपयोग होते थे?','What were the pyramids of ancient Egypt primarily used as?',['সমাধি','বাজার','বিদ্যালয়','বন্দর'],['मकबरे','बाज़ार','विद्यालय','बंदरगाह'],['Tombs','Markets','Schools','Harbours'],0),
+('world_history','ফরাসি বিপ্লব শুরু হয় কোন সালে?','फ्रांसीसी क्रांति किस वर्ष शुरू हुई?','In which year did the French Revolution begin?',['১৭৮৯','১৭৭৬','১৮১৫','১৯১৭'],['१७८९','१७७६','१८१५','१९१७'],['1789','1776','1815','1917'],0),
+('world_history','রোমান সাম্রাজ্যের বিখ্যাত কলোসিয়াম কোথায় অবস্থিত?','रोमन साम्राज्य का प्रसिद्ध कोलोसियम कहाँ स्थित है?','Where is the famous Colosseum of the Roman Empire located?',['রোম','এথেন্স','প্যারিস','ইস্তাম্বুল'],['रोम','एथेंस','पेरिस','इस्तांबुल'],['Rome','Athens','Paris','Istanbul'],0),
+('world_geography','কোন মহাদেশে সাহারা মরুভূমি অবস্থিত?','सहारा मरुस्थल किस महाद्वीप में है?','On which continent is the Sahara Desert located?',['আফ্রিকা','এশিয়া','অস্ট্রেলিয়া','দক্ষিণ আমেরিকা'],['अफ्रीका','एशिया','ऑस्ट्रेलिया','दक्षिण अमेरिका'],['Africa','Asia','Australia','South America'],0),
+('world_geography','বাংলাদেশের রাজধানী কোনটি?','बांग्लादेश की राजधानी कौन-सी है?','What is the capital of Bangladesh?',['ঢাকা','চট্টগ্রাম','খুলনা','রাজশাহী'],['ढाका','चटगाँव','खुलना','राजशाही'],['Dhaka','Chattogram','Khulna','Rajshahi'],0),
+('world_geography','পৃথিবীর বৃহত্তম মহাসাগর কোনটি?','पृथ्वी का सबसे बड़ा महासागर कौन-सा है?','Which is the largest ocean on Earth?',['প্রশান্ত মহাসাগর','আটলান্টিক মহাসাগর','ভারত মহাসাগর','উত্তর মহাসাগর'],['प्रशांत महासागर','अटलांटिक महासागर','हिंद महासागर','आर्कटिक महासागर'],['Pacific Ocean','Atlantic Ocean','Indian Ocean','Arctic Ocean'],0),
+('math_challenge','১৪৪-এর বর্গমূল কত?','१४४ का वर्गमूल क्या है?','What is the square root of 144?',['১২','১৪','১০','১৬'],['१२','१४','१०','१६'],['12','14','10','16'],0),
+('math_challenge','এক ঘণ্টায় কত সেকেন্ড?','एक घंटे में कितने सेकंड होते हैं?','How many seconds are there in one hour?',['৩৬০০','৬০০','১৮০০','৭২০০'],['३६००','६००','१८००','७२००'],['3600','600','1800','7200'],0),
+('math_challenge','একটি আয়তক্ষেত্রের দৈর্ঘ্য ৮ এবং প্রস্থ ৫ হলে ক্ষেত্রফল কত?','एक आयत की लंबाई ८ और चौड़ाई ५ है। क्षेत्रफल कितना होगा?','A rectangle is 8 units long and 5 units wide. What is its area?',['৪০','২৬','১৩','৮০'],['४०','२६','१३','८०'],['40','26','13','80'],0),
+('space_quest','সৌরজগতের বৃহত্তম গ্রহ কোনটি?','सौरमंडल का सबसे बड़ा ग्रह कौन-सा है?','Which is the largest planet in the Solar System?',['বৃহস্পতি','শনি','পৃথিবী','নেপচুন'],['बृहस्पति','शनि','पृथ्वी','नेपच्यून'],['Jupiter','Saturn','Earth','Neptune'],0),
+('space_quest','শনি গ্রহের সবচেয়ে পরিচিত বৈশিষ্ট্য কী?','शनि ग्रह की सबसे प्रसिद्ध विशेषता क्या है?','What is Saturn best known for?',['এর বলয়','লাল পৃষ্ঠ','দুটি চাঁদ','সূর্যের নিকটতা'],['इसके छल्ले','लाल सतह','दो चंद्रमा','सूर्य से निकटता'],['Its rings','Red surface','Two moons','Being closest to the Sun'],0),
+('space_quest','সূর্যের শক্তির প্রধান উৎস কোন প্রক্রিয়া?','सूर्य की ऊर्जा का मुख्य स्रोत कौन-सी प्रक्रिया है?','What process is the main source of the Sun’s energy?',['নিউক্লীয় সংযোজন','দহন','বাষ্পীভবন','রাসায়নিক বিক্রিয়া'],['नाभिकीय संलयन','दहन','वाष्पीकरण','रासायनिक अभिक्रिया'],['Nuclear fusion','Combustion','Evaporation','Chemical reaction'],0),
+('life_science','মানবদেহে হাড়ের সংখ্যা সাধারণত কত?','वयस्क मानव शरीर में सामान्यतः कितनी हड्डियाँ होती हैं?','How many bones are typically in an adult human body?',['২০৬','২০১','২১২','১৮৬'],['२०६','२०१','२१२','१८६'],['206','201','212','186'],0),
+('life_science','মানবদেহের কোন অঙ্গ ইনসুলিন তৈরি করে?','मानव शरीर का कौन-सा अंग इंसुलिन बनाता है?','Which organ in the human body produces insulin?',['অগ্ন্যাশয়','যকৃত','হৃদপিণ্ড','ফুসফুস'],['अग्न्याशय','यकृत','हृदय','फेफड़े'],['Pancreas','Liver','Heart','Lungs'],0),
+('life_science','প্রাপ্তবয়স্ক মানুষের স্বাভাবিক দাঁত সাধারণত কয়টি?','एक वयस्क मनुष्य के सामान्यतः कितने स्थायी दाँत होते हैं?','How many permanent teeth does a typical adult have?',['৩২','২৮','৩০','৩৬'],['३२','२८','३०','३६'],['32','28','30','36'],0),
+('language_literature','“হ্যামলেট” নাটকের রচয়িতা কে?','“हैमलेट” नाटक के लेखक कौन हैं?','Who wrote the play “Hamlet”?',['উইলিয়াম শেক্সপিয়র','চার্লস ডিকেন্স','জেন অস্টেন','জর্জ অরওয়েল'],['विलियम शेक्सपियर','चार्ल्स डिकेंस','जेन ऑस्टिन','जॉर्ज ऑरवेल'],['William Shakespeare','Charles Dickens','Jane Austen','George Orwell'],0),
+('language_literature','“আনন্দমঠ” উপন্যাসটি কে লিখেছেন?','“आनंदमठ” उपन्यास किसने लिखा?','Who wrote the novel “Anandamath”?',['বঙ্কিমচন্দ্র চট্টোপাধ্যায়','রবীন্দ্রনাথ ঠাকুর','শরৎচন্দ্র চট্টোপাধ্যায়','মাইকেল মধুসূদন দত্ত'],['बंकिमचंद्र चट्टोपाध्याय','रवीन्द्रनाथ ठाकुर','शरतचंद्र चट्टोपाध्याय','माइकल मधुसूदन दत्त'],['Bankim Chandra Chatterjee','Rabindranath Tagore','Sarat Chandra Chattopadhyay','Michael Madhusudan Dutt'],0),
+('language_literature','“ডন কিহোতে” উপন্যাসের লেখক কে?','“डॉन क्विक्सोट” उपन्यास के लेखक कौन हैं?','Who wrote the novel “Don Quixote”?',['মিগেল দে সার্ভান্তেস','ভিক্টর হুগো','লিও তলস্তয়','দান্তে'],['मिगेल दे सर्वांतेस','विक्टर ह्यूगो','लियो टॉल्स्टॉय','दांते'],['Miguel de Cervantes','Victor Hugo','Leo Tolstoy','Dante'],0),
+('technology_cyber','ওয়েব ঠিকানার শুরুতে HTTPS-এর S কী বোঝায়?','वेब पते में HTTPS का S क्या दर्शाता है?','What does the S in HTTPS stand for?',['Secure','System','Server','Simple'],['Secure','System','Server','Simple'],['Secure','System','Server','Simple'],0),
+('technology_cyber','কম্পিউটারে RAM মূলত কী ধরনের মেমোরি?','कंप्यूटर में RAM मुख्यतः किस प्रकार की मेमोरी है?','What type of memory is RAM primarily?',['অস্থায়ী/ভোলাটাইল','স্থায়ী/নন-ভোলাটাইল','অপটিক্যাল','শুধু পাঠযোগ্য'],['अस्थायी/वोलेटाइल','स्थायी/नॉन-वोलेटाइल','ऑप्टिकल','केवल-पढ़ने योग्य'],['Volatile','Non-volatile','Optical','Read-only'],0),
+('technology_cyber','ফিশিং আক্রমণে সাধারণত কী করার চেষ্টা করা হয়?','फ़िशिंग हमले में आमतौर पर क्या करने की कोशिश की जाती है?','What do phishing attacks typically try to do?',['প্রতারণা করে গোপন তথ্য নেওয়া','কম্পিউটার ঠান্ডা করা','ইন্টারনেটের গতি বাড়ানো','ফাইল সংকুচিত করা'],['धोखे से गोपनीय जानकारी लेना','कंप्यूटर ठंडा करना','इंटरनेट तेज़ करना','फ़ाइल संपीड़ित करना'],['Trick people into revealing sensitive information','Cool a computer','Increase internet speed','Compress files'],0),
+('mystery_reasoning','একটি ঝুড়িতে ৫টি আপেল। ৫ জনকে একটি করে দিয়ে ঝুড়িতে একটি আপেল কীভাবে রাখা যায়?','एक टोकरी में ५ सेब हैं। ५ लोगों को एक-एक देकर टोकरी में एक सेब कैसे बचा सकते हैं?','A basket has 5 apples. Give one to each of 5 people and still leave one apple in the basket. How?',['শেষ ব্যক্তিকে ঝুড়িসহ আপেল দাও','একজনকে দুটি দাও','একটি আপেল লুকাও','একজনকে দিও না'],['आखिरी व्यक्ति को टोकरी सहित सेब दें','एक को दो दें','एक सेब छिपाएँ','एक को न दें'],['Give the last person the basket with the apple in it','Give one person two','Hide an apple','Skip one person'],0),
+('mystery_reasoning','তিনটি সুইচ অন্য ঘরে থাকা একটি বাল্ব নিয়ন্ত্রণ করে। একবার ঘরে ঢুকে কোন সুইচটি বাল্বের তা কীভাবে বুঝবে?','तीन स्विच दूसरे कमरे के एक बल्ब को नियंत्रित करते हैं। कमरे में एक बार जाकर सही स्विच कैसे पहचानेंगे?','Three switches control one bulb in another room. How can you identify the correct switch with one visit?',['তাপ ও আলো—দুটিই পরীক্ষা করে','সব সুইচ একসঙ্গে চালিয়ে','শুধু দরজা দেখে','কোনোটিই নয়'],['गर्मी और रोशनी दोनों जाँचकर','सभी स्विच एक साथ चलाकर','सिर्फ दरवाज़ा देखकर','इनमें से कोई नहीं'],['Check both whether it is lit and whether the bulb is warm','Turn all switches on together','Look only at the door','None of these'],0),
+('mystery_reasoning','একটি ঘড়ি ৫ মিনিটে ৫ বার ঘণ্টা বাজায়। একই ব্যবধানে ১০ বার বাজতে কত সময় লাগবে?','एक घड़ी ५ मिनट में ५ बार घंटी बजाती है। समान अंतराल पर १० बार बजने में कितना समय लगेगा?','A clock chimes 5 times in 5 minutes. At the same interval, how long do 10 chimes take?',['১১ মিনিট ১৫ সেকেন্ড','১০ মিনিট','৯ মিনিট','১২ মিনিট'],['११ मिनट १५ सेकंड','१० मिनट','९ मिनट','१२ मिनट'],['11 minutes 15 seconds','10 minutes','9 minutes','12 minutes'],0),
+]
+
 def _ensure_quiz_schema(c,seed_bank=True):
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_questions(
       id TEXT PRIMARY KEY, category TEXT NOT NULL, text_bn TEXT NOT NULL, text_hi TEXT NOT NULL, text_en TEXT NOT NULL,
@@ -6845,6 +6881,31 @@ def _ensure_quiz_schema(c,seed_bank=True):
         c.executemany('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',authored_fingerprints)
         c.executemany('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO UPDATE SET active=1',authored_rows)
         c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('authored_question_bank_v2',?)",(time.time(),))
+
+    v3_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='authored_question_bank_v3'").fetchone()
+    if not v3_marker:
+        # Incremental, non-destructive expansion: never deactivate or rewrite existing questions.
+        added_rows=[]
+        for index,q in enumerate(_authored_quiz_v3_questions(),1):
+            category,bn,hi,en,ob,oh,oe,correct=q
+            fingerprint=hashlib.sha256(norm(en).encode('utf-8')).hexdigest()
+            duplicate=c.execute('SELECT question_id FROM quiz_question_fingerprints WHERE fingerprint=?',(fingerprint,)).fetchone()
+            if duplicate:
+                continue
+            qid='qv'+fingerprint[:24]
+            order=list(range(4))
+            random.Random('mayabandhan-authored-v3-'+str(index)).shuffle(order)
+            opts=[[items[j] for j in order] for items in (ob,oh,oe)]
+            randomized_correct=order.index(int(correct))
+            added_rows.append((fingerprint,qid,category,bn,hi,en,
+                json.dumps(opts[0],ensure_ascii=False),json.dumps(opts[1],ensure_ascii=False),
+                json.dumps(opts[2],ensure_ascii=False),randomized_correct))
+        for fingerprint,qid,category,bn,hi,en,ob,oh,oe,correct in added_rows:
+            c.execute('INSERT INTO quiz_questions(id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index,active) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO UPDATE SET active=1',
+                (qid,category,bn,hi,en,ob,oh,oe,correct))
+            c.execute('INSERT INTO quiz_question_fingerprints(fingerprint,question_id) VALUES(?,?) ON CONFLICT(fingerprint) DO NOTHING',(fingerprint,qid))
+        c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('authored_question_bank_v3',?)",(time.time(),))
+
     c.commit()
 
 def _quiz_cycle(now=None):
