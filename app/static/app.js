@@ -2361,5 +2361,101 @@ async function bootAuth(){
  });
  document.addEventListener('keydown',event=>{if(event.key==='Escape')close()});
  faq?.addEventListener('click',()=>{close()});
+})();
+
+/* MAYABANDHAN A-to-Z app guide: language follows the active app language. */
+(()=>{
+ const modal=document.getElementById('mayaAppGuide'),body=document.getElementById('mayaAppGuideBody'),closeBtn=document.getElementById('mayaAppGuideClose'),faq=document.getElementById('menuFaqButton'),menu=document.getElementById('headerMenuPopup'),menuToggle=document.getElementById('headerMenuButton');
+ if(!modal||!body||!faq)return;
+ const guide={
+ bn:{title:'অ্যাপ গাইড · A থেকে Z',intro:'MAYABANDHAN কীভাবে ব্যবহার করবেন, কোন সুবিধা কোথায় পাবেন এবং Free ও Subscription ব্যবহারের নিয়ম—সবকিছু ধারাবাহিকভাবে এখানে পড়ুন। অ্যাপের ভাষা বাংলা থাকলে এই গাইড বাংলায় দেখাবে।',steps:[
+ ['১. MAYABANDHAN কী','MAYABANDHAN হলো গল্প, বন্ধুত্ব, AI সঙ্গী, লাইভ ব্যবহারকারী, স্টোরি, কুইজ ও সদস্যপদ সুবিধার একটি ডিজিটাল প্ল্যাটফর্ম।'],
+ ['২. ভাষা নির্বাচন','অ্যাপের ভাষা বেছে নিন: বাংলা, हिन्दी অথবা English। এই তিনটি ভাষায় অ্যাপের সমর্থিত লেখা দেখানো হয়। অন্য ভাষা নির্বাচন করলে Coming Soon বার্তা দেখানো হবে।'],
+ ['৩. অ্যাকাউন্ট তৈরি ও লগইন','মোবাইল নম্বর অথবা ইমেইল দিয়ে নতুন অ্যাকাউন্ট তৈরি করুন। OTP যাচাই ও পাসওয়ার্ডের ধাপ সম্পন্ন করে লগইন করুন। আগে অ্যাকাউন্ট থাকলে Login ব্যবহার করুন; পাসওয়ার্ড ভুলে গেলে Forgot Password থেকে পুনরুদ্ধার করুন।'],
+ ['৪. হোম পেজ ও AI সঙ্গী','হোম পেজে থাকা AI companion/চরিত্রের ক্যাটাগরি থেকে পছন্দের সঙ্গী বেছে নিন। প্রতিটি ক্যাটাগরির নিজস্ব কথোপকথন থাকে। চরিত্রের প্রোফাইল বা পরিচিতি দেখা যেতে পারে।'],
+ ['৫. Character Chat','চরিত্রের সঙ্গে টেক্সট মেসেজে কথা বলুন। দৈনিক ফ্রি মেসেজের সীমা শেষ হলে Subscription নিতে বলা হবে। সাবস্ক্রিপশন সক্রিয় থাকলে প্রযোজ্য সীমাহীন চ্যাট সুবিধা ব্যবহার করুন।'],
+ ['৬. Live Users ও Live Chat','Live বাটন থেকে ব্যবহারকারীদের তালিকা দেখুন। All, Friend ও Favorite ট্যাব থেকে ব্যবহারকারী খুঁজুন, প্রোফাইল দেখুন এবং উপলব্ধ থাকলে Friend Request পাঠান। Live Chat-এ মেসেজ পাঠানোর সুবিধা Subscription-নির্ভর।'],
+ ['৭. Friends ও অনলাইন অবস্থা','বন্ধুত্বের অনুরোধ গ্রহণ বা পরিচালনা করুন এবং Friend তালিকা দেখুন। ব্যবহারকারীর অনলাইন/অফলাইন অবস্থা ও মেসেজের টিক চিহ্ন উপলব্ধ থাকলে তা থেকে ডেলিভারি বা দেখা হয়েছে কি না বুঝুন।'],
+ ['৮. Profile, DP ও Story','প্রোফাইল থেকে নাম, ছবি/Avatar, About, UID এবং নিজের স্টোরি/স্ট্যাটাস পরিচালনা করুন। স্টোরি নির্দিষ্ট সময়ের জন্য দৃশ্যমান থাকে; অন্যের প্রোফাইল ও স্টোরি দেখা যায়।'],
+ ['৯. Quiz ও Leaderboard','Quiz খুলে সাধারণ কুইজ এবং বিভিন্ন বিষয়ভিত্তিক ক্যাটাগরিতে অংশ নিন। প্রতিদিন সব ক্যাটাগরি মিলিয়ে ২টি উত্তর ফ্রি; এই ফ্রি সুযোগ ভারতীয় সময় রাত ১২টায় রিসেট হয়। এরপর Subscription নিয়ে সীমাহীন কুইজ উত্তর দিন। সঠিক উত্তরে পয়েন্ট এবং Leaderboard-এ র‍্যাঙ্ক পাওয়া যায়।'],
+ ['১০. Referral ও Rewards','Referral and Rewards থেকে নিজের ব্যক্তিগত লিংক শেয়ার করুন। নতুন ব্যবহারকারী OTP যাচাই করে অ্যাকাউন্ট খুললে সফল রেফারেল হিসেবে গণনা হয়। ড্যাশবোর্ডে রেফারেল, সাইনআপ, পেইড সাবস্ক্রাইবার, পুরস্কার, সদস্যপদ স্তর ও Top 200 লিডারবোর্ড দেখুন। প্রতি ৩টি সফল পেইড রেফারেলে ১ মাসের ফ্রি Subscription যোগ হয়।'],
+ ['১১. Subscription ও প্ল্যান','Subscription প্ল্যানে ১ মাস, ২ মাস, ৩ মাস, ৬ মাস ও ১ বছরের বিকল্প থাকে। প্ল্যানের মূল্য ও মেয়াদ প্ল্যান তালিকায় দেখুন। মেয়াদ সক্রিয় হওয়ার পর থেকে গণনা হয়; নবায়ন করলে বর্তমান মেয়াদের সঙ্গে সময় যোগ হয়। মেয়াদ শেষ হলে অ্যাকাউন্ট Free সুবিধায় ফিরে যায়।'],
+ ['১২. Payment কীভাবে করবেন','পছন্দের প্ল্যান নির্বাচন করে অ্যাপে দেখানো QR/UPI নির্দেশনা অনুসরণ করুন। সঠিক পরিমাণ পেমেন্ট করুন এবং লেনদেন সফল দেখানো স্ক্রিনশট আপলোড করে যাচাইয়ের ধাপ সম্পন্ন করুন। Pending বা Failed লেনদেনকে সফল পেমেন্ট ধরে নেবেন না। যাচাই না হলে Help & Support-এ যোগাযোগ করুন।'],
+ ['১৩. Free ও Premium সুবিধার পার্থক্য','Free ব্যবহারকারী অ্যাপের বিভিন্ন অংশ দেখতে ও ব্রাউজ করতে পারেন। তবে দৈনিক ফ্রি সীমা শেষ হওয়ার পর Character Chat, Live Chat message, কল, Quiz এবং অন্যান্য Subscription-লক করা কাজের জন্য সক্রিয় প্ল্যান লাগতে পারে। কোনো লক করা কাজ চাপলে Subscription পপআপে প্ল্যান দেখা যাবে।'],
+ ['১৪. Notification ও নিরাপত্তা','Notification বাটনে অনুরোধ ও নোটিফিকেশন দেখুন; উপলব্ধ অ্যাকশন থেকে গ্রহণ, বন্ধ বা মুছে ফেলুন। OTP বা পাসওয়ার্ড কাউকে দেবেন না এবং অপরিচিত ব্যক্তির কাছে ব্যক্তিগত তথ্য পাঠানোর আগে সতর্ক থাকুন।'],
+ ['১৫. Help & Support ও সহায়তা','তিন-ডট মেনুতে H&S (Help & Support) বাটন থেকে সহায়তা বিভাগে যান। অ্যাকাউন্ট, লগইন, চ্যাট, কুইজ, সাবস্ক্রিপশন বা পেমেন্টে সমস্যা হলে সেখানে নির্দেশনা অনুসরণ করুন।'],
+ ['১৬. Logout ও Account Delete','Profile থেকে Logout করলে অ্যাকাউন্ট থেকে বেরিয়ে যাবেন; পরে আবার লগইন করতে পারবেন। Account Delete/Cancel Account স্থায়ীভাবে তথ্য মুছে দিতে পারে—এটি করার আগে সতর্কভাবে নিশ্চিত হোন।'],
+ ['১৭. Admin ও অফিসিয়াল আপডেট','অ্যাপের পরিচালনা, কনটেন্ট, প্রশ্নোত্তর, ব্যবহারকারী সহায়তা ও পরিকল্পনা-সংক্রান্ত কিছু কাজ অনুমোদিত Admin-এর জন্য। সাধারণ ব্যবহারকারীর Admin সুবিধা থাকে না।'],
+ ['১৮. শেষ কথা','অ্যাপের কোনো সুবিধা বা মূল্য সময়ের সঙ্গে আপডেট হতে পারে। চূড়ান্ত সীমা, মূল্য, মেয়াদ ও পেমেন্ট নির্দেশনার জন্য অ্যাপের বর্তমান Subscription স্ক্রিনের তথ্য অনুসরণ করুন।']
+ ]},
+ hi:{title:'ऐप गाइड · A से Z',intro:'MAYABANDHAN का उपयोग कैसे करें, कौन-सी सुविधा कहाँ मिलेगी और Free तथा Subscription के नियम—सब कुछ क्रमवार यहाँ पढ़ें। ऐप की भाषा हिन्दी होने पर यह गाइड हिन्दी में दिखेगी।',steps:[
+ ['१. MAYABANDHAN क्या है','MAYABANDHAN बातचीत, दोस्ती, AI साथी, Live Users, Story, Quiz और सदस्यता सुविधाओं वाला एक डिजिटल प्लेटफ़ॉर्म है।'],
+ ['२. भाषा चुनें','ऐप में বাংলা, हिन्दी या English चुनें। इन तीन भाषाओं में समर्थित टेक्स्ट दिखेगा। अन्य भाषा चुनने पर Coming Soon संदेश दिखाई देगा।'],
+ ['३. अकाउंट और लॉगिन','मोबाइल नंबर या ईमेल से नया अकाउंट बनाएँ। OTP सत्यापन और पासवर्ड के चरण पूरे करें। पुराने अकाउंट के लिए Login करें; पासवर्ड भूलने पर Forgot Password से उसे वापस पाएँ।'],
+ ['४. होम और AI साथी','होम पेज पर AI companion/character की श्रेणियों में से साथी चुनें। हर श्रेणी की अपनी बातचीत होती है। उपलब्ध होने पर चरित्र की प्रोफ़ाइल भी देख सकते हैं।'],
+ ['५. Character Chat','चुने हुए AI साथी को टेक्स्ट संदेश भेजें। रोज़ की मुफ़्त संदेश सीमा पूरी होने पर Subscription लेने का संदेश आएगा। सक्रिय Subscription के साथ लागू असीमित चैट सुविधा उपयोग करें।'],
+ ['६. Live Users और Live Chat','Live बटन से उपयोगकर्ताओं की सूची खोलें। All, Friend और Favorite टैब से लोगों को देखें, प्रोफ़ाइल खोलें और उपलब्ध होने पर Friend Request भेजें। Live Chat में संदेश भेजना Subscription पर निर्भर है।'],
+ ['७. Friends और ऑनलाइन स्थिति','Friend Request स्वीकार या प्रबंधित करें और अपनी Friend सूची देखें। उपलब्ध होने पर ऑनलाइन/ऑफ़लाइन स्थिति तथा संदेश के टिक से डिलीवरी या पढ़े जाने की जानकारी मिलेगी।'],
+ ['८. Profile, DP और Story','Profile में नाम, फोटो/Avatar, About, UID और अपनी Story/Status प्रबंधित करें। Story सीमित समय तक दिखाई देती है। आप दूसरे लोगों की प्रोफ़ाइल और Story भी देख सकते हैं।'],
+ ['९. Quiz और Leaderboard','Quiz में सामान्य और विषय-आधारित श्रेणियों के सवाल हल करें। सभी श्रेणियों को मिलाकर रोज़ २ जवाब मुफ़्त हैं; यह सुविधा भारतीय समय रात १२ बजे रीसेट होती है। उसके बाद असीमित जवाबों के लिए Subscription लें। सही जवाब से पॉइंट और Leaderboard रैंक मिलती है।'],
+ ['१०. Referral और Rewards','Referral and Rewards से अपना व्यक्तिगत लिंक साझा करें। नया उपयोगकर्ता OTP सत्यापित करके अकाउंट बनाता है तो सफल Referral गिना जाता है। डैशबोर्ड में Referral, Signup, Paid Subscribers, Rewards, Membership स्तर और Top 200 Leaderboard देखें। हर ३ सफल Paid Referral पर १ महीने का मुफ़्त Subscription जुड़ता है।'],
+ ['११. Subscription प्लान','प्लान में १ महीना, २ महीने, ३ महीने, ६ महीने और १ साल के विकल्प होते हैं। कीमत और अवधि ऐप की प्लान सूची में देखें। अवधि सक्रिय होने के बाद शुरू होती है; नवीनीकरण पर समय मौजूदा समाप्ति में जुड़ता है। अवधि पूरी होने पर अकाउंट Free सुविधाओं पर लौटता है।'],
+ ['१२. Payment कैसे करें','प्लान चुनकर ऐप में दिखाए गए QR/UPI निर्देशों का पालन करें। सही राशि भेजें और सफल लेनदेन का स्क्रीनशॉट अपलोड करके सत्यापन पूरा करें। Pending या Failed भुगतान को सफल न मानें। सत्यापन न हो तो Help & Support से संपर्क करें।'],
+ ['१३. Free और Premium में अंतर','Free उपयोगकर्ता ऐप के कई हिस्से देख और ब्राउज़ कर सकते हैं। लेकिन दैनिक मुफ़्त सीमा पूरी होने के बाद Character Chat, Live Chat संदेश, कॉल, Quiz और अन्य Subscription-लॉक सुविधाओं के लिए सक्रिय प्लान चाहिए। लॉक सुविधा चुनने पर Subscription पॉपअप खुलेगा।'],
+ ['१४. Notification और सुरक्षा','Notification बटन में अनुरोध और सूचनाएँ देखें। उपलब्ध विकल्पों से स्वीकार, बंद या डिलीट करें। OTP और पासवर्ड किसी को न बताएँ तथा निजी जानकारी साझा करते समय सावधान रहें।'],
+ ['१५. Help & Support','तीन-बिंदु मेनू में H&S (Help & Support) बटन से सहायता खोलें। अकाउंट, लॉगिन, चैट, Quiz, Subscription या Payment समस्या के लिए वहाँ दिए निर्देश अपनाएँ।'],
+ ['१६. Logout और Account Delete','Profile से Logout करने पर आप अकाउंट से बाहर हो जाएँगे और बाद में फिर लॉगिन कर सकते हैं। Account Delete/Cancel Account स्थायी रूप से जानकारी मिटा सकता है—पुष्टि करने से पहले सावधानी बरतें।'],
+ ['१७. Admin और आधिकारिक अपडेट','ऐप का संचालन, सामग्री, प्रश्नोत्तर, उपयोगकर्ता सहायता और योजना से जुड़े कुछ काम केवल अधिकृत Admin कर सकते हैं। सामान्य उपयोगकर्ताओं को Admin अधिकार नहीं होते।'],
+ ['१८. महत्वपूर्ण सूचना','सुविधाएँ और कीमतें समय के साथ बदल सकती हैं। अंतिम सीमा, कीमत, अवधि और भुगतान निर्देशों के लिए ऐप की मौजूदा Subscription स्क्रीन देखें।']
+ ]},
+ en:{title:'App Guide · A to Z',intro:'Read this step-by-step guide to understand MAYABANDHAN, where its features are located, and how Free access and Subscription work. The guide follows your selected app language.',steps:[
+ ['1. What is MAYABANDHAN?','MAYABANDHAN is a digital platform for conversations, friendships, AI companions, Live Users, Stories, quizzes and membership features.'],
+ ['2. Choose your language','Select Bengali, Hindi or English in the app. Supported interface text is available in these three languages. Selecting another language opens the Coming Soon message.'],
+ ['3. Create an account or log in','Register with a mobile number or email address. Complete the OTP verification and password steps. If you already have an account, choose Login. Use Forgot Password if you need to recover access.'],
+ ['4. Home and AI companions','Choose an AI companion/character category from the home screen. Each category provides its own conversation experience. Character profile information may also be available.'],
+ ['5. Character Chat','Send text messages to the selected AI companion. When the daily free message allowance is used, the app asks you to subscribe. Active subscribers can use the applicable unlimited chat access.'],
+ ['6. Live Users and Live Chat','Open the user directory from the Live button. Browse All, Friend and Favorite tabs, view profiles and send Friend Requests where available. Sending messages in Live Chat is subscription-based.'],
+ ['7. Friends and online status','Accept or manage Friend Requests and view your Friend list. Where available, online/offline status and message ticks indicate delivery or whether a message has been seen.'],
+ ['8. Profile, DP and Story','Use Profile to manage your name, photo/avatar, About, UID and your own Story/Status. Stories remain visible for a limited time. You can also view other users’ profiles and stories.'],
+ ['9. Quiz and Leaderboard','Answer general quiz questions and explore topic-based categories. You get 2 free answers per day across all categories; the allowance resets at 12:00 AM India time. After that, subscribe for unlimited quiz answers. Correct answers earn points and contribute to your Leaderboard rank.'],
+ ['10. Referral and Rewards','Share your personal link from Referral and Rewards. A referral signup is counted when a new user verifies OTP and creates an account. The dashboard shows referrals, signups, paid subscribers, rewards, membership levels and the Top 200 leaderboard. Every 3 successful paid referrals add 1 free month of Subscription.'],
+ ['11. Subscription plans','Available plan durations include 1 month, 2 months, 3 months, 6 months and 1 year. Check the current plan list for exact prices and durations. The subscription period starts when activated; renewal time is added to the existing expiry. When it expires, the account returns to Free access.'],
+ ['12. How to pay','Choose a plan and follow the QR/UPI instructions shown in the app. Pay the exact amount and upload a screenshot showing a successful transaction to complete verification. Pending or Failed transactions are not successful payments. If verification does not complete, contact Help & Support.'],
+ ['13. Free vs Premium access','Free users can view and browse many areas of the app. However, after the daily free allowance, an active plan may be required for Character Chat, Live Chat messaging, calls, Quiz and other subscription-locked actions. Selecting a locked action opens the Subscription popup.'],
+ ['14. Notifications and safety','Open the Notification button to review requests and alerts. Use the available actions to accept, dismiss or delete them. Never share your OTP or password, and take care when sharing personal information.'],
+ ['15. Help & Support','Open H&S (Help & Support) from the three-dot menu. Follow the help instructions for account, login, chat, quiz, subscription or payment issues.'],
+ ['16. Logout and account deletion','Logout from Profile signs you out; you can log in again later. Account Delete/Cancel Account may permanently erase account information, so review the confirmation carefully before proceeding.'],
+ ['17. Admin and official updates','Some app operations, content, Q&A, user-support and plan-management tasks are reserved for authorized Admin users. Regular users do not have Admin permissions.'],
+ ['18. Important note','Features and prices may change over time. For the current limits, exact prices, duration and payment instructions, always follow the information shown on the app’s Subscription screen.']
+ ]}
+ };
+ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ function render(){
+  const lang=['bn','hi','en'].includes(window.language)?window.language:(typeof language!=='undefined'&&['bn','hi','en'].includes(language)?language:'bn');
+  const data=guide[lang]||guide.bn;
+  document.getElementById('mayaAppGuideTitle').textContent=data.title;
+  body.innerHTML='<p class="maya-guide-intro">'+esc(data.intro)+'</p>'+data.steps.map(s=>'<article class="maya-guide-step"><h3>'+esc(s[0])+'</h3><p>'+esc(s[1])+'</p></article>').join('');
+ }
+ function open(){
+  render();
+  modal.classList.remove('hidden');
+  if(menu){menu.classList.add('hidden');menuToggle?.setAttribute('aria-expanded','false')}
+  document.body.style.overflow='hidden';
+  closeBtn?.focus();
+ }
+ function close(){
+  modal.classList.add('hidden');
+  document.body.style.overflow='';
+  if(menu){menu.classList.remove('hidden');menuToggle?.setAttribute('aria-expanded','true')}
+  faq?.focus();
+ }
+ faq.addEventListener('click',open);
+ closeBtn?.addEventListener('click',close);
+ modal.addEventListener('click',e=>{if(e.target===modal)close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.classList.contains('hidden'))close()});
+ window.mayaRenderAppGuide=render;
+})();
+
+(()=>{
   helpSupport?.addEventListener('click',()=>{close()});
 })();
