@@ -79,7 +79,35 @@ function ensureModal(){
  </section>`;
  document.documentElement.appendChild(box);
  let qrIndex=0;
- const showQr=(index)=>{qrIndex=(index+QR_DATA.length)%QR_DATA.length;const src="data:image/png;base64,"+QR_DATA[qrIndex];$("#mayaSubQrImage").src=src;$("#mayaSubQrCaption").textContent=T("qrLabel")+" "+(qrIndex+1)+" / "+QR_DATA.length;$("#mayaSubQrDownload").href=src;$("#mayaSubQrDownload").download="MAYABANDHAN-Payment-QR-"+(qrIndex+1)+".png";$("#mayaSubQrDots").querySelectorAll("button").forEach((b,i)=>{b.classList.toggle("active",i===qrIndex);b.setAttribute("aria-current",i===qrIndex?"true":"false")})};
+ const brandedQrCache=[];
+ let mayaLogoPromise=null;
+ const loadQrImage=src=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=src;});
+ const getBrandedQr=async index=>{
+  if(brandedQrCache[index])return brandedQrCache[index];
+  if(!mayaLogoPromise)mayaLogoPromise=loadQrImage("/static/maya-logo.webp");
+  const [qr,logo]=await Promise.all([loadQrImage("data:image/png;base64,"+QR_DATA[index]),mayaLogoPromise]);
+  const canvas=document.createElement("canvas"),width=qr.naturalWidth,height=qr.naturalHeight;
+  canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext("2d");ctx.drawImage(qr,0,0,width,height);
+  const cx=width/2,cy=height/2,unit=Math.min(width,height);
+  ctx.beginPath();ctx.arc(cx,cy,unit*.062,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();
+  const logoSize=unit*.092;
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,logoSize/2,0,Math.PI*2);ctx.clip();
+  ctx.drawImage(logo,cx-logoSize/2,cy-logoSize/2,logoSize,logoSize);ctx.restore();
+  brandedQrCache[index]=canvas.toDataURL("image/png");
+  return brandedQrCache[index];
+ };
+ const showQr=(index)=>{
+  qrIndex=(index+QR_DATA.length)%QR_DATA.length;
+  const current=qrIndex,image=$("#mayaSubQrImage"),download=$("#mayaSubQrDownload");
+  $("#mayaSubQrCaption").textContent=T("qrLabel")+" "+(current+1)+" / "+QR_DATA.length;
+  download.download="MAYABANDHAN-Payment-QR-"+(current+1)+".png";
+  $("#mayaSubQrDots").querySelectorAll("button").forEach((b,i)=>{b.classList.toggle("active",i===current);b.setAttribute("aria-current",i===current?"true":"false")});
+  getBrandedQr(current).then(src=>{if(qrIndex!==current)return;image.src=src;download.href=src;}).catch(()=>{
+   if(qrIndex!==current)return;
+   const fallback="data:image/png;base64,"+QR_DATA[current];image.src=fallback;download.href=fallback;
+  });
+ };
  $("#mayaSubQrPrev").onclick=()=>showQr(qrIndex-1);$("#mayaSubQrNext").onclick=()=>showQr(qrIndex+1);
  $("#mayaSubQrDots").querySelectorAll("button").forEach((b,i)=>b.onclick=()=>showQr(i));
  const slider=$("#mayaSubQrSlider");let touchX=null;
