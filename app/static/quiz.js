@@ -32,12 +32,45 @@ function renderActivities(){
   const done=activityCompleted.has(item[0]),b=document.createElement('button');
   b.type='button';b.className='quiz-activity-card'+(done?' is-complete':'');b.disabled=done||activityBusy.has(item[0]);
   const title=document.createElement('strong');title.textContent=item[1]+' '+activityText(item);
-  const reward=document.createElement('span');reward.textContent=done?(lang==='bn'?'আজ সম্পন্ন':lang==='hi'?'आज पूरा':'Done today'):'+1 '+(lang==='bn'?'পয়েন্ট':lang==='hi'?'पॉइंट':'point');
+  const reward=document.createElement('span');reward.textContent=done?(lang==='bn'?'আজ সম্পন্ন':lang==='hi'?'आज पूरा':'Done today'):'+5 '+(lang==='bn'?'পয়েন্ট':lang==='hi'?'पॉइंट':'points');
   b.append(title,reward);b.onclick=()=>openActivityGame(item);grid.appendChild(b);
  });
 }
 let currentGame=null,currentAnswer='';
-function openActivityGame(item){if(activityCompleted.has(item[0])||activityBusy.has(item[0]))return;currentGame=item[0];const i=activityItems.findIndex(x=>x[0]===item[0]),bn=lang==='bn',hi=lang==='hi',copy=bn?{submit:'জমা দিন',answer:'উত্তর লিখুন',retry:'আবার চেষ্টা করুন',success:'সফল! +৫ পয়েন্ট যোগ হয়েছে।',loading:'উপরে লোড হচ্ছে…'}:hi?{submit:'जमा करें',answer:'जवाब लिखें',retry:'फिर कोशिश करें',success:'सफल! +5 पॉइंट जुड़ गए।',loading:'ऊपर लोड हो रहा है…'}:{submit:'Submit',answer:'Enter answer',retry:'Try again',success:'Success! +5 points added.',loading:'Loading above…'};let target='',prompt=item[bn?2:hi?4:3],controls='';const input=()=>'<input id="quizGameAnswer" placeholder="'+copy.answer+'" autocomplete="off">',choices=a=>a.map((x,n)=>'<button type="button" class="quiz-game-choice" data-choice="'+n+'">'+x+'</button>').join('');if(i===3||i===10){const a=4+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*7);target=String(a+b);prompt+=' · '+a+' + '+b+' = ?';controls=input()}else if(i===5){target=String(10+Math.floor(Math.random()*90));prompt+=' · '+target.split('').reverse().join('');controls=input()}else if(i===6||i===9){target=['MAYA','BOND','STAR','HEART'][Math.floor(Math.random()*4)];prompt+=' · '+target.split('').reverse().join('');controls=input()}else if(i===14){const n=2+Math.floor(Math.random()*30);target=String(n%2);prompt+=' · '+n;controls=choices([bn?'জোড়':hi?'सम':'Even',bn?'বিজোড়':hi?'विषम':'Odd'])}else{target=String(Math.floor(Math.random()*4));controls=choices(i===11?['⭐','🌟','✨','💫']:i===12?['🚪 1','🚪 2','🚪 3','🚪 4']:i===8?['🏆','💎','⭐','🎖️']:['📦','🧰','🎁','💎'])}let modal=$('#quizGameModal');if(!modal){modal=document.createElement('div');modal.id='quizGameModal';modal.className='quiz-game-modal hidden';modal.innerHTML='<section class="quiz-game-panel"><header><b id="quizGameTitle"></b><button id="quizGameClose" type="button">×</button></header><div id="quizGameBody"></div><p id="quizGameFeedback"></p></section>';document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.add('hidden')});$('#quizGameClose').onclick=()=>modal.classList.add('hidden')}currentAnswer=target;$('#quizGameTitle').textContent=prompt;$('#quizGameBody').innerHTML='<div class="quiz-game-controls">'+controls+'</div><button id="quizGameSubmit" class="quiz-game-submit">'+copy.submit+'</button>';$('#quizGameFeedback').textContent='';modal.classList.remove('hidden');$('#quizGameBody').querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{$('#quizGameBody').querySelectorAll('[data-choice]').forEach(x=>x.classList.remove('selected'));b.classList.add('selected')});$('#quizGameSubmit').onclick=async()=>{const answer=$('#quizGameBody .selected')?.dataset.choice??$('#quizGameAnswer')?.value.trim().toUpperCase()??'';if(answer!==currentAnswer){$('#quizGameFeedback').textContent=copy.retry;return}activityBusy.add(currentGame);$('#quizGameSubmit').disabled=true;$('#quizGameFeedback').textContent=copy.loading;try{const result=await api('/api/quiz/'+encodeURIComponent(uid())+'/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({feature:currentGame})});activityCompleted.add(currentGame);if(data)data.points=result.points;$('#quizPoints').textContent=result.points;$('#quizGameFeedback').textContent=copy.success;renderActivities();if(view==='board')leaderboard();setTimeout(()=>modal.classList.add('hidden'),900)}catch(e){$('#quizGameFeedback').textContent=e.message||tr().error;$('#quizGameSubmit').disabled=false}finally{activityBusy.delete(currentGame);renderActivities()}}}
+function openActivityGame(item){
+ if(activityCompleted.has(item[0])||activityBusy.has(item[0]))return;
+ currentGame=item[0];
+ const bn=lang==='bn',hi=lang==='hi';
+ const copy=bn?{loading:'লোড হচ্ছে…',close:'×',correct:'সঠিক! +৫ পয়েন্ট',wrong:'ভুল উত্তর',done:'এই রাউন্ডের সব প্রশ্ন শেষ',retry:'আবার চেষ্টা করুন'}:hi?{loading:'लोड हो रहा है…',close:'×',correct:'सही! +5 पॉइंट',wrong:'गलत जवाब',done:'इस राउंड के सभी सवाल पूरे हुए',retry:'फिर कोशिश करें'}:{loading:'Loading…',close:'×',correct:'Correct! +5 points',wrong:'Wrong answer',done:'All questions in this round are complete',retry:'Try again'};
+ let modal=$('#quizGameModal');
+ if(!modal){modal=document.createElement('div');modal.id='quizGameModal';modal.className='quiz-game-modal hidden';modal.innerHTML='<section class="quiz-game-panel"><header><b id="quizGameTitle"></b><button id="quizGameClose" type="button" aria-label="Close">×</button></header><div id="quizGameBody"></div><p id="quizGameFeedback" aria-live="polite"></p></section>';document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.add('hidden')});}
+ $('#quizGameTitle').textContent=activityText(item);
+ const body=$('#quizGameBody'),feedback=$('#quizGameFeedback');
+ modal.classList.remove('hidden');body.textContent=copy.loading;feedback.textContent='';
+ $('#quizGameClose').onclick=()=>modal.classList.add('hidden');
+ const showQuestion=()=>{
+  const qs=data?.questions||[],idx=data?.next_index||0,question=qs[idx];
+  if(!question){body.textContent=copy.done;return}
+  body.replaceChildren();
+  const prompt=document.createElement('p');prompt.className='quiz-category-question';prompt.textContent=question.text;body.appendChild(prompt);
+  const options=document.createElement('div');options.className='quiz-game-controls';
+  question.options.forEach((label,n)=>{const b=document.createElement('button');b.type='button';b.className='quiz-game-choice';b.textContent=label;b.onclick=async()=>{
+   if(busy||question.answered)return;
+   busy=true;options.querySelectorAll('button').forEach(x=>x.disabled=true);
+   try{
+    const result=await api('/api/quiz/'+encodeURIComponent(uid())+'/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question_id:question.id,choice:n,cycle_id:data.cycle_id,language:lang})});
+    b.classList.add(result.correct?'correct':'wrong');if(!result.correct)options.querySelectorAll('button')[result.correct_index]?.classList.add('correct');
+    $('#quizPoints').textContent=result.points;data.points=result.points;question.answered=true;data.next_index++;
+    feedback.textContent=result.correct?copy.correct:copy.wrong;
+    if(view==='board')leaderboard();
+    setTimeout(()=>{feedback.textContent='';showQuestion()},700);
+   }catch(e){feedback.textContent=e.message||tr().error;options.querySelectorAll('button').forEach(x=>x.disabled=false)}
+   finally{busy=false}
+  };options.appendChild(b)});
+  body.appendChild(options);
+ };
+ (async()=>{try{if(!data||!data.questions?.length){await load()}if(!data?.questions?.length){body.textContent=tr().empty;return}showQuestion()}catch(e){body.textContent=e.message||tr().error}})();
+}
 async function loadActivities(){
  try{const result=await api('/api/quiz/'+encodeURIComponent(uid())+'/activities',{cache:'no-store'});activityCompleted=new Set(result.completed||[]);renderActivities()}
  catch(e){console.warn('Quiz activities unavailable',e)}
