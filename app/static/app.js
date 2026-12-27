@@ -2368,6 +2368,7 @@ async function bootAuth(){
 (()=>{
  const modal=document.getElementById('mayaAppGuide'),body=document.getElementById('mayaAppGuideBody'),closeBtn=document.getElementById('mayaAppGuideClose'),faq=document.getElementById('menuFaqButton'),menu=document.getElementById('headerMenuPopup'),menuToggle=document.getElementById('headerMenuButton');
  if(!modal||!body||!faq)return;
+ const esc=value=>String(value??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch]));
  const guide={
  bn:{title:'MAYABANDHAN · সম্পূর্ণ ব্যবহার নির্দেশিকা',intro:'বন্ধুত্ব, বাস্তব সদস্যদের সঙ্গে পরিচয়, প্রোফাইল, Live, Story, Quiz, Referral, Subscription ও Payment—কোথায় কী পাবেন এবং কীভাবে ব্যবহার করবেন, ধাপে ধাপে জানুন।',welcome:'MAYABANDHAN-এ স্বাগতম। নিজের ভাষায় মানুষের সঙ্গে পরিচিত হন, বন্ধুত্ব গড়ুন এবং নিরাপদে প্রতিটি সুবিধা ব্যবহার করুন। 💗',steps:[
  ['১. MAYABANDHAN কী','MAYABANDHAN হলো মানুষের সঙ্গে পরিচিত হওয়া, বন্ধুত্ব, প্রোফাইল, Live, Story, Quiz, Referral এবং সদস্যপদ সুবিধার একটি সামাজিক প্ল্যাটফর্ম।'],
@@ -2501,7 +2502,7 @@ async function bootAuth(){
  function close(){
   modal.classList.add('hidden');
   document.body.style.overflow='';
-  if(menu){menu.classList.remove('hidden');menuToggle?.setAttribute('aria-expanded','true')}
+  if(menu){menu.classList.add('hidden');menuToggle?.setAttribute('aria-expanded','false')}
   faq?.focus();
  }
  faq.addEventListener('click',open);
