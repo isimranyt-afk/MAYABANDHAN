@@ -6830,18 +6830,16 @@ def _quiz_month_key(now=None):
 
 
 def _quiz_season_info(now=None):
-    """Season 1 starts in Dec 2026; each season ends at the next IST month boundary."""
+    """Calendar-month seasons use India Standard Time; rollover is exactly 00:00 on day 1."""
     from datetime import datetime, timezone, timedelta
     ist=timezone(timedelta(hours=5,minutes=30))
     stamp=time.time() if now is None else float(now)
     local=datetime.fromtimestamp(stamp,timezone.utc).astimezone(ist)
     serial=local.year*12+local.month
     season=max(1,serial-(2026*12+12)+1)
-    if local.month==12:
-        next_month=datetime(local.year+1,1,1,tzinfo=ist)
-    else:
-        next_month=datetime(local.year,local.month+1,1,tzinfo=ist)
-    return season,next_month.timestamp()
+    next_month=datetime(local.year+(1 if local.month==12 else 0),
+                        1 if local.month==12 else local.month+1,1,tzinfo=ist)
+    return season,float(next_month.timestamp())
 
 
 def _quiz_season_number_for_month(month_key):
@@ -6907,7 +6905,7 @@ def _quiz_verified_map(c):
 def get_quiz_questions(user_id:str,request:Request):
     require_user(request,user_id)
     lang=request.query_params.get('language','en');lang=lang if lang in ('bn','hi','en') else 'en'
-    c=db();_ensure_quiz_schema(c);cycle,remaining=_quiz_cycle()
+    c=db();_ensure_quiz_schema(c);_sync_quiz_season_badges(c);cycle,remaining=_quiz_cycle()
     chosen_ids=_quiz_round_question_ids(c,cycle)
     if not chosen_ids:
         month_key=_quiz_month_key()
@@ -7034,7 +7032,7 @@ async def claim_quiz_activity(user_id:str,request:Request):
 @app.get('/api/quiz/{user_id}/leaderboard')
 def get_quiz_leaderboard(user_id:str,request:Request):
     require_user(request,user_id)
-    c=db();_ensure_quiz_schema(c);rows=_quiz_public_rankings(c);avatars=_user_avatar_map(c);photos=_profile_photo_versions(c)
+    c=db();_ensure_quiz_schema(c);_sync_quiz_season_badges(c);rows=_quiz_public_rankings(c);avatars=_user_avatar_map(c);photos=_profile_photo_versions(c)
     verified=_quiz_verified_map(c);ref_badges=_referral_public_badges(c);rank=next((i+1 for i,r in enumerate(rows) if str(r['id'])==user_id),None)
     def avatar_url(uid):
         version=photos.get(str(uid))
