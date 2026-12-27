@@ -833,15 +833,9 @@ $('#liveUsersModal').addEventListener('click',e=>{if(e.target.id==='liveUsersMod
 async function init(){
  $('#language').value=language; applyLanguage();
  const languageSelector=$('#language');
- languageSelector.addEventListener('change',event=>{
-  const selected=languageSelector.value;
-  if(!['bn','hi','en'].includes(selected)){
-   event.preventDefault();event.stopImmediatePropagation();
-   showComingSoon(selected,'app');
-   languageSelector.value=language;
-  }
- },true);
- $('#language').onchange=()=>{const selected=$('#language').value;setSupportedLanguage(selected)};
+ // Use the original language flow: setSupportedLanguage opens the existing
+ // Coming Soon screen for every language other than Bengali, Hindi, and English.
+ languageSelector.onchange=()=>setSupportedLanguage(languageSelector.value);
  try{
   chars=await api('/api/characters');chars=chars.sort((a,b)=>a.id-b.id);
   $('#homeView').classList.remove('hidden');
