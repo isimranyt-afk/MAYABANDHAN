@@ -706,6 +706,7 @@ function openLiveUserProfile(user){
   const modal=$('#liveUserProfileModal'),card=modal.querySelector('.live-user-profile-card');let avatar=card.querySelector('.live-profile-avatar');if(!avatar){avatar=document.createElement('div');avatar.className='live-profile-avatar';card.insertBefore(avatar,card.querySelector('h3'))}setPublicProfileAvatar(avatar,{...data.user,id:user.id,avatar_url:data.user.avatar_url||user.avatar_url},{official:!!user.is_official});
   $('#liveUserProfileName').replaceChildren(document.createTextNode(data.user.name));appendReferralIdentity($('#liveUserProfileName'),data.user,{official:!!user.is_official});$('#liveUserProfileName').setAttribute('aria-label',language==='bn'?'প্রোফাইল: '+data.user.name:language==='hi'?'प्रोफ़ाइल: '+data.user.name:'Profile: '+data.user.name);const aboutTitle=language==='bn'?'পরিচয়':language==='hi'?'परिचय':'About';const uidTitle=language==='bn'?'ইউআইডি: ':language==='hi'?'यूआईडी: ':'UID: ';card.querySelector('.live-profile-about b').textContent=aboutTitle;const uidNode=$('#liveUserProfileUid')?.closest('.uid');if(uidNode&&uidNode.firstChild)uidNode.firstChild.textContent=uidTitle;appendReferralAvatarBadge(avatar,data.user,{official:!!user.is_official});let publicMeta=card.querySelector('.live-profile-public-meta');if(!publicMeta){publicMeta=document.createElement('div');publicMeta.className='live-profile-public-meta';$('#liveUserProfileName').insertAdjacentElement('afterend',publicMeta)}publicMeta.replaceChildren();if(!user.is_official){const isVerified=!!(data.user.referral_verified||data.user.quiz_verified);const tier=String(data.user.membership_tier||'Starter Member');if(data.user.referral_rank)publicMeta.appendChild(liveText('span','live-profile-rank-line',(language==='bn'?'রেফারেল র‍্যাঙ্ক #':language==='hi'?'रेफरल रैंक #':'Referral rank #')+data.user.referral_rank));if(data.user.friend_count!=null)publicMeta.appendChild(liveText('span','live-profile-friends-line',(language==='bn'?'বন্ধু ':language==='hi'?'मित्र ':'Friends ')+data.user.friend_count))}$('#liveUserProfileUid').textContent=data.user.public_uid||'—';const uidField=$('#liveUserProfileUid')?.closest('.uid');if(uidField)uidField.hidden=!!user.is_official;
   const about=$('#liveUserProfileAbout');if(about){about.textContent=data.user.about||(words[language]?.noAbout|| (language==='bn'?'এখনো About লেখা হয়নি':language==='hi'?'अभी About जानकारी नहीं है':'No About information yet.'));}
+  let quizBadgeBox=card.querySelector('.quiz-profile-badges');if(!quizBadgeBox){quizBadgeBox=document.createElement('section');quizBadgeBox.className='quiz-profile-badges';quizBadgeBox.innerHTML='<div class="quiz-profile-badges-head"><b>Badges</b></div><div class="quiz-profile-badges-grid"></div>';$('#liveUserProfileAbout').closest('.live-profile-about').insertAdjacentElement('afterend',quizBadgeBox)}renderQuizBadgeGallery(quizBadgeBox,data.user.quiz_badges||[]);
   const statuses=Array.isArray(data.statuses)?data.statuses:[];
   let statusButton=$('#liveUserProfileViewStatus');
   if(!statusButton){statusButton=document.createElement('button');statusButton.id='liveUserProfileViewStatus';statusButton.type='button';statusButton.textContent=language==='bn'?'স্ট্যাটাস দেখুন':language==='hi'?'स्टेटस देखें':'View Status';$('#liveUserProfileAbout').closest('.live-profile-about').insertAdjacentElement('afterend',statusButton)}
@@ -870,6 +871,24 @@ async function copyUserProfileValue(value,label){
 $('#userProfileUidCopy')?.addEventListener('click',()=>copyUserProfileValue($('#userProfileUid')?.textContent,'UID'));
 $('#userAboutCopy')?.addEventListener('click',()=>copyUserProfileValue($('#userAboutInput')?.value,'About'));
 
+const QUIZ_BADGE_ICONS=['🔥','🐉','⚡','🌌','🦅','🌋','👁️','☀️','🌙','♾️','👑','🐅','🐺','🦁','💎','⭐','🌠','🔱','💖','⌛','🌀','🌹','🛡️','🏰','☄️','🧿','🦈','🦄','🪐','🗝️','🌺','💠','🦊','🪽','🏆','🦂','🌊','🦋','🔮','🐦‍🔥'];
+function quizBadgeSvg(season){
+ const i=(Math.max(1,Number(season)||1)-1)%QUIZ_BADGE_ICONS.length;
+ const colors=[['#ffdc78','#a95b13','#4b185c'],['#8fe6ff','#1765b7','#171b59'],['#ff9af2','#7a2ac5','#21104f'],['#d7b6ff','#6938bd','#17153f'],['#ffe28a','#b47720','#39204d']];
+ const c=colors[i%colors.length],icon=QUIZ_BADGE_ICONS[i],n=Math.max(1,Number(season)||1);
+ return '<svg class="quiz-season-badge-art" viewBox="0 0 100 100" role="img" aria-label="S'+n+' badge"><defs><linearGradient id="qbg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+c[0]+'"/><stop offset=".48" stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[2]+'"/></linearGradient><filter id="qglow'+n+'" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M50 3 62 13 80 12 84 29 97 42 88 57 89 77 69 82 50 97 31 82 11 77 12 57 3 42 16 29 20 12 38 13Z" fill="url(#qbg'+n+')" stroke="#fff0b4" stroke-width="2.5" filter="url(#qglow'+n+')"/><path d="M50 12 62 22 78 22 77 39 88 50 77 63 77 78 60 78 50 89 39 78 23 78 23 63 12 50 23 39 22 22 39 22Z" fill="#180e32" stroke="'+c[0]+'" stroke-width="2"/><text x="50" y="57" text-anchor="middle" font-size="32">'+icon+'</text><path d="M25 69H75L69 88H31Z" fill="#160d2a" stroke="#f8d77b" stroke-width="1.8"/><text x="50" y="82" text-anchor="middle" font-size="12" font-weight="900" fill="#ffe6a1" font-family="Arial,sans-serif">S'+n+'</text></svg>';
+}
+function renderQuizBadgeGallery(box,badges){
+ if(!box)return;
+ const grid=box.querySelector('.quiz-profile-badges-grid');if(!grid)return;
+ grid.replaceChildren();
+ (Array.isArray(badges)?badges:[]).forEach(item=>{
+  const card=document.createElement('div');card.className='quiz-profile-badge-item'+(item.locked?' is-locked':'');
+  const rank=Number(item.rank)||0;card.innerHTML=quizBadgeSvg(item.season_number)+'<span class="quiz-profile-badge-rank'+(rank<=3?' is-podium':rank<=10?' is-top-ten':'')+'">#'+rank+'</span>';
+  card.title='S'+Number(item.season_number)+' · #'+rank;grid.appendChild(card);
+ });
+ box.classList.toggle('hidden',!badges?.length);
+}
 async function loadUserProfile(){
  await refreshMayaUserAvatars();
  const profile=await api('/api/profile/'+encodeURIComponent(uid));
@@ -877,6 +896,7 @@ async function loadUserProfile(){
  displayName=profile.name||displayName;localStorage.maya_name=displayName;
  const name=$('#userProfileName'),phone=$('#userProfilePhone');
  const aboutInput=$('#userAboutInput'),aboutText=$('#userAboutText');if(aboutInput){aboutInput.value=profile.about||'';aboutInput.classList.add('hidden')}if(aboutText){aboutText.textContent=profile.about||window.mayaProfileEmptyAbout||'No About information yet.';aboutText.classList.remove('hidden')}$('#userAboutSave')?.classList.add('hidden')
+ renderQuizBadgeGallery($('#userQuizBadges'),profile.quiz_badges||[]);
  window.mayaOwnReferralIdentity=profile;const rv=!!profile.referral_verified,qv=!!profile.quiz_verified;if(name){name.replaceChildren(document.createTextNode(displayName));appendReferralIdentity(name,profile)}const ownTier=$('#userMembershipTier'),ownBadge=$('#userReferralVerified');ownTier?.classList.add('hidden');ownBadge?.classList.add('hidden');
  if(phone)phone.textContent=profile.phone||profile.email||'—';
  const uidField=$('#userProfileUid');if(uidField)uidField.textContent=profile.public_uid||'—';
