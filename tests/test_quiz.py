@@ -1,6 +1,6 @@
 import sqlite3
 
-from app.main import _ensure_quiz_schema, _quiz_round_question_ids, _quiz_season_info, _sync_quiz_season_badges, _quiz_season_number_for_month, _quiz_daily_free_answer_usage
+from app.main import _ensure_quiz_schema, _QUIZ_CATEGORY_IDS, _quiz_round_question_ids, _quiz_season_info, _sync_quiz_season_badges, _quiz_season_number_for_month, _quiz_daily_free_answer_usage
 
 
 def test_global_quiz_round_is_stable_and_respects_ten_day_cooldown():
