@@ -73,7 +73,7 @@
  function findAnswer(q){const n=normalize(q);let best=null,bestScore=0;for(const t of topics){const sc=scoreQuery(n,t.a);if(sc>bestScore){best=t;bestScore=sc}}return bestScore>=4?best:null}
  function answer(q){const l=getLang(),t=findAnswer(q);return t?t.r[{bn:0,hi:1,en:2}[l]]:ui[l].fallback}
  function send(q){q=String(q||'').trim();if(!q)return;add('user',q);input.value='';const t=findAnswer(q),l=getLang();setTimeout(()=>add('team',t?t.r[{bn:0,hi:1,en:2}[l]]:ui[l].fallback,!t||t.a.includes('telegram')),100)}
- function open(){const l=getLang(),t=ui[l];byId('mayaSupportTitle').textContent=t.title;byId('mayaSupportHint').textContent=t.hint;input.placeholder=t.placeholder;byId('mayaSupportSend').textContent=t.send;messages.replaceChildren();add('team',t.welcome);quick.replaceChildren();const ids=[1,3,7,10,17,22,25,29];t.quick.forEach((label,i)=>{const topic=topics[ids[i]];const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>send(topic.q[{bn:0,hi:1,en:2}[l]]));quick.append(b)});let contact=byId('mayaSupportContact');if(!contact){contact=document.createElement('div');contact.id='mayaSupportContact';contact.className='maya-support-contact';form.parentNode.insertBefore(contact,form)}contact.replaceChildren(telegramButton());modal.classList.remove('hidden');document.body.style.overflow='hidden';input.focus()}
+ function open(){const l=getLang(),t=ui[l];byId('mayaSupportTitle').textContent=t.title;byId('mayaSupportHint').textContent=t.hint;input.placeholder=t.placeholder;byId('mayaSupportSend').textContent=t.send;messages.replaceChildren();add('team',t.welcome);quick.replaceChildren();const ids=[0,2,7,11,20,23,27,34];t.quick.forEach((label,i)=>{const topic=topics[ids[i]];const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>send(topic.q[{bn:0,hi:1,en:2}[l]]));quick.append(b)});let contact=byId('mayaSupportContact');if(!contact){contact=document.createElement('div');contact.id='mayaSupportContact';contact.className='maya-support-contact';form.parentNode.insertBefore(contact,form)}contact.replaceChildren(telegramButton());modal.classList.remove('hidden');document.body.style.overflow='hidden';input.focus()}
  function shut(){modal.classList.add('hidden');document.body.style.overflow='';trigger.focus()}
  // Capture handlers prevent the older limited FAQ chat listeners from running.
  trigger.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();byId('headerMenuPopup')?.classList.add('hidden');open()},true);
@@ -82,6 +82,12 @@
  modal.addEventListener('click',e=>{if(e.target===modal){e.stopImmediatePropagation();shut()}},true);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.classList.contains('hidden')){e.stopImmediatePropagation();shut()}},true);
  window.mayaHelpSupportOpen=open;
+ // The guide already contains complete Bengali, Hindi and English editions.
+ // Keep its footer in the same language as the selected app language too.
+ const guideModal=byId('mayaAppGuide');
+ const syncGuideFooter=()=>{if(!guideModal||guideModal.classList.contains('hidden'))return;const foot=byId('mayaAppGuideFoot');if(foot){const l=getLang();foot.textContent=l==='bn'?'ভালোবাসা ও শুভেচ্ছা · MAYABANDHAN Team':l==='hi'?'सप्रेम शुभकामनाएँ · MAYABANDHAN Team':'With love and best wishes · MAYABANDHAN Team'}};
+ if(guideModal){new MutationObserver(syncGuideFooter).observe(guideModal,{attributes:true,attributeFilter:['class']});}
+
  // Keep the reply language synchronized even if another component changes it.
  window.addEventListener('storage',e=>{if(e.key==='maya_language'&&!modal.classList.contains('hidden'))open()});
  const style=document.createElement('style');style.textContent='.maya-support-contact{display:flex;justify-content:center;padding:8px 12px;background:#20152e}.maya-support-telegram{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 18px;border-radius:999px;background:#229ed9;color:#fff;text-decoration:none;font-weight:800;box-shadow:0 5px 18px #0004}.maya-support-telegram:focus-visible{outline:3px solid #fff;outline-offset:3px}.maya-support-message-wrap .maya-support-telegram{margin-top:9px}';document.head.append(style);
