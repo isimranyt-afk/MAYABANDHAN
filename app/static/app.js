@@ -885,6 +885,16 @@ async function loadUserProfile(){
 
 function applyLanguage(){
  document.documentElement.lang=language;
+ const liveSearch=$('#liveDirectorySearch');
+ if(liveSearch){
+  const searchCopy={
+   bn:{placeholder:'নাম বা ৬ সংখ্যার UID দিয়ে খুঁজুন',label:'নাম বা ৬ সংখ্যার UID দিয়ে সার্চ করুন'},
+   hi:{placeholder:'नाम या 6 अंकों की UID से खोजें',label:'नाम या 6 अंकों की UID से खोजें'},
+   en:{placeholder:'Search by name or 6-digit UID',label:'Search by name or 6-digit UID'}
+  }[language]||{placeholder:'Search by name or 6-digit UID',label:'Search by name or 6-digit UID'};
+  liveSearch.placeholder=searchCopy.placeholder;
+  liveSearch.setAttribute('aria-label',searchCopy.label);
+ }
  const w=words[language]||words.en;
  const ui={
   bn:{eyebrow:'তোমার গল্পের ছোট্ট পৃথিবী',home:'হোম',back:'ফিরে যাও',clear:'চ্যাট মুছুন',voice:'কথা বলতে ট্যাপ করুন',profile:'স্ট্যাটাস দেখুন',wall:'চ্যাট ওয়ালপেপার',delete:'আমার সব চ্যাট ও তথ্য মুছে দাও'},
