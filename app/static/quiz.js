@@ -18,21 +18,17 @@ const activityItems=[
  ['daily_lucky_box','🎁','ডেইলি লাকি বক্স','Daily Lucky Box','डेली लकी बॉक्स'],
  ['achievement_collection','🏅','অ্যাচিভমেন্ট কালেকশন','Achievement Collection','उपलब्धि संग्रह'],
  ['secret_mission','🕵️','সিক্রেট মিশন','Secret Mission','सीक्रेट मिशन'],
- ['boss_challenge','👹','বস চ্যালেঞ্জ','Boss Challenge','बॉस चैलेंज'],
- ['collect_stars','🌟','কালেক্ট স্টারস','Collect Stars','स्टार इकट्ठा करें'],
- ['mystery_door','🚪','মিস্ট্রি ডোর','Mystery Door','रहस्यमयी दरवाज़ा'],
- ['combo_challenge','⚔️','কম্বো চ্যালেঞ্জ','Combo Challenge','कॉम्बो चैलेंज'],
- ['lucky_prediction','🔮','লাকি প্রেডিকশন','Lucky Prediction','लकी प्रेडिक्शन']
+
 ];
 let activityCompleted=new Set(),activityBusy=new Set();
 function activityText(item){return item[lang==='bn'?2:lang==='hi'?4:3]}
 function renderActivities(){
  const grid=$('#quizActivitiesGrid');if(!grid)return;grid.replaceChildren();
  activityItems.forEach(item=>{
-  const done=activityCompleted.has(item[0]),b=document.createElement('button');
-  b.type='button';b.className='quiz-activity-card'+(done?' is-complete':'');b.disabled=done||activityBusy.has(item[0]);
+  const b=document.createElement('button');
+  b.type='button';b.className='quiz-activity-card';b.disabled=activityBusy.has(item[0]);
   const title=document.createElement('strong');title.textContent=item[1]+' '+activityText(item);
-  const reward=document.createElement('span');reward.textContent=done?(lang==='bn'?'আজ সম্পন্ন':lang==='hi'?'आज पूरा':'Done today'):'+5 '+(lang==='bn'?'পয়েন্ট':lang==='hi'?'पॉइंट':'points');
+  const reward=document.createElement('span');reward.textContent=lang==='bn'?'খেলুন':lang==='hi'?'खेलें':'Play';
   b.append(title,reward);b.onclick=()=>openActivityGame(item);grid.appendChild(b);
  });
 }
@@ -69,7 +65,7 @@ function openActivityGame(item){
   };options.appendChild(b)});
   body.appendChild(options);
  };
- (async()=>{try{if(!data||!data.questions?.length){await load()}if(!data?.questions?.length){body.textContent=tr().empty;return}showQuestion()}catch(e){body.textContent=e.message||tr().error}})();
+ (async()=>{try{await load();if(!data?.questions?.length){body.textContent=tr().empty;return}showQuestion()}catch(e){body.textContent=e.message||tr().error}})();
 }
 async function loadActivities(){
  try{const result=await api('/api/quiz/'+encodeURIComponent(uid())+'/activities',{cache:'no-store'});activityCompleted=new Set(result.completed||[]);renderActivities()}
@@ -93,7 +89,7 @@ const tr=()=>words[lang]||words.en;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>localStorage.getItem('maya_uid')||'';
 async function api(url,opt={}){const h=new Headers(opt.headers||{}),token=localStorage.getItem('maya_remember_token');if(token)h.set('X-Maya-Remember',token);const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),18000);let r;try{r=await fetch(url,{credentials:'same-origin',...opt,headers:h,signal:controller.signal})}catch(e){if(e.name==='AbortError')throw Error(tr().error);throw e}finally{clearTimeout(timeout)}let j={};try{j=await r.json()}catch{}if(!r.ok){const detail=String(j.detail||'');if(r.status===402)throw Error(lang==='bn'?'এই ফিচার ব্যবহার করতে সক্রিয় সাবস্ক্রিপশন দরকার।':lang==='hi'?'इस सुविधा के लिए सक्रिय सब्सक्रिप्शन ज़रूरी है।':'An active subscription is required for this feature.');if(detail.includes('quiz round has ended'))throw Error(tr().roundEnded);if(detail.includes('already answered'))throw Error(tr().alreadyAnswered);throw Error(tr().error)}return j}
-function applyLang(){const selected=$('#language')?.value||localStorage.getItem('maya_language')||window.mayaReferralLanguage||document.documentElement.lang||'bn';lang=['bn','hi','en'].includes(selected)?selected:'en';window.mayaReferralLanguage=lang;const t=tr();$('#quizOpen').textContent=t.open;$('#quizHeading').textContent=t.play;$('#quizPlayTab').textContent=t.play;$('#quizBoardTab').textContent=t.board;$('#quizPointsLabel').textContent=t.points;$('#quizCycleLabel').textContent=t.same;$('#quizRules').textContent=t.rules;$('#quizActivitiesTitle').textContent=lang==='bn'?'পয়েন্ট পাওয়ার আরও উপায়':lang==='hi'?'पॉइंट कमाने के और तरीके':'More ways to earn points';$('#quizActivitiesHint').textContent=lang==='bn'?'প্রতিটি গেম দিনে একবার · +৫ পয়েন্ট':lang==='hi'?'हर गेम दिन में एक बार · +5 पॉइंट':'Each game once a day · +5 points';renderActivities();$('#quizBoardTitle').textContent=t.top;$('#quizBoardHint').textContent=t.hint;$('#quizClose').setAttribute('aria-label',t.close);$('#quizModal')?.setAttribute('aria-label',lang==='bn'?'কুইজ':lang==='hi'?'क्विज़':'Quiz');if(data)render()}
+function applyLang(){const selected=$('#language')?.value||localStorage.getItem('maya_language')||window.mayaReferralLanguage||document.documentElement.lang||'bn';lang=['bn','hi','en'].includes(selected)?selected:'en';window.mayaReferralLanguage=lang;const t=tr();$('#quizOpen').textContent=t.open;$('#quizHeading').textContent=t.play;$('#quizPlayTab').textContent=t.play;$('#quizBoardTab').textContent=t.board;$('#quizPointsLabel').textContent=t.points;$('#quizCycleLabel').textContent=t.same;$('#quizRules').textContent=t.rules;$('#quizActivitiesTitle').textContent=lang==='bn'?'পয়েন্ট পাওয়ার আরও উপায়':lang==='hi'?'पॉइंट कमाने के और तरीके':'More ways to earn points';$('#quizActivitiesHint').textContent=lang==='bn'?'প্রতিটি বিভাগে একই ৫টি প্রশ্ন · সঠিক উত্তরে +৫ পয়েন্ট':lang==='hi'?'हर श्रेणी में वही 5 सवाल · सही जवाब पर +5 पॉइंट':'Same five questions in every category · +5 for each correct answer';renderActivities();$('#quizBoardTitle').textContent=t.top;$('#quizBoardHint').textContent=t.hint;$('#quizClose').setAttribute('aria-label',t.close);$('#quizModal')?.setAttribute('aria-label',lang==='bn'?'কুইজ':lang==='hi'?'क्विज़':'Quiz');if(data)render()}
 function renderSeason(){const box=$('#quizSeasonInfo');if(!box)return;const end=Number(data?.season_ends_at||0)*1000,n=Math.max(1,Number(data?.season_number||1));let ms=Math.max(0,end-Date.now()),d=Math.floor(ms/86400000);ms%=86400000;const h=Math.floor(ms/3600000);ms%=3600000;const m=Math.floor(ms/60000);ms%=60000;const s=Math.floor(ms/1000);box.textContent='Season '+n+' · '+d+'d '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
 function open(){if(!uid())return;$('#quizModal').classList.remove('hidden');document.body.classList.add('modal-open');renderSeason();load();timers()}
 function close(){ $('#quizModal').classList.add('hidden');document.body.classList.remove('modal-open');clearInterval(refresh);clearInterval(clock);clearTimeout(advance)}
