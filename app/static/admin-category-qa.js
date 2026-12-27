@@ -18,7 +18,7 @@ function shell(title,back,body){root.innerHTML='<div style="max-width:900px;marg
 function open(){root.classList.remove('hidden');showCategories()}
 function close(){root.classList.add('hidden')}
 function showCategories(){
- shell('১০টি চরিত্রের ক্যাটাগরি',close,'<p class="qa-muted">যে ক্যাটাগরির প্রশ্ন–উত্তর দেখতে বা যোগ করতে চান সেটি নির্বাচন করুন।</p><div id="qaCategoryGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px"></div>');
+ shell('১২টি চরিত্রের ক্যাটাগরি',close,'<p class="qa-muted">যে ক্যাটাগরির প্রশ্ন–উত্তর দেখতে বা যোগ করতে চান সেটি নির্বাচন করুন।</p><div id="qaCategoryGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px"></div>');
  const grid=$('qaCategoryGrid');
  (data?.category_names||[]).forEach((names,i)=>{const b=document.createElement('button');b.type='button';b.textContent=names.bn+' / '+names.en;b.onclick=()=>{category=i;showLanguages()};grid.append(b)});
 }
