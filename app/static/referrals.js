@@ -94,9 +94,9 @@ async function load(silent=false){
   let data;try{data=await api('/api/referrals/'+encodeURIComponent(uid)+'?refresh='+Date.now(),{signal:controller.signal,cache:'no-store'});}finally{clearTimeout(timer);}
   if(link){link.value=data.link||'';link.placeholder=data.link?'':'Referral link unavailable';link.title=data.link||'';}
   set('#refTotal',data.total_referrals??0);set('#refSignups',data.successful_signups??0);set('#refPaid',data.paid_subscribers??0);set('#refRewards',data.reward_months??0);set('#referralTier',localTierName(data.tier||'Starter Member'));set('#refRankPill',t.rank+' #'+(data.rank??'—'));
-  const paid=Number(data.paid_subscribers||0),cycle=Number(data.paid_referrals_in_current_cycle??(paid%3)),left=Number(data.referrals_to_next_free_month??(3-cycle));
+  const paid=Number(data.paid_subscribers||0),cycle=Number(data.paid_referrals_in_current_cycle??(paid%3)),freeLeft=Number(data.referrals_to_next_free_month??(3-cycle));
   const fill=$('#refFreeProgressFill');if(fill)fill.style.width=(Math.min(3,Math.max(0,cycle))/3*100)+'%';
-  set('#refFreeProgressText',t.freeMonthProgress(paid,cycle,left,Number(data.next_free_month_at||((Math.floor(paid/3)+1)*3))));
+  set('#refFreeProgressText',t.freeMonthProgress(paid,cycle,freeLeft,Number(data.next_free_month_at||((Math.floor(paid/3)+1)*3))));
   renderBadges(data,t);
   const left=Number(data.referrals_to_next_badge||0);set('#refBadgeNext',data.next_badge_at!==null&&data.next_badge_at!==undefined?t.next+': '+left+' / '+data.next_badge_at+' '+t.ref:(Number(data.paid_subscribers)>=20?'All 9 referral badges earned!':''));
   const tierList=$('#refTierList');if(tierList)tierList.innerHTML=tierNames.map((name,i)=>'<div class="ref-tier-item">'+badgeIcon(i)+'<div><strong>'+safe(localTierName(name))+'</strong><small>'+thresholds[i]+' '+safe(t.paidMeta)+'</small></div></div>').join('');
