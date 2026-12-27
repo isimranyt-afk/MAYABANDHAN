@@ -4329,7 +4329,7 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
     paid_count=int(own['paid'] or 0)
     _sync_referral_reward_credits(c,user_id,paid_count)
     c.commit()
-    earned=c.execute('SELECT COALESCE(SUM(months),0) AS months FROM referral_reward_ledger WHERE user_id=?',(user_id,)).fetchone()
+    earned=c.execute('SELECT COUNT(*) AS months FROM referral_reward_ledger WHERE user_id=?',(user_id,)).fetchone()
     avatar_map=_user_avatar_map(c)
     photo_versions=_profile_photo_versions(c)
     # Membership badges and leaderboard rank are based on verified signups.
