@@ -471,10 +471,21 @@ def get_notifications(user_id:str,request:Request):
     for story in official_stories:
         _insert_notification(c,user_id,'official_story','MAYABANDHAN Story',story['content'],
             f"official-story:{story['id']}",story['created'])
-    rows=c.execute('SELECT id,kind,title,body,created,read_at FROM notifications WHERE user_id=? ORDER BY created DESC,id DESC LIMIT 100',(user_id,)).fetchall()
+    rows=c.execute('SELECT id,kind,title,body,created,read_at,unique_key FROM notifications WHERE user_id=? ORDER BY created DESC,id DESC LIMIT 100',(user_id,)).fetchall()
+    notification_items=[]
+    for row in rows:
+        item=dict(row)
+        if item.get('kind')=='friend_request' and str(item.get('unique_key','')).startswith('friend-request:'):
+            try:
+                request_id=int(str(item['unique_key']).split(':',1)[1])
+                pending=c.execute("SELECT id FROM friend_requests WHERE id=? AND receiver_id=? AND status='pending' AND created>?",(request_id,user_id,now-1800)).fetchone()
+                if pending: item['request_id']=request_id
+            except (TypeError,ValueError):
+                pass
+        notification_items.append(item)
     unread=c.execute('SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read_at IS NULL',(user_id,)).fetchone()
     c.commit();c.close()
-    return {'ok':True,'notifications':[dict(r) for r in rows],'unread_count':int(unread['n'] or 0)}
+    return {'ok':True,'notifications':notification_items,'unread_count':int(unread['n'] or 0)}
 
 
 @app.post('/api/notifications/{user_id}/read')
