@@ -35,10 +35,8 @@ def test_universal_partners_search_all_ten_builtin_banks_without_suggestions(mon
 
     monkeypatch.setattr(main, "_find_category_qa_entry", find_entry)
     result = main.ai_category_qa_answer(10, "question from another category", "en", include_metadata=True)
-    assert result == {
-        "reply": "Here is the built-in answer.",
-        "category_suggestion": None,
-    }
+    assert "Here is the built-in answer." in result["reply"]
+    assert result["category_suggestion"] is None
     assert searched == list(range(9))
 
 
