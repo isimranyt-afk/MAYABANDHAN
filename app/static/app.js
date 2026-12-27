@@ -832,6 +832,15 @@ $('#liveChatForm').onsubmit=async e=>{e.preventDefault();const input=$('#liveCha
 $('#liveUsersModal').addEventListener('click',e=>{if(e.target.id==='liveUsersModal')$('#liveUsersClose').click()});
 async function init(){
  $('#language').value=language; applyLanguage();
+ const languageSelector=$('#language');
+ languageSelector.addEventListener('change',event=>{
+  const selected=languageSelector.value;
+  if(!['bn','hi','en'].includes(selected)){
+   event.preventDefault();event.stopImmediatePropagation();
+   showComingSoon(selected,'app');
+   languageSelector.value=language;
+  }
+ },true);
  $('#language').onchange=()=>{const selected=$('#language').value;setSupportedLanguage(selected)};
  try{
   chars=await api('/api/characters');chars=chars.sort((a,b)=>a.id-b.id);
