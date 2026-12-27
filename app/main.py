@@ -6785,7 +6785,7 @@ def get_quiz_questions(user_id:str,request:Request):
     rows=c.execute('SELECT id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en FROM quiz_questions WHERE active=1 AND id IN ('+marks+')',(tuple(chosen_ids))).fetchall()
     row_map={str(x['id']):x for x in rows}
     ordered=[row_map[qid] for qid in chosen_ids if qid in row_map]
-    score=c.execute('SELECT points FROM quiz_scores WHERE user_id=?',(user_id,)).fetchone()
+    score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
     answers=c.execute('SELECT question_id,choice,correct FROM quiz_answers WHERE user_id=? AND cycle_id=?',(user_id,cycle)).fetchall()
     answer_map={x['question_id']:x for x in answers}
     langcol={'bn':('text_bn','options_bn'),'hi':('text_hi','options_hi'),'en':('text_en','options_en')}[lang]
@@ -6838,7 +6838,7 @@ async def submit_quiz_answer(user_id:str,request:Request):
         c.close()
         raise HTTPException(409,'You have already answered this question.')
     c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated',(user_id,_quiz_month_key(now),5 if correct else 0,now))
-    c.commit();score=c.execute('SELECT points FROM quiz_scores WHERE user_id=?',(user_id,)).fetchone()
+    c.commit();score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
     correct_answer=options[int(row['correct_index'])]
     c.close()
     return {'ok':True,'correct':correct,'correct_index':int(row['correct_index']),'correct_answer':correct_answer,'points':int(score['points'] or 0),'seconds_remaining':remaining}
