@@ -65,15 +65,15 @@ def test_completed_quiz_season_badges_are_snapshotted_and_locked_once():
     ])
     conn.executemany("INSERT INTO auth_accounts(user_id) VALUES(?)", [("u1",), ("u2",), ("u3",)])
     conn.executemany("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?)", [
-        ("u1", "2026-11", 12, 10.0), ("u2", "2026-11", 8, 11.0), ("u3", "2026-11", 0, 12.0)
+        ("u1", "2026-12", 12, 10.0), ("u2", "2026-12", 8, 11.0), ("u3", "2026-12", 0, 12.0)
     ])
-    _sync_quiz_season_badges(conn, current_month="2026-12")
+    _sync_quiz_season_badges(conn, current_month="2027-01")
     rows = conn.execute("SELECT user_id,season_number,rank,points FROM quiz_season_badges ORDER BY rank").fetchall()
     assert [(r["user_id"], r["season_number"], r["rank"], r["points"]) for r in rows] == [
         ("u1", 1, 1, 12), ("u2", 1, 2, 8)
     ]
     conn.execute("UPDATE quiz_monthly_scores SET points=99 WHERE user_id='u2' AND month_key='2026-11'")
-    _sync_quiz_season_badges(conn, current_month="2026-12")
+    _sync_quiz_season_badges(conn, current_month="2027-01")
     locked = conn.execute("SELECT user_id,rank,points FROM quiz_season_badges ORDER BY rank").fetchall()
     assert [(r["user_id"], r["rank"], r["points"]) for r in locked] == [("u1", 1, 12), ("u2", 2, 8)]
     assert _quiz_season_number_for_month("2027-01") == 2
