@@ -231,6 +231,101 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
         require_user(request, user_id)
         raise HTTPException(410, "নিরাপদ Screenshot Verification ব্যবহার করুন")
 
+    @router.post("/api/subscription/process-receipt/{user_id}")
+    async def subscription_process_receipt(user_id: str, request: Request,
+            screenshot: UploadFile = File(...), plan_id: str = Form("")):
+        """Store, OCR-verify and activate in one server request so navigation after upload cannot interrupt the verification step."""
+        require_user(request, user_id)
+        plan = next((p for p in PLANS if p["id"] == plan_id), None)
+        if not plan:
+            raise HTTPException(400, "নির্বাচিত Subscription Plan পাওয়া যায়নি")
+        raw = await screenshot.read(MAX_UPLOAD + 1)
+        if not raw or len(raw) > MAX_UPLOAD:
+            raise HTTPException(413, "ছবির সাইজ ৮ MB-এর মধ্যে রাখুন")
+        mime = None
+        if len(raw) >= 3 and raw[0:3] == bytes([255,216,255]): mime = "image/jpeg"
+        elif raw.startswith(bytes([137,80,78,71,13,10,26,10])): mime = "image/png"
+        elif raw.startswith(b"RIFF") and raw[8:12] == b"WEBP": mime = "image/webp"
+        elif raw.startswith((b"GIF87a",b"GIF89a")): mime = "image/gif"
+        elif raw.startswith(b"BM"): mime = "image/bmp"
+        if not mime:
+            raise HTTPException(400, "শুধু JPG, PNG, WEBP, GIF বা BMP পেমেন্টের ছবি আপলোড করুন")
+        digest = hashlib.sha256(raw).hexdigest()
+        c = db()
+        try:
+            now = time.time()
+            _cleanup(c, None)
+            session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
+            if not session or now - float(session["last_activity"] or 0) > WINDOW:
+                raise HTTPException(422, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
+            used = c.execute("SELECT 1 FROM subscription_payments WHERE screenshot_hash=? LIMIT 1", (digest,)).fetchone()
+            pending = c.execute("SELECT id,status,user_id FROM subscription_uploads WHERE screenshot_hash=?", (digest,)).fetchone()
+            if used:
+                raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
+            if pending:
+                if pending["status"] == "pending" and pending["user_id"] == user_id:
+                    upload_id = pending["id"]
+                else:
+                    raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
+            else:
+                upload_id = secrets.token_hex(16)
+                c.execute("""INSERT INTO subscription_uploads
+                    (id,user_id,screenshot_hash,screenshot_data,content_type,created,delete_after,status,failure_reason)
+                    VALUES(?,?,?,?,?,?,?,'pending','')""",
+                    (upload_id,user_id,digest,raw,mime,now,now+RETENTION))
+                c.commit()
+            upload = c.execute("SELECT * FROM subscription_uploads WHERE id=? AND user_id=?", (upload_id,user_id)).fetchone()
+            text, ocr_engine = await asyncio.to_thread(_ocr_screenshot, upload["screenshot_data"])
+            if len(text) > 12000:
+                raise HTTPException(422, "স্ক্রিনশটের তথ্য পড়া যায়নি")
+            if "MAYABANDHAN" not in text:
+                raise HTTPException(422, "প্রাপকের নাম মেলেনি")
+            parsed_amount = extract_payment_amount(text)
+            if parsed_amount is None:
+                raise HTTPException(422, "স্ক্রিনশট থেকে Amount পড়া যায়নি")
+            amount_value = float(parsed_amount)
+            if round(amount_value,2) != float(plan["amount"]):
+                raise HTTPException(422, "পেমেন্টের Amount নির্বাচিত Plan-এর Amount-এর সঙ্গে মেলেনি")
+            amount = int(round(amount_value))
+            payment_ref = "SCREENSHOT-" + str(upload["screenshot_hash"])[:40]
+            payment_hash = str(upload["screenshot_hash"])
+            c.execute("""INSERT INTO subscription_payments
+                (id,user_id,utr,amount,recipient,status,screenshot_hash,screenshot_path,created,delete_after)
+                VALUES(?,?,?,?,?,'matched',?,'',?,?)""",
+                (secrets.token_hex(16),user_id,payment_ref,amount,"",payment_hash,now,now+RETENTION))
+            expiry = _activate(c,user_id,plan["id"],plan["days"],"payment",payment_ref)
+            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+                (user_id,"subscription","Subscription Successful","",now,f"subscription:{upload_id}"))
+            referral = c.execute("SELECT referrer_id FROM referrals WHERE referred_id=?", (user_id,)).fetchone()
+            if referral and referral["referrer_id"] and referral["referrer_id"] != user_id:
+                c.execute("UPDATE referrals SET status='paid',paid_at=? WHERE referred_id=? AND status!='paid'", (now,user_id))
+                paid = c.execute("SELECT COUNT(*) AS n FROM referrals WHERE referrer_id=? AND status='paid' AND paid_at IS NOT NULL", (referral["referrer_id"],)).fetchone()
+                count = int(paid["n"] or 0)
+                for milestone,months in ((3,1),(6,2),(9,3)):
+                    if count >= milestone:
+                        cur = c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
+                            VALUES(?,?,?,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
+                            (referral["referrer_id"],milestone,months,now))
+                        if cur.rowcount:
+                            _activate(c,referral["referrer_id"],f"referral_{milestone}",months*30,"referral",f"{milestone}:{referral['referrer_id']}")
+                            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+                                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+                                (referral["referrer_id"],"referral_reward","Referral Reward Unlocked","",now,f"referral-reward:{milestone}"))
+            c.execute("UPDATE subscription_uploads SET status='verified',failure_reason='' WHERE id=?", (upload_id,))
+            c.commit()
+            print(f"[SUBSCRIPTION_PROCESS] verified upload_id={upload_id} user_id={user_id} plan={plan['id']} amount={amount}")
+            return {"ok":True,"uploaded":True,"status":"verified","plan":plan,"expires_at":expiry,"message":"Subscription চালু হয়েছে","ocr_engine":ocr_engine,"ocr_text":text[:4000]}
+        except HTTPException as exc:
+            try:
+                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE user_id=? AND screenshot_hash=? AND status='pending'", (str(exc.detail)[:300],user_id,digest))
+                c.commit()
+            except Exception:
+                pass
+            raise
+        finally:
+            c.close()
+
     @router.post("/api/subscription/receipt-upload/{user_id}")
     async def subscription_receipt_upload(user_id: str, request: Request, screenshot: UploadFile = File(...)):
         require_user(request, user_id)
