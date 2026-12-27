@@ -2344,6 +2344,7 @@ async function bootAuth(){
  const button=document.getElementById('headerMenuButton');
  const popup=document.getElementById('headerMenuPopup');
  const faq=document.getElementById('menuFaqButton');
+  const helpSupport=document.getElementById('menuHelpSupportButton');
  if(!button||!popup)return;
  const close=()=>{popup.classList.add('hidden');button.setAttribute('aria-expanded','false')};
  button.setAttribute('aria-haspopup','true');
@@ -2360,4 +2361,5 @@ async function bootAuth(){
  });
  document.addEventListener('keydown',event=>{if(event.key==='Escape')close()});
  faq?.addEventListener('click',()=>{close()});
+  helpSupport?.addEventListener('click',()=>{close()});
 })();
