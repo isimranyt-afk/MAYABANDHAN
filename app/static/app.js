@@ -114,7 +114,7 @@ function closeComingSoon(){
 $('#comingSoonBack')?.addEventListener('click',closeComingSoon);
 function setSupportedLanguage(selected){
  if(!ACTIVE_LANGUAGES.includes(selected))return;
- if(!['bn','hi','en'].includes(selected)){showComingSoon(selected,'app');$('#language').value=language;return}
+ if(!['bn','hi','en'].includes(selected)){showComingSoon(selected,'app');$('#language').value=language;$('#authLanguage').value=language;return}
  language=selected;localStorage.maya_language=language;$('#language').value=language;$('#authLanguage').value=language;closeComingSoon();applyLanguage();
  renderCards();window.mountMayaAICompanions?.();if(userStoryItems.length&&userStoryOwner)renderUserStory();if(liveOtherUser)refreshLiveUsers();
  if(active){$('#activeName').textContent=charName(active.id);$('#chatSub').textContent=tr('sub');$('#messageInput').placeholder=tr('placeholder');if(!$('#characterProfile').classList.contains('hidden'))renderCharacterProfile()}
