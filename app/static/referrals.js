@@ -120,6 +120,7 @@ $('#referralModal')?.addEventListener('click',e=>{if(e.target.id==='referralModa
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#referralModal')?.classList.contains('hidden'))hideModal()});
 async function refreshProfileTier(){const id=localStorage.getItem('maya_uid')||'';if(!id)return;try{const data=await api('/api/referrals/'+encodeURIComponent(id));const tier=$('#userMembershipTier'),badge=$('#userReferralVerified'),me=data.me||{};tier?.classList.add('hidden');badge?.classList.add('hidden');const name=$('#userProfileName');if(name&&window.mayaAppendReferralIdentity){name.replaceChildren(document.createTextNode(me.name||'Member'));window.mayaAppendReferralIdentity(name,{membership_tier:data.tier||'Starter Member',admin_verified:!!me.admin_verified,referral_verified:!!me.referral_verified,quiz_verified:!!me.quiz_verified})}}catch(e){}}
 $('#profileMenuToggle')?.addEventListener('click',()=>setTimeout(refreshProfileTier,250));
+window.addEventListener('maya:profile-avatar-updated',()=>{if(!$('#referralModal')?.classList.contains('hidden'))load(true)});
 window.mayaReferralLanguage=localStorage.getItem('maya_language')||'bn';
 $('#language')?.addEventListener('change',()=>{window.mayaReferralLanguage=$('#language').value;if(!$('#referralModal')?.classList.contains('hidden'))load(true);if(!$('#userProfileModal')?.classList.contains('hidden'))refreshProfileTier()});
 })();
