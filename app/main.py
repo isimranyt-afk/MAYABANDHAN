@@ -881,7 +881,7 @@ def ai_companion_profile(cid):
 
 def _identity_profile(cid, base):
     """Deterministic fictional identity for each of the 200 AI companions (IDs 20-219)."""
-    if not isinstance(cid,int) or not 20 <= cid < 220:
+    if not isinstance(cid,int) or not 20 <= cid < 260:
         return base
     import random as _random
     r=_random.Random(cid * 7919 + 37)
@@ -2089,7 +2089,7 @@ def profile_intents(text):
 
 def profile_reply(text, cid, adult=False, language='bn'):
     p=profile_context(cid)
-    if cid<0 or cid>=220: return None
+    if cid<0 or cid>=260: return None
     if not p:
         # The original 0–19 profile pack is absent from this repository. Keep
         # the known final character name from the route contract, and never
