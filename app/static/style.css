@@ -1721,3 +1721,15 @@ body>#mayaSubscriptionModal .maya-sub-panel{position:relative!important;z-index:
 }
 .maya-sub-amount-highlight span{font-size:13px;font-weight:900;line-height:1.5}
 .maya-sub-amount-highlight strong{font-size:clamp(30px,8vw,42px);font-weight:1000;line-height:1.15;letter-spacing:.4px}
+
+/* Compact copy controls for the personal UID and About text */
+.user-profile-uid-field{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.user-profile-uid-copy{min-width:0;flex:1}
+.user-profile-uid-copy small{display:block}
+.user-profile-uid-copy strong{display:block}
+.user-profile-copy-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:25px;height:25px;min-width:25px;min-height:25px;padding:0!important;border:1px solid #f3b9da70!important;border-radius:7px!important;background:#ffffff12!important;color:#f8d5e9!important;font-size:13px!important;line-height:1!important;cursor:pointer;touch-action:manipulation}
+.user-profile-copy-btn:active{transform:scale(.92);background:#e9a9d533!important}
+.user-profile-about-head{justify-content:flex-start;gap:7px}
+.user-profile-about-actions{display:inline-flex;align-items:center;gap:5px;margin-left:auto}
+.user-profile-about-head #userAboutEdit{width:25px;height:25px;padding:4px}
+.user-profile-about-head #userAboutEdit svg{width:14px;height:14px}
