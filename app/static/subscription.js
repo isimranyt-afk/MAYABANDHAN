@@ -84,11 +84,11 @@ function ensureModal(){
  slider.addEventListener("touchstart",e=>{touchX=e.changedTouches[0].clientX},{passive:true});
  slider.addEventListener("touchend",e=>{if(touchX===null)return;const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>35)showQr(qrIndex+(dx<0?1:-1));touchX=null},{passive:true});
  showQr(0);
- const closeSubscription=()=>{box.classList.add("hidden");};
+ const closeSubscription=()=>{if(busy)return;box.classList.add("hidden");};
  $("#mayaSubClose").onclick=closeSubscription;
  $("#mayaSubBack").onclick=closeSubscription;
  box.addEventListener("click",e=>{if(e.target===box)closeSubscription()});
- document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.classList.contains("hidden"))closeSubscription()});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.classList.contains("hidden")){if(busy){e.preventDefault();return;}closeSubscription()}});
 }
 async function loadPlans(){
  const r=await fetch("/api/subscription/plans",{credentials:"same-origin",cache:"no-store"});if(!r.ok)throw new Error("Plans could not be loaded");
