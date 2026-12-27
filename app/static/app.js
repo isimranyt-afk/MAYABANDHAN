@@ -2471,7 +2471,7 @@ async function bootAuth(){
  };
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  function render(){
-  const lang=['bn','hi','en'].includes(window.language)?window.language:(typeof language!=='undefined'&&['bn','hi','en'].includes(language)?language:'bn');
+  const selected=document.getElementById('language')?.value;const saved=(()=>{try{return localStorage.getItem('maya_language')}catch(e){return ''}})();const lang=['bn','hi','en'].includes(selected)?selected:(['bn','hi','en'].includes(saved)?saved:(['bn','hi','en'].includes(window.language)?window.language:(typeof language!=='undefined'&&['bn','hi','en'].includes(language)?language:'bn')));
   const data=guide[lang]||guide.bn;
   document.getElementById('mayaAppGuideTitle').textContent=data.title;
   body.innerHTML='<p class="maya-guide-intro">'+esc(data.intro)+'</p>'+data.steps.map(s=>'<article class="maya-guide-step"><h3>'+esc(s[0])+'</h3><p>'+esc(s[1])+'</p></article>').join('')+'<section class="maya-guide-welcome"><h3>'+(lang==='bn'?'💗 MAYABANDHAN পরিবারের পক্ষ থেকে':lang==='hi'?'💗 MAYABANDHAN परिवार की ओर से':'💗 A message from the MAYABANDHAN family')+'</h3><p>'+esc(data.welcome)+'</p></section>';
