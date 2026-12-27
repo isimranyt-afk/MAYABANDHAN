@@ -112,6 +112,20 @@ function closeComingSoon(){
  Object.entries(values).forEach(([id,value])=>{const el=$(id);if(el)el.value=value});
 }
 $('#comingSoonBack')?.addEventListener('click',closeComingSoon);
+/* Keep unsupported app-language choices on the existing Coming Soon screen.
+   Delegate at document level so the header selector is caught even if the
+   header is rebuilt after login or its own handlers are rebound. */
+document.addEventListener('change',event=>{
+ const selector=event.target;
+ if(!selector||selector.id!=='language')return;
+ const selected=selector.value;
+ if(['bn','hi','en'].includes(selected))return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ showComingSoon(selected,'app');
+ selector.value=language;
+},true);
+
 function setSupportedLanguage(selected){
  if(!ACTIVE_LANGUAGES.includes(selected))return;
  if(!['bn','hi','en'].includes(selected)){showComingSoon(selected,'app');$('#language').value=language;$('#authLanguage').value=language;return}
