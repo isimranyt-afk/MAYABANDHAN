@@ -148,5 +148,6 @@ document.addEventListener('click',e=>{const id=e.target?.closest?.('button')?.id
 $('#quizModal')?.addEventListener('click',e=>{if(e.target.id==='quizModal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#quizModal')?.classList.contains('hidden'))close()});
 $('#language')?.addEventListener('change',()=>{applyLang();if(!$('#quizModal')?.classList.contains('hidden')){if(busy)reloadAfterAnswer=true;else load();if(view==='board')leaderboard()}});
+window.addEventListener('maya:profile-avatar-updated',()=>{if(!$('#quizModal')?.classList.contains('hidden')&&view==='board')leaderboard()});
 applyLang();
 })();
