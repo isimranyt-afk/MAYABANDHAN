@@ -3075,7 +3075,13 @@ def ai_category_qa_answer(category_id, text, language, character_id=None, includ
         for source_category in range(10):
             shared_answer = _find_category_qa_entry(source_category, language, text)
             if shared_answer and _reply_matches_language(shared_answer, language):
-                return {'reply': shared_answer, 'category_suggestion': None} if include_metadata else shared_answer
+                prefixes = {
+                    'bn': ['যুক্তি ও তথ্য মিলিয়ে বলছি—', 'বিশ্বের নানা দিক বিবেচনা করে বলছি—'],
+                    'hi': ['तथ्य और तर्क के आधार पर कहूँ तो—', 'दुनिया के अलग-अलग नज़रियों से देखें तो—'],
+                    'en': ['Looking at the facts and reasoning—', 'From a wider world perspective—']
+                }
+                voiced_answer = prefixes[language][category_id - 10] + shared_answer
+                return {'reply': voiced_answer, 'category_suggestion': None} if include_metadata else voiced_answer
         return {'reply': None, 'category_suggestion': None} if include_metadata else None
     if not isinstance(category_id, int) or not 0 <= category_id < 10 or language not in ('bn', 'hi', 'en'):
         return None
@@ -3728,6 +3734,23 @@ async def chat(x:Chat,request:Request):
         if not answer and 20 <= cid < 260:
             answer=_natural_conversation_reply(cid,text,x.language,hist)
             if answer:
+                if cid >= 220:
+                    partner_voice = {
+                        'bn': [
+                            ['একটু যুক্তি দিয়ে ভাবলে—', 'তথ্যগুলো মিলিয়ে দেখলে—', 'চলো, বিষয়টা পরিষ্কার করি—'],
+                            ['বিশ্বের নানা অভিজ্ঞতা থেকে দেখলে—', 'বড় পরিসরে ভাবলে—', 'বিভিন্ন দিক মিলিয়ে বলি—']
+                        ],
+                        'hi': [
+                            ['थोड़ा तर्क से सोचें तो—', 'तथ्यों को मिलाकर देखें तो—', 'चलो, बात साफ़ करते हैं—'],
+                            ['दुनिया के अलग-अलग अनुभव देखें तो—', 'बड़े नज़रिए से सोचें तो—', 'कई पहलुओं को मिलाकर कहूँ तो—']
+                        ],
+                        'en': [
+                            ['Thinking it through logically—', 'Putting the facts together—', 'Let’s make this clear—'],
+                            ['Looking at experiences around the world—', 'Taking a wider view—', 'Considering different perspectives—']
+                        ]
+                    }
+                    voice_group = 0 if cid < 240 else 1
+                    answer = random.choice(partner_voice[x.language][voice_group]) + ' ' + answer
                 provider='AI companion natural conversation (offline)'
         if not answer and 20 <= cid < 220:
             answer=ai_companion_offline_reply(cid,text,x.language,hist)
