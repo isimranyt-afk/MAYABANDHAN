@@ -2699,7 +2699,7 @@ def _find_custom_category_qa_match(text, language, exclude_category=None, prefer
     minimum = 2 if len(tokens) >= 2 else 1
     candidates = sorted(
         ((score, idx) for idx, score in scores.items() if score >= minimum),
-        key=lambda item: (-item[0], entries[item[1]][0] != preferred_category, item[1])
+        key=lambda item: (entries[item[1]][0] != preferred_category, -item[0], item[1])
     )
     for _, idx in candidates[:200]:
         category_id, question, answer = entries[idx]
