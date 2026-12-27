@@ -6650,44 +6650,33 @@ def _generated_quiz_questions():
 
 
 _QUIZ_CATEGORY_BANK = {
-'logic_lab':('যুক্তি ও বিশ্লেষণ','तर्क और विश्लेषण','Logic & Analysis',
-'একটি ধারার পরের সংখ্যা কোনটি: ২, ৪, ৮, ১৬, ?','अगली संख्या क्या है: २, ४, ८, १६, ?','What is the next number: 2, 4, 8, 16, ?',['৩২','২৪','৩০','২০'],['३२','२४','३०','२०'],['32','24','30','20'],0),
-'science_frontier':('বিজ্ঞান ও আবিষ্কার','विज्ञान और खोज','Science & Discovery',
-'সমুদ্রপৃষ্ঠে বিশুদ্ধ পানি সাধারণত কত ডিগ্রি সেলসিয়াসে ফুটে?','समुद्र तल पर शुद्ध पानी सामान्यतः कितने डिग्री सेल्सियस पर उबलता है?','At sea level, at what temperature does pure water usually boil in Celsius?',['১০০','৯০','৮০','১২০'],['१००','९०','८०','१२०'],['100','90','80','120'],0),
-'world_history':('ইতিহাস ও সভ্যতা','इतिहास और सभ्यताएँ','History & Civilizations',
-'প্রাচীন মিশরের পিরামিডগুলো মূলত কী হিসেবে নির্মিত হয়েছিল?','प्राचीन मिस्र के पिरामिड मुख्यतः किस रूप में बनाए गए थे?','What were the pyramids of ancient Egypt primarily built as?',['সমাধি','বাজার','বিদ্যালয়','বন্দর'],['मकबरे','बाज़ार','विद्यालय','बंदरगाह'],['Tombs','Markets','Schools','Ports'],0),
-'world_geography':('ভূগোল ও বিশ্ব','भूगोल और विश्व','Geography & World',
-'পৃথিবীর বৃহত্তম মহাসাগর কোনটি?','पृथ्वी का सबसे बड़ा महासागर कौन-सा है?','Which is the largest ocean on Earth?',['প্রশান্ত মহাসাগর','আটলান্টিক মহাসাগর','ভারত মহাসাগর','আর্কটিক মহাসাগর'],['प्रशांत महासागर','अटलांटिक महासागर','हिंद महासागर','आर्कटिक महासागर'],['Pacific Ocean','Atlantic Ocean','Indian Ocean','Arctic Ocean'],0),
-'math_challenge':('গণিত ও সংখ্যা','गणित और संख्याएँ','Mathematics & Numbers',
-'একটি সংখ্যার ২৫% যদি ২০ হয়, সংখ্যাটি কত?','किसी संख्या का २५% यदि २० है, तो संख्या कितनी है?','If 25% of a number is 20, what is the number?',['৮০','৬০','১০০','৪০'],['८०','६०','१००','४०'],['80','60','100','40'],0),
-'space_quest':('মহাকাশ ও জ্যোতির্বিজ্ঞান','अंतरिक्ष और खगोल','Space & Astronomy',
-'সৌরজগতের সবচেয়ে বড় গ্রহ কোনটি?','सौरमंडल का सबसे बड़ा ग्रह कौन-सा है?','Which is the largest planet in our solar system?',['বৃহস্পতি','শনি','পৃথিবী','মঙ্গল'],['बृहस्पति','शनि','पृथ्वी','मंगल'],['Jupiter','Saturn','Earth','Mars'],0),
-'life_science':('জীববিজ্ঞান ও প্রকৃতি','जीवविज्ञान और प्रकृति','Biology & Nature',
-'উদ্ভিদ সালোকসংশ্লেষণের সময় কোন গ্যাস গ্রহণ করে?','पौधे प्रकाश संश्लेषण के दौरान कौन-सी गैस लेते हैं?','Which gas do plants absorb during photosynthesis?',['কার্বন ডাই-অক্সাইড','অক্সিজেন','নাইট্রোজেন','হাইড্রোজেন'],['कार्बन डाइऑक्साइड','ऑक्सीजन','नाइट्रोजन','हाइड्रोजन'],['Carbon dioxide','Oxygen','Nitrogen','Hydrogen'],0),
-'language_literature':('সাহিত্য ও ভাষা','साहित्य और भाषा','Literature & Language',
-'বাংলা বর্ণমালায় স্বরবর্ণের সংখ্যা কত?','बांग्ला वर्णमाला में स्वरवर्णों की संख्या कितनी है?','How many vowel letters are traditionally counted in the Bengali alphabet?',['১১','৭','৯','১৩'],['११','७','९','१३'],['11','7','9','13'],0),
-'technology_cyber':('প্রযুক্তি ও কম্পিউটার','तकनीक और कंप्यूटिंग','Technology & Computing',
-'কম্পিউটারের CPU-কে সাধারণত কী বলা হয়?','कंप्यूटर के CPU को आमतौर पर क्या कहा जाता है?','What is the CPU commonly called?',['কম্পিউটারের মস্তিষ্ক','স্থায়ী মেমোরি','গ্রাফিক্স স্ক্রিন','বিদ্যুৎ সরবরাহ'],['कंप्यूटर का दिमाग','स्थायी मेमोरी','ग्राफ़िक्स स्क्रीन','बिजली की आपूर्ति'],['The computer’s brain','Permanent memory','Graphics screen','Power supply'],0),
-'mystery_reasoning':('রহস্য ও কঠিন ধাঁধা','रहस्य और कठिन पहेलियाँ','Mystery & Riddles',
-'দুই বাবা ও দুই ছেলে তিনটি আম ভাগ করে প্রত্যেকে একটি করে পেল। কীভাবে?','दो पिता और दो बेटों ने तीन आम बाँटे और हर एक को एक मिला। कैसे?','Two fathers and two sons shared three mangoes, one each. How?',['তারা তিন প্রজন্মের তিনজন','একজন আম খায়নি','একটি আম কাটা হয়েছিল','ভাগ সমান ছিল না'],['वे तीन पीढ़ियों के तीन लोग थे','एक ने आम नहीं खाया','एक आम काटा गया था','बँटवारा बराबर नहीं था'],['They were three people across three generations','One did not eat','One mango was cut','The shares were unequal'],0)
-};
-const _QUIZ_CATEGORY_IDS=Object.keys(_QUIZ_CATEGORY_BANK);
-function _generated_category_quiz_questions(){
- const moments=[['সকালে','सुबह','in the morning'],['দুপুরে','दोपहर में','at noon'],['বিকেলে','शाम को','in the afternoon'],['রাতে','रात में','at night'],['ছুটির দিনে','छुट्टी के दिन','on a day off'],['ভ্রমণের সময়','यात्रा के समय','while travelling'],['ক্লাসে','कक्षा में','in class'],['বন্ধুদের সঙ্গে','दोस्तों के साथ','with friends'],['বাড়িতে','घर पर','at home'],['নতুন কিছু শেখার সময়','कुछ नया सीखते समय','while learning something new']];
- const places=[['লাইব্রেরিতে','पुस्तकालय में','in a library'],['পার্কে','पार्क में','in a park'],['ক্যাম্পাসে','कैंपस में','on campus'],['বাড়ির ছাদে','घर की छत पर','on a rooftop'],['অনলাইন কুইজে','ऑनलाइन क्विज़ में','in an online quiz'],['ভ্রমণপথে','सफ़र में','on a journey'],['বিজ্ঞানাগারে','प्रयोगशाला में','in a laboratory'],['খেলার মাঠে','खेल के मैदान में','on a playground'],['বইয়ের দোকানে','किताबों की दुकान में','in a bookshop'],['দলীয় আলোচনায়','समूह चर्चा में','in a group discussion']];
- const result=[];
- for(const category of _QUIZ_CATEGORY_IDS){
-  const b=_QUIZ_CATEGORY_BANK[category];
-  for(let i=0;i<120;i++){
-   const a=moments[i%10],p=places[Math.floor(i/10)%10];
-   const bn=a[0]+' '+p[0]+' এই প্রশ্নটি ভাবো: '+b[3];
-   const hi=a[1]+' '+p[1]+' इस सवाल पर सोचें: '+b[4];
-   const en='Think about this question '+a[2]+' '+p[2]+': '+b[5];
-   result.push([category,bn,hi,en,b[6],b[7],b[8],b[9],i]);
-  }
- }
- return result;
+'logic_lab': ('একটি ধারার পরের সংখ্যা কোনটি: ২, ৪, ৮, ১৬, ?', 'अगली संख्या क्या है: २, ४, ८, १६, ?', 'What is the next number: 2, 4, 8, 16, ?', ['৩২','২৪','৩০','২০'], ['३२','२४','३०','२०'], ['32','24','30','20'], 0),
+'science_frontier': ('সমুদ্রপৃষ্ঠে বিশুদ্ধ পানি সাধারণত কত ডিগ্রি সেলসিয়াসে ফুটে?', 'समुद्र तल पर शुद्ध पानी सामान्यतः कितने डिग्री सेल्सियस पर उबलता है?', 'At sea level, at what temperature does pure water usually boil in Celsius?', ['১০০','৯০','৮০','১২০'], ['१००','९०','८०','१२०'], ['100','90','80','120'], 0),
+'world_history': ('প্রাচীন মিশরের পিরামিডগুলো মূলত কী হিসেবে নির্মিত হয়েছিল?', 'प्राचीन मिस्र के पिरामिड मुख्यतः किस रूप में बनाए गए थे?', 'What were the pyramids of ancient Egypt primarily built as?', ['সমাধি','বাজার','বিদ্যালয়','বন্দর'], ['मकबरे','बाज़ार','विद्यालय','बंदरगाह'], ['Tombs','Markets','Schools','Ports'], 0),
+'world_geography': ('পৃথিবীর বৃহত্তম মহাসাগর কোনটি?', 'पृथ्वी का सबसे बड़ा महासागर कौन-सा है?', 'Which is the largest ocean on Earth?', ['প্রশান্ত মহাসাগর','আটলান্টিক মহাসাগর','ভারত মহাসাগর','আর্কটিক মহাসাগর'], ['प्रशांत महासागर','अटलांटिक महासागर','हिंद महासागर','आर्कटिक महासागर'], ['Pacific Ocean','Atlantic Ocean','Indian Ocean','Arctic Ocean'], 0),
+'math_challenge': ('একটি সংখ্যার ২৫% যদি ২০ হয়, সংখ্যাটি কত?', 'किसी संख्या का २५% यदि २० है, तो संख्या कितनी है?', 'If 25% of a number is 20, what is the number?', ['৮০','৬০','১০০','৪০'], ['८०','६०','१००','४०'], ['80','60','100','40'], 0),
+'space_quest': ('সৌরজগতের সবচেয়ে বড় গ্রহ কোনটি?', 'सौरमंडल का सबसे बड़ा ग्रह कौन-सा है?', 'Which is the largest planet in our solar system?', ['বৃহস্পতি','শনি','পৃথিবী','মঙ্গল'], ['बृहस्पति','शनि','पृथ्वी','मंगल'], ['Jupiter','Saturn','Earth','Mars'], 0),
+'life_science': ('উদ্ভিদ সালোকসংশ্লেষণের সময় কোন গ্যাস গ্রহণ করে?', 'पौधे प्रकाश संश्लेषण के दौरान कौन-सी गैस लेते हैं?', 'Which gas do plants absorb during photosynthesis?', ['কার্বন ডাই-অক্সাইড','অক্সিজেন','নাইট্রোজেন','হাইড্রোজেন'], ['कार्बन डाइऑक्साइड','ऑक्सीजन','नाइट्रोजन','हाइड्रोजन'], ['Carbon dioxide','Oxygen','Nitrogen','Hydrogen'], 0),
+'language_literature': ('বাংলা বর্ণমালায় স্বরবর্ণের সংখ্যা কত?', 'बांग्ला वर्णमाला में स्वरवर्णों की संख्या कितनी है?', 'How many vowel letters are traditionally counted in the Bengali alphabet?', ['১১','৭','৯','১৩'], ['११','७','९','१३'], ['11','7','9','13'], 0),
+'technology_cyber': ('কম্পিউটারের CPU-কে সাধারণত কী বলা হয়?', 'कंप्यूटर के CPU को आमतौर पर क्या कहा जाता है?', 'What is the CPU commonly called?', ['কম্পিউটারের মস্তিষ্ক','স্থায়ী মেমোরি','গ্রাফিক্স স্ক্রিন','বিদ্যুৎ সরবরাহ'], ['कंप्यूटर का दिमाग','स्थायी मेमोरी','ग्राफ़िक्स स्क्रीन','बिजली की आपूर्ति'], ['The computer’s brain','Permanent memory','Graphics screen','Power supply'], 0),
+'mystery_reasoning': ('দুই বাবা ও দুই ছেলে তিনটি আম ভাগ করে প্রত্যেকে একটি করে পেল। কীভাবে?', 'दो पिता और दो बेटों ने तीन आम बाँटे और हर एक को एक मिला। कैसे?', 'Two fathers and two sons shared three mangoes, one each. How?', ['তারা তিন প্রজন্মের তিনজন','একজন আম খায়নি','একটি আম কাটা হয়েছিল','ভাগ সমান ছিল না'], ['वे तीन पीढ़ियों के तीन लोग थे','एक ने आम नहीं खाया','एक आम काटा गया था','बँटवारा बराबर नहीं था'], ['They were three people across three generations','One did not eat','One mango was cut','The shares were unequal'], 0)
 }
+_QUIZ_CATEGORY_IDS = tuple(_QUIZ_CATEGORY_BANK.keys())
+
+def _generated_category_quiz_questions():
+    moments = [('সকালে','सुबह','in the morning'),('দুপুরে','दोपहर में','at noon'),('বিকেলে','शाम को','in the afternoon'),('রাতে','रात में','at night'),('ছুটির দিনে','छुट्टी के दिन','on a day off'),('ভ্রমণের সময়','यात्रा के समय','while travelling'),('ক্লাসে','कक्षा में','in class'),('বন্ধুদের সঙ্গে','दोस्तों के साथ','with friends'),('বাড়িতে','घर पर','at home'),('নতুন কিছু শেখার সময়','कुछ नया सीखते समय','while learning something new')]
+    places = [('লাইব্রেরিতে','पुस्तकालय में','in a library'),('পার্কে','पार्क में','in a park'),('ক্যাম্পাসে','कैंपस में','on campus'),('বাড়ির ছাদে','घर की छत पर','on a rooftop'),('অনলাইন কুইজে','ऑनलाइन क्विज़ में','in an online quiz'),('ভ্রমণপথে','सफ़र में','on a journey'),('বিজ্ঞানাগারে','प्रयोगशाला में','in a laboratory'),('খেলার মাঠে','खेल के मैदान में','on a playground'),('বইয়ের দোকানে','किताबों की दुकान में','in a bookshop'),('দলীয় আলোচনায়','समूह चर्चा में','in a group discussion')]
+    moods = [('সহজ','आसान','easy'),('চ্যালেঞ্জিং','चुनौतीपूर्ण','challenging'),('মজার','मज़ेदार','fun'),('দ্রুত','तेज़','quick'),('মনোযোগ দিয়ে','ध्यान से','focused'),('কঠিন','कठिन','difficult'),('কৌতূহলী মনে','जिज्ञासा से','curious'),('প্রতিযোগিতায়','प्रतियोगिता में','competitive'),('অনুশীলনে','अभ्यास में','practice'),('পরীক্ষার আগে','परीक्षा से पहले','before an exam'),('দলগতভাবে','टीम में','as a team'),('নিজে নিজে','अकेले','independently')]
+    result = []
+    for category, base in _QUIZ_CATEGORY_BANK.items():
+        bn, hi, en, ob, oh, oe, correct = base
+        for i in range(1200):
+            a, p, mood = moments[i % 10], places[(i // 10) % 10], moods[(i // 100) % 12]
+            text_bn = f"{a[0]} {p[0]} {mood[0]} ভাবো: {bn}"
+            text_hi = f"{a[1]} {p[1]} {mood[1]} सोचें: {hi}"
+            text_en = f"Think {mood[2]} {a[2]} {p[2]}: {en}"
+            result.append((category, text_bn, text_hi, text_en, ob, oh, oe, correct, i))
+    return result
 
 def _ensure_quiz_schema(c,seed_bank=True):
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_questions(
