@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from app.database import connect as database_connect, init_postgres, postgres_enabled, create_backup_file
-from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router, subscription_cleanup_loop
+from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router, subscription_cleanup_loop, grant_referral_rewards
 
 BASE=Path(__file__).resolve().parent
 load_dotenv(BASE.parent/'.env')
@@ -4289,7 +4289,7 @@ def _referral_public_badges(c):
     _ensure_quiz_schema(c,seed_bank=False)
     quiz_rows=c.execute("""SELECT u.id,COALESCE(s.points,0) AS points
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
-        LEFT JOIN quiz_scores s ON s.user_id=u.id""").fetchall()
+        LEFT JOIN quiz_monthly_scores s ON s.user_id=u.id AND s.month_key=?""",(_quiz_month_key(),)).fetchall()
     quiz_ranked=sorted(quiz_rows,key=lambda x:(-int(x['points'] or 0),str(x['id'])))
     quiz_flags={str(row['id']):bool(int(row['points'] or 0)>=5 and rank<=10)
         for rank,row in enumerate(quiz_ranked,1)}
@@ -4307,12 +4307,8 @@ def _ensure_referral_profile(c,user_id):
     return row['token']
 
 def _sync_referral_reward_credits(c,user_id,paid_count):
-    """Record each cumulative paid-referral subscription reward once: 3, 6 and 9."""
-    for milestone,months in ((3,1),(6,2),(9,3)):
-        if paid_count>=milestone:
-            c.execute("""INSERT INTO referral_reward_ledger(user_id,milestone,months,created)
-                VALUES(?,?,?,?) ON CONFLICT(user_id,milestone) DO NOTHING""",
-                (user_id,milestone,months,time.time()))
+    """Ensure every earned three-paid-referral milestone is activated."""
+    return grant_referral_rewards(c,user_id,paid_count,time.time())
 
 
 @app.get('/api/referrals/{user_id}')
@@ -4377,10 +4373,13 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
     result={'ok':True,'link':f"{str(request.base_url).rstrip('/')}/r/{token}",
             'total_referrals':signup_count,'successful_signups':signup_count,
             'paid_subscribers':paid_count,'reward_months':int(earned['months'] or 0),
+            'paid_referrals_in_current_cycle':paid_count % 3,
+            'referrals_to_next_free_month':3-(paid_count % 3),
+            'next_free_month_at':(paid_count//3+1)*3,
             'rank':rank,'tier':own_tier,'verified':own_profile['verified'],
             'me':own_profile,'leaderboard':leaderboard,'own_rank':rank,'badges':badges,
             'next_badge_at':next_badge,'referrals_to_next_badge':max(0,next_badge-signup_count) if next_badge is not None else 0,
-            'payment_rewards_ready':False,'reward_credit_only':True}
+            'payment_rewards_ready':True,'reward_credit_only':False}
     c.close()
     # Names and avatar URLs are public leaderboard data; never let a client cache stale profile edits.
     response.headers['Cache-Control']='no-store, no-cache, must-revalidate, max-age=0'
@@ -6623,11 +6622,21 @@ def _ensure_quiz_schema(c,seed_bank=True):
       id TEXT PRIMARY KEY, category TEXT NOT NULL, text_bn TEXT NOT NULL, text_hi TEXT NOT NULL, text_en TEXT NOT NULL,
       options_bn TEXT NOT NULL, options_hi TEXT NOT NULL, options_en TEXT NOT NULL, correct_index INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_scores(user_id TEXT PRIMARY KEY, points INTEGER NOT NULL DEFAULT 0, updated REAL NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_monthly_scores(
+      user_id TEXT NOT NULL, month_key TEXT NOT NULL, points INTEGER NOT NULL DEFAULT 0,
+      updated REAL NOT NULL, PRIMARY KEY(user_id,month_key))""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_answers(user_id TEXT NOT NULL, cycle_id INTEGER NOT NULL, question_id TEXT NOT NULL, choice INTEGER NOT NULL, correct INTEGER NOT NULL, created REAL NOT NULL, PRIMARY KEY(user_id,cycle_id,question_id))""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_rounds(cycle_id INTEGER PRIMARY KEY, question_ids TEXT NOT NULL, created REAL NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_question_usage(question_id TEXT PRIMARY KEY, last_used REAL NOT NULL, cycle_id INTEGER NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_migrations(name TEXT PRIMARY KEY, applied REAL NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_question_fingerprints(fingerprint TEXT PRIMARY KEY, question_id TEXT NOT NULL)""")
+    monthly_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='monthly_scores_v1'").fetchone()
+    if not monthly_marker:
+        month_key=_quiz_month_key()
+        c.execute("""INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated)
+            SELECT user_id,?,points,updated FROM quiz_scores WHERE 1
+            ON CONFLICT(user_id,month_key) DO NOTHING""",(month_key,))
+        c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('monthly_scores_v1',?)",(time.time(),))
     fingerprint_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='question_fingerprints_v1'").fetchone()
     if not fingerprint_marker:
         existing_questions=c.execute('SELECT id,text_en FROM quiz_questions').fetchall()
@@ -6733,11 +6742,18 @@ def _quiz_round_question_ids(c,cycle,now=None):
     c.commit()
     return chosen
 
+def _quiz_month_key(now=None):
+    """Current scoring month in India Standard Time (UTC+05:30)."""
+    stamp=time.time() if now is None else float(now)
+    return time.strftime("%Y-%m",time.gmtime(stamp+19800))
+
+
 def _quiz_public_rankings(c):
     rows=c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
       EXISTS(SELECT 1 FROM user_statuses st WHERE st.user_id=u.id AND st.expires>?) AS has_status,
       EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified
-      FROM users u JOIN auth_accounts a ON a.user_id=u.id LEFT JOIN quiz_scores s ON s.user_id=u.id""",(time.time(),)).fetchall()
+      FROM users u JOIN auth_accounts a ON a.user_id=u.id
+      LEFT JOIN quiz_monthly_scores s ON s.user_id=u.id AND s.month_key=?""",(time.time(),_quiz_month_key())).fetchall()
     rows=sorted(rows,key=lambda x:(-int(x['points'] or 0),float(x['created'] or 0),str(x['id'])))
     return rows
 def _quiz_verified_map(c):
@@ -6754,7 +6770,7 @@ def get_quiz_questions(user_id:str,request:Request):
         available=c.execute("""SELECT COUNT(*) AS n FROM quiz_questions q
             LEFT JOIN quiz_question_usage u ON u.question_id=q.id
             WHERE q.active=1 AND (u.question_id IS NULL OR u.last_used<=?)""",(time.time()-10*24*60*60,)).fetchone()['n']
-        score=c.execute('SELECT points FROM quiz_scores WHERE user_id=?',(user_id,)).fetchone()
+        score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
         c.close()
         return {'questions':[],'points':int(score['points'] or 0) if score else 0,'cycle_id':cycle,
             'seconds_remaining':remaining,'next_index':0,'bank_shortage':True,'available_question_count':int(available or 0)}
@@ -6814,7 +6830,7 @@ async def submit_quiz_answer(user_id:str,request:Request):
     if inserted.rowcount != 1:
         c.close()
         raise HTTPException(409,'You have already answered this question.')
-    c.execute('INSERT INTO quiz_scores(user_id,points,updated) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET points=quiz_scores.points+excluded.points,updated=excluded.updated',(user_id,5 if correct else 0,now))
+    c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated',(user_id,_quiz_month_key(now),5 if correct else 0,now))
     c.commit();score=c.execute('SELECT points FROM quiz_scores WHERE user_id=?',(user_id,)).fetchone()
     correct_answer=options[int(row['correct_index'])]
     c.close()
