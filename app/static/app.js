@@ -866,7 +866,7 @@ async function copyUserProfileValue(value,label){
  }catch(e){toast(language==='bn'?'কপি করা যায়নি':language==='hi'?'कॉपी नहीं हो पाया':'Could not copy')}
 }
 $('#userProfileUidCopy')?.addEventListener('click',()=>copyUserProfileValue($('#userProfileUid')?.textContent,'UID'));
-$('#userAboutCopy')?.addEventListener('click',()=>copyUserProfileValue($('#userAboutInput')?.value||($('#userAboutText')?.textContent==='No About information yet.'?'':$('#userAboutText')?.textContent),'About'));
+$('#userAboutCopy')?.addEventListener('click',()=>copyUserProfileValue($('#userAboutInput')?.value,'About'));
 
 async function loadUserProfile(){
  await refreshMayaUserAvatars();
