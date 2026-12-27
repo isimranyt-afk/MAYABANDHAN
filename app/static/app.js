@@ -2321,3 +2321,29 @@ async function bootAuth(){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
  window.mayaRefreshNotifications=()=>refresh(false);
 })();;
+
+
+/* Slim header menu popup controller. */
+(()=>{
+ if(window.mayaHeaderMenuController)return;
+ window.mayaHeaderMenuController=true;
+ const button=document.getElementById('headerMenuButton');
+ const popup=document.getElementById('headerMenuPopup');
+ const faq=document.getElementById('menuFaqButton');
+ if(!button||!popup)return;
+ const close=()=>{popup.classList.add('hidden');button.setAttribute('aria-expanded','false')};
+ button.setAttribute('aria-haspopup','true');
+ button.setAttribute('aria-expanded','false');
+ button.addEventListener('click',event=>{
+  event.stopPropagation();
+  const opening=popup.classList.contains('hidden');
+  popup.classList.toggle('hidden',!opening);
+  button.setAttribute('aria-expanded',String(opening));
+ });
+ popup.addEventListener('click',event=>event.stopPropagation());
+ document.addEventListener('click',event=>{
+  if(!popup.classList.contains('hidden')&&!popup.contains(event.target)&&event.target!==button)close();
+ });
+ document.addEventListener('keydown',event=>{if(event.key==='Escape')close()});
+ faq?.addEventListener('click',()=>{close()});
+})();
