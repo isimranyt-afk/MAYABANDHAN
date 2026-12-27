@@ -3865,7 +3865,8 @@ def get_live_profile(user_id:str,request:Request):
     referral_badges=_referral_public_badges(c).get(str(user_id),{}) if user_id!=OFFICIAL_LIVE_ID else {'membership_tier':'Official','referral_verified':False,'quiz_verified':False,'referral_rank':None}
     friend_count=int(c.execute('SELECT COUNT(*) FROM friends WHERE user_id=?',(user_id,)).fetchone()[0] or 0) if user_id!=OFFICIAL_LIVE_ID else 0
     now=time.time();statuses=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC',(user_id,now)).fetchall()
-    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'avatar_url':_public_profile_avatar_url(user_id),'is_friend':friend,'is_favorite':favorite,'friend_count':friend_count,**referral_badges},'statuses':[dict(s) for s in statuses]}
+    quiz_badges=_quiz_profile_badges(c,user_id) if user_id!=OFFICIAL_LIVE_ID else []
+    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'avatar_url':_public_profile_avatar_url(user_id),'is_friend':friend,'is_favorite':favorite,'friend_count':friend_count,'quiz_badges':quiz_badges,**referral_badges},'statuses':[dict(s) for s in statuses]}
 
 @app.get('/api/live/users')
 def live_users(request:Request):
@@ -4426,10 +4427,10 @@ def update_profile_avatar_choice(user_id:str,x:UserAvatarChoice,request:Request)
 @app.get('/api/profile/{user_id}')
 def get_profile(user_id:str,request:Request):
     require_user(request,user_id)
-    c=db(); row=c.execute('SELECT u.name,u.about,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); referral_badges=_referral_public_badges(c).get(str(user_id),{}); avatar_choice=_user_avatar_map(c).get(str(user_id),''); c.close()
+    c=db(); row=c.execute('SELECT u.name,u.about,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); referral_badges=_referral_public_badges(c).get(str(user_id),{}); avatar_choice=_user_avatar_map(c).get(str(user_id),''); quiz_badges=_quiz_profile_badges(c,user_id); c.close()
     if not row: raise HTTPException(404,'Profile not found')
     avatar_url=_public_profile_avatar_url(user_id)
-    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '',**referral_badges,'avatar':avatar_choice,'avatar_url':avatar_url}
+    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '',**referral_badges,'avatar':avatar_choice,'avatar_url':avatar_url,'quiz_badges':quiz_badges}
 
 @app.get('/api/public/profile/{user_id}/avatar')
 def get_public_profile_avatar(user_id:str,request:Request):
@@ -6648,6 +6649,13 @@ def _ensure_quiz_schema(c,seed_bank=True):
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_question_usage(question_id TEXT PRIMARY KEY, last_used REAL NOT NULL, cycle_id INTEGER NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_migrations(name TEXT PRIMARY KEY, applied REAL NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_question_fingerprints(fingerprint TEXT PRIMARY KEY, question_id TEXT NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_activity_claims(
+      user_id TEXT NOT NULL, day_key TEXT NOT NULL, feature_key TEXT NOT NULL, created REAL NOT NULL,
+      PRIMARY KEY(user_id,day_key,feature_key))""")
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_season_badges(
+      user_id TEXT NOT NULL, month_key TEXT NOT NULL, season_number INTEGER NOT NULL,
+      rank INTEGER NOT NULL, points INTEGER NOT NULL, awarded REAL NOT NULL,
+      PRIMARY KEY(user_id,month_key))""")
     monthly_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='monthly_scores_v1'").fetchone()
     if not monthly_marker:
         month_key=_quiz_month_key()
@@ -6781,6 +6789,52 @@ def _quiz_season_info(now=None):
     return season,next_month.timestamp()
 
 
+def _quiz_season_number_for_month(month_key):
+    try:
+        year,month=(int(x) for x in str(month_key).split('-',1))
+        return max(1,(year*12+month)-(2026*12+12)+1)
+    except Exception:
+        return 1
+
+
+def _sync_quiz_season_badges(c, current_month=None):
+    """Lock every completed scoring month once; retain each user's final monthly rank."""
+    current_month=current_month or _quiz_month_key()
+    months=c.execute("SELECT DISTINCT month_key FROM quiz_monthly_scores WHERE month_key<? ORDER BY month_key",(current_month,)).fetchall()
+    for item in months:
+        month_key=str(item['month_key'])
+        season=_quiz_season_number_for_month(month_key)
+        rows=c.execute("""SELECT u.id,COALESCE(s.points,0) AS points,u.created
+            FROM users u JOIN auth_accounts a ON a.user_id=u.id
+            JOIN quiz_monthly_scores s ON s.user_id=u.id AND s.month_key=?
+            WHERE COALESCE(s.points,0)>0""",(month_key,)).fetchall()
+        ranked=sorted(rows,key=lambda x:(-int(x['points'] or 0),float(x['created'] or 0),str(x['id'])))
+        stamp=time.time()
+        for rank,row in enumerate(ranked,1):
+            c.execute("""INSERT INTO quiz_season_badges(user_id,month_key,season_number,rank,points,awarded)
+                VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,month_key) DO NOTHING""",
+                (str(row['id']),month_key,season,rank,int(row['points'] or 0),stamp))
+
+
+def _quiz_profile_badges(c,user_id):
+    _sync_quiz_season_badges(c)
+    rows=c.execute("""SELECT month_key,season_number,rank,points FROM quiz_season_badges
+        WHERE user_id=? ORDER BY month_key DESC""",(str(user_id),)).fetchall()
+    badges=[{'month_key':str(r['month_key']),'season_number':int(r['season_number']),
+        'rank':int(r['rank']),'points':int(r['points']),'locked':True} for r in rows]
+    month_key=_quiz_month_key()
+    current=c.execute("""SELECT u.id,COALESCE(s.points,0) AS points,u.created
+        FROM users u JOIN auth_accounts a ON a.user_id=u.id
+        LEFT JOIN quiz_monthly_scores s ON s.user_id=u.id AND s.month_key=?""",(month_key,)).fetchall()
+    ranked=sorted(current,key=lambda x:(-int(x['points'] or 0),float(x['created'] or 0),str(x['id'])))
+    current_rank=next((i+1 for i,r in enumerate(ranked) if str(r['id'])==str(user_id)),None)
+    own=next((r for r in ranked if str(r['id'])==str(user_id)),None)
+    if own and int(own['points'] or 0)>0:
+        badges.insert(0,{'month_key':month_key,'season_number':_quiz_season_number_for_month(month_key),
+            'rank':int(current_rank or 0),'points':int(own['points'] or 0),'locked':False})
+    return badges
+
+
 def _quiz_public_rankings(c):
     rows=c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
       EXISTS(SELECT 1 FROM user_statuses st WHERE st.user_id=u.id AND st.expires>?) AS has_status,
@@ -6872,6 +6926,42 @@ async def submit_quiz_answer(user_id:str,request:Request):
     correct_answer=options[int(row['correct_index'])]
     c.close()
     return {'ok':True,'correct':correct,'correct_index':int(row['correct_index']),'correct_answer':correct_answer,'points':int(score['points'] or 0),'seconds_remaining':remaining}
+@app.post('/api/quiz/{user_id}/activity')
+async def claim_quiz_activity(user_id:str,request:Request):
+    require_user(request,user_id)
+    gate=db()
+    sub=gate.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(user_id,)).fetchone()
+    gate.close()
+    if not sub or float(sub['expires_at'] or 0)<=time.time():
+        raise HTTPException(402,'Quiz খেলতে Subscription নিন।')
+    try:
+        payload=await request.json()
+        feature=str(payload.get('feature','')).strip()
+    except Exception:
+        raise HTTPException(400,'Invalid activity')
+    allowed={'lucky_spin','treasure_chest','hidden_treasure','puzzle_master','memory_match',
+      'number_hunt','word_hunt','daily_lucky_box','achievement_collection','secret_mission',
+      'boss_challenge','collect_stars','mystery_door','combo_challenge','lucky_prediction'}
+    if feature not in allowed:
+        raise HTTPException(400,'Unknown quiz activity')
+    now=time.time()
+    day_key=time.strftime('%Y-%m-%d',time.gmtime(now+19800))
+    month_key=_quiz_month_key(now)
+    c=db();_ensure_quiz_schema(c,seed_bank=False)
+    inserted=c.execute("""INSERT INTO quiz_activity_claims(user_id,day_key,feature_key,created)
+        VALUES(?,?,?,?) ON CONFLICT(user_id,day_key,feature_key) DO NOTHING""",(user_id,day_key,feature,now))
+    if inserted.rowcount!=1:
+        score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,month_key)).fetchone()
+        c.close()
+        raise HTTPException(409,detail={'message':'আজকের এই অ্যাক্টিভিটির ১ পয়েন্ট ইতিমধ্যে নেওয়া হয়েছে।','points':int(score['points'] or 0) if score else 0})
+    c.execute("""INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,1,?)
+        ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+1,updated=excluded.updated""",(user_id,month_key,now))
+    score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,month_key)).fetchone()
+    c.commit();points=int(score['points'] or 0)
+    c.close()
+    return {'ok':True,'feature':feature,'awarded_points':1,'points':points,'day_key':day_key}
+
+
 @app.get('/api/quiz/{user_id}/leaderboard')
 def get_quiz_leaderboard(user_id:str,request:Request):
     require_user(request,user_id)
