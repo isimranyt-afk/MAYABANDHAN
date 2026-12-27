@@ -134,6 +134,13 @@ def _cleanup(c, folder):
 
 def _activate(c, uid, plan_id, days, source, source_id):
     now = time.time()
+    # Claim the grant first so duplicate or concurrent processing cannot extend twice.
+    claim = c.execute("""INSERT INTO subscription_grants(user_id,source,source_id,days,created)
+        VALUES(?,?,?,?,?) ON CONFLICT(user_id,source,source_id) DO NOTHING""",
+        (uid, source, str(source_id), int(days), now))
+    if claim.rowcount != 1:
+        existing = c.execute("SELECT expires_at FROM subscriptions WHERE user_id=?", (uid,)).fetchone()
+        return float(existing["expires_at"] or 0) if existing else None
     old = c.execute("SELECT expires_at FROM subscriptions WHERE user_id=?", (uid,)).fetchone()
     start = max(now, float(old["expires_at"])) if old and float(old["expires_at"] or 0) > now else now
     expiry = start + int(days) * 86400
@@ -141,9 +148,6 @@ def _activate(c, uid, plan_id, days, source, source_id):
         VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
         plan_id=excluded.plan_id,started_at=excluded.started_at,expires_at=excluded.expires_at,source=excluded.source""",
         (uid, plan_id, start, expiry, source))
-    c.execute("""INSERT INTO subscription_grants(user_id,source,source_id,days,created)
-        VALUES(?,?,?,?,?) ON CONFLICT(user_id,source,source_id) DO NOTHING""",
-        (uid, source, str(source_id), int(days), now))
     return expiry
 
 
