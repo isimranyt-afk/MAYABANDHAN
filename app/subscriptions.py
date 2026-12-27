@@ -382,6 +382,9 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
                 (id,user_id,screenshot_hash,screenshot_data,content_type,created,delete_after,status,failure_reason)
                 VALUES(?,?,?,?,?,?,?,'pending','')""",
                 (upload_id,user_id,digest,raw,mime,now,now+RETENTION))
+            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+                (user_id,"payment_submitted","Payment Request Submitted","",now,f"payment-submitted:{upload_id}"))
             c.commit()
             print(f"[SUBSCRIPTION_UPLOAD] stored upload_id={upload_id} user_id={user_id} bytes={len(raw)}")
             return {"ok":True,"uploaded":True,"status":"pending","upload_id":upload_id}
