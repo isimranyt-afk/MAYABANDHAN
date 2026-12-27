@@ -6914,10 +6914,13 @@ def _sync_quiz_season_badges(c, current_month=None):
     for item in months:
         month_key=str(item['month_key'])
         season=_quiz_season_number_for_month(month_key)
+        year,month=(int(part) for part in month_key.split('-',1))
+        next_month=datetime(year+(1 if month==12 else 0),1 if month==12 else month+1,1).timestamp()
+        # Snapshot every account that existed by season end, including users with zero points.
         rows=c.execute("""SELECT u.id,COALESCE(s.points,0) AS points,u.created
             FROM users u JOIN auth_accounts a ON a.user_id=u.id
-            JOIN quiz_monthly_scores s ON s.user_id=u.id AND s.month_key=?
-            WHERE COALESCE(s.points,0)>0""",(month_key,)).fetchall()
+            LEFT JOIN quiz_monthly_scores s ON s.user_id=u.id AND s.month_key=?
+            WHERE COALESCE(u.created,0)<?""",(month_key,next_month)).fetchall()
         ranked=sorted(rows,key=lambda x:(-int(x['points'] or 0),float(x['created'] or 0),str(x['id'])))
         stamp=time.time()
         for rank,row in enumerate(ranked,1):
@@ -6940,7 +6943,9 @@ def _quiz_profile_badges(c,user_id):
     ranked=sorted(current,key=lambda x:(-int(x['points'] or 0),float(x['created'] or 0),str(x['id'])))
     current_rank=next((i+1 for i,r in enumerate(ranked) if str(r['id'])==str(user_id)),None)
     own=next((r for r in ranked if str(r['id'])==str(user_id)),None)
-    if own and int(own['points'] or 0)>0:
+    # Every registered user receives a current-season badge and a serial rank,
+    # even before earning the first point. Live ranking reorders automatically on score changes.
+    if own:
         badges.insert(0,{'month_key':month_key,'season_number':_quiz_season_number_for_month(month_key),
             'rank':int(current_rank or 0),'points':int(own['points'] or 0),'locked':False})
     return badges
