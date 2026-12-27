@@ -22,12 +22,12 @@ def test_global_quiz_round_is_stable_and_respects_ten_day_cooldown():
 
     # The bank now contains only authored questions, not thousands of fake
     # rewordings of the same ten base questions.
-    assert conn.execute("SELECT COUNT(*) FROM quiz_questions WHERE active=1").fetchone()[0] >= 70
+    assert conn.execute("SELECT COUNT(*) FROM quiz_questions WHERE active=1").fetchone()[0] >= 100
     for category in _QUIZ_CATEGORY_IDS:
         assert conn.execute(
             "SELECT COUNT(*) FROM quiz_questions WHERE active=1 AND category=?",
             (category,),
-        ).fetchone()[0] >= 5
+        ).fetchone()[0] >= 8
 
     # Once ten days have elapsed, the first used questions become eligible again.
     recycled = _quiz_round_question_ids(conn, 300, now=start + 10 * 86400 + 4 * 600)
@@ -123,4 +123,39 @@ def test_daily_free_quiz_answers_are_shared_across_categories_and_reset_at_ist_m
     next_day = _quiz_daily_free_answer_usage(conn, "u1", now=day_start + 86400 + 10)
     assert next_day["used"] == 0
     assert next_day["remaining"] == 2
+    conn.close()
+
+
+def test_v3_authored_quiz_bank_is_unique_multilingual_and_migration_is_idempotent():
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    _ensure_quiz_schema(conn)
+    before = conn.execute("SELECT COUNT(*) FROM quiz_questions WHERE active=1").fetchone()[0]
+    assert before >= 100
+    assert conn.execute(
+        "SELECT COUNT(*) FROM quiz_questions WHERE active=1 AND id LIKE 'qv%'"
+    ).fetchone()[0] == 30
+    assert conn.execute(
+        "SELECT COUNT(*) FROM quiz_question_fingerprints"
+    ).fetchone()[0] == conn.execute(
+        "SELECT COUNT(DISTINCT fingerprint) FROM quiz_question_fingerprints"
+    ).fetchone()[0]
+    for category in _QUIZ_CATEGORY_IDS:
+        assert conn.execute(
+            "SELECT COUNT(*) FROM quiz_questions WHERE active=1 AND category=?",
+            (category,),
+        ).fetchone()[0] >= 8
+    # Every new item has all three localized prompts/options and four choices.
+    rows = conn.execute(
+        "SELECT text_bn,text_hi,text_en,options_bn,options_hi,options_en,correct_index "
+        "FROM quiz_questions WHERE id LIKE 'qv%'"
+    ).fetchall()
+    for row in rows:
+        assert all(row[key].strip() for key in ("text_bn", "text_hi", "text_en"))
+        assert all(len(__import__("json").loads(row[key])) == 4
+                   for key in ("options_bn", "options_hi", "options_en"))
+        assert 0 <= row["correct_index"] < 4
+    _ensure_quiz_schema(conn)
+    after = conn.execute("SELECT COUNT(*) FROM quiz_questions WHERE active=1").fetchone()[0]
+    assert after == before
     conn.close()
