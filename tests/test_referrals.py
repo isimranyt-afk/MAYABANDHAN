@@ -135,6 +135,11 @@ def test_referral_membership_tiers_use_successful_referral_thresholds():
     assert main._referral_tier(20) == "Super Ultra"
 
 
+def test_quiz_month_key_resets_at_india_midnight_on_first_day():
+    assert main._quiz_month_key(1798741799) == "2026-12"
+    assert main._quiz_month_key(1798741800) == "2027-01"
+
+
 def test_referral_reward_credits_are_idempotent_at_paid_milestones():
     referrer = "reward_test_" + uuid.uuid4().hex
     c = main.db()
