@@ -1823,3 +1823,15 @@ html>#liveUsersModal:has(#liveChatPane:not(.hidden)) .live-directory-search{disp
 .quiz-profile-badges-grid:focus-visible{outline:2px solid #e6b5ff;outline-offset:2px;border-radius:8px}
 
 .quiz-profile-badges-empty{display:block;padding:5px 0;opacity:.72;font-size:11px}.quiz-game-modal{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex;align-items:center;justify-content:center;background:#080516dd;padding:14px}.quiz-game-modal.hidden{display:none!important}.quiz-game-panel{max-height:85dvh;overflow:auto}
+
+/* Profile photo upload uses the same three-source picker flow as payment screenshot upload. */
+.user-profile-panel.avatar-mode #userAvatarChoices .user-photo-upload{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #f3b9da55;border-radius:14px;background:#24152f}
+.user-photo-upload-title{font-size:14px;color:#fff}.user-photo-upload-hint{font-size:11px;line-height:1.45;color:#d8c5e5}
+.user-photo-pickers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.user-photo-pick-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;min-height:42px;padding:7px 4px;border:1px solid #ffffff35;border-radius:10px;background:linear-gradient(135deg,#57345f,#30203f);color:#fff;font-size:12px;font-weight:800;cursor:pointer;overflow:hidden}
+.user-photo-pick-btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.user-photo-preview{display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px;border-radius:12px;background:#160d27}
+.user-photo-preview.hidden{display:none!important}.user-photo-preview img{width:88px;height:88px;object-fit:cover;border-radius:50%;border:2px solid #f3b9da}
+.user-photo-file-name{max-width:100%;overflow-wrap:anywhere;color:#e9d9f2;text-align:center;font-size:10px}
+.user-photo-upload-confirm{width:100%;min-height:40px;border:0;border-radius:10px;background:linear-gradient(135deg,#e85d9c,#a94acb);color:#fff;font-weight:900}
+.user-photo-upload-confirm:disabled{opacity:.6}.user-photo-upload-status{margin:0;color:#ffd2a8;font-size:11px;text-align:center}
