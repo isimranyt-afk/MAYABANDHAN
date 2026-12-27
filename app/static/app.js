@@ -1587,7 +1587,7 @@ const composerInput=$('#messageInput');
 composerInput.addEventListener('focus',()=>{document.body.classList.add('chat-keyboard-open');setTimeout(()=>{syncAppViewport();if($('#messages'))$('#messages').scrollTop=$('#messages').scrollHeight;},180)});
 composerInput.addEventListener('blur',()=>{document.body.classList.remove('chat-keyboard-open');setTimeout(syncAppViewport,180)});
 if(navigator.virtualKeyboard){try{navigator.virtualKeyboard.overlaysContent=false}catch(e){}}
-const mayaIsStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true||new URLSearchParams(window.location.search).get('source')==='pwa';
+const mayaIsStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true||new URLSearchParams(window.location.search).get('source')==='pwa'||localStorage.getItem('maya_pwa_installed')==='yes';
 bindWallpaperLongPress();bootAuth();
 let mayaUpdateRegistration=null,mayaUpdateReloading=false,mayaUpdateBusy=false,mayaUpdateAvailable=false;
 const MAYA_UPDATE_COOLDOWN_KEY='maya_update_hidden_until';
