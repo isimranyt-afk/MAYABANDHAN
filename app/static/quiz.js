@@ -82,7 +82,7 @@ function openActivityGame(item){
     try{
      const result=await api('/api/quiz/'+encodeURIComponent(uid())+'/category/'+encodeURIComponent(item[0])+'/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question_id:question.id,choice:n,cycle_id:categoryData.cycle_id,language:lang})});
      b.classList.add(result.correct?'correct':'wrong');if(!result.correct)options.querySelectorAll('button')[result.correct_index]?.classList.add('correct');
-     question.answered=true;categoryData.next_index++;
+     question.answered=true;categoryData.next_index++;categoryData.points=Number(result.points||categoryData.points||0);const scoreNode=$('#quizPoints');if(scoreNode)scoreNode.textContent=categoryData.points;
      setTimeout(()=>{if(!modal.classList.contains('hidden'))showQuestion()},650);
     }catch(e){
      options.querySelectorAll('button').forEach(x=>x.disabled=false);
