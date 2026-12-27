@@ -55,7 +55,7 @@ function openActivityGame(item){
  async function loadCategoryRound(){
   body.textContent=copy.loading;
   try{
-   const result=await api('/api/quiz/'+encodeURIComponent(uid())+'?language='+lang,{cache:'no-store'});
+   const result=await api('/api/quiz/'+encodeURIComponent(uid())+'/category/'+encodeURIComponent(item[0])+'?language='+lang,{cache:'no-store'});
    if(modal.classList.contains('hidden')||currentGame!==item[0]||requestToken!==categoryRequestToken)return;
    categoryData=result;
    categoryNextRoundAt=Date.now()+Math.max(1,Number(categoryData?.seconds_remaining||600))*1000;
@@ -80,7 +80,7 @@ function openActivityGame(item){
     if(categoryBusy||question.answered)return;
     categoryBusy=true;options.querySelectorAll('button').forEach(x=>x.disabled=true);
     try{
-     const result=await api('/api/quiz/'+encodeURIComponent(uid())+'/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question_id:question.id,choice:n,cycle_id:categoryData.cycle_id,language:lang})});
+     const result=await api('/api/quiz/'+encodeURIComponent(uid())+'/category/'+encodeURIComponent(item[0])+'/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question_id:question.id,choice:n,cycle_id:categoryData.cycle_id,language:lang})});
      b.classList.add(result.correct?'correct':'wrong');if(!result.correct)options.querySelectorAll('button')[result.correct_index]?.classList.add('correct');
      question.answered=true;categoryData.next_index++;
      setTimeout(()=>{if(!modal.classList.contains('hidden'))showQuestion()},650);
