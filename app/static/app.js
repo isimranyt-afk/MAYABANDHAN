@@ -2229,7 +2229,7 @@ async function bootAuth(){
 
 /* MAYABANDHAN notification inbox — localized, compact, selectable and deletable. */
 (function(){
- let lastNotificationId=0,audio=null,timer=null,lastNotificationUid='',currentItems=[],selectionMode=false,selectedIds=new Set(),pressTimer=null;
+ let lastNotificationId=0,audio=null,timer=null,lastNotificationUid='',currentItems=[],selectionMode=false,selectedIds=new Set(),pressTimer=null,longPressTriggered=false;
  const el=id=>document.getElementById(id);
  const words={
   bn:{heading:'🔔 নোটিফিকেশন',mark:'সব পড়া হয়েছে',empty:'এখনো কোনো নোটিফিকেশন নেই',select:'Select all',delete:'ডিলিট',cancel:'বাতিল',payment_submitted:'পেমেন্ট রিকোয়েস্ট জমা হয়েছে',welcome:'MAYABANDHAN-এ স্বাগতম',friend_request:'নতুন Friend Request',friend_accepted:'Friend Request গ্রহণ করা হয়েছে',message:'নতুন Live Message',story_like:'আপনার Story-তে Like',story_comment:'আপনার Story-তে Comment',story_post:'বন্ধুর নতুন Story',subscription_rejected:'Subscription রিভিউ আপডেট',subscription_cancelled:'Subscription বাতিল হয়েছে',official_story:'MAYABANDHAN-এর নতুন Official Story',call:'Incoming Call',subscription:'Subscription চালু হয়েছে',subscription_reminder:'Subscription নিন',referral_reward:'Referral Reward পেয়েছেন',announcement:'MAYABANDHAN-এর নতুন আপডেট'},
@@ -2272,8 +2272,8 @@ async function bootAuth(){
    const remove=document.createElement('button');remove.type='button';remove.className='notification-delete-one';remove.textContent='×';remove.setAttribute('aria-label',lang()==='bn'?'ডিলিট':lang()==='hi'?'मिटाएँ':'Delete');remove.addEventListener('click',e=>{e.stopPropagation();deleteItems([id])});
    const check=document.createElement('span');check.className='notification-select-check';check.textContent=selectedIds.has(id)?'✓':'';
    row.append(icon,content,remove,check);
-   row.addEventListener('click',()=>{if(selectionMode){selectedIds.has(id)?selectedIds.delete(id):selectedIds.add(id);render(currentItems)}});
-   row.addEventListener('pointerdown',()=>{clearTimeout(pressTimer);pressTimer=setTimeout(()=>{if(!selectionMode)setSelectionMode(true);selectedIds.add(id);render(currentItems)},520)});
+   row.addEventListener('click',()=>{if(longPressTriggered){longPressTriggered=false;return}if(selectionMode){selectedIds.has(id)?selectedIds.delete(id):selectedIds.add(id);render(currentItems)}});
+   row.addEventListener('pointerdown',()=>{longPressTriggered=false;clearTimeout(pressTimer);pressTimer=setTimeout(()=>{longPressTriggered=true;if(!selectionMode)setSelectionMode(true);selectedIds.add(id);render(currentItems)},520)});
    ['pointerup','pointercancel','pointerleave'].forEach(ev=>row.addEventListener(ev,()=>clearTimeout(pressTimer)));
    row.addEventListener('contextmenu',e=>{e.preventDefault();if(!selectionMode)setSelectionMode(true);selectedIds.add(id);render(currentItems)});
    box.append(row);
