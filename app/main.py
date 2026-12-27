@@ -932,7 +932,7 @@ def profile_context(cid):
     return _identity_profile(cid,base) if base and 20 <= cid < 260 else base
 
 def _identity_answer(text,cid,language='bn'):
-    if not isinstance(cid,int) or not 20 <= cid < 220: return None
+    if not isinstance(cid,int) or not 20 <= cid < 260: return None
     p=profile_context(cid); d=p.get('identity',{})
     if not d: return None
     q=norm(text)
@@ -1305,7 +1305,7 @@ def _is_romanized_bengali_input(text):
 
 def _relationship_corpus_reply(cid, text, language, history):
     """Select the next short reply from the 40,000-record relationship dialogue corpus."""
-    if not isinstance(cid, int) or not 20 <= cid < 220:
+    if not isinstance(cid, int) or not 20 <= cid < 260:
         return None
     data = REL_DIALOGUES
     L = language if language in ('bn', 'hi', 'en') else 'bn'
@@ -1488,7 +1488,7 @@ def _relationship_short_turn(cid, text, language, history):
 
 def _natural_conversation_reply(cid, text, language, history):
     """Natural, varied offline conversation for AI companions in the selected app language."""
-    if not isinstance(cid,int) or not 20 <= cid < 220: return None
+    if not isinstance(cid,int) or not 20 <= cid < 260: return None
     p=profile_context(cid) or {}; d=p.get('identity',{}); q=_conversation_input(text)
     L=language if language in ('bn','hi','en') else 'bn'
     # Hindi script must always receive a Hindi-script answer, even if a cached
