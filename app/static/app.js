@@ -882,12 +882,15 @@ function quizBadgeSvg(season){
 function renderQuizBadgeGallery(box,badges){
  if(!box)return;
  const grid=box.querySelector('.quiz-profile-badges-grid');if(!grid)return;
+ const heading=box.querySelector('.quiz-profile-badges-head b');
+ if(heading)heading.textContent=language==='bn'?'ব্যাজসমূহ':language==='hi'?'बैज':'Badges';
  grid.replaceChildren();
  (Array.isArray(badges)?badges:[]).forEach(item=>{
   const card=document.createElement('div');card.className='quiz-profile-badge-item'+(item.locked?' is-locked':'');
   const rank=Number(item.rank)||0;card.innerHTML=quizBadgeSvg(item.season_number)+'<span class="quiz-profile-badge-rank'+(rank<=3?' is-podium':rank<=10?' is-top-ten':'')+'">#'+rank+'</span>';
-  card.title='S'+Number(item.season_number)+' · #'+rank;grid.appendChild(card);
+  card.title='Season '+Number(item.season_number)+' · Rank #'+rank;card.setAttribute('aria-label',card.title);grid.appendChild(card);
  });
+ grid.setAttribute('tabindex','0');grid.setAttribute('aria-label',language==='bn'?'স্লাইড করে সব ব্যাজ দেখুন':language==='hi'?'सभी बैज देखने के लिए स्वाइप करें':'Swipe to view all badges');
  box.classList.toggle('hidden',!badges?.length);
 }
 async function loadUserProfile(){
