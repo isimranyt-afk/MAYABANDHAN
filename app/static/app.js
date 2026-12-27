@@ -1738,7 +1738,7 @@ function showAvatarChoices(){
  const labels=[['profilePhotoCamera','📷',language==='bn'?'ক্যামেরা':language==='hi'?'कैमरा':'Camera','environment'],['profilePhotoGallery','🖼️',language==='bn'?'গ্যালারি':language==='hi'?'गैलरी':'Gallery',''],['profilePhotoFiles','📁',language==='bn'?'ফাইলস':language==='hi'?'फ़ाइलें':'Files','']];
  labels.forEach(([id,icon,label,capture])=>{
   const button=document.createElement('label');button.className='user-photo-pick-btn';button.append(document.createTextNode(icon+' '+label));
-  const input=document.createElement('input');input.type='file';input.id=id;input.accept='image/*';if(capture)input.setAttribute('capture',capture);
+  const input=document.createElement('input');input.type='file';input.id=id;input.accept=id==='profilePhotoFiles'?'*/*':'image/*';if(capture)input.setAttribute('capture',capture);
   input.addEventListener('change',()=>{
    const file=input.files?.[0];if(!file)return;
    if(!file.type.startsWith('image/')){status.textContent=language==='bn'?'শুধু ছবির ফাইল বেছে নিন':language==='hi'?'केवल तस्वीर चुनें':'Please choose an image file';preview.classList.remove('hidden');return}
