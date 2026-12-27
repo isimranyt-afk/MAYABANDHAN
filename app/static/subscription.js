@@ -89,11 +89,19 @@ function ensureModal(){
   const canvas=document.createElement("canvas"),width=qr.naturalWidth,height=qr.naturalHeight;
   canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext("2d");ctx.drawImage(qr,0,0,width,height);
-  const cx=width/2,cy=height/2,unit=Math.min(width,height);
-  ctx.beginPath();ctx.arc(cx,cy,unit*.062,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();
-  const logoSize=unit*.092;
-  ctx.save();ctx.beginPath();ctx.arc(cx,cy,logoSize/2,0,Math.PI*2);ctx.clip();
-  ctx.drawImage(logo,cx-logoSize/2,cy-logoSize/2,logoSize,logoSize);ctx.restore();
+  const cx=Math.round(width/2),cy=Math.round(height/2),unit=Math.min(width,height);
+  // Match the original PhonePe center badge: white outer ring with the
+  // MAYABANDHAN mark fitted inside the same circular footprint.
+  const badgeRadius=unit*.066,logoSize=unit*.10;
+  ctx.save();
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+  ctx.beginPath();ctx.arc(cx,cy,badgeRadius,0,Math.PI*2);
+  ctx.fillStyle="#fff";ctx.fill();
+  ctx.beginPath();ctx.arc(cx,cy,logoSize/2,0,Math.PI*2);ctx.clip();
+  const sw=logo.naturalWidth||logo.width,sh=logo.naturalHeight||logo.height;
+  const side=Math.min(sw,sh),sx=(sw-side)/2,sy=(sh-side)/2;
+  ctx.drawImage(logo,sx,sy,side,side,cx-logoSize/2,cy-logoSize/2,logoSize,logoSize);
+  ctx.restore();
   brandedQrCache[index]=canvas.toDataURL("image/png");
   return brandedQrCache[index];
  };
