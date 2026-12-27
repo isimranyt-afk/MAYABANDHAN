@@ -28,11 +28,11 @@ function renderActivities(){
   b.type='button';b.className='quiz-activity-card';b.disabled=activityBusy.has(item[0]);
   const title=document.createElement('strong');title.textContent=item[1]+' '+activityText(item);
   const reward=document.createElement('span');reward.textContent=lang==='bn'?'৫ প্রশ্ন':lang==='hi'?'५ सवाल':'5 questions';
-  b.append(title,reward);b.dataset.quizCategory=item[0];b.setAttribute('data-quiz-category',item[0]);grid.appendChild(b);
+  b.append(title,reward);b.dataset.quizCategory=item[0];b.setAttribute('data-quiz-category',item[0]);b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openActivityGame(item)});grid.appendChild(b);
  });
 }
-let currentGame=null,currentAnswer='',categoryRoundTimer=null,categoryNextRoundAt=0;
-function closeCategoryGame(){const modal=$('#quizGameModal');if(modal)modal.classList.add('hidden');clearInterval(categoryRoundTimer);categoryRoundTimer=null;busy=false}
+let currentGame=null,currentAnswer='',categoryRoundTimer=null,categoryNextRoundAt=0,categoryBusy=false,categoryData=null,categoryRequestToken=0;
+function closeCategoryGame(){const modal=$('#quizGameModal');if(modal)modal.classList.add('hidden');clearInterval(categoryRoundTimer);categoryRoundTimer=null;categoryBusy=false}
 window.mayaCloseQuizCategoryGame=closeCategoryGame;
 function openActivityGame(item){
  currentGame=item[0];
@@ -51,14 +51,14 @@ function openActivityGame(item){
  // Open synchronously on the tap; network loading starts only after the overlay is visible.
  modal.classList.remove('hidden');body.textContent=copy.loading;
  clearInterval(categoryRoundTimer);
- let requestToken=String(Date.now())+Math.random();
+ const requestToken=++categoryRequestToken;
  async function loadCategoryRound(){
   body.textContent=copy.loading;
   try{
    const result=await api('/api/quiz/'+encodeURIComponent(uid())+'?language='+lang,{cache:'no-store'});
-   if(modal.classList.contains('hidden')||currentGame!==item[0])return;
-   data=result;render();renderSeason();loadActivities();if(view==='board')leaderboard();
-   categoryNextRoundAt=Date.now()+Math.max(1,Number(data?.seconds_remaining||600))*1000;
+   if(modal.classList.contains('hidden')||currentGame!==item[0]||requestToken!==categoryRequestToken)return;
+   categoryData=result;
+   categoryNextRoundAt=Date.now()+Math.max(1,Number(categoryData?.seconds_remaining||600))*1000;
    showQuestion();
   }catch(e){
    if(modal.classList.contains('hidden'))return;
@@ -68,7 +68,7 @@ function openActivityGame(item){
   }
  }
  function showQuestion(){
-  const qs=data?.questions||[],idx=Number(data?.next_index||0),question=qs[idx];
+  const qs=categoryData?.questions||[],idx=Number(categoryData?.next_index||0),question=qs[idx];
   if(!question){body.textContent=copy.done;return}
   body.replaceChildren();
   const count=document.createElement('small');count.className='quiz-game-count';count.textContent=(lang==='bn'?'প্রশ্ন ':lang==='hi'?'प्रश्न ':'Question ')+(idx+1)+' / 5';body.appendChild(count);
@@ -77,18 +77,17 @@ function openActivityGame(item){
   question.options.forEach((label,n)=>{
    const b=document.createElement('button');b.type='button';b.className='quiz-game-choice';b.textContent=label;
    b.onclick=async()=>{
-    if(busy||question.answered)return;
-    busy=true;options.querySelectorAll('button').forEach(x=>x.disabled=true);
+    if(categoryBusy||question.answered)return;
+    categoryBusy=true;options.querySelectorAll('button').forEach(x=>x.disabled=true);
     try{
-     const result=await api('/api/quiz/'+encodeURIComponent(uid())+'/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question_id:question.id,choice:n,cycle_id:data.cycle_id,language:lang})});
+     const result=await api('/api/quiz/'+encodeURIComponent(uid())+'/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question_id:question.id,choice:n,cycle_id:categoryData.cycle_id,language:lang})});
      b.classList.add(result.correct?'correct':'wrong');if(!result.correct)options.querySelectorAll('button')[result.correct_index]?.classList.add('correct');
-     $('#quizPoints').textContent=result.points;data.points=result.points;question.answered=true;data.next_index++;
-     if(view==='board')leaderboard();
+     question.answered=true;categoryData.next_index++;
      setTimeout(()=>{if(!modal.classList.contains('hidden'))showQuestion()},650);
     }catch(e){
      options.querySelectorAll('button').forEach(x=>x.disabled=false);
      const err=document.createElement('p');err.className='quiz-game-error';err.textContent=e.message||copy.error;body.appendChild(err);
-    }finally{busy=false}
+    }finally{categoryBusy=false}
    };
    options.appendChild(b);
   });
@@ -97,7 +96,7 @@ function openActivityGame(item){
  loadCategoryRound();
  categoryRoundTimer=setInterval(()=>{
   if(modal.classList.contains('hidden')){clearInterval(categoryRoundTimer);categoryRoundTimer=null;return}
-  if(Date.now()>=categoryNextRoundAt&&!busy&&!loading)loadCategoryRound();
+  if(Date.now()>=categoryNextRoundAt&&!categoryBusy)loadCategoryRound();
  },1000);
 }
 async function loadActivities(){
@@ -145,7 +144,7 @@ async function submit(id,choice,button){if(busy||!data)return;busy=true;$('#quiz
 async function leaderboard(){if(!uid())return;const request=++boardRequest,requestedLang=lang,box=$('#quizLeaderboard');if(!box.children.length)box.innerHTML='<p class="ref-loading">'+esc(tr().loading)+'</p>';box.setAttribute('aria-busy','true');try{const d=await api('/api/quiz/'+encodeURIComponent(uid())+'/leaderboard?language='+requestedLang);if(request!==boardRequest||requestedLang!==lang)return;$('#quizOwnRank').textContent=tr().me+': #'+(d.me.rank||'—')+' · '+d.me.points+' '+tr().pts;box.replaceChildren();(d.leaderboard||[]).forEach(u=>{const row=document.createElement('div');row.className='ref-leader-row quiz-board-row'+(Number(u.rank)>=1&&Number(u.rank)<=3?' ref-leader-podium ref-leader-podium-'+Number(u.rank):'');const tier=u.membership_tier||'Starter Member',tierKey=window.mayaReferralTierKey?window.mayaReferralTierKey(tier):'starter-member',tierIcon=window.mayaReferralTierIcon?window.mayaReferralTierIcon(tier):'',tierLabel=window.mayaReferralTierLabel?window.mayaReferralTierLabel(tier):tier;const fullName=String(u.name||'Member'),shortName=fullName.length>14?fullName.slice(0,7)+'…'+fullName.slice(-5):fullName;const initials=String(u.name||'M').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'M';const avatarFallback=String(u.avatar||'').trim()||initials;const photo=u.avatar_url?'<span class="ref-leader-avatar-initial">'+esc(avatarFallback)+'</span><img class="ref-leader-avatar" data-avatar-url="'+esc(u.avatar_url)+'" alt="'+esc(u.name)+'" loading="lazy">':'<span class="ref-leader-avatar-initial">'+esc(avatarFallback)+'</span>';const tick=u.admin_verified?'<span class="live-verified-badge referral-tick admin-blue-tick" aria-label="Admin verified">✓</span>':u.quiz_verified||u.referral_verified?'<span class="live-verified-badge '+(u.quiz_verified&&u.referral_verified?'combined-tick':u.referral_verified?'referral-tick':'quiz-tick')+'" aria-label="Verified">✓</span>':'',identity=tick||'<span class="maya-member-badge-inline" title="'+esc(tierLabel)+'">'+tierIcon+'</span>';row.innerHTML='<span class="ref-leader-rank'+(u.rank<=3?' ref-leader-rank-top ref-leader-rank-'+u.rank:'')+'">'+u.rank+'</span><button type="button" class="ref-leader-avatar-button'+(u.has_status?' has-user-status':'')+'" data-status-user-id="'+esc(u.user_id)+'" data-status-user-name="'+esc(u.name)+'" aria-label="'+esc('View '+u.name+' profile photo or status')+'"><span class="ref-leader-avatar-wrap maya-referral-avatar-wrap">'+photo+'<span class="maya-referral-avatar-badge maya-tier-'+esc(tierKey)+'" title="'+esc(tierLabel)+'">'+tierIcon+'</span></span></button><div class="ref-leader-name"><button type="button" class="ref-leader-profile-link" data-profile-user-id="'+esc(u.user_id)+'" data-profile-user-name="'+esc(u.name)+'" data-profile-avatar-url="'+esc(u.avatar_url||'')+'" title="'+esc(fullName)+'">'+esc(shortName)+identity+'</button><small class="ref-leader-meta">'+u.points+' '+esc(tr().pts)+'</small></div>';row.insertAdjacentHTML('beforeend',window.mayaLiveActionMarkup?.({id:u.user_id,name:u.name,avatar_url:u.avatar_url})||'');box.appendChild(row)});window.mayaHydrateReferralAvatars?.(box)}catch(e){if(request===boardRequest){box.innerHTML='<p class="ref-loading">'+esc(tr().error)+' <button type="button" id="quizBoardRetry">'+esc(lang==='bn'?'আবার চেষ্টা করুন':lang==='hi'?'फिर कोशिश करें':'Try again')+'</button></p>';$('#quizBoardRetry')?.addEventListener('click',leaderboard)}console.error(e)}finally{if(request===boardRequest)box.removeAttribute('aria-busy')}}
 function indiaMonthKey(){const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit'}).formatToParts(new Date());return parts.find(x=>x.type==='year').value+'-'+parts.find(x=>x.type==='month').value}
 function timers(){clearInterval(refresh);clearInterval(clock);let activeMonth=indiaMonthKey();clock=setInterval(()=>{seasonTick=Date.now();renderSeason();const currentMonth=indiaMonthKey();if(currentMonth!==activeMonth){activeMonth=currentMonth;if(busy||loading){reloadAfterAnswer=true}else{data=null;load()}if(view==='board')leaderboard()}let n=Math.max(0,data?.seconds_remaining??600);$('#quizCycleTimer').textContent=tr().next+' '+String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');if(data)data.seconds_remaining=Math.max(0,n-1);if(n===0&&!reloadCycle&&!busy&&!loading&&Date.now()>=roundRetryAt){reloadCycle=true;roundRetryAt=Date.now()+15000;load()}},1000)}
-document.addEventListener('click',e=>{const category=e.target?.closest?.('[data-quiz-category]');if(category){e.preventDefault();e.stopPropagation();const item=activityItems.find(x=>x[0]===category.dataset.quizCategory);if(item)openActivityGame(item);return}const card=e.target?.closest?.('.quiz-activity-card');if(card){e.preventDefault();e.stopPropagation();const item=activityItems.find(x=>x[0]===card.dataset.quizCategory);if(item)openActivityGame(item);return}const id=e.target?.closest?.('button')?.id;if(id==='quizOpen'){e.preventDefault();open()}else if(id==='quizClose'){e.preventDefault();close()}else if(id==='quizPlayTab')selectView('play');else if(id==='quizBoardTab')selectView('board')});
+document.addEventListener('click',e=>{const id=e.target?.closest?.('button')?.id;if(id==='quizOpen'){e.preventDefault();open()}else if(id==='quizClose'){e.preventDefault();close()}else if(id==='quizPlayTab')selectView('play');else if(id==='quizBoardTab')selectView('board')});
 $('#quizModal')?.addEventListener('click',e=>{if(e.target.id==='quizModal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#quizModal')?.classList.contains('hidden'))close()});
 $('#language')?.addEventListener('change',()=>{applyLang();if(!$('#quizModal')?.classList.contains('hidden')){if(busy)reloadAfterAnswer=true;else load();if(view==='board')leaderboard()}});
