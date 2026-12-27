@@ -1824,6 +1824,20 @@ html>#liveUsersModal:has(#liveChatPane:not(.hidden)) .live-directory-search{disp
 
 .quiz-profile-badges-empty{display:block;padding:5px 0;opacity:.72;font-size:11px}.quiz-game-modal{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex;align-items:center;justify-content:center;background:#080516dd;padding:14px}.quiz-game-modal.hidden{display:none!important}.quiz-game-panel{max-height:85dvh;overflow:auto}
 
+/* Every uploaded public DP stays a true circle at its own component size.
+   Keep the image itself clipped so membership/status badges can sit outside the frame. */
+.maya-public-avatar-host{position:relative!important;aspect-ratio:1/1!important;box-sizing:border-box!important}
+.maya-public-avatar-host>.maya-public-avatar-image{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center center!important;border-radius:50%!important;clip-path:circle(50%)!important;flex:none!important;box-sizing:border-box!important}
+.user-profile-photo-preview.maya-public-avatar-host,
+#userProfileAvatar.maya-public-avatar-host{overflow:visible!important}
+.live-user-avatar.maya-public-avatar-host,
+.live-chat-avatar.maya-public-avatar-host,
+.live-profile-avatar.maya-public-avatar-host,
+.maya-live-call-avatar.maya-public-avatar-host,
+.maya-live-call-placeholder-avatar.maya-public-avatar-host,
+.maya-live-call-participant-avatar.maya-public-avatar-host{overflow:visible!important}
+.ref-leader-avatar-wrap .ref-leader-avatar{clip-path:circle(50%)!important;object-fit:cover!important;object-position:center!important}
+
 /* Profile photo upload uses the same three-source picker flow as payment screenshot upload. */
 .user-profile-panel.avatar-mode #userAvatarChoices .user-photo-upload{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #f3b9da55;border-radius:14px;background:#24152f}
 .user-photo-upload-title{font-size:14px;color:#fff}.user-photo-upload-hint{font-size:11px;line-height:1.45;color:#d8c5e5}
