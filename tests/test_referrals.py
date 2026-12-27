@@ -145,13 +145,14 @@ def test_legacy_referral_credit_is_backfilled_once():
     c = main.db()
     c.execute("INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,'friend',0,0,?)", (referrer, "Legacy Reward Test", time.time()))
     c.execute("INSERT INTO auth_accounts(user_id,email,phone,password_hash,created) VALUES(?,?,NULL,?,?)", (referrer, "legacy-reward-" + uuid.uuid4().hex + "@example.com", "test-password-hash", time.time()))
-    for i in range(3):
+    for i in range(6):
         c.execute("INSERT INTO referrals(referrer_id,referred_id,created,status,paid_at) VALUES(?,?,?,?,?)", (referrer, "legacy-paid-ref-" + uuid.uuid4().hex, time.time(), "paid", time.time()))
     c.execute("INSERT INTO referral_reward_ledger(user_id,milestone,months,created) VALUES(?,3,1,?)", (referrer, time.time()))
-    main._sync_referral_reward_credits(c, referrer, 3)
-    main._sync_referral_reward_credits(c, referrer, 3)
-    assert c.execute("SELECT COUNT(*) FROM subscription_grants WHERE user_id=? AND source='referral'", (referrer,)).fetchone()[0] == 1
-    assert c.execute("SELECT months FROM referral_reward_ledger WHERE user_id=? AND milestone=3", (referrer,)).fetchone()[0] == 1
+    c.execute("INSERT INTO referral_reward_ledger(user_id,milestone,months,created) VALUES(?,6,2,?)", (referrer, time.time()))
+    main._sync_referral_reward_credits(c, referrer, 6)
+    main._sync_referral_reward_credits(c, referrer, 6)
+    assert c.execute("SELECT COUNT(*) FROM subscription_grants WHERE user_id=? AND source='referral'", (referrer,)).fetchone()[0] == 2
+    assert c.execute("SELECT COALESCE(SUM(months),0) FROM referral_reward_ledger WHERE user_id=?", (referrer,)).fetchone()[0] == 2
     c.execute("DELETE FROM subscription_grants WHERE user_id=? AND source='referral'", (referrer,))
     c.execute("DELETE FROM subscriptions WHERE user_id=?", (referrer,))
     c.execute("DELETE FROM referral_reward_ledger WHERE user_id=?", (referrer,))
