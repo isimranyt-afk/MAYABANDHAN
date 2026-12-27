@@ -2051,8 +2051,8 @@ header.top .header-tools{padding-right:48px!important}
 body:not(.chat-open) header.top .header-tools .header-notification-button{
  position:fixed!important;
  inset:auto 5px auto auto!important;
- top:calc(env(safe-area-inset-top,0px) + 4px)!important;
- right:5px!important;
+ top:env(safe-area-inset-top,0px)!important;
+ right:0!important;
  z-index:120000!important;
  width:40px!important;min-width:40px!important;height:40px!important;
  display:flex!important;align-items:center!important;justify-content:center!important;
