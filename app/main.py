@@ -6967,6 +6967,33 @@ def _quiz_profile_badges(c,user_id):
     return badges
 
 
+def _quiz_daily_free_answer_usage(c,user_id,now=None):
+    """Count all quiz-question answers across categories in the current IST day."""
+    now=float(time.time() if now is None else now)
+    day_start=((int(now)+19800)//86400)*86400-19800
+    day_end=day_start+86400
+    global_count=c.execute(
+        "SELECT COUNT(*) AS n FROM quiz_answers WHERE user_id=? AND created>=? AND created<?",
+        (user_id,day_start,day_end)).fetchone()
+    category_count=c.execute(
+        "SELECT COUNT(*) AS n FROM quiz_category_answers WHERE user_id=? AND created>=? AND created<?",
+        (user_id,day_start,day_end)).fetchone()
+    used=int(global_count["n"] or 0)+int(category_count["n"] or 0)
+    return {"used":used,"remaining":max(0,2-used),"day_start":day_start,"day_end":day_end}
+
+
+def _quiz_user_has_active_subscription(c,user_id,now=None):
+    now=float(time.time() if now is None else now)
+    row=c.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(user_id,)).fetchone()
+    return bool(row and float(row["expires_at"] or 0)>now)
+
+
+def _quiz_lock_user_daily_answers(c,user_id,day_start):
+    if postgres_enabled():
+        lock_id=2026122700+(sum((i+1)*ord(ch) for i,ch in enumerate(str(user_id)))%100000000)
+        c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
+
+
 def _quiz_public_rankings(c):
     rows=c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
       EXISTS(SELECT 1 FROM user_statuses st WHERE st.user_id=u.id AND st.expires>?) AS has_status,
@@ -7003,12 +7030,14 @@ def get_quiz_questions(user_id:str,request:Request):
         season_number,season_ends_at=_quiz_season_info()
         return {'questions':[],'points':int(score['points'] or 0) if score else 0,'cycle_id':cycle,
             'seconds_remaining':remaining,'next_index':0,'bank_shortage':True,'available_question_count':int(available or 0),
-            'season_number':season_number,'season_ends_at':season_ends_at}
+            'season_number':season_number,'season_ends_at':season_ends_at,
+        'daily_free_answers_used':daily_free['used'],'daily_free_answers_remaining':daily_free['remaining']}
     marks=','.join(['?']*len(chosen_ids))
     rows=c.execute('SELECT id,category,text_bn,text_hi,text_en,options_bn,options_hi,options_en FROM quiz_questions WHERE active=1 AND id IN ('+marks+')',(tuple(chosen_ids))).fetchall()
     row_map={str(x['id']):x for x in rows}
     ordered=[row_map[qid] for qid in chosen_ids if qid in row_map]
     score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
+    daily_free=_quiz_daily_free_answer_usage(c,user_id)
     answers=c.execute('SELECT question_id,choice,correct FROM quiz_answers WHERE user_id=? AND cycle_id=?',(user_id,cycle)).fetchall()
     answer_map={x['question_id']:x for x in answers}
     langcol={'bn':('text_bn','options_bn'),'hi':('text_hi','options_hi'),'en':('text_en','options_en')}[lang]
@@ -7027,11 +7056,7 @@ def get_quiz_questions(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/answer')
 async def submit_quiz_answer(user_id:str,request:Request):
     require_user(request,user_id)
-    gate=db()
-    sub=gate.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(user_id,)).fetchone()
-    gate.close()
-    if not sub or float(sub["expires_at"] or 0)<=time.time():
-        raise HTTPException(402,"Quiz খেলতে Subscription নিন।")
+
     try:
         x=await request.json()
         qid=x.get('question_id','')
@@ -7048,6 +7073,11 @@ async def submit_quiz_answer(user_id:str,request:Request):
     current,remaining=_quiz_cycle()
     if cycle_id!=current:raise HTTPException(409,'This quiz round has ended. New questions are ready.')
     c=db();_ensure_quiz_schema(c)
+    daily_free=_quiz_daily_free_answer_usage(c,user_id)
+    _quiz_lock_user_daily_answers(c,user_id,daily_free["day_start"])
+    if not _quiz_user_has_active_subscription(c,user_id) and daily_free["used"]>=2:
+        c.close()
+        raise HTTPException(402,"আজকের ২টি ফ্রি কুইজ উত্তর শেষ। আরও খেলতে Subscription নিন।")
     allowed=set(_quiz_round_question_ids(c,current))
     if not allowed:c.close();raise HTTPException(409,'This round has no questions available yet.')
     if qid not in allowed:c.close();raise HTTPException(403,'Question is not in the current round.')
@@ -7104,6 +7134,7 @@ def get_quiz_category_questions(user_id:str,category:str,request:Request):
     marks=','.join(['?']*len(chosen))
     rows=c.execute('SELECT id,text_bn,text_hi,text_en,options_bn,options_hi,options_en FROM quiz_questions WHERE id IN ('+marks+')',tuple(chosen)).fetchall()
     by_id={str(x['id']):x for x in rows}; ordered=[by_id[x] for x in chosen if x in by_id]
+    daily_free=_quiz_daily_free_answer_usage(c,user_id)
     answers=c.execute('SELECT question_id,choice,correct FROM quiz_category_answers WHERE user_id=? AND category=? AND cycle_id=?',(user_id,category,cycle)).fetchall()
     amap={str(x['question_id']):x for x in answers}
     textcol,optscol={'bn':('text_bn','options_bn'),'hi':('text_hi','options_hi'),'en':('text_en','options_en')}[lang]
@@ -7114,14 +7145,13 @@ def get_quiz_category_questions(user_id:str,category:str,request:Request):
     score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
     c.commit();c.close()
     return {'questions':questions,'points':int(score['points'] or 0) if score else 0,'cycle_id':cycle,
-        'seconds_remaining':remaining,'next_index':next_index,'category':category,'bank_shortage':False}
+        'seconds_remaining':remaining,'next_index':next_index,'category':category,'bank_shortage':False,
+        'daily_free_answers_used':daily_free['used'],'daily_free_answers_remaining':daily_free['remaining']}
 
 @app.post('/api/quiz/{user_id}/category/{category}/answer')
 async def submit_quiz_category_answer(user_id:str,category:str,request:Request):
     require_user(request,user_id)
     if category not in _QUIZ_CATEGORY_IDS: raise HTTPException(404,'Unknown quiz category')
-    gate=db(); sub=gate.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(user_id,)).fetchone(); gate.close()
-    if not sub or float(sub['expires_at'] or 0)<=time.time(): raise HTTPException(402,'Quiz খেলতে Subscription নিন।')
     try: payload=await request.json(); qid=payload.get('question_id',''); choice=payload.get('choice',-1); cycle_id=payload.get('cycle_id',-1)
     except Exception: raise HTTPException(400,'Invalid answer')
     if not isinstance(qid,str) or not qid or isinstance(choice,bool) or not isinstance(choice,int) or isinstance(cycle_id,bool) or not isinstance(cycle_id,int):
@@ -7129,6 +7159,11 @@ async def submit_quiz_category_answer(user_id:str,category:str,request:Request):
     current,remaining=_quiz_cycle()
     if cycle_id!=current: raise HTTPException(409,'This quiz round has ended. New questions are ready.')
     c=db();_ensure_quiz_schema(c,seed_bank=False)
+    daily_free=_quiz_daily_free_answer_usage(c,user_id)
+    _quiz_lock_user_daily_answers(c,user_id,daily_free["day_start"])
+    if not _quiz_user_has_active_subscription(c,user_id) and daily_free["used"]>=2:
+        c.close()
+        raise HTTPException(402,"আজকের ২টি ফ্রি কুইজ উত্তর শেষ। আরও খেলতে Subscription নিন।")
     round_row=c.execute('SELECT question_ids FROM quiz_category_rounds WHERE category=? AND cycle_id=?',(category,current)).fetchone()
     try: allowed=set(json.loads(round_row['question_ids'])) if round_row else set()
     except Exception: allowed=set()
