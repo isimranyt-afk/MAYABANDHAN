@@ -3409,13 +3409,13 @@ class Setup(BaseModel):
     character_id:int=Field(default=0,ge=0,le=19)
 class Chat(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
-    character_id:int=Field(ge=0,le=219)
+    character_id:int=Field(ge=0,le=259)
     language:str=Field(default='bn')
     session_id:str=Field(default='',max_length=100)
     text:str=Field(min_length=1,max_length=4000)
 class ChatEvent(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
-    character_id:int=Field(ge=0,le=219)
+    character_id:int=Field(ge=0,le=259)
     session_id:str=Field(default='',max_length=100)
     event_type:str=Field(min_length=1,max_length=40)
     role:str=Field(default='user',max_length=10)
