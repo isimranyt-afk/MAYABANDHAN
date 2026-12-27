@@ -8,7 +8,7 @@ import threading
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
 from fastapi.responses import Response
-from .payment_ocr import extract_payment_amount
+from .payment_ocr import extract_payment_amount, _DIGITS
 
 PLANS = [
     {"id":"monthly","label":"1 Month","days":30,"amount":99},
@@ -102,13 +102,6 @@ def _ocr_screenshot(raw):
 
 def _norm(value):
     return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
-
-
-def _has_success_status(text):
-    value = str(text or "").lower()
-    if re.search(r"\b(failed|failure|pending|processing|declined|reversed)\b", value):
-        return False
-    return bool(re.search(r"\b(success(?:ful(?:ly)?)?|paid successfully|payment completed|transaction completed)\b|সফল|सफल", value))
 
 
 def _extract_utr(text):
