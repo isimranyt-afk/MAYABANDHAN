@@ -852,6 +852,22 @@ async function refreshMayaUserAvatars(){try{const data=await api('/api/user-avat
 function avatarStorageKey(){return 'maya_profile_avatar_'+uid}
 function avatarForUser(){let chosen=window.mayaUserAvatarMap?.[uid]||localStorage.getItem(avatarStorageKey());if(!chosen){let hash=0;for(const ch of String(uid))hash=(hash*31+ch.charCodeAt(0))>>>0;chosen=USER_AVATARS[hash%USER_AVATARS.length]}return USER_AVATARS.includes(chosen)?chosen:USER_AVATARS[0]}
 function renderUserAvatar(){const chosen=avatarForUser();const profile=window.mayaOwnReferralIdentity||{};['#userProfileAvatar','#userProfilePhotoPreview'].forEach(sel=>{const node=$(sel);if(node){setPublicProfileAvatar(node,{...profile,id:uid,avatar_url:profile.avatar_url||''});appendReferralAvatarBadge(node,profile)}})}
+
+async function copyUserProfileValue(value,label){
+ const textValue=String(value||'').trim();
+ if(!textValue){toast(language==='bn'?'কপি করার মতো তথ্য নেই':language==='hi'?'कॉपी करने के लिए जानकारी नहीं है':'Nothing to copy');return}
+ try{
+  if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(textValue);
+  else{
+   const field=document.createElement('textarea');field.value=textValue;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();
+   const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('copy failed');
+  }
+  toast(language==='bn'?label+' কপি হয়েছে':language==='hi'?label+' कॉपी हो गया':label+' copied');
+ }catch(e){toast(language==='bn'?'কপি করা যায়নি':language==='hi'?'कॉपी नहीं हो पाया':'Could not copy')}
+}
+$('#userProfileUidCopy')?.addEventListener('click',()=>copyUserProfileValue($('#userProfileUid')?.textContent,'UID'));
+$('#userAboutCopy')?.addEventListener('click',()=>copyUserProfileValue($('#userAboutInput')?.value||($('#userAboutText')?.textContent==='No About information yet.'?'':$('#userAboutText')?.textContent),'About'));
+
 async function loadUserProfile(){
  await refreshMayaUserAvatars();
  const profile=await api('/api/profile/'+encodeURIComponent(uid));
