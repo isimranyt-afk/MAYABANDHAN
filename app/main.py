@@ -6641,7 +6641,7 @@ def _ensure_quiz_schema(c,seed_bank=True):
     if not monthly_marker:
         month_key=_quiz_month_key()
         c.execute("""INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated)
-            SELECT user_id,?,points,updated FROM quiz_scores WHERE 1
+            SELECT user_id,?,points,updated FROM quiz_scores WHERE user_id IS NOT NULL
             ON CONFLICT(user_id,month_key) DO NOTHING""",(month_key,))
         c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('monthly_scores_v1',?)",(time.time(),))
     fingerprint_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='question_fingerprints_v1'").fetchone()
