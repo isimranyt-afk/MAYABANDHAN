@@ -8,17 +8,16 @@ hi:{open:'क्विज़',play:'क्विज़',board:'लीडरब�
 };
 let lang='bn',data=null,view='play',busy=false,loading=false,refresh=null,clock=null,advance=null,reloadCycle=false,boardRequest=0,reloadAfterAnswer=false,roundRetryAt=0,seasonTick=0;
 const activityItems=[
- ['lucky_spin','🎡','লাকি স্পিন','Lucky Spin','लकी स्पिन'],
- ['treasure_chest','🧰','ট্রেজার চেস্ট','Treasure Chest','खजाना बॉक्स'],
- ['hidden_treasure','🗺️','হিডেন ট্রেজার','Hidden Treasure','छिपा खजाना'],
- ['puzzle_master','🧩','পাজল মাস্টার','Puzzle Master','पहेली मास्टर'],
- ['memory_match','🃏','মেমোরি ম্যাচ','Memory Match','मेमोरी मैच'],
- ['number_hunt','🔢','নাম্বার হান্ট','Number Hunt','नंबर हंट'],
- ['word_hunt','🔤','ওয়ার্ড হান্ট','Word Hunt','वर्ड हंट'],
- ['daily_lucky_box','🎁','ডেইলি লাকি বক্স','Daily Lucky Box','डेली लकी बॉक्स'],
- ['achievement_collection','🏅','অ্যাচিভমেন্ট কালেকশন','Achievement Collection','उपलब्धि संग्रह'],
- ['secret_mission','🕵️','সিক্রেট মিশন','Secret Mission','सीक्रेट मिशन'],
-
+ ['logic_lab','🧠','যুক্তি ও বিশ্লেষণ','Logic & Analysis','तर्क और विश्लेषण'],
+ ['science_frontier','🔬','বিজ্ঞান ও আবিষ্কার','Science & Discovery','विज्ञान और खोज'],
+ ['world_history','🏛️','ইতিহাস ও সভ্যতা','History & Civilizations','इतिहास और सभ्यताएँ'],
+ ['world_geography','🌍','ভূগোল ও বিশ্ব','Geography & World','भूगोल और विश्व'],
+ ['math_challenge','➗','গণিত ও সংখ্যা','Mathematics & Numbers','गणित और संख्याएँ'],
+ ['space_quest','🪐','মহাকাশ ও জ্যোতির্বিজ্ঞান','Space & Astronomy','अंतरिक्ष और खगोल'],
+ ['life_science','🧬','জীববিজ্ঞান ও প্রকৃতি','Biology & Nature','जीवविज्ञान और प्रकृति'],
+ ['language_literature','📚','সাহিত্য ও ভাষা','Literature & Language','साहित्य और भाषा'],
+ ['technology_cyber','💻','প্রযুক্তি ও কম্পিউটার','Technology & Computing','तकनीक और कंप्यूटिंग'],
+ ['mystery_reasoning','🕵️','রহস্য ও কঠিন ধাঁধা','Mystery & Riddles','रहस्य और कठिन पहेलियाँ']
 ];
 let activityCompleted=new Set(),activityBusy=new Set();
 function activityText(item){return item[lang==='bn'?2:lang==='hi'?4:3]}
@@ -28,26 +27,25 @@ function renderActivities(){
   const b=document.createElement('button');
   b.type='button';b.className='quiz-activity-card';b.disabled=activityBusy.has(item[0]);
   const title=document.createElement('strong');title.textContent=item[1]+' '+activityText(item);
-  const reward=document.createElement('span');reward.textContent=lang==='bn'?'খেলুন':lang==='hi'?'खेलें':'Play';
+  const reward=document.createElement('span');reward.textContent=lang==='bn'?'৫ প্রশ্ন':lang==='hi'?'५ सवाल':'5 questions';
   b.append(title,reward);b.onclick=()=>openActivityGame(item);grid.appendChild(b);
  });
 }
-let currentGame=null,currentAnswer='';
+let currentGame=null,currentAnswer='',categoryRoundTimer=null,categoryNextRoundAt=0;
 function openActivityGame(item){
- if(activityCompleted.has(item[0])||activityBusy.has(item[0]))return;
  currentGame=item[0];
  const bn=lang==='bn',hi=lang==='hi';
- const copy=bn?{loading:'লোড হচ্ছে…',close:'×',correct:'সঠিক! +৫ পয়েন্ট',wrong:'ভুল উত্তর',done:'এই রাউন্ডের সব প্রশ্ন শেষ',retry:'আবার চেষ্টা করুন'}:hi?{loading:'लोड हो रहा है…',close:'×',correct:'सही! +5 पॉइंट',wrong:'गलत जवाब',done:'इस राउंड के सभी सवाल पूरे हुए',retry:'फिर कोशिश करें'}:{loading:'Loading…',close:'×',correct:'Correct! +5 points',wrong:'Wrong answer',done:'All questions in this round are complete',retry:'Try again'};
+ const copy=bn?{loading:'লোড হচ্ছে…',done:'এই ১০ মিনিটের রাউন্ডের পাঁচটি প্রশ্ন শেষ। নতুন প্রশ্নের জন্য অপেক্ষা করুন।',error:'প্রশ্ন লোড হয়নি। আবার চেষ্টা করুন'}:hi?{loading:'लोड हो रहा है…',done:'इस 10 मिनट के राउंड के पाँचों सवाल पूरे हुए। नए सवालों की प्रतीक्षा करें।',error:'सवाल लोड नहीं हुए। फिर कोशिश करें'}:{loading:'Loading questions…',done:'All five questions in this 10-minute round are complete. Wait for the next round.',error:'Questions could not load. Try again'};
  let modal=$('#quizGameModal');
- if(!modal){modal=document.createElement('div');modal.id='quizGameModal';modal.className='quiz-game-modal hidden';modal.innerHTML='<section class="quiz-game-panel"><header><b id="quizGameTitle"></b><button id="quizGameClose" type="button" aria-label="Close">×</button></header><div id="quizGameBody"></div><p id="quizGameFeedback" aria-live="polite"></p></section>';document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.add('hidden')});}
+ if(!modal){modal=document.createElement('div');modal.id='quizGameModal';modal.className='quiz-game-modal hidden';modal.innerHTML='<section class="quiz-game-panel"><header><b id="quizGameTitle"></b><button id="quizGameClose" type="button" aria-label="Close">×</button></header><div id="quizGameBody" aria-live="polite"></div></section>';document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal)closeCategoryGame()});}
  $('#quizGameTitle').textContent=activityText(item);
- const body=$('#quizGameBody'),feedback=$('#quizGameFeedback');feedback.hidden=true;
- modal.classList.remove('hidden');body.textContent=copy.loading;feedback.textContent='';
- $('#quizGameClose').onclick=()=>modal.classList.add('hidden');
+ const body=$('#quizGameBody');
+ modal.classList.remove('hidden');body.textContent=copy.loading;
  const showQuestion=()=>{
-  const qs=data?.questions||[],idx=data?.next_index||0,question=qs[idx];
-  if(!question){body.replaceChildren();return}
+  const qs=data?.questions||[],idx=Number(data?.next_index||0),question=qs[idx];
+  if(!question){body.textContent=copy.done;return}
   body.replaceChildren();
+  const count=document.createElement('small');count.className='quiz-game-count';count.textContent=(lang==='bn'?'প্রশ্ন ':'Question ')+(idx+1)+' / 5';body.appendChild(count);
   const prompt=document.createElement('p');prompt.className='quiz-category-question';prompt.textContent=question.text;body.appendChild(prompt);
   const options=document.createElement('div');options.className='quiz-game-controls';
   question.options.forEach((label,n)=>{const b=document.createElement('button');b.type='button';b.className='quiz-game-choice';b.textContent=label;b.onclick=async()=>{
@@ -57,15 +55,20 @@ function openActivityGame(item){
     const result=await api('/api/quiz/'+encodeURIComponent(uid())+'/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question_id:question.id,choice:n,cycle_id:data.cycle_id,language:lang})});
     b.classList.add(result.correct?'correct':'wrong');if(!result.correct)options.querySelectorAll('button')[result.correct_index]?.classList.add('correct');
     $('#quizPoints').textContent=result.points;data.points=result.points;question.answered=true;data.next_index++;
-    feedback.textContent='';
     if(view==='board')leaderboard();
-    setTimeout(()=>{feedback.textContent='';showQuestion()},700);
-   }catch(e){feedback.textContent='';options.querySelectorAll('button').forEach(x=>x.disabled=false)}
+    setTimeout(()=>{if(!modal.classList.contains('hidden'))showQuestion()},650);
+   }catch(e){options.querySelectorAll('button').forEach(x=>x.disabled=false);const err=document.createElement('p');err.className='quiz-game-error';err.textContent=e.message||copy.error;body.appendChild(err)}
    finally{busy=false}
   };options.appendChild(b)});
   body.appendChild(options);
  };
- (async()=>{try{await load();if(!data?.questions?.length){body.textContent=tr().empty;return}showQuestion()}catch(e){body.textContent=e.message||tr().error}})();
+ const closeBtn=$('#quizGameClose');closeBtn.onclick=closeCategoryGame;
+ async function loadCategoryRound(){body.textContent=copy.loading;try{await load();categoryNextRoundAt=Date.now()+Math.max(1,Number(data?.seconds_remaining||600))*1000;showQuestion()}catch(e){body.textContent=e.message||copy.error}}
+ function closeCategoryGame(){modal.classList.add('hidden');clearInterval(categoryRoundTimer);categoryRoundTimer=null}
+ window.mayaCloseQuizCategoryGame=closeCategoryGame;
+ clearInterval(categoryRoundTimer);
+ loadCategoryRound();
+ categoryRoundTimer=setInterval(()=>{if(modal.classList.contains('hidden')){clearInterval(categoryRoundTimer);categoryRoundTimer=null;return}if(Date.now()>=categoryNextRoundAt&&!busy&&!loading)loadCategoryRound()},1000);
 }
 async function loadActivities(){
  try{const result=await api('/api/quiz/'+encodeURIComponent(uid())+'/activities',{cache:'no-store'});activityCompleted=new Set(result.completed||[]);renderActivities()}
