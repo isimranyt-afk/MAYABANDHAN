@@ -15,6 +15,7 @@ from pathlib import Path
 
 TABLES = {
     "qa": "app_qa",
+    "ai_category_custom_qa": "app_ai_category_custom_qa",
     "referral_profiles": "app_referral_profiles",
     "referrals": "app_referrals",
     "referral_reward_ledger": "app_referral_reward_ledger",
@@ -297,6 +298,8 @@ def init_postgres():
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_messages_created ON app_messages(created)")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_notifications (id BIGSERIAL PRIMARY KEY, user_id TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', created DOUBLE PRECISION NOT NULL, read_at DOUBLE PRECISION, unique_key TEXT NOT NULL, UNIQUE(user_id,unique_key))""")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_notifications_user_created ON app_notifications(user_id,created DESC)")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_ai_category_custom_qa (category_id INTEGER NOT NULL, language TEXT NOT NULL, question_key TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, created DOUBLE PRECISION NOT NULL, PRIMARY KEY(category_id,language,question_key))""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_ai_category_custom_qa_lookup ON app_ai_category_custom_qa(category_id,language)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_status_created ON app_friend_requests(status, created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_friend_requests_sender_receiver_status_created ON app_friend_requests(sender_id, receiver_id, status, created)")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_admin_blue_ticks (user_id TEXT PRIMARY KEY, granted_at DOUBLE PRECISION NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE)""")
