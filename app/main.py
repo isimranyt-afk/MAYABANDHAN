@@ -4187,6 +4187,12 @@ def create_live_status(x:UserStatusCreate,request:Request):
         c.close(); raise HTTPException(409,'একসঙ্গে সর্বোচ্চ ২০টি স্ট্যাটাস রাখা যাবে')
     cur=c.execute('INSERT INTO user_statuses(user_id,content,icon,theme,created,expires) VALUES(?,?,?,?,?,?)',(me,content,x.icon,x.theme,now,now+86400))
     row=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE id=?',(cur.lastrowid,)).fetchone()
+    actor=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+    actor_name=(actor['name'] if actor else '') or 'বন্ধু'
+    friends=c.execute('SELECT friend_id FROM friends WHERE user_id=?',(me,)).fetchall()
+    for friend in friends:
+        _insert_notification(c,friend['friend_id'],'story_post','New Story',f"{actor_name} একটি নতুন Story দিয়েছেন।",
+            f"user-story:{cur.lastrowid}",now)
     c.commit();c.close()
     return {'ok':True,'status':dict(row),'count':count+1}
 
