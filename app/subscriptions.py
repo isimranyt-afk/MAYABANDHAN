@@ -191,8 +191,12 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
     def resolve_admin_user_id(value):
         raw = str(value or '').strip()
         if len(raw) == 6 and raw.isdigit() and public_uid_map is not None:
-            mapping = public_uid_map(db())
-            return next((user_id for user_id, public_uid in mapping.items() if str(public_uid) == raw), None)
+            connection = db()
+            try:
+                mapping = public_uid_map(connection)
+                return next((user_id for user_id, public_uid in mapping.items() if str(public_uid) == raw), None)
+            finally:
+                connection.close()
         return raw
 
     @router.get("/api/subscription/plans")
