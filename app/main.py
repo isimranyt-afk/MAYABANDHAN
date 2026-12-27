@@ -66,6 +66,13 @@ async def configure_data_dir():
     DB.parent.mkdir(parents=True,exist_ok=True)
     init_db()
     init_subscription_schema(db)
+    # Capture the current IST scoring month at boot so the legacy score migration
+    # cannot accidentally carry old points into a later month after a long idle period.
+    quiz_db=db()
+    try:
+        _ensure_quiz_schema(quiz_db,seed_bank=False)
+    finally:
+        quiz_db.close()
     # Only expired rows in the two chat-message tables are pruned.
     _chat_cleanup_task=asyncio.create_task(_chat_message_cleanup_loop())
     _subscription_cleanup_task=asyncio.create_task(subscription_cleanup_loop(db))
