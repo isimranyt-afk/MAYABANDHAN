@@ -1749,14 +1749,16 @@ html body .maya-sub-progress.maya-sub-processing i{width:100%!important;backgrou
 
 
 /* MAYABANDHAN Live directory full-screen layout and search field. */
-html body #liveUsersModal{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;padding:0!important;margin:0!important;display:grid;place-items:stretch!important;overflow:hidden!important;z-index:2147483646!important;box-sizing:border-box!important;}
-html body #liveUsersModal.hidden{display:none!important;}
-html body #liveUsersModal>.live-users-panel{position:relative!important;width:100vw!important;max-width:none!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;box-sizing:border-box!important;padding-top:env(safe-area-inset-top)!important;padding-bottom:env(safe-area-inset-bottom)!important;}
-html body #liveUsersModal .live-users-head{flex:0 0 auto!important;padding-top:max(15px,env(safe-area-inset-top))!important;}
+html>#liveUsersModal{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;padding:0!important;margin:0!important;display:grid;place-items:stretch!important;overflow:hidden!important;z-index:2147483646!important;box-sizing:border-box!important;}
+html>#liveUsersModal.hidden{display:none!important;}
+html>#liveUsersModal>.live-users-panel{position:relative!important;width:100vw!important;max-width:none!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;box-sizing:border-box!important;padding-top:env(safe-area-inset-top)!important;padding-bottom:env(safe-area-inset-bottom)!important;}
+html>#liveUsersModal .live-users-head{flex:0 0 auto!important;padding-top:max(15px,env(safe-area-inset-top))!important;}
 .live-directory-search{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin:10px 12px 2px;padding:0 14px;min-height:46px;border:1px solid #ffffff2b;border-radius:14px;background:#ffffff10;color:#f6d8ed;box-sizing:border-box;}
 .live-directory-search>span{font-size:24px;line-height:1;color:#f2acd2;}
 .live-directory-search input{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;color:#fff;font:500 14px/1.3 Arial,Helvetica,sans-serif;}
 .live-directory-search input::placeholder{color:#cbb8d3;opacity:1;}
 .live-directory-search input::-webkit-search-cancel-button{filter:invert(1);}
-html body #liveUsersModal .live-directory-tabs{flex:0 0 auto!important;}
-html body #liveUsersModal .live-users-list{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;}
+html>#liveUsersModal .live-directory-tabs{flex:0 0 auto!important;}
+html>#liveUsersModal .live-users-list{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;}
+
+html>#liveUsersModal:has(#liveChatPane:not(.hidden)) .live-directory-search{display:none!important;}
