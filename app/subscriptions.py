@@ -8,7 +8,7 @@ import threading
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
 from fastapi.responses import Response
-from .payment_ocr import extract_payment_amount, _DIGITS
+from .payment_ocr import extract_payment_amount
 
 PLANS = [
     {"id":"monthly","label":"1 Month","days":30,"amount":99},
@@ -290,14 +290,6 @@ def create_router(db, require_user, require_admin):
                 raise HTTPException(422, "স্ক্রিনশটের তথ্য পড়া যায়নি")
             if "MAYABANDHAN" not in text:
                 raise HTTPException(422, "প্রাপকের নাম মেলেনি")
-            if not _has_success_status(text):
-                raise HTTPException(422, "পেমেন্ট SUCCESS দেখাচ্ছে না")
-            utr = _extract_utr(text)
-            if not utr:
-                raise HTTPException(422, "UTR Number পড়া যায়নি")
-            duplicate = c.execute("SELECT 1 FROM subscription_payments WHERE utr=? LIMIT 1", (utr,)).fetchone()
-            if duplicate:
-                raise HTTPException(409, "এই UTR বা Screenshot আগে ব্যবহার করা হয়েছে")
             parsed_amount = extract_payment_amount(text)
             if parsed_amount is None:
                 raise HTTPException(422, "স্ক্রিনশট থেকে Amount পড়া যায়নি")
@@ -305,8 +297,12 @@ def create_router(db, require_user, require_admin):
             if round(amount_value,2) != float(plan["amount"]):
                 raise HTTPException(422, "পেমেন্টের Amount নির্বাচিত Plan-এর Amount-এর সঙ্গে মেলেনি")
             amount = int(round(amount_value))
-            payment_ref = utr
-            payment_hash = hashlib.sha256((str(upload["screenshot_hash"]) + ":" + upload_id).encode()).hexdigest()
+            # As requested: receipt OCR validation uses only the exact plan amount
+            # and MAYABANDHAN payee name. Success/Pending labels, "Others by",
+            # and OCR-read UTR text are deliberately ignored.
+            # The original screenshot hash remains the duplicate-use guard.
+            payment_ref = "SCREENSHOT-" + str(upload["screenshot_hash"])[:40]
+            payment_hash = str(upload["screenshot_hash"])
             c.execute("""INSERT INTO subscription_payments
                 (id,user_id,utr,amount,recipient,status,screenshot_hash,screenshot_path,created,delete_after)
                 VALUES(?,?,?,?,?,'matched',?,'',?,?)""",
