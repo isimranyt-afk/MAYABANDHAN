@@ -418,6 +418,34 @@ def create_router(db, require_user, require_admin):
         return {"ok": True, "total": len(rows), "active": active,
                 "subscriptions": [dict(row) for row in rows]}
 
+    @router.get("/api/admin/subscriptions/user/{user_id}")
+    def admin_subscription_user_lookup(user_id: str, request: Request):
+        require_admin(request)
+        c = db()
+        try:
+            row = c.execute("""SELECT u.id,u.name,s.plan_id,s.started_at,s.expires_at,s.source
+                FROM users u LEFT JOIN subscriptions s ON s.user_id=u.id
+                WHERE u.id=?""", (user_id,)).fetchone()
+            if not row:
+                raise HTTPException(404, "এই UID-এর কোনো অ্যাকাউন্ট পাওয়া যায়নি")
+            data = dict(row)
+            subscription = None
+            if data.get("plan_id") is not None:
+                subscription = {
+                    "plan_id": data["plan_id"],
+                    "started_at": data["started_at"],
+                    "expires_at": data["expires_at"],
+                    "source": data["source"],
+                }
+            return {
+                "ok": True,
+                "user": {"id": data["id"], "name": data["name"]},
+                "subscription": subscription,
+                "active": bool(subscription and float(data["expires_at"] or 0) > time.time()),
+            }
+        finally:
+            c.close()
+
     @router.post("/api/admin/subscriptions/grant/{user_id}")
     def admin_grant_subscription(user_id: str, request: Request):
         require_admin(request)
