@@ -6814,6 +6814,7 @@ def _sync_quiz_season_badges(c, current_month=None):
             c.execute("""INSERT INTO quiz_season_badges(user_id,month_key,season_number,rank,points,awarded)
                 VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,month_key) DO NOTHING""",
                 (str(row['id']),month_key,season,rank,int(row['points'] or 0),stamp))
+    c.commit()
 
 
 def _quiz_profile_badges(c,user_id):
