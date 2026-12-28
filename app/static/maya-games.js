@@ -190,9 +190,7 @@ async function ringtoss(){
 
 
 /* Fairground mini-games. All outcomes and points are authoritative on the server. */
-function fairMiniGame(){
- const FAIR_API_BASE='/api/quiz/';
- const QUICK_GAME_DEFS={
+const QUICK_GAME_DEFS={
   fairnewcolor:{title:{bn:"রং মিলানো",hi:"रंग मिलान",en:"Color Match"},options:{bn:["🔴 লাল","🔵 নীল","🟡 হলুদ"],hi:["🔴 लाल","🔵 नीला","🟡 पीला"],en:["🔴 Red","🔵 Blue","🟡 Yellow"]}},
   fairnewhand:{title:{bn:"ডান হাত বাঁ হাত",hi:"दायाँ-बायाँ हाथ",en:"Right or Left Hand"},options:{bn:["🤚 ডান হাত","✋ বাঁ হাত","👐 দুই হাত"],hi:["🤚 दायाँ हाथ","✋ बायाँ हाथ","👐 दोनों हाथ"],en:["🤚 Right hand","✋ Left hand","👐 Both hands"]}},
   fairnewfruit:{title:{bn:"ফল গোনা",hi:"फल चुनो",en:"Pick a Fruit"},options:{bn:["🥭 আম","🍌 কলা","🍎 আপেল"],hi:["🥭 आम","🍌 केला","🍎 सेब"],en:["🥭 Mango","🍌 Banana","🍎 Apple"]}},
@@ -214,6 +212,8 @@ function fairMiniGame(){
   fairnewclock:{title:{bn:"ঘড়ির কাঁটা",hi:"घड़ी का समय",en:"Clock Time"},options:{bn:["🕒 ঘড়ি ১","🕒 ঘড়ি ২","🕒 ঘড়ি ৩"],hi:["🕒 घड़ी १","🕒 घड़ी २","🕒 घड़ी ३"],en:["🕒 Clock 1","🕒 Clock 2","🕒 Clock 3"]}},
   fairnewkey:{title:{bn:"গোপন চাবি",hi:"गुप्त चाबी",en:"Secret Key"},options:{bn:["🔒 তালা ১","🔒 তালা ২","🔒 তালা ৩"],hi:["🔒 ताला १","🔒 ताला २","🔒 ताला ३"],en:["🔒 Lock 1","🔒 Lock 2","🔒 Lock 3"]}}
  };
+function fairMiniGame(){
+ const FAIR_API_BASE='/api/quiz/';
  const lang=(()=>{const v=localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(v)?v:'bn'})();
  const T={
  bn:{loading:'লোড হচ্ছে…',score:'তোমার মোট পয়েন্ট',spin:'চরকি ঘোরাও',choose:'একটি বেছে নাও',play:'শুরু করো',result:'খেলার ফল',earned:'পেয়েছ',total:'নতুন মোট',back:'গেমের তালিকায় ফেরত',retry:'আবার চেষ্টা করো',correct:'সঠিক হয়েছে!',wrong:'মেলেনি, পয়েন্ট ০',ring:'আংটি ছোড়ো',bamboo:'একটি বাঁশ বেছে নাও',chicken:'একটি খাঁচা বেছে নাও',pot:'একটি হাঁড়ি বেছে নাও',cowrie:'চিত না পট বেছে নাও',hand:'চিট তোলো',horse:'ঘোড়া বেছে নিয়ে দৌড় শুরু করো',fish:'বড়শি ফেলো',card:'লাল বা কালো বেছে তাস উল্টাও',lottery:'১–৯ থেকে নম্বর বেছে লটারি টানো',head:'চিত',tail:'পট',red:'লাল পান',black:'কালো পান',seven:'সাত',loadingError:'লোড হয়নি। আবার চেষ্টা করো।',noFish:'মাছ ওঠেনি',fishUp:'মাছ উঠেছে!',ringYes:'আংটি খুঁটিতে আটকে গেছে!',ringNo:'আংটি আটকায়নি',chickenYes:'খাঁচায় মুরগি ছিল!',chickenNo:'এই খাঁচায় মুরগি ছিল না',horseWin:'এই ঘোড়াটি জিতেছে!',horseLose:'অন্য ঘোড়াটি জিতেছে',cardRed:'লাল তাস',cardBlack:'কালো তাস',pot1:'পাত্র ১',pot2:'পাত্র ২',paanInstruction:'লাল পান থাকা পাত্রটি বেছে নাও। সঠিক হলে ১০০ পয়েন্ট।',cupInstruction:'বলটি কোন কাপের নিচে আছে বেছে নাও।',cup:'কাপ',boxInstruction:'একটি বাক্স বেছে খোলো।',box:'বাক্স',diceInstruction:'১ থেকে ৬-এর একটি সংখ্যা বেছে নাও।',paanWas:'লাল পান ছিল',ballWas:'বল ছিল'}};
