@@ -350,9 +350,22 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
         except HTTPException as exc:
             try:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE user_id=? AND screenshot_hash=? AND status='pending'", (str(exc.detail)[:300],user_id,digest))
+                alert = c.execute("""SELECT p.id,p.user_id,p.requested_plan_id,p.screenshot_data,p.content_type,u.name
+                    FROM subscription_uploads p LEFT JOIN users u ON u.id=p.user_id
+                    WHERE p.user_id=? AND p.screenshot_hash=? AND p.status='pending'""", (user_id,digest)).fetchone()
+                claimed = False
+                if alert:
+                    claim = c.execute("UPDATE subscription_uploads SET telegram_notified_at=? WHERE id=? AND telegram_notified_at IS NULL", (time.time(),alert["id"]))
+                    claimed = claim.rowcount == 1
                 c.commit()
-            except Exception:
-                pass
+                if alert and claimed:
+                    from .telegram_payments import send_payment_alert
+                    sent = await asyncio.to_thread(send_payment_alert, alert["id"], user_id, alert["name"], alert["requested_plan_id"], locals().get("amount_value"), str(exc.detail), alert["screenshot_data"], alert["content_type"])
+                    if not sent:
+                        c.execute("UPDATE subscription_uploads SET telegram_notified_at=NULL WHERE id=? AND status='pending'", (alert["id"],))
+                        c.commit()
+            except Exception as notify_error:
+                print(f"[TELEGRAM_PAYMENT_ALERT] failed: {type(notify_error).__name__}: {notify_error}")
             raise
         finally:
             c.close()
