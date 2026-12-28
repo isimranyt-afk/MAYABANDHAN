@@ -505,7 +505,9 @@ async def game_duo_respond(invite_id:str,request:Request):
     row=c.execute("SELECT * FROM game_duo_invites WHERE id=? AND receiver_id=?",(invite_id,me)).fetchone()
     if not row or row['status']!='pending' or now-float(row['created'])>300: c.close();raise HTTPException(404,'ইনভাইটটি আর সক্রিয় নেই')
     if not accept:
-        c.execute("UPDATE game_duo_invites SET status='rejected',responded=? WHERE id=?",(now,invite_id));c.commit();c.close();return {'ok':True,'status':'rejected'}
+        changed=c.execute("UPDATE game_duo_invites SET status='rejected',responded=? WHERE id=? AND receiver_id=? AND status='pending'",(now,invite_id,me)).rowcount
+        if not changed: c.close();raise HTTPException(409,'ইনভাইটটি ইতিমধ্যে গ্রহণ বা বাতিল করা হয়েছে')
+        c.commit();c.close();return {'ok':True,'status':'rejected'}
     room=secrets.token_urlsafe(18)
     changed=c.execute("UPDATE game_duo_invites SET status='accepted',room_id=?,responded=? WHERE id=? AND status='pending'",(room,now,invite_id)).rowcount
     if not changed: c.close();raise HTTPException(409,'ইনভাইটটি ইতিমধ্যে গ্রহণ বা বাতিল করা হয়েছে')
