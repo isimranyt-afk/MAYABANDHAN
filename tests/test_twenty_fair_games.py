@@ -86,7 +86,7 @@ def test_quick_fair_games_render_full_body_host_table_and_three_cages():
     css = (ROOT / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
     helper = js[js.index("function quickSceneMarkup("):js.index("function fairMiniGame()")]
     assert "fair-human-body" in helper
-    assert 'viewBox=\\"0 0 220 360\\"' in helper
+    assert 'viewBox="0 0 220 360"' in helper
     assert "fair-human-table" in helper
     assert "fair-human-cage" in helper
     assert "options.map((option,index)" in helper
