@@ -16,7 +16,7 @@ def client(monkeypatch):
     "game,choice,required_key",
     [
         ("fairwheel", "spin", "segment"),
-        ("fairpaan", "red", "paan"),
+        ("fairpaan", 0, "pot_index"),
         ("faircups", 0, "ball_index"),
         ("fairbox", 4, "box"),
         ("fairdice", 6, "rolled"),
