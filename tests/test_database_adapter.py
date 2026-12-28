@@ -57,3 +57,10 @@ def test_subscription_uploads_map_to_persistent_neon_table():
     assert "INSERT INTO app_subscription_uploads" in sql
     assert "%s" in sql
     assert params == ("upload", "user", b"image-bytes")
+
+
+def test_duo_tables_are_created_by_additive_neon_migration_not_preflight():
+    from app.database import REQUIRED_TABLES, TABLES
+
+    assert TABLES["game_duo_invites"] not in REQUIRED_TABLES
+    assert TABLES["game_duo_rooms"] not in REQUIRED_TABLES
