@@ -620,12 +620,24 @@ def game_duo_room(room_id:str,request:Request):
 def game_duo_start_room(room_id:str,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    now=time.time();c=db();r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
-    if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
+    now=time.time();c=db()
+    if postgres_enabled():
+        lock_id=2926122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(room_id)))%100000000)
+        c.execute('SELECT pg_advisory_xact_lock(?)',(lock_id,))
+    else:
+        c.execute('BEGIN IMMEDIATE')
+    r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
+    if not r:
+        c.rollback();c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
     if r['status']=='lobby':
         c.execute("UPDATE game_duo_rooms SET status='playing',turn_user=player_one,updated=? WHERE id=? AND status='lobby'",(now,room_id))
+    elif r['status']!='playing':
+        c.rollback();c.close();raise HTTPException(409,'এই গেমটি ইতিমধ্যে শেষ হয়েছে')
+    current=c.execute('SELECT status,turn_user,updated FROM game_duo_rooms WHERE id=?',(room_id,)).fetchone()
     c.commit();c.close()
-    return {'ok':True,'status':'playing'}
+    return {'ok':True,'status':current['status'],'turn_user':current['turn_user'],
+        'turn_seconds':_game_duo_turn_seconds(r['game']),
+        'turn_remaining':max(0,int(_game_duo_turn_seconds(r['game'])-(time.time()-float(current['updated'] or time.time())))) if current['status']=='playing' else None}
 
 @app.post('/api/games/duo/rooms/{room_id}/state')
 async def game_duo_update_state(room_id:str,request:Request):
