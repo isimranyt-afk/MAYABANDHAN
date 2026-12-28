@@ -54,3 +54,33 @@ def test_subscription_upload_table_persists_binary_screenshot(tmp_path):
     assert bytes(stored["screenshot_data"]) == screenshot
     assert stored["content_type"] == "image/jpeg"
     assert stored["status"] == "pending"
+
+
+def test_public_subscription_state_exposes_only_active_pro_entitlement(tmp_path):
+    import sqlite3
+    from app.subscriptions import public_subscription_state
+
+    connection = sqlite3.connect(tmp_path / "pro-state.sqlite3")
+    connection.row_factory = sqlite3.Row
+    connection.execute("""CREATE TABLE subscriptions(
+        user_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at REAL NOT NULL,
+        expires_at REAL NOT NULL, source TEXT NOT NULL)""")
+    connection.execute("INSERT INTO subscriptions VALUES(?,?,?,?,?)",
+                       ("pro-user", "pro_monthly", 100, 500, "payment"))
+    connection.execute("INSERT INTO subscriptions VALUES(?,?,?,?,?)",
+                       ("normal-user", "monthly", 100, 500, "payment"))
+    connection.commit()
+
+    assert public_subscription_state(connection, "pro-user", now=200) == {
+        "pro_active": True, "pro_expires_at": 500.0, "subscription_tier": "pro"
+    }
+    assert public_subscription_state(connection, "pro-user", now=500) == {
+        "pro_active": False, "pro_expires_at": None, "subscription_tier": "normal"
+    }
+    assert public_subscription_state(connection, "normal-user", now=200) == {
+        "pro_active": False, "pro_expires_at": None, "subscription_tier": "normal"
+    }
+    assert public_subscription_state(connection, "missing-user", now=200) == {
+        "pro_active": False, "pro_expires_at": None, "subscription_tier": "normal"
+    }
+    connection.close()
