@@ -79,7 +79,7 @@ def test_chess_transition_requires_one_legal_move_by_current_player():
         "history": ["e4"],
     }
     black_move = {
-        "fen": "rnbqkbnr/pppp1ppp/8/8/4p3/4P3/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+        "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
         "history": ["e4", "e5"],
     }
     assert _duo_chess_transition_valid(initial, white_move, 0, True)
