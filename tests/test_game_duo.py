@@ -15,6 +15,7 @@ from app.main import (
     _duo_solguti_moves,
     _duo_snakes_roll,
     _game_duo_board_ready,
+    _game_duo_invite_accept_value,
     _game_duo_turn_seconds,
     _game_duo_timeout_expired,
     _valid_duo_chess_state,
@@ -37,6 +38,14 @@ def test_duo_timeout_deadline_is_authoritative_for_manual_finish():
     assert _game_duo_timeout_expired(sholo, now=130.0)
     assert not _game_duo_timeout_expired({"status": "finished", "game": "carrom", "updated": 1.0}, now=999.0)
     assert not _game_duo_timeout_expired({"status": "playing", "game": "unknown", "updated": 1.0}, now=999.0)
+
+
+def test_duo_invite_response_requires_explicit_boolean():
+    assert _game_duo_invite_accept_value({"accept": True}) is True
+    assert _game_duo_invite_accept_value({"accept": False}) is False
+    for invalid in ({}, {"accept": "false"}, {"accept": "true"}, {"accept": 0}, {"accept": 1}, None):
+        with pytest.raises(Exception):
+            _game_duo_invite_accept_value(invalid)
 
 
 def test_all_five_duo_board_engines_are_ready():
