@@ -24,19 +24,22 @@ from app.main import (
 
 
 def test_duo_turn_limits_for_all_five_games():
-    assert _game_duo_turn_seconds("solguti") == 30
-    for game in ("ludo", "chess", "snakes", "carrom"):
+    assert _game_duo_turn_seconds("ludo") == 30
+    for game in ("solguti", "chess", "snakes", "carrom"):
         assert _game_duo_turn_seconds(game) == 10
     assert _game_duo_turn_seconds("unknown") is None
 
 
-def test_duo_timeout_deadline_is_authoritative_for_manual_finish():
+def test_duo_timeout_deadline_is_authoritative_for_automatic_turn_pass():
     active = {"status": "playing", "game": "carrom", "updated": 100.0}
     assert not _game_duo_timeout_expired(active, now=109.9)
     assert _game_duo_timeout_expired(active, now=110.0)
+    ludo = {"status": "playing", "game": "ludo", "updated": 100.0}
+    assert not _game_duo_timeout_expired(ludo, now=129.9)
+    assert _game_duo_timeout_expired(ludo, now=130.0)
     sholo = {"status": "playing", "game": "solguti", "updated": 100.0}
-    assert not _game_duo_timeout_expired(sholo, now=129.9)
-    assert _game_duo_timeout_expired(sholo, now=130.0)
+    assert not _game_duo_timeout_expired(sholo, now=109.9)
+    assert _game_duo_timeout_expired(sholo, now=110.0)
     assert not _game_duo_timeout_expired({"status": "finished", "game": "carrom", "updated": 1.0}, now=999.0)
     assert not _game_duo_timeout_expired({"status": "playing", "game": "unknown", "updated": 1.0}, now=999.0)
 
