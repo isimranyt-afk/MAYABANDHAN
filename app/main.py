@@ -477,7 +477,7 @@ def _game_duo_turn_seconds(game):
 
 def _game_duo_board_ready(game):
     """Only expose DUO board updates when the server-backed board flow exists."""
-    return str(game or '')=='chess'
+    return str(game or '') in ('chess','snakes')
 
 
 def _duo_chess_transition_valid(previous, submitted, version, player_is_white):
@@ -683,7 +683,7 @@ async def game_duo_update_state(room_id:str,request:Request):
     if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
     # Until each non-Chess board has a complete authoritative DUO engine,
     # never accept client-authored board snapshots for those games.
-    if not _game_duo_board_ready(r['game']): c.close();raise HTTPException(409,'এই গেমের DUO বোর্ড এখনো প্রস্তুত নয়')
+    if r['game']!='chess': c.close();raise HTTPException(409,'এই গেমের DUO বোর্ডের চাল server যাচাই করে')
     if state.get('game') not in (None,'chess') or not _valid_duo_chess_state(state,version): c.close();raise HTTPException(400,'Invalid chess state')
     if r['status']!='playing': c.close();raise HTTPException(409,'গেম শেষ হয়েছে অথবা এখনো শুরু হয়নি')
     if version!=int(r['version']): c.close();raise HTTPException(409,'গেমের state আপডেট হয়েছে; আবার sync করুন')
@@ -851,7 +851,7 @@ async def game_duo_finish_room(room_id:str,request:Request):
         winner=room['winner_id'];c.close()
         return {'ok':True,'already_settled':True,'winner_id':winner}
     if room['status']!='playing': c.rollback();c.close();raise HTTPException(409,'গেম শুরু হয়নি')
-    if not _game_duo_board_ready(room['game']) and result!='abandon':
+    if room['game'] not in ('chess','snakes') and result!='abandon':
         c.rollback();c.close();raise HTTPException(409,'এই গেমের DUO ফলাফল যাচাই ব্যবস্থা এখনো প্রস্তুত নয়')
     opponent=room['player_two'] if me==room['player_one'] else room['player_one']
     if room['game']=='chess' and result!='abandon':
