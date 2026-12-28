@@ -1,4 +1,4 @@
-from app.main import _duo_chess_board_from_state, _duo_carrom_initial_state, _duo_carrom_shot, _duo_chess_transition_valid, _duo_ludo_roll, _duo_solguti_apply, _duo_solguti_initial_state, _duo_solguti_moves, _duo_snakes_roll, _game_duo_turn_seconds, _valid_duo_chess_state
+from app.main import _duo_chess_board_from_state, _duo_carrom_initial_state, _duo_carrom_shot, _duo_carrom_initial_state, _duo_carrom_shot, _duo_chess_transition_valid, _duo_ludo_roll, _duo_solguti_apply, _duo_solguti_initial_state, _duo_solguti_moves, _duo_snakes_roll, _game_duo_turn_seconds, _valid_duo_chess_state
 
 
 def test_duo_turn_limits_are_consistent_for_all_five_games():
@@ -290,3 +290,24 @@ def test_duo_carrom_server_state_and_shot_validation():
         pass
     else:
         raise AssertionError("Carrom shot toward the wrong side was accepted")
+
+
+def test_duo_carrom_initial_board_and_server_shot_validation():
+    state = _duo_carrom_initial_state()
+    assert len(state["coins"]) == 19
+    assert state["scores"] == [0, 0]
+    assert state["colors"] == ["white", "black"]
+    moved, pocketed, won = _duo_carrom_shot(state, 0, 180, 0, -12)
+    assert len(moved["coins"]) <= 19
+    assert len(moved["scores"]) == 2
+    assert not won
+
+    import pytest
+    for args in (
+        (0, 180, 0, 12),   # player one cannot shoot toward own baseline
+        (0, 400, 0, -12),  # invalid striker placement
+        (0, 180, 0, -30),  # excessive shot power
+        (2, 180, 0, -12),  # invalid player
+    ):
+        with pytest.raises(ValueError):
+            _duo_carrom_shot(state, *args)
