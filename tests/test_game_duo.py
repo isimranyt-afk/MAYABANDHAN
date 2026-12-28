@@ -41,6 +41,15 @@ def test_duo_timeout_deadline_is_authoritative_for_manual_finish():
     assert not _game_duo_timeout_expired({"status": "playing", "game": "unknown", "updated": 1.0}, now=999.0)
 
 
+def test_duo_invite_response_route_is_registered_to_request_handler():
+    from app.main import app
+    route = next(
+        route for route in app.routes
+        if getattr(route, "path", None) == "/api/games/duo/invites/{invite_id}/respond"
+    )
+    assert route.endpoint.__name__ == "game_duo_respond"
+
+
 def test_duo_invite_response_requires_explicit_boolean():
     assert _game_duo_invite_accept_value({"accept": True}) is True
     assert _game_duo_invite_accept_value({"accept": False}) is False
