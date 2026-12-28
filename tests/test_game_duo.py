@@ -221,13 +221,13 @@ def test_duo_ludo_entry_finish_and_three_sixes():
 
 
 def test_duo_ludo_capture_safe_squares_and_invalid_state():
-    state = {"positions": [0, 0], "six_run": [0, 0]}
+    state = {"positions": [0, 27], "six_run": [0, 0]}
     updated, captured, won, extra = _duo_ludo_roll(state, 0, 1)
     assert captured
     assert updated["positions"] == [1, -1]
     assert extra
 
-    safe_state = {"positions": [7, 0], "six_run": [0, 0]}
+    safe_state = {"positions": [7, 34], "six_run": [0, 0]}
     updated, captured, won, extra = _duo_ludo_roll(safe_state, 0, 1)
     assert not captured
     assert updated["positions"] == [8, 0]
