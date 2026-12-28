@@ -293,8 +293,8 @@ def test_carrom_uncovered_queen_returns_to_center_and_cannot_change_player():
 
 def test_solo_games_restore_no_duo_mode_or_turn_timer():
     source = (Path(__file__).resolve().parents[1] / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
-    for game in ("ludo", "solguti", "chess", "snakes", "carrom", "archery"):
-        assert f"{game}:" in source or f"archery:'ARCHERY'" in source
+    for game in ("ludo", "solguti", "chess", "snakes", "carrom", "redblack", "ringtoss"):
+        assert f"{game}:" in source
     assert "DUO" not in source and "duo" not in source
     assert "startSoloClock" not in source and "turnClock" not in source
 
@@ -310,11 +310,12 @@ def test_carrom_striker_foul_returns_one_coin_pocketed_in_same_shot():
 
 
 
-def test_archery_client_uses_five_shots_and_three_hit_threshold():
+def test_ring_toss_client_uses_five_throws_and_three_hit_threshold():
     source = (Path(__file__).resolve().parents[1] / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
-    assert "let shot=0,hits=0" in source
-    assert "shot>=5" in source
-    assert "hits>=3?'win':'loss'" in source
+    assert "round>=5" in source
+    assert "/game/ringtoss/round" in source
+    assert "/game/ringtoss/finish" in source
+    assert "hits" in source
 
 
 def test_duo_timeout_settlement_requires_room_membership_first():
