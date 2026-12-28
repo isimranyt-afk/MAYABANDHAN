@@ -233,6 +233,42 @@ const QUICK_GAME_DEFS={
   fairnewpeak:{title:{bn:"পাহাড়ের চূড়া",hi:"पहाड़ की चोटी",en:"Mountain Peak"},options:{bn:["🏔️ চূড়া ১","⛰️ চূড়া ২","🏔️ চূড়া ৩"],hi:["🏔️ चोटी १","⛰️ चोटी २","🏔️ चोटी ३"],en:["🏔️ Peak 1","⛰️ Peak 2","🏔️ Peak 3"]}},
   fairnewcarpet:{title:{bn:"জাদুর কার্পেট",hi:"जादुई कालीन",en:"Magic Carpet"},options:{bn:["🪄 কার্পেট ১","🪄 কার্পেট ২","🪄 কার্পেট ৩"],hi:["🪄 कालीन १","🪄 कालीन २","🪄 कालीन ३"],en:["🪄 Carpet 1","🪄 Carpet 2","🪄 Carpet 3"]}}
  };
+const QUICK_SCENES={
+ fairnewcolor:{character:'👩‍🎨',role:{bn:'রঙের শিল্পী',hi:'रंगों की कलाकार',en:'Color artist'},back:'🎨',mood:'paint'},
+ fairnewhand:{character:'🧙',role:{bn:'জাদুকর',hi:'जादूगर',en:'Magician'},back:'✨',mood:'magic'},
+ fairnewfruit:{character:'🧑‍🌾',role:{bn:'ফলচাষি',hi:'फल किसान',en:'Fruit farmer'},back:'🥭',mood:'orchard'},
+ fairnewwhiteball:{character:'🤹',role:{bn:'বল খেলোয়াড়',hi:'गेंद खिलाड़ी',en:'Ball performer'},back:'⚽',mood:'sport'},
+ fairnewsmallbig:{character:'👨‍🏫',role:{bn:'সংখ্যার শিক্ষক',hi:'संख्या शिक्षक',en:'Number teacher'},back:'🔢',mood:'class'},
+ fairnewdoor:{character:'🧝',role:{bn:'প্রাসাদের রক্ষক',hi:'महल का रक्षक',en:'Castle keeper'},back:'🏰',mood:'castle'},
+ fairnewpond:{character:'🧑‍🎣',role:{bn:'জেলে',hi:'मछुआरा',en:'Fisher'},back:'💧',mood:'pond'},
+ fairnewnest:{character:'🧒',role:{bn:'পাখির বন্ধু',hi:'पक्षियों का दोस्त',en:'Bird friend'},back:'🌳',mood:'forest'},
+ fairnewstop:{character:'🤖',role:{bn:'রোবট টাইমকিপার',hi:'रोबोट टाइमकीपर',en:'Robot timekeeper'},back:'⏱️',mood:'clock'},
+ fairnewsunrise:{character:'🧘',role:{bn:'সূর্যসাধক',hi:'सूर्य साधक',en:'Sun watcher'},back:'🌄',mood:'sunrise'},
+ fairnewmoon:{character:'👩‍🚀',role:{bn:'মহাকাশচারী',hi:'अंतरिक्ष यात्री',en:'Astronaut'},back:'🌙',mood:'space'},
+ fairnewbird:{character:'🧝‍♀️',role:{bn:'বনপরী',hi:'वन परी',en:'Forest fairy'},back:'🦋',mood:'woods'},
+ fairnewletter:{character:'📮',role:{bn:'ডাকপিয়ন',hi:'डाकिया',en:'Post carrier'},back:'✉️',mood:'post'},
+ fairnewrooster:{character:'👨‍🌾',role:{bn:'খামারি',hi:'किसान',en:'Farm keeper'},back:'🐓',mood:'farm'},
+ fairnewboat:{character:'🧔‍♂️',role:{bn:'নৌকার মাঝি',hi:'नाविक',en:'Boatman'},back:'🌊',mood:'river'},
+ fairnewrice:{character:'👩‍🌾',role:{bn:'কৃষাণি',hi:'किसान महिला',en:'Rice farmer'},back:'🌾',mood:'field'},
+ fairnewleaf:{character:'🧚',role:{bn:'পাতার পরী',hi:'पत्तों की परी',en:'Leaf fairy'},back:'🍃',mood:'garden'},
+ fairnewrain:{character:'🌂',role:{bn:'বৃষ্টির বন্ধু',hi:'बारिश का दोस्त',en:'Rain keeper'},back:'🌧️',mood:'rain'},
+ fairnewclock:{character:'🕰️',role:{bn:'ঘড়িওয়ালা',hi:'घड़ीसाज़',en:'Clock maker'},back:'🕒',mood:'workshop'},
+ fairnewkey:{character:'🗝️',role:{bn:'চাবির রক্ষক',hi:'चाबी का रक्षक',en:'Key keeper'},back:'🔐',mood:'treasure'},
+ fairnewshadow:{character:'🧛',role:{bn:'ছায়ার জাদুকর',hi:'परछाईं का जादूगर',en:'Shadow wizard'},back:'🌘',mood:'shadow'},
+ fairnewrhythm:{character:'💃',role:{bn:'নৃত্যশিল্পী',hi:'नर्तकी',en:'Dancer'},back:'🎶',mood:'dance'},
+ fairnewmoonlady:{character:'👵',role:{bn:'চাঁদের বুড়ি',hi:'चाँद की दादी',en:'Moon granny'},back:'🌌',mood:'moon'},
+ fairnewflower:{character:'🌺',role:{bn:'ফুলওয়ালি',hi:'फूलवाली',en:'Flower seller'},back:'🌷',mood:'flower'},
+ fairnewdoll:{character:'🧸',role:{bn:'খেলনা কারিগর',hi:'खिलौना कारीगर',en:'Toy maker'},back:'🎠',mood:'toy'},
+ fairnewshell:{character:'🧜‍♀️',role:{bn:'সমুদ্রকন্যা',hi:'जलपरी',en:'Mermaid'},back:'🐠',mood:'ocean'},
+ fairnewcloud:{character:'🧑‍🚀',role:{bn:'মেঘশিল্পী',hi:'बादल कलाकार',en:'Cloud artist'},back:'☁️',mood:'cloud'},
+ fairnewpath:{character:'🧭',role:{bn:'পথপ্রদর্শক',hi:'राह दिखाने वाला',en:'Path guide'},back:'🗺️',mood:'journey'},
+ fairnewpeak:{character:'🧗',role:{bn:'পর্বতারোহী',hi:'पर्वतारोही',en:'Mountaineer'},back:'🏔️',mood:'mountain'},
+ fairnewcarpet:{character:'🧞',role:{bn:'কার্পেটের জিন',hi:'कालीन का जिन्न',en:'Carpet genie'},back:'🪄',mood:'carpet'}
+};
+function quickSceneMarkup(key,lang,title,options){
+ const scene=QUICK_SCENES[key]||QUICK_SCENES.fairnewcolor,role=scene.role[lang]||scene.role.bn;
+ return '<section class="fair-character-stage fair-scene-'+key+'" id="fairCharacterStage" style="--scene-index:1"><div class="fair-scene-sky"><span class="fair-scene-symbol">'+scene.back+'</span><i></i><i></i><i></i></div><div class="fair-character-figure"><span class="fair-character-avatar">'+scene.character+'</span><span class="fair-character-role">'+role+'</span><span class="fair-character-arm" aria-hidden="true">🤚</span></div><div class="fair-character-prompt">'+title+'</div><div class="fair-hand-action" aria-hidden="true"><span class="fair-hand-orbit">✦</span><span class="fair-hand-palm">🖐️</span><span class="fair-hand-shadow"></span></div><div class="fair-stage-hint">'+(lang==='en'?'Watch the character, then choose one':lang==='hi'?'किरदार को देखें, फिर एक विकल्प चुनें':'ক্যারেক্টারটির নড়াচড়া দেখো, তারপর একটি বেছে নাও')+'</div></section>'+picks(options,'fair-pick-grid fair-quick-picks fair-scene-options');
+}
 function fairMiniGame(){
  const FAIR_API_BASE='/api/quiz/';
  const lang=(()=>{const v=localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(v)?v:'bn'})();
@@ -253,7 +289,7 @@ function fairMiniGame(){
  let markup=scoreMarkup+'<div class="maya-game-status" id="fairStatus">'+tr('choose')+'</div>'+spin;
  const btn=(id,label)=>'<button type="button" class="maya-game-action fair-main-btn" id="'+id+'">'+label+'</button>';
  const picks=(arr,cls='fair-pick-grid')=>'<div class="'+cls+'">'+arr.map((a,i)=>'<button type="button" class="fair-pick" data-fair-choice="'+i+'">'+a+'</button>').join('')+'</div>';
- if(QUICK_GAME_DEFS[gameKey]){const opts=QUICK_GAME_DEFS[gameKey].options[lang]||QUICK_GAME_DEFS[gameKey].options.bn;markup+='<p class="maya-game-note">'+tr('choose')+'</p>'+picks(opts,'fair-pick-grid fair-quick-picks')}
+ if(QUICK_GAME_DEFS[gameKey]){const opts=QUICK_GAME_DEFS[gameKey].options[lang]||QUICK_GAME_DEFS[gameKey].options.bn;markup+=quickSceneMarkup(gameKey,lang,title,opts)}
  else if(gameKey==='fairwheel') markup+='<div class="fair-wheel" id="fairWheel"><div class="fair-wheel-labels">'+[0,10,20,50,0,100,5,0].map((v,i)=>'<span style="transform:rotate('+(i*45)+'deg) translateY(-94px) rotate('+(-i*45)+'deg)">'+v+'</span>').join('')+'</div><div class="fair-wheel-hub">MAYA</div></div>'+btn('fairSpin',tr('spin'));
  else if(gameKey==='fairpaan') markup+='<div class="fair-pots"><button type="button" data-fair-choice="0" class="fair-pot"><span class="fair-pot-lid">🍃</span><b>'+tr('pot1')+'</b></button><button type="button" data-fair-choice="1" class="fair-pot"><span class="fair-pot-lid">🍃</span><b>'+tr('pot2')+'</b></button></div><p class="maya-game-note">'+tr('paanInstruction')+'</p>';
  else if(gameKey==='faircups') markup+='<p class="maya-game-note">'+tr('cupInstruction')+'</p><div class="fair-cups">'+[1,2,3].map((n,i)=>'<button type="button" class="fair-cup" data-fair-choice="'+i+'"><span>🥤</span><b>'+tr('cup')+' '+n+'</b></button>').join('')+'</div>';
@@ -305,12 +341,15 @@ function fairMiniGame(){
    const quick=!!QUICK_GAME_DEFS[gameKey];
    const d=await api(FAIR_API_BASE+encodeURIComponent(uid())+(quick?'/game/fair/quick-play':'/game/fair/play'),{match_id:matchId,game:gameKey,choice:pick});
    if(quick){
-    const buttons=$all('#mayaGameBody [data-fair-choice]');
-    buttons[Number(pick)]?.classList.add('quick-choice-picked');
-    statusBox.textContent=lang==='en'?'Your choice is locked. Revealing the winning option…':lang==='hi'?'आपकी पसंद तय है। सही विकल्प दिखाया जा रहा है…':'তোমার পছন্দ লক হয়েছে। এবার জেতার অপশন দেখানো হচ্ছে…';
-    await wait(360);
-    buttons[Number(d.winning_choice)]?.classList.add('quick-choice-reveal');
-    await wait(900);
+    const stage=$('#fairCharacterStage'),buttons=$all('#mayaGameBody [data-fair-choice]');
+    const picked=Number(pick),winner=Number(d.winning_choice);
+    buttons[picked]?.classList.add('quick-choice-picked');
+    if(stage){stage.style.setProperty('--scene-index',String(picked+1));stage.classList.add('fair-hand-reach');}
+    statusBox.textContent=lang==='en'?'Choice locked. The character is reaching for the reveal…':lang==='hi'?'चुनाव तय है। किरदार विकल्प उठाने जा रहा है…':'পছন্দ লক হয়েছে। ক্যারেক্টারটি এবার অপশন তুলছে…';
+    await wait(620);
+    if(stage){stage.style.setProperty('--scene-index',String(winner+1));stage.classList.remove('fair-hand-reach');stage.classList.add('fair-hand-lift');}
+    buttons[winner]?.classList.add('quick-choice-reveal');
+    await wait(1150);
    }
    const scene=$('#mayaGameBody');scene.classList.add('fair-playing-'+gameKey);
    if(gameKey==='fairring'){const icon=$('#mayaGameBody .fair-hero-icon');if(icon){icon.classList.add('ring-throwing');icon.textContent='🪃';await wait(850);icon.textContent=d.caught?'🎯':'💨';icon.classList.add(d.caught?'scene-success':'scene-miss')}}
