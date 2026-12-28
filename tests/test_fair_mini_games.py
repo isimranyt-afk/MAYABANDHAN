@@ -20,6 +20,17 @@ def client(monkeypatch):
         ("faircups", 0, "ball_index"),
         ("fairbox", 4, "box"),
         ("fairdice", 6, "rolled"),
+        ("fairlucky7", 0, "winning"),
+        ("fairring", "throw", "caught"),
+        ("fairbamboo", 0, "values"),
+        ("fairchicken", 0, "chicken_cage"),
+        ("fairpot", 0, "value"),
+        ("faircowrie", 0, "side"),
+        ("fairhand", "draw", "ticket_points"),
+        ("fairhorse", 0, "winner"),
+        ("fairfishing", "cast", "fish"),
+        ("faircard", 0, "color"),
+        ("fairlottery", 1, "number"),
     ],
 )
 def test_fair_mini_game_result_is_server_settled_once(client, game, choice, required_key):
@@ -65,7 +76,7 @@ def test_fair_mini_game_frontend_has_touch_buttons_and_loading_spinner():
     js = (root / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
     html = (root / "app" / "static" / "index.html").read_text(encoding="utf-8")
     css = (root / "app" / "static" / "style.css").read_text(encoding="utf-8")
-    for game in ("fairwheel", "fairpaan", "faircups", "fairbox", "fairdice"):
+    for game in ("fairwheel", "fairpaan", "faircups", "fairbox", "fairdice", "fairlucky7", "fairring", "fairbamboo", "fairchicken", "fairpot", "faircowrie", "fairhand", "fairhorse", "fairfishing", "faircard", "fairlottery"):
         assert f'data-maya-game="{game}"' in html
     assert "/game/fair/play" in js
     assert "fairSpinner" in js
