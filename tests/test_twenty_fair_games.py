@@ -40,3 +40,33 @@ def test_new_games_keep_three_choices_and_expected_point_values():
     assert "options:{bn:" in js and ",hi:" in js and ",en:" in js
     assert "fetch(path" in js
     assert "game/fair/quick-play" in js
+
+
+def test_fair_games_never_fall_back_to_ludo_and_each_quick_game_uses_fair_renderer():
+    js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    page = (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8")
+    render = js[js.index("function renderGame()"):js.index("function status(t)")]
+    assert "if(QUICK_GAME_DEFS[gameKey]){fairMiniGame();return;}" in render
+    assert "const renderer=renderers[gameKey]" in render
+    assert "||ludo" not in render
+    for key in ["fairnewshadow", "fairnewrhythm", "fairnewmoonlady", "fairnewflower",
+                "fairnewdoll", "fairnewshell", "fairnewcloud", "fairnewpath",
+                "fairnewpeak", "fairnewcarpet"]:
+        assert key in js
+        assert f'data-maya-game="{key}"' in page
+
+
+def test_quick_game_reveals_server_winner_after_one_choice_and_disables_inputs():
+    js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    assert "statusBox.textContent=lang==='en'?'Your choice is locked." in js
+    assert "buttons[Number(d.winning_choice)]?.classList.add('quick-choice-reveal')" in js
+    assert "setBusy(true)" in js
+    assert "game/fair/quick-play" in js
+
+
+def test_ten_additional_games_are_server_allowed_and_scored():
+    source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+    for key in ["fairnewshadow", "fairnewrhythm", "fairnewmoonlady", "fairnewflower",
+                "fairnewdoll", "fairnewshell", "fairnewcloud", "fairnewpath",
+                "fairnewpeak", "fairnewcarpet"]:
+        assert f"'{key}'" in source
