@@ -7853,7 +7853,9 @@ def _quiz_verified_map(c):
 def get_quiz_questions(user_id:str,request:Request):
     require_user(request,user_id)
     lang=request.query_params.get('language','en');lang=lang if lang in ('bn','hi','en') else 'en'
-    c=db();_ensure_quiz_schema(c);_sync_quiz_season_badges(c);cycle,remaining=_quiz_cycle()
+    c=db();_ensure_quiz_schema(c);_sync_quiz_season_badges(c)
+    daily_free=_quiz_daily_free_answer_usage(c,user_id)
+    cycle,remaining=_quiz_cycle()
     chosen_ids=_quiz_round_question_ids(c,cycle)
     if not chosen_ids:
         month_key=_quiz_month_key()
@@ -7873,7 +7875,6 @@ def get_quiz_questions(user_id:str,request:Request):
     row_map={str(x['id']):x for x in rows}
     ordered=[row_map[qid] for qid in chosen_ids if qid in row_map]
     score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
-    daily_free=_quiz_daily_free_answer_usage(c,user_id)
     answers=c.execute('SELECT question_id,choice,correct FROM quiz_answers WHERE user_id=? AND cycle_id=?',(user_id,cycle)).fetchall()
     answer_map={x['question_id']:x for x in answers}
     langcol={'bn':('text_bn','options_bn'),'hi':('text_hi','options_hi'),'en':('text_en','options_en')}[lang]
