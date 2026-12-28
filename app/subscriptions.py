@@ -146,14 +146,42 @@ def _activate(c, uid, plan_id, days, source, source_id):
     if claim.rowcount != 1:
         existing = c.execute("SELECT expires_at FROM subscriptions WHERE user_id=?", (uid,)).fetchone()
         return float(existing["expires_at"] or 0) if existing else None
-    old = c.execute("SELECT expires_at FROM subscriptions WHERE user_id=?", (uid,)).fetchone()
-    start = max(now, float(old["expires_at"])) if old and float(old["expires_at"] or 0) > now else now
+
+    old = c.execute("SELECT plan_id,started_at,expires_at,source FROM subscriptions WHERE user_id=?", (uid,)).fetchone()
+    old_active = bool(old and float(old["expires_at"] or 0) > now)
+    if str(plan_id).startswith("pro_"):
+        # Preserve the remaining Normal entitlement before switching the active row to Pro.
+        if old_active and not str(old["plan_id"] or "").startswith("pro_"):
+            c.execute("""INSERT INTO subscription_pro_backups(user_id,plan_id,started_at,expires_at,source)
+                VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO NOTHING""",
+                (uid, old["plan_id"], old["started_at"], old["expires_at"], old["source"]))
+        elif not old_active:
+            c.execute("DELETE FROM subscription_pro_backups WHERE user_id=?", (uid,))
+    start = max(now, float(old["expires_at"])) if old_active else now
     expiry = start + int(days) * 86400
     c.execute("""INSERT INTO subscriptions(user_id,plan_id,started_at,expires_at,source)
         VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
         plan_id=excluded.plan_id,started_at=excluded.started_at,expires_at=excluded.expires_at,source=excluded.source""",
         (uid, plan_id, start, expiry, source))
     return expiry
+
+
+def _cancel_pro_subscription(c, uid, now=None):
+    """Cancel Pro and restore any still-valid Normal time that was active before Pro."""
+    stamp = time.time() if now is None else float(now)
+    current = c.execute("SELECT plan_id FROM subscriptions WHERE user_id=?", (uid,)).fetchone()
+    if not current or not str(current["plan_id"] or "").startswith("pro_"):
+        return False
+    backup = c.execute("""SELECT plan_id,started_at,expires_at,source
+        FROM subscription_pro_backups WHERE user_id=?""", (uid,)).fetchone()
+    if backup and float(backup["expires_at"] or 0) > stamp:
+        c.execute("""UPDATE subscriptions SET plan_id=?,started_at=?,expires_at=?,source=?
+            WHERE user_id=?""",
+            (backup["plan_id"], backup["started_at"], backup["expires_at"], backup["source"], uid))
+    else:
+        c.execute("DELETE FROM subscriptions WHERE user_id=?", (uid,))
+    c.execute("DELETE FROM subscription_pro_backups WHERE user_id=?", (uid,))
+    return True
 
 
 def public_subscription_state(c, user_id, now=None):
@@ -202,6 +230,9 @@ def init_schema(db):
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_sessions (
         user_id TEXT PRIMARY KEY, last_activity REAL NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS subscriptions (
+        user_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at REAL NOT NULL,
+        expires_at REAL NOT NULL, source TEXT NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS subscription_pro_backups (
         user_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at REAL NOT NULL,
         expires_at REAL NOT NULL, source TEXT NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_payments (
@@ -734,11 +765,9 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
         require_admin(request)
         c = db()
         resolved_user_id = resolve_admin_user_id(user_id)
-        row = c.execute("SELECT plan_id FROM subscriptions WHERE user_id=?", (resolved_user_id,)).fetchone() if resolved_user_id else None
-        if not row or not str(row["plan_id"] or "").startswith("pro_"):
+        if not resolved_user_id or not _cancel_pro_subscription(c, resolved_user_id):
             c.close()
             raise HTTPException(404, "Active Pro subscription পাওয়া যায়নি")
-        c.execute("DELETE FROM subscriptions WHERE user_id=?", (resolved_user_id,))
         now = time.time()
         c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
             VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
