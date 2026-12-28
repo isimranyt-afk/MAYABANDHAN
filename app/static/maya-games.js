@@ -202,6 +202,7 @@ function startSoloClock(){
  const timer=document.createElement('div');timer.id='mayaTurnClock';timer.className='maya-game-status';timer.setAttribute('aria-live','polite');statusEl.insertAdjacentElement('afterend',timer);
  let timedSide='',timedStatus='';
  const turnSide=()=>{const v=(statusEl.textContent||'').toLowerCase();
+  if(/your turn (is )?skipped|your turn was skipped/.test(v))return 'computer';
   if(/\byou\b|your (first )?move|your turn|your move|you play first|you rolled|great capture|capture again|roll again|you pocketed/.test(v))return 'you';
   if(/computer|opponent|bot/.test(v))return 'computer';
   return '';
