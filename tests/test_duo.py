@@ -118,3 +118,65 @@ def test_duo_invite_accept_room_sync_and_alternating_turns(monkeypatch):
             c.close()
         one.close()
         two.close()
+
+
+
+def test_duo_quick_match_pairs_two_online_players_without_invites(monkeypatch):
+    import uuid
+    import time
+    from fastapi.testclient import TestClient
+    import app.main as main
+
+    monkeypatch.setenv("AUTH_SECRET", "ci-duo-secret-value-at-least-32-bytes-long")
+    token = uuid.uuid4().hex
+    identity_one = f"quick-one-{token}@example.com"
+    identity_two = f"quick-two-{token}@example.com"
+    one = TestClient(main.app, base_url="https://testserver")
+    two = TestClient(main.app, base_url="https://testserver")
+    user_one = user_two = room_id = None
+    try:
+        user_one = _register_test_account(one, identity_one)
+        user_two = _register_test_account(two, identity_two)
+        c = main.db()
+        now = time.time()
+        c.execute("INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen", (user_one, now))
+        c.execute("INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen", (user_two, now))
+        c.commit()
+        c.close()
+
+        waiting = one.post("/api/games/duo/quick-match", json={"game": "snakes"})
+        assert waiting.status_code == 200, waiting.text
+        assert waiting.json()["status"] == "waiting"
+
+        matched = two.post("/api/games/duo/quick-match", json={"game": "snakes"})
+        assert matched.status_code == 200, matched.text
+        assert matched.json()["status"] == "matched"
+        room_id = matched.json()["room_id"]
+
+        first_poll = one.post("/api/games/duo/quick-match", json={"game": "snakes"})
+        assert first_poll.status_code == 200, first_poll.text
+        assert first_poll.json()["status"] == "matched"
+        assert first_poll.json()["room_id"] == room_id
+
+        room_one = one.get(f"/api/games/duo/rooms/{room_id}")
+        room_two = two.get(f"/api/games/duo/rooms/{room_id}")
+        assert room_one.status_code == room_two.status_code == 200
+        assert room_one.json()["room"]["status"] == "playing"
+        assert room_one.json()["room"]["player_one"] == user_one
+        assert room_one.json()["room"]["player_two"] == user_two
+        assert room_two.json()["room"]["id"] == room_id
+    finally:
+        c = main.db()
+        if room_id:
+            c.execute("DELETE FROM game_duo_rooms WHERE id=?", (room_id,))
+        if user_one and user_two:
+            c.execute("DELETE FROM game_duo_queue WHERE user_id IN (?,?)", (user_one, user_two))
+            c.execute("DELETE FROM live_presence WHERE user_id IN (?,?)", (user_one, user_two))
+            c.execute("DELETE FROM auth_accounts WHERE user_id IN (?,?)", (user_one, user_two))
+            c.execute("DELETE FROM users WHERE id IN (?,?)", (user_one, user_two))
+        for identity in (identity_one, identity_two):
+            c.execute("DELETE FROM auth_attempts WHERE identity=?", (identity,))
+        c.commit()
+        c.close()
+        one.close()
+        two.close()
