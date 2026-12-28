@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
     private String pendingLanguage = "bn";
     private boolean waitingForPermission = false;
     private static final int AUDIO_PERMISSION_REQUEST = 731;
-    private static final String DEFAULT_URL = "https://mayabandhan.onrender.com";
+    private static final String DEFAULT_URL = "https://mayabandhan.onrender.com/?source=pwa";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -129,8 +129,12 @@ public class MainActivity extends Activity {
             askServerUrl();
             return;
         }
-        prefs.edit().putString("url", url.replaceAll("/+$", "")).apply();
-        web.loadUrl(prefs.getString("url", url.replaceAll("/+$", "")));
+        // Native Android WebView should enter the installed-app experience, not the browser install gate.
+        if (!url.matches(".*[?&]source=pwa(?:&.*)?$")) {
+            url = url + (url.contains("?") ? "&" : "?") + "source=pwa";
+        }
+        prefs.edit().putString("url", url).apply();
+        web.loadUrl(url);
     }
 
     private void askServerUrl() {
