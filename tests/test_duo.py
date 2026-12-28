@@ -106,6 +106,9 @@ def test_duo_invite_accept_room_sync_and_alternating_turns(monkeypatch):
                 c.execute("DELETE FROM friends WHERE (user_id=? AND friend_id=?) OR (user_id=? AND friend_id=?)", (user_one, user_two, user_two, user_one))
             for uid in (user_one, user_two):
                 if uid:
+                    c.execute("DELETE FROM notifications WHERE user_id=? AND unique_key LIKE 'game-invite%'", (uid,))
+            for uid in (user_one, user_two):
+                if uid:
                     c.execute("DELETE FROM live_presence WHERE user_id=?", (uid,))
                     c.execute("DELETE FROM auth_accounts WHERE user_id=?", (uid,))
                     c.execute("DELETE FROM users WHERE id=?", (uid,))
