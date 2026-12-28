@@ -475,18 +475,45 @@ def _game_duo_turn_seconds(game):
         return 30
     return 10 if game in _GAME_KEYS else None
 
-def _valid_duo_chess_state(state):
-    """Reject malformed/oversized chess snapshots before storing shared room state."""
+def _valid_duo_chess_state(state, version=None):
+    """Reject malformed chess snapshots before storing shared room state."""
     if not isinstance(state,dict):
         return False
     fen=state.get('fen')
     history=state.get('history')
-    if not isinstance(fen,str) or len(fen)>128 or not isinstance(history,list) or len(history)>500:
+    if not isinstance(fen,str) or len(fen)>128 or not isinstance(history,list) or not history or len(history)>500:
         return False
     fields=fen.split()
-    if len(fields)!=6 or fields[1] not in ('w','b') or fields[2]=='': 
+    if len(fields)!=6 or fields[1] not in ('w','b'):
+        return False
+    ranks=fields[0].split('/')
+    if len(ranks)!=8:
+        return False
+    for rank in ranks:
+        width=0
+        for char in rank:
+            if char in '12345678':
+                width+=int(char)
+            elif char in 'pnbrqkPNBRQK':
+                width+=1
+            else:
+                return False
+        if width!=8:
+            return False
+    if sum(rank.count('K') for rank in ranks)!=1 or sum(rank.count('k') for rank in ranks)!=1:
+        return False
+    if fields[2]!='-' and any(ch not in 'KQkq' for ch in fields[2]):
+        return False
+    if fields[3]!='-' and (len(fields[3])!=2 or fields[3][0] not in 'abcdefgh' or fields[3][1] not in '36'):
+        return False
+    try:
+        if int(fields[4])<0 or int(fields[5])<1:
+            return False
+    except (TypeError,ValueError):
         return False
     if not all(isinstance(move,str) and 0<len(move)<=16 for move in history):
+        return False
+    if version is not None and len(history)!=version+1:
         return False
     return True
 
@@ -608,7 +635,7 @@ async def game_duo_update_state(room_id:str,request:Request):
     except Exception: raise HTTPException(400,'Invalid state')
     state=data.get('state');version=data.get('version')
     if not isinstance(state,dict) or len(json.dumps(state))>120000 or not isinstance(version,int) or version<0: raise HTTPException(400,'Invalid state')
-    if state.get('game') not in (None,'chess') or (state.get('fen') is not None and not _valid_duo_chess_state(state)): raise HTTPException(400,'Invalid chess state')
+    if state.get('game') not in (None,'chess') or (state.get('fen') is not None and not _valid_duo_chess_state(state,version)): raise HTTPException(400,'Invalid chess state')
     _settle_duo_timeout(room_id)
     now=time.time();c=db();r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
     if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
