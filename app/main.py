@@ -856,7 +856,7 @@ def _duo_carrom_shot(state,player_index,striker_x,vx,vy):
     objects=[{'x':float(o['x']),'y':float(o['y']),'vx':0.0,'vy':0.0,'r':9.0 if o['c']=='red' else 8.0,'c':o['c']} for o in coins]
     striker={'x':float(striker_x),'y':310.0 if player_index==0 else 50.0,'vx':float(vx),'vy':float(vy),'r':13.0,'c':'striker'}
     pockets=[(18,18),(342,18),(18,342),(342,342)]
-    score=list(scores);pocketed=False;shot_pocketed=[];red_pocketed=False
+    score=list(scores);pocketed=False;shot_pocketed=[];red_pocketed=False;striker_foul=False
     for _ in range(2500):
         moving=False
         all_objects=[striker]+objects
@@ -894,6 +894,7 @@ def _duo_carrom_shot(state,player_index,striker_x,vx,vy):
                 coin.update({'x':180.0,'y':180.0,'vx':0.0,'vy':0.0});remaining.append(coin)
         objects=remaining
         if any(math.hypot(striker['x']-px,striker['y']-py)<36 for px,py in pockets):
+            striker_foul=True
             score[player_index]=max(0,score[player_index]-1);pocketed=False
             # A striker foul cancels this turn's scoring and returns a coin.
             if shot_pocketed:
@@ -904,20 +905,20 @@ def _duo_carrom_shot(state,player_index,striker_x,vx,vy):
                 red_pocketed=False
                 queen_pending=None
             striker.update({'x':float(striker_x),'y':310.0 if player_index==0 else 50.0,'vx':0.0,'vy':0.0})
-        else:
-            if queen_pending is not None:
-                if shot_pocketed:
-                    score[player_index]=min(9,score[player_index]+1)
-                    pocketed=True
-                else:
-                    objects.append({'x':180.0,'y':180.0,'vx':0.0,'vy':0.0,'r':9.0,'c':'red'})
-                queen_pending=None
-            if red_pocketed:
-                if shot_pocketed:
-                    score[player_index]=min(9,score[player_index]+1)
-                else:
-                    queen_pending=player_index
-                    pocketed=True
+    if not striker_foul:
+        if queen_pending is not None:
+            if shot_pocketed:
+                score[player_index]=min(9,score[player_index]+1)
+                pocketed=True
+            else:
+                objects.append({'x':180.0,'y':180.0,'vx':0.0,'vy':0.0,'r':9.0,'c':'red'})
+            queen_pending=None
+        if red_pocketed:
+            if shot_pocketed:
+                score[player_index]=min(9,score[player_index]+1)
+            else:
+                queen_pending=player_index
+                pocketed=True
     new_state={'coins':[{'x':round(o['x'],3),'y':round(o['y'],3),'c':o['c']} for o in objects],
                'scores':score,'colors':colors,'striker_x':180.0,'queen_pending':queen_pending}
     return new_state,pocketed,score[player_index]>=9
