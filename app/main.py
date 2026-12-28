@@ -560,10 +560,13 @@ def game_duo_friends(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     now=time.time();c=db()
-    rows=c.execute("""SELECT u.id,u.name,p.last_seen FROM friends f
-      JOIN users u ON u.id=f.friend_id JOIN auth_accounts a ON a.user_id=u.id
-      LEFT JOIN live_presence p ON p.user_id=u.id
-      WHERE f.user_id=? AND p.last_seen>? ORDER BY u.name COLLATE NOCASE""",(me,now-90)).fetchall()
+    # Match Live Chat's All directory: any registered account with fresh
+    # presence can receive a DUO invite, whether or not they are friends.
+    rows=c.execute("""SELECT u.id,u.name,p.last_seen FROM users u
+      JOIN auth_accounts a ON a.user_id=u.id
+      JOIN live_presence p ON p.user_id=u.id
+      WHERE u.id<>? AND u.id<>? AND p.last_seen>?
+      ORDER BY u.name COLLATE NOCASE""",(me,OFFICIAL_LIVE_ID,now-90)).fetchall()
     result=[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':True} for r in rows]
     c.close();return {'friends':result}
 

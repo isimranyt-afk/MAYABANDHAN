@@ -374,10 +374,6 @@ def test_duo_invitation_and_two_player_snakes_turns_end_to_end(monkeypatch):
         (receiver, "test", now),
     )
     connection.execute(
-        "INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?)",
-        (sender, receiver, now),
-    )
-    connection.execute(
         "INSERT INTO live_presence(user_id,last_seen) VALUES(?,?)",
         (receiver, now),
     )
@@ -394,6 +390,11 @@ def test_duo_invitation_and_two_player_snakes_turns_end_to_end(monkeypatch):
     invite_id = None
     room_id = None
     try:
+        # Live Chat All online users are inviteable without a friendship.
+        directory = client.get("/api/games/duo/friends", headers=sender_headers)
+        assert directory.status_code == 200, directory.text
+        assert any(item["id"] == receiver for item in directory.json()["friends"])
+
         sent = client.post(
             "/api/games/duo/invite",
             headers=sender_headers,
