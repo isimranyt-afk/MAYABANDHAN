@@ -762,6 +762,39 @@ def _duo_solguti_apply(state,side,source,target):
     return {'board':updated,'chain_from':target if more else None},captured is not None,more,winner
 
 
+DUO_LUDO_SAFE={0,8,13,21,26,34,39,47}
+
+
+def _duo_ludo_roll(state, player_index, roll):
+    if not isinstance(state,dict): state={}
+    positions=state.get('positions',[-1,-1])
+    six_run=state.get('six_run',[0,0])
+    if not isinstance(positions,list) or len(positions)!=2 or any(type(x) is not int or x< -1 or x>58 for x in positions):
+        raise ValueError('Invalid Ludo positions')
+    if not isinstance(six_run,list) or len(six_run)!=2 or any(type(x) is not int or x<0 or x>2 for x in six_run):
+        raise ValueError('Invalid Ludo six counter')
+    if player_index not in (0,1) or type(roll) is not int or not 1<=roll<=6:
+        raise ValueError('Invalid Ludo turn')
+    updated=list(positions);runs=list(six_run)
+    runs[player_index]=runs[player_index]+1 if roll==6 else 0
+    if runs[player_index]>=3:
+        runs[player_index]=0
+        return {'positions':updated,'six_run':runs},False,False,False
+    old=updated[player_index]
+    if old<0: updated[player_index]=roll-1
+    elif old+roll<=58: updated[player_index]=old+roll
+    captured=False
+    if 0<=updated[player_index]<52:
+        cell=((0 if player_index==0 else 26)+updated[player_index])%52
+        if cell not in DUO_LUDO_SAFE:
+            other=1-player_index;other_pos=updated[other]
+            other_cell=((26 if other==1 else 0)+other_pos)%52 if 0<=other_pos<52 else -1
+            if other_cell==cell: updated[other]=-1;captured=True
+    won=updated[player_index]==58
+    extra=roll==6 or captured
+    return {'positions':updated,'six_run':runs},captured,won,extra
+
+
 DUO_SNAKES_JUMPS={3:22,5:8,11:26,20:29,27:1,21:9,17:4,19:7,24:16,32:30,34:12,36:44,48:26,52:71,57:40,62:19,65:85,70:50,75:95,78:58,84:96,91:72,97:78}
 
 
