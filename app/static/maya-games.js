@@ -45,6 +45,7 @@ async function openRoom(roomId){
   if(r.game==='snakes'){await openDuoSnakes(roomId,r);return}
   if(r.game==='ludo'){await openDuoLudo(roomId,r);return}
   if(r.game==='carrom'){await openDuoCarrom(roomId,r);return}
+  if(r.game==='carrom'){await openDuoCarrom(roomId,r);return}
   if(r.game==='solguti'){await openDuoSolguti(roomId,r);return}
   if(r.game==='ludo'){await openDuoLudo(roomId,r);return}
   const safeName=v=>String(v||'Player').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
@@ -182,7 +183,25 @@ async function openDuoLudo(roomId,initial){
  draw();paint();poll=setInterval(async()=>{if(closed||ensure().hidden){clearInterval(poll);return}try{const latest=(await getApi(endpoint)).room;if(Number(latest.version)!==version||latest.status!==room.status||latest.turn_user!==room.turn_user){room=latest;version=Number(latest.version);draw()}else room=latest;paint()}catch(e){status.textContent='সংযোগ পুনরায় স্থাপনের চেষ্টা চলছে…'}},1000);
 }
  
-async function openDuoChess(roomId,initial){
+async function openDuoCarrom(roomId,initial){
+ const me=uid(),endpoint='/api/games/duo/rooms/'+encodeURIComponent(roomId);
+ let room=initial,version=Number(initial.version||0),busy=false,closed=false,poll=null,drag=null;
+ const canvas=document.createElement('canvas');canvas.width=360;canvas.height=360;canvas.style='width:min(88vw,360px);aspect-ratio:1;border:10px solid #9b6e3c;border-radius:18px;background:#d9b77e;touch-action:none';
+ $('#mayaGameBody').innerHTML='<div id="mayaDuoCarromStatus" class="maya-game-status">Carrom DUO</div><div id="mayaDuoCarromClock" class="maya-game-status">⏱️ প্রস্তুত হচ্ছে…</div><div class="maya-game-score" id="mayaDuoCarromScore"></div><div id="mayaDuoCarromCanvas"></div><label class="maya-carrom-position">Striker position <input id="mayaDuoCarromPosition" type="range" min="48" max="312" value="180"></label><button id="mayaDuoCarromStart" class="maya-game-action">গেম শুরু করুন</button><p class="maya-game-note">স্ট্রাইকার থেকে পিছনে টেনে ছেড়ে শট দিন। নিজের ৯টি কয়েন আগে পকেট করুন।</p>';
+ $('#mayaDuoCarromCanvas').append(canvas);
+ const ctx=canvas.getContext('2d'),status=$('#mayaDuoCarromStatus'),clock=$('#mayaDuoCarromClock'),slider=$('#mayaDuoCarromPosition'),start=$('#mayaDuoCarromStart');
+ const mine=()=>room.turn_user===me,player=()=>room.player_one===me?0:1;
+ function draw(){const st=room.state||{},coins=st.coins||[],scores=st.scores||[0,0],colors=st.colors||['white','black'];ctx.clearRect(0,0,360,360);ctx.fillStyle='#d9b77e';ctx.fillRect(0,0,360,360);ctx.strokeStyle='#80552f';ctx.lineWidth=3;ctx.strokeRect(30,30,300,300);ctx.strokeRect(53,53,254,254);ctx.beginPath();ctx.arc(180,180,38,0,Math.PI*2);ctx.stroke();[[18,18],[342,18],[18,342],[342,342]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,15,0,Math.PI*2);ctx.fillStyle='#35251b';ctx.fill()});coins.forEach(o=>{ctx.beginPath();ctx.arc(o.x,o.y,9,0,Math.PI*2);ctx.fillStyle=o.c==='white'?'#fffaf0':o.c==='black'?'#20232a':'#d92736';ctx.fill();ctx.strokeStyle='#6d5237';ctx.stroke()});const y=player()===0?310:50,x=Number(slider.value||st.striker_x||180);ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fillStyle=colors[player()]==='white'?'#fffaf0':'#20232a';ctx.fill();ctx.strokeStyle='#e7c66e';ctx.lineWidth=3;ctx.stroke();if(drag){const dx=x-drag.x,dy=y-drag.y;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx*2,y+dy*2);ctx.strokeStyle='#fff2bd';ctx.lineWidth=4;ctx.stroke()}$('#mayaDuoCarromScore').textContent=(room.player_one_name||'Player 1')+' ('+colors[0]+') '+scores[0]+'/9 · '+(room.player_two_name||'Player 2')+' ('+colors[1]+') '+scores[1]+'/9';}
+ function paint(){if(room.status==='finished'){closed=true;clearInterval(poll);duoRoomPlaying=false;status.textContent=room.winner_id===me?'🏆 আপনি জিতেছেন!':'গেম শেষ হয়েছে';start.remove();return}if(room.status==='lobby'){status.textContent='দুজন প্রস্তুত হলে গেম শুরু করুন।';clock.textContent='⏱️ চালের অপেক্ষায়';return}start.remove();duoRoomPlaying=true;clock.textContent='⏱️ '+(mine()?'আপনার চাল: ':'বন্ধুর চাল: ')+(Number(room.turn_remaining)||0)+'s';status.textContent=mine()?'আপনার চাল—স্ট্রাইকার টেনে শট দিন।':'বন্ধুর শট চলছে…'}
+ start.onclick=async()=>{start.disabled=true;try{await api(endpoint+'/start',{});room=(await getApi(endpoint)).room;version=Number(room.version);draw();paint()}catch(e){start.disabled=false;status.textContent=e.message}};
+ function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*360/r.width,y:(e.clientY-r.top)*360/r.height}}
+ slider.oninput=()=>{if(mine()&&room.status==='playing'&&!busy)draw()};
+ canvas.onpointerdown=e=>{if(!mine()||room.status!=='playing'||busy)return;const p=point(e),y=player()===0?310:50,x=Number(slider.value||room.state?.striker_x||180);if(Math.hypot(p.x-x,p.y-y)<48){drag=p;canvas.setPointerCapture(e.pointerId);draw()}};
+ canvas.onpointermove=e=>{if(drag){drag=point(e);draw()}};
+ canvas.onpointerup=async()=>{if(!drag||busy)return;const x=Number(slider.value||room.state?.striker_x||180),y=player()===0?310:50,dx=x-drag.x,dy=y-drag.y;drag=null;const d=Math.hypot(dx,dy),scale=Math.min(18,d*.18)/(d||1),vx=dx*scale,vy=dy*scale;if(d<6){draw();return}busy=true;status.textContent='শট সার্ভারে যাচাই হচ্ছে…';try{const out=await api(endpoint+'/move',{version,striker_x:x,vx,vy});room.state=out.state;version=Number(out.version);room.version=version;room.turn_user=out.turn_user;room.status=out.status;room.winner_id=out.winner_id;room.turn_remaining=out.status==='playing'?10:null;draw();paint()}catch(e){status.textContent=e.message;try{room=(await getApi(endpoint)).room;version=Number(room.version);draw();paint()}catch(x){status.textContent='সংযোগে সমস্যা—আবার চেষ্টা করুন।'}}finally{busy=false;paint()}};
+ draw();paint();poll=setInterval(async()=>{if(closed||ensure().hidden){clearInterval(poll);return}try{const latest=(await getApi(endpoint)).room;if(Number(latest.version)!==version||latest.status!==room.status||latest.turn_user!==room.turn_user){room=latest;version=Number(latest.version);draw()}else room=latest;paint()}catch(e){status.textContent='সংযোগ পুনরায় স্থাপনের চেষ্টা চলছে…'}},1000);
+}
+ async function openDuoChess(roomId,initial){
  const el=ensure(),me=uid(),white=initial.player_one===me;
  let version=Number(initial.version||0),game=null,busy=false,closed=false,turnDeadline=0;
  const endpoint='/api/games/duo/rooms/'+encodeURIComponent(roomId);
