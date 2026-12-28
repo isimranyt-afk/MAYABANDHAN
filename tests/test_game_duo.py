@@ -1,4 +1,4 @@
-from app.main import _duo_chess_board_from_state, _duo_chess_transition_valid, _duo_solguti_apply, _duo_solguti_initial_state, _duo_solguti_moves, _duo_snakes_roll, _game_duo_turn_seconds, _valid_duo_chess_state
+from app.main import _duo_chess_board_from_state, _duo_chess_transition_valid, _duo_ludo_roll, _duo_solguti_apply, _duo_solguti_initial_state, _duo_solguti_moves, _duo_snakes_roll, _game_duo_turn_seconds, _valid_duo_chess_state
 
 
 def test_duo_turn_limits_are_consistent_for_all_five_games():
@@ -178,3 +178,27 @@ def test_duo_solguti_chain_capture_must_continue_with_same_piece():
     assert captured and not chain and won
     assert finished["board"][4] == "p1"
     assert finished["board"][3] is None
+
+
+
+def test_duo_ludo_entry_capture_exact_finish_and_three_sixes():
+    state, captured, won, extra = _duo_ludo_roll({"positions": [-1, -1], "six_run": [0, 0]}, 0, 1)
+    assert state["positions"] == [0, -1]
+    assert not captured and not won and not extra
+
+    state, captured, won, extra = _duo_ludo_roll({"positions": [4, 31], "six_run": [0, 0]}, 0, 1)
+    assert state["positions"] == [5, -1]
+    assert captured and not won and extra
+
+    state, captured, won, extra = _duo_ludo_roll({"positions": [57, -1], "six_run": [0, 0]}, 0, 1)
+    assert state["positions"] == [58, -1]
+    assert won
+
+    state, captured, won, extra = _duo_ludo_roll({"positions": [57, -1], "six_run": [0, 0]}, 0, 2)
+    assert state["positions"] == [57, -1]
+    assert not won and not extra
+
+    state, captured, won, extra = _duo_ludo_roll({"positions": [10, -1], "six_run": [2, 0]}, 0, 6)
+    assert state["positions"] == [10, -1]
+    assert state["six_run"] == [0, 0]
+    assert not won and not extra
