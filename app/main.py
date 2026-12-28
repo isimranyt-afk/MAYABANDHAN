@@ -8324,7 +8324,7 @@ async def play_quick_fair_game(user_id:str,request:Request):
         c.close()
         saved_data.update({'ok':True,'points':total,'awarded_points':int(saved['points'] or 0),'already_settled':True})
         return saved_data
-    if not match or str(match['status'])!='active' or saved:
+    if not match or str(match['status'])!='active':
         c.rollback()
         c.close()
         raise HTTPException(409,'Game already played or unavailable')
