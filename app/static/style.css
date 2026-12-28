@@ -2433,7 +2433,7 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .quiz-profile-points-under-badges{
  display:flex;align-items:center;justify-content:center;gap:5px;
  width:100%;margin:9px 0 0;padding:8px 10px;
- border-top:1px solid #ffffff18;
+ border:1px solid #e8dfcc;border-radius:10px;background:#f7f3e9;
  color:#181818;font:800 13px/1.35 'Hind Siliguri',Arial,sans-serif;
  text-align:center;
 }
