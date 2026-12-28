@@ -507,7 +507,8 @@ async def game_duo_respond(invite_id:str,request:Request):
     if not accept:
         c.execute("UPDATE game_duo_invites SET status='rejected',responded=? WHERE id=?",(now,invite_id));c.commit();c.close();return {'ok':True,'status':'rejected'}
     room=secrets.token_urlsafe(18)
-    c.execute("UPDATE game_duo_invites SET status='accepted',room_id=?,responded=? WHERE id=?",(room,now,invite_id))
+    changed=c.execute("UPDATE game_duo_invites SET status='accepted',room_id=?,responded=? WHERE id=? AND status='pending'",(room,now,invite_id)).rowcount
+    if not changed: c.close();raise HTTPException(409,'ইনভাইটটি ইতিমধ্যে গ্রহণ বা বাতিল করা হয়েছে')
     c.execute("INSERT INTO game_duo_rooms(id,game,player_one,player_two,status,state_json,version,turn_user,updated) VALUES(?,?,?,?,'lobby','{}',0,?,?)",(room,row['game'],row['sender_id'],me,row['sender_id'],now))
     _insert_notification(c,row['sender_id'],'game_invite_accepted','Game Invitation Accepted','আপনার গেম ইনভাইট গ্রহণ করা হয়েছে।',f'game-invite-accepted:{invite_id}',now)
     c.commit();c.close();return {'ok':True,'status':'accepted','room_id':room,'game':row['game']}
@@ -556,7 +557,8 @@ async def game_duo_update_state(room_id:str,request:Request):
     if version!=int(r['version']): c.close();raise HTTPException(409,'গেমের state আপডেট হয়েছে; আবার sync করুন')
     if r['turn_user'] and r['turn_user']!=me: c.close();raise HTTPException(403,'এখন অন্য খেলোয়াড়ের চাল')
     other=r['player_two'] if me==r['player_one'] else r['player_one']
-    c.execute('UPDATE game_duo_rooms SET state_json=?,version=version+1,turn_user=?,updated=? WHERE id=? AND version=?',(json.dumps(state,separators=(',',':')),other,now,room_id,version))
+    changed=c.execute('UPDATE game_duo_rooms SET state_json=?,version=version+1,turn_user=?,updated=? WHERE id=? AND version=? AND turn_user=?',(json.dumps(state,separators=(',',':')),other,now,room_id,version,me)).rowcount
+    if not changed: c.close();raise HTTPException(409,'চালটি গ্রহণ করা যায়নি; বোর্ড আবার sync করুন')
     c.commit();c.close();return {'ok':True,'version':version+1,'turn_user':other}
 
 @app.get('/api/notifications/{user_id}')
