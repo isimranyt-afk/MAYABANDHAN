@@ -838,7 +838,7 @@ def _duo_carrom_shot(state,player_index,striker_x,vx,vy):
             striker.update({'x':float(striker_x),'y':310.0 if player_index==0 else 50.0,'vx':0.0,'vy':0.0})
         if not moving: break
     new_state={'coins':[{'x':round(o['x'],3),'y':round(o['y'],3),'c':o['c']} for o in objects],
-               'scores':score,'colors':colors,'striker_x':float(striker_x)}
+               'scores':score,'colors':colors,'striker_x':180.0}
     return new_state,pocketed,score[player_index]>=9
 
 
