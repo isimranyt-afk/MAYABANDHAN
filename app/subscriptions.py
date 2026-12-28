@@ -196,11 +196,20 @@ def init_schema(db):
         days INTEGER NOT NULL, created REAL NOT NULL,
         PRIMARY KEY(user_id,source,source_id))""")
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_uploads (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, screenshot_hash TEXT NOT NULL UNIQUE, screenshot_data BYTEA NOT NULL, content_type TEXT NOT NULL, created REAL NOT NULL, delete_after REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending', failure_reason TEXT NOT NULL DEFAULT '', requested_plan_id TEXT NOT NULL DEFAULT '', telegram_notified_at REAL)""")
-    for column, definition in (("requested_plan_id", "TEXT NOT NULL DEFAULT ''"), ("telegram_notified_at", "REAL")):
-        try:
-            c.execute(f"ALTER TABLE subscription_uploads ADD COLUMN {column} {definition}")
-        except Exception:
-            pass
+    migrations = (("requested_plan_id", "TEXT NOT NULL DEFAULT ''"), ("telegram_notified_at", "REAL"))
+    if os.getenv("DATABASE_URL", "").strip():
+        # PostgreSQL marks the whole transaction failed when a duplicate-column
+        # ALTER raises, even if Python catches the exception. IF NOT EXISTS keeps
+        # this additive migration safe on every startup.
+        for column, definition in migrations:
+            c.execute(f"ALTER TABLE subscription_uploads ADD COLUMN IF NOT EXISTS {column} {definition}")
+    else:
+        # SQLite has no ADD COLUMN IF NOT EXISTS on all supported versions.
+        for column, definition in migrations:
+            try:
+                c.execute(f"ALTER TABLE subscription_uploads ADD COLUMN {column} {definition}")
+            except Exception:
+                pass
     c.execute("CREATE INDEX IF NOT EXISTS idx_app_subscription_uploads_user ON subscription_uploads(user_id,created)")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_payments_hash ON subscription_payments(screenshot_hash)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_subscription_payments_user ON subscription_payments(user_id,created)")
