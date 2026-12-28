@@ -2427,3 +2427,15 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .maya-gold-points{color:#d8a52c!important;font-weight:900;text-shadow:0 1px 2px #8a5b1822}
 .maya-normal-points{color:inherit}
 .live-profile-points-line{display:block;white-space:nowrap;font-size:12px;font-weight:700;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+
+/* Compact point total sits directly beneath the season badge gallery on every profile. */
+.quiz-profile-points-under-badges{
+ display:flex;align-items:center;justify-content:center;gap:5px;
+ width:100%;margin:9px 0 0;padding:8px 10px;
+ border-top:1px solid #ffffff18;
+ color:#181818;font:800 13px/1.35 'Hind Siliguri',Arial,sans-serif;
+ text-align:center;
+}
+.quiz-profile-points-under-badges .maya-normal-points{color:#171717!important;font-weight:900}
+.quiz-profile-points-under-badges .maya-gold-points{color:#d5a11e!important;font-weight:950;text-shadow:0 0 7px #f5c84b55}
