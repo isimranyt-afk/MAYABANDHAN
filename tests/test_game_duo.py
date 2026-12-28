@@ -1,4 +1,4 @@
-from app.main import _duo_chess_board_from_state, _duo_chess_transition_valid, _game_duo_turn_seconds, _valid_duo_chess_state
+from app.main import _duo_chess_board_from_state, _duo_chess_transition_valid, _duo_snakes_roll, _game_duo_turn_seconds, _valid_duo_chess_state
 
 
 def test_duo_turn_limits_are_consistent_for_all_five_games():
@@ -64,3 +64,38 @@ def test_duo_chess_accepts_only_one_move_by_the_correct_player():
     assert not _duo_chess_transition_valid(white_move, black_move, 1, True)
     assert not _duo_chess_transition_valid(initial, skipped_move, 1, True)
     assert not _duo_chess_transition_valid(white_move, white_move, 1, False)
+
+
+
+def test_duo_snakes_requires_six_to_start_and_uses_server_rules():
+    state, next_player, won = _duo_snakes_roll({"positions": [0, 0]}, 0, 3)
+    assert state["positions"] == [0, 0]
+    assert next_player == 1
+    assert not won
+
+    state, next_player, won = _duo_snakes_roll({"positions": [0, 0]}, 0, 6)
+    assert state["positions"] == [6, 0]
+    assert next_player == 0
+    assert not won
+
+
+def test_duo_snakes_applies_ladders_snakes_exact_finish_and_turns():
+    state, next_player, won = _duo_snakes_roll({"positions": [1, 0]}, 0, 2)
+    assert state["positions"] == [22, 0]  # ladder from 3 to 22
+    assert next_player == 1
+    assert not won
+
+    state, next_player, won = _duo_snakes_roll({"positions": [25, 0]}, 0, 2)
+    assert state["positions"] == [1, 0]  # snake from 27 to 1
+    assert next_player == 1
+    assert not won
+
+    state, next_player, won = _duo_snakes_roll({"positions": [95, 0]}, 0, 5)
+    assert state["positions"] == [100, 0]
+    assert next_player == 0
+    assert won
+
+    state, next_player, won = _duo_snakes_roll({"positions": [98, 0]}, 0, 5)
+    assert state["positions"] == [98, 0]  # exact roll required
+    assert next_player == 1
+    assert not won
