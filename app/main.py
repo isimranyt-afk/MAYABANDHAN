@@ -861,8 +861,11 @@ def _duo_ludo_roll(state, player_index, roll):
         runs[player_index]=0
         return {'positions':updated,'six_run':runs},False,False,False
     old=updated[player_index]
-    if old<0: updated[player_index]=roll-1
-    elif old+roll<=58: updated[player_index]=old+roll
+    # A token may leave its yard only on a six; the six still grants another roll.
+    if old<0:
+        if roll==6: updated[player_index]=0
+    elif old+roll<=58:
+        updated[player_index]=old+roll
     captured=False
     if 0<=updated[player_index]<52:
         cell=((0 if player_index==0 else 26)+updated[player_index])%52
