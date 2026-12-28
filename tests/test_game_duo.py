@@ -173,6 +173,8 @@ def test_carrom_initial_board_and_authoritative_shot():
     with pytest.raises(ValueError):
         _duo_carrom_shot(state, 0, 180, 0, 12)
     with pytest.raises(ValueError):
+        _duo_carrom_shot(state, 0, 180, 0, -25)
+    with pytest.raises(ValueError):
         _duo_carrom_shot(state, 0, 400, 0, -12)
     with pytest.raises(ValueError):
         _duo_carrom_shot(state, 2, 180, 0, -12)
