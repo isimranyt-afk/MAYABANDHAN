@@ -529,7 +529,11 @@ def game_duo_incoming(request:Request):
 
 def _settle_duo_timeout(room_id):
     now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c)
-    c.execute('BEGIN IMMEDIATE')
+    if postgres_enabled():
+        lock_id=2926122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(room_id)))%100000000)
+        c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
+    else:
+        c.execute('BEGIN IMMEDIATE')
     room=c.execute('SELECT * FROM game_duo_rooms WHERE id=?',(room_id,)).fetchone()
     if not room or room['status']!='playing':
         c.commit();c.close();return None
