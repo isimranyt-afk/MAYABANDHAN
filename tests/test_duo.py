@@ -174,3 +174,51 @@ def test_duo_quick_match_pairs_two_online_players_without_invites(monkeypatch):
         c.close()
         one.close()
         two.close()
+
+
+def test_duo_missed_turn_is_passed_to_opponent_without_ending_match(monkeypatch):
+    monkeypatch.setenv("AUTH_SECRET", "ci-duo-timeout-secret-value-at-least-32-bytes")
+    token = uuid.uuid4().hex
+    one = TestClient(main.app, base_url="https://testserver")
+    two = TestClient(main.app, base_url="https://testserver")
+    user_one = user_two = room_id = None
+    try:
+        user_one = _register_test_account(one, f"timeout-one-{token}@example.com")
+        user_two = _register_test_account(two, f"timeout-two-{token}@example.com")
+        room_id = "timeout-" + token
+        c = main.db()
+        c.execute(
+            "INSERT INTO game_duo_rooms(id,game,player_one,player_two,status,state_json,version,turn_user,updated) VALUES(?,?,?,?,'playing','{}',0,?,?)",
+            (room_id, "carrom", user_one, user_two, user_one, time.time() - 11),
+        )
+        c.commit()
+        c.close()
+
+        room = one.get(f"/api/games/duo/rooms/{room_id}")
+        assert room.status_code == 200, room.text
+        data = room.json()["room"]
+        assert data["status"] == "playing"
+        assert data["turn_user"] == user_two
+        assert data["version"] == 1
+        assert data["turn_seconds"] == 10
+        assert 0 <= data["turn_remaining"] <= 10
+
+        # The player whose turn was missed cannot submit a late move.
+        late_move = one.post(f"/api/games/duo/rooms/{room_id}/move", json={"version": 0})
+        assert late_move.status_code == 409
+        opponent_view = two.get(f"/api/games/duo/rooms/{room_id}")
+        assert opponent_view.status_code == 200
+        assert opponent_view.json()["room"]["turn_user"] == user_two
+    finally:
+        c = main.db()
+        if room_id:
+            c.execute("DELETE FROM game_duo_rooms WHERE id=?", (room_id,))
+        for uid in (user_one, user_two):
+            if uid:
+                c.execute("DELETE FROM auth_accounts WHERE user_id=?", (uid,))
+                c.execute("DELETE FROM users WHERE id=?", (uid,))
+        c.execute("DELETE FROM auth_attempts WHERE identity LIKE ?", (f"%{token}%",))
+        c.commit()
+        c.close()
+        one.close()
+        two.close()
