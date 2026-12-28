@@ -8238,7 +8238,7 @@ async def play_fair_mini_game(user_id:str,request:Request):
     choice=x.get('choice')
     valid={
       'fairwheel': lambda v: v in (None,'spin'),
-      'fairpaan': lambda v: v in ('red','black'),
+      'fairpaan': lambda v: isinstance(v,int) and not isinstance(v,bool) and 0<=v<=1,
       'faircups': lambda v: isinstance(v,int) and not isinstance(v,bool) and 0<=v<=2,
       'fairbox': lambda v: isinstance(v,int) and not isinstance(v,bool) and 0<=v<=8,
       'fairdice': lambda v: isinstance(v,int) and not isinstance(v,bool) and 1<=v<=6,
@@ -8273,8 +8273,8 @@ async def play_fair_mini_game(user_id:str,request:Request):
         values=[0,10,20,50,0,100,5,0];index=secrets.randbelow(8);awarded=values[index]
         result={'segment':index,'value':awarded}
     elif game=='fairpaan':
-        winning=secrets.choice(['red','black']);awarded=100 if choice==winning else 0
-        result={'paan':winning,'choice':choice,'correct':choice==winning}
+        winning=secrets.randbelow(2);awarded=100 if choice==winning else 0
+        result={'pot_index':winning,'choice':choice,'correct':choice==winning}
     elif game=='faircups':
         winning=secrets.randbelow(3);awarded=50 if choice==winning else 0
         result={'ball_index':winning,'choice':choice,'correct':choice==winning}
