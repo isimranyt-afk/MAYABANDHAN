@@ -7434,7 +7434,7 @@ async def finish_maya_game(user_id:str,request:Request):
     except Exception: raise HTTPException(400,'Invalid game result')
     match_id=str(x.get('match_id',''))[:80];result=str(x.get('result',''))
     if not match_id or result not in ('win','loss','draw','abandon'): raise HTTPException(400,'Invalid game result')
-    delta={'win':50,'loss':-50,'draw':0,'abandon':-50}[result];now=time.time();month_key=_quiz_month_key(now)
+    requested_delta={'win':50,'loss':-50,'draw':0,'abandon':-50}[result];now=time.time();month_key=_quiz_month_key(now)
     c=db();_ensure_quiz_schema(c)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
       match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,status TEXT NOT NULL,
@@ -7451,6 +7451,10 @@ async def finish_maya_game(user_id:str,request:Request):
         c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
     else:
         c.execute("BEGIN IMMEDIATE")
+    current=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+    current_points=int(current['points'] or 0) if current else 0
+    new_points=max(0,current_points+requested_delta)
+    delta=new_points-current_points
     claimed=c.execute("UPDATE maya_game_matches SET status='finished',finished=?,result=?,points_delta=? WHERE match_id=? AND user_id=? AND status='active'",(now,result,delta,match_id,user_id))
     if claimed.rowcount!=1:
         score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
