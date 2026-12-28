@@ -787,7 +787,7 @@ def _duo_carrom_initial_state():
     coins=[]
     for i in range(9):
         angle=i*math.pi*2/9
-        coins.append({'x':180+math.cos(angle)*22,'y':180+math.sin(angle)*22,'c':'white'})
+        coins.append({'x':180+math.cos(angle)*24,'y':180+math.sin(angle)*24,'c':'white'})
     for i in range(9):
         angle=i*math.pi*2/9+math.pi/9
         coins.append({'x':180+math.cos(angle)*42,'y':180+math.sin(angle)*42,'c':'black'})
