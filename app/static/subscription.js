@@ -139,19 +139,37 @@ async function loadPlans(){
  .maya-sub-divider{background:linear-gradient(180deg,transparent,#d8b2ff,#f7d47a,transparent);border-radius:4px}
  .maya-sub-plan{width:100%;margin:0 0 9px;min-width:0}
  .maya-sub-pro .maya-sub-plan{border-color:#d9ad53;background:linear-gradient(145deg,#392b20,#211a25)}
- .maya-pro-example{margin-top:12px;padding:12px 9px;border:1px solid #d6b15c66;border-radius:15px;background:linear-gradient(145deg,#2a2030,#191323);text-align:center;overflow:hidden}
+ .maya-pro-example{margin-top:10px;padding:10px 6px;border:1px solid #d6b15c66;border-radius:15px;background:linear-gradient(145deg,#2a2030,#191323);text-align:center;overflow:hidden}
+ .maya-pro-photo-wrap{position:relative;width:46px;height:46px;margin:0 auto 5px}
  .maya-pro-example img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #e4c26d}
- .maya-pro-name{display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap;font-size:11px;font-weight:800;overflow-wrap:anywhere}
+ .maya-pro-name{display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:nowrap;white-space:nowrap;font-size:12px;font-weight:900;line-height:1.2}
  .maya-blue-tick{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#238cff;color:white;font:900 10px Arial;flex:0 0 15px}
- .maya-vip-mini{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:.9;padding:3px 5px;color:#f4d477;font:900 8px Arial;text-shadow:0 1px 3px #000}
- .maya-vip-mini small{font-size:5px;letter-spacing:.2px;margin-top:2px}
+ .maya-vip-mini{position:absolute;right:-3px;bottom:-3px;display:flex;width:16px;height:16px;box-sizing:border-box;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;border:1px solid #e4c26d;border-radius:50%;background:#211728;color:#f4d477;font:900 5px/.8 Arial;text-shadow:0 1px 2px #000}
+ .maya-vip-mini .maya-vip-crown{font-size:6px;line-height:5px}.maya-vip-mini small{font-size:3.2px;line-height:3px;letter-spacing:0}
  .maya-pro-example .maya-season{font-size:9px;color:#c9b7df;margin:5px 0}
  .maya-pro-example .maya-points{font-size:11px;font-weight:900;color:#f5cd62;white-space:nowrap}
- .maya-pro-benefits{font-size:10px;line-height:1.5;color:#e9dced;margin:7px 0 0}
- @media(max-width:380px){.maya-sub-columns{gap:7px}.maya-sub-column h3{font-size:13px}.maya-sub-plan{padding:8px 5px!important}.maya-pro-example{padding:9px 5px}.maya-pro-name{font-size:9px}}
+ .maya-benefit-list{margin:8px 0 0;padding:0 0 0 13px;text-align:left;color:#e9dced;font-size:9px;line-height:1.5}
+ .maya-benefit-list li{margin:2px 0}
+ .maya-benefit-heading{margin:9px 0 3px;color:#ffe3a0;font-size:9px;font-weight:900;text-align:left}
+ @media(max-width:380px){.maya-sub-columns{gap:7px}.maya-sub-column h3{font-size:13px}.maya-sub-plan{padding:8px 5px!important}.maya-pro-example{padding:8px 5px}.maya-pro-name{font-size:11px}.maya-benefit-list{font-size:8px;padding-left:11px}}
  `;host.appendChild(style);
  const normal=plans.filter(p=>p.tier!=="pro"),pro=plans.filter(p=>p.tier==="pro");
  const columns=document.createElement("div");columns.className="maya-sub-columns";
+ const benefitCopy=LANG()==="bn"?{
+  normal:["সব ধরনের Chat ও Character Chat","Live Chat-এ মেসেজ আদান-প্রদান","Voice, Video ও অন্যান্য Call","সব Game, Quiz ও Fair Game","Story ও Status ব্যবহার","Friend, Profile ও Community-এর সব সাধারণ সুবিধা"],
+  extra:["নামের পাশে Blue Verification Tick","প্রোফাইল ছবিতে VIP Badge (♛ VIP)","Pro সক্রিয় থাকা মাসে অর্জিত Points Gold রঙে স্থায়ীভাবে থাকবে"]
+ }:LANG()==="hi"?{
+  normal:["सभी Chat और Character Chat","Live Chat में मैसेज","Voice, Video और अन्य Calls","सभी Games, Quiz और Fair Games","Story और Status","Friend, Profile और Community की सभी सामान्य सुविधाएँ"],
+  extra:["नाम के साथ Blue Verification Tick","प्रोफ़ाइल फोटो पर VIP Badge (♛ VIP)","Pro सक्रिय रहने वाले महीने के Points हमेशा Gold रहेंगे"]
+ }:{
+  normal:["All chats and Character Chat","Live Chat messaging","Voice, video and other calls","All games, quizzes and fair games","Stories and status","All standard Friend, Profile and Community features"],
+  extra:["Blue verification tick beside your name","VIP badge on your profile photo (♛ VIP)","Points earned during active Pro months stay gold permanently"]
+ };
+ const makeBenefits=(items)=>{
+  const ul=document.createElement("ul");ul.className="maya-benefit-list";
+  items.forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.appendChild(li);});
+  return ul;
+ };
  const makeColumn=(title,items,isPro)=>{
   const col=document.createElement("section");col.className="maya-sub-column"+(isPro?" maya-sub-pro":"");
   const h=document.createElement("h3");h.textContent=title;col.appendChild(h);
@@ -162,23 +180,27 @@ async function loadPlans(){
    const meta=document.createElement("small");meta.textContent=p.days+" "+T("days");
    b.append(label,price,meta);b.onclick=()=>selectPlan(p);col.appendChild(b);
   });
+  const bh=document.createElement("div");bh.className="maya-benefit-heading";bh.textContent=LANG()==="bn"?"যা যা পাবেন":LANG()==="hi"?"आपको क्या मिलेगा":"Included benefits";col.appendChild(bh);
+  col.appendChild(makeBenefits(benefitCopy.normal));
   if(isPro){
+   const extraHead=document.createElement("div");extraHead.className="maya-benefit-heading";extraHead.textContent=LANG()==="bn"?"Pro-তে অতিরিক্ত সুবিধা":LANG()==="hi"?"Pro के अतिरिक्त लाभ":"Extra with Pro";col.appendChild(extraHead);
+   col.appendChild(makeBenefits(benefitCopy.extra));
    const demo=document.createElement("div");demo.className="maya-pro-example";
+   const photoWrap=document.createElement("div");photoWrap.className="maya-pro-photo-wrap";
    const photo=document.createElement("img");photo.src="/static/maya-logo.webp";photo.alt="Profile photo example";
-   const name=document.createElement("div");name.className="maya-pro-name";name.append(document.createTextNode("Imran Mohammad Long Display Name "));
-   const tick=document.createElement("span");tick.className="maya-blue-tick";tick.textContent="✓";
-   const vip=document.createElement("span");vip.className="maya-vip-mini";vip.innerHTML="♛ VIP<small>MAYABANDHAN</small>";
-   name.append(tick,vip);
+   const vip=document.createElement("span");vip.className="maya-vip-mini";vip.innerHTML='<span class="maya-vip-crown">♛</span>VIP<small>MAYA</small>';
+   photoWrap.append(photo,vip);
+   const name=document.createElement("div");name.className="maya-pro-name";name.append(document.createTextNode("Imran"));
+   const tick=document.createElement("span");tick.className="maya-blue-tick";tick.textContent="✓";name.appendChild(tick);
    const season=document.createElement("div");season.className="maya-season";season.textContent="🏅 Season Elite · Rank #08";
    const points=document.createElement("div");points.className="maya-points";points.textContent="✦ 1,250 GOLDEN POINTS";
-   const benefits=document.createElement("p");benefits.className="maya-pro-benefits";benefits.textContent="Blue Verification · VIP Badge · Golden Points · All Normal Benefits";
-   demo.append(photo,name,season,points,benefits);col.appendChild(demo);
+   demo.append(photoWrap,name,season,points);col.appendChild(demo);
   }
   return col;
  };
- columns.append(makeColumn("Normal Subscription",normal,false));
+ columns.append(makeColumn(LANG()==="bn"?"নরমাল সাবস্ক্রিপশন":LANG()==="hi"?"नॉर्मल सब्सक्रिप्शन":"Normal Subscription",normal,false));
  const divider=document.createElement("div");divider.className="maya-sub-divider";divider.setAttribute("aria-hidden","true");columns.appendChild(divider);
- columns.append(makeColumn("Pro Subscription",pro,true));host.appendChild(columns);
+ columns.append(makeColumn("MAYA PRO",pro,true));host.appendChild(columns);
 }
 async function selectPlan(p){
  selectedPlanId=p.id;
