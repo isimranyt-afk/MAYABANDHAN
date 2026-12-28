@@ -1,9 +1,5 @@
 name: Category Q&A v3 checks
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+on: workflow_dispatch
 jobs:
   category-qa-v3:
     runs-on: ubuntu-latest

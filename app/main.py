@@ -1,4 +1,4 @@
-import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip, base64, difflib
+import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip, base64, difflib, math
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -134,6 +134,14 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS auth_recovery_devices (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_password_resets (user_id TEXT PRIMARY KEY, phone TEXT NOT NULL, otp_hash TEXT NOT NULL, expires REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, verified_until REAL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_attempts (identity TEXT NOT NULL, attempted REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS game_duo_invites (id TEXT PRIMARY KEY, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, game TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'pending\', room_id TEXT, created REAL NOT NULL, responded REAL)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_game_duo_receiver ON game_duo_invites(receiver_id,status,created)')
+    con.execute('CREATE TABLE IF NOT EXISTS game_duo_rooms (id TEXT PRIMARY KEY, game TEXT NOT NULL, player_one TEXT NOT NULL, player_two TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'lobby\', state_json TEXT NOT NULL DEFAULT \'{}\', version INTEGER NOT NULL DEFAULT 0, turn_user TEXT, updated REAL NOT NULL)')
+    if not postgres_enabled():
+        duo_cols=[r[1] for r in con.execute('PRAGMA table_info(game_duo_rooms)').fetchall()]
+        if 'winner_id' not in duo_cols: con.execute('ALTER TABLE game_duo_rooms ADD COLUMN winner_id TEXT')
+        if 'finished' not in duo_cols: con.execute('ALTER TABLE game_duo_rooms ADD COLUMN finished REAL')
+
     con.execute('CREATE TABLE IF NOT EXISTS live_presence (user_id TEXT PRIMARY KEY, last_seen REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL, delivered_at REAL)')
     live_cols=[r[1] for r in con.execute('PRAGMA table_info(live_messages)').fetchall()]
@@ -453,6 +461,658 @@ def _insert_notification(c,user_id,kind,title,body='',unique_key=None,created=No
         (str(user_id),str(kind),str(title)[:160],str(body)[:500],stamp,key))
 
 
+
+class GameDuoInvite(BaseModel):
+    receiver_id:str=Field(min_length=8,max_length=100)
+    game:str=Field(min_length=3,max_length=20)
+
+_GAME_KEYS={'ludo','solguti','chess','snakes','carrom'}
+
+def _game_duo_turn_seconds(game):
+    """Authoritative per-turn deadline shared by DUO API and timeout settlement."""
+    game=str(game or '')
+    if game=='solguti':
+        return 30
+    return 10 if game in _GAME_KEYS else None
+
+def _game_duo_board_ready(game):
+    """Only expose DUO board updates when the server-backed board flow exists."""
+    return str(game or '') in ('chess','snakes','solguti','ludo','carrom')
+
+
+def _duo_chess_transition_valid(previous, submitted, version, player_is_white):
+    """A turn may append exactly one legal move from the currently stored position."""
+    if not _valid_duo_chess_state(submitted, version):
+        return False
+    old_history=previous.get('history',[]) if isinstance(previous,dict) else []
+    new_history=submitted.get('history',[])
+    if not isinstance(old_history,list) or len(new_history)!=len(old_history)+1:
+        return False
+    if new_history[:-1]!=old_history:
+        return False
+    try:
+        import chess
+        board=chess.Board()
+        for san in old_history:
+            board.push_san(san)
+        if board.is_game_over(claim_draw=True):
+            return False
+        expected=chess.WHITE if player_is_white else chess.BLACK
+        return board.turn==expected and board.is_legal(board.parse_san(new_history[-1]))
+    except (ImportError,ValueError,TypeError,IndexError):
+        return False
+
+
+def _duo_chess_board_from_state(state):
+    """Rebuild a trusted chess board from the validated, replayable SAN history."""
+    if not _valid_duo_chess_state(state):
+        return None
+    try:
+        import chess
+        board=chess.Board()
+        for san in state['history']:
+            board.push_san(san)
+        return board
+    except (ImportError,ValueError,TypeError,IndexError):
+        return None
+
+
+def _duo_chess_terminal_result(state):
+    """Return checkmate/draw for a validated Chess state, otherwise None."""
+    board=_duo_chess_board_from_state(state)
+    if board is None:
+        return None
+    if board.is_checkmate():
+        return 'checkmate'
+    if board.is_game_over(claim_draw=True):
+        return 'draw'
+    return None
+
+
+def _valid_duo_chess_state(state, version=None):
+    """Replay the complete SAN history and require an exact legal chess position."""
+    if not isinstance(state,dict):
+        return False
+    fen=state.get('fen')
+    history=state.get('history')
+    if not isinstance(fen,str) or len(fen)>128 or not isinstance(history,list) or not history or len(history)>500:
+        return False
+    if not all(isinstance(move,str) and 0<len(move)<=16 for move in history):
+        return False
+    if version is not None and len(history)!=version+1:
+        return False
+    try:
+        import chess
+        board=chess.Board()
+        for san in history:
+            move=board.parse_san(san)
+            if move not in board.legal_moves:
+                return False
+            board.push(move)
+        # Preserve the FEN en-passant target exactly as emitted by chess.js.
+        return board.fen(en_passant="fen")==fen
+    except (ImportError,ValueError,TypeError,IndexError):
+        return False
+
+
+@app.get('/api/games/duo/friends')
+def game_duo_friends(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    now=time.time();c=db()
+    rows=c.execute("""SELECT u.id,u.name,p.last_seen FROM friends f
+      JOIN users u ON u.id=f.friend_id JOIN auth_accounts a ON a.user_id=u.id
+      LEFT JOIN live_presence p ON p.user_id=u.id
+      WHERE f.user_id=? AND p.last_seen>? ORDER BY u.name COLLATE NOCASE""",(me,now-90)).fetchall()
+    result=[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':True} for r in rows]
+    c.close();return {'friends':result}
+
+@app.post('/api/games/duo/invite')
+async def game_duo_send_invite(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    try: data=await request.json()
+    except Exception: raise HTTPException(400,'Invalid invite')
+    target=str(data.get('receiver_id',''));game=str(data.get('game',''))
+    if game not in _GAME_KEYS: raise HTTPException(400,'Invalid game')
+    if not target or target==me: raise HTTPException(400,'Invalid friend')
+    c=db();friend=c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,target)).fetchone()
+    online=c.execute('SELECT 1 FROM live_presence WHERE user_id=? AND last_seen>?',(target,time.time()-90)).fetchone()
+    if not friend or not online: c.close();raise HTTPException(403,'শুধু অনলাইন বন্ধুদের ইনভাইট করা যাবে')
+    pending=c.execute("SELECT id FROM game_duo_invites WHERE sender_id=? AND receiver_id=? AND game=? AND status='pending' AND created>?",(me,target,game,time.time()-300)).fetchone()
+    if pending: c.close();raise HTTPException(409,'ইনভাইট ইতিমধ্যেই পাঠানো হয়েছে')
+    invite_id=secrets.token_urlsafe(18);now=time.time()
+    c.execute("INSERT INTO game_duo_invites(id,sender_id,receiver_id,game,status,created) VALUES(?,?,?,?,'pending',?)",(invite_id,me,target,game,now))
+    sender=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+    _insert_notification(c,target,'game_invite','Game Invitation',f"{(sender['name'] if sender else 'বন্ধু') or 'বন্ধু'} আপনাকে {game.upper()} খেলতে আমন্ত্রণ জানিয়েছেন।",f'game-invite:{invite_id}',now)
+    c.commit();c.close();return {'ok':True,'invite_id':invite_id}
+
+def _game_duo_invite_accept_value(data):
+    if not isinstance(data,dict) or not isinstance(data.get('accept'),bool):
+        raise HTTPException(400,'accept must be true or false')
+    return data['accept']
+
+
+@app.post('/api/games/duo/invites/{invite_id}/respond')
+async def game_duo_respond(invite_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    try: data=await request.json()
+    except Exception: raise HTTPException(400,'Invalid response')
+    accept=_game_duo_invite_accept_value(data);now=time.time();c=db()
+    row=c.execute("SELECT * FROM game_duo_invites WHERE id=? AND receiver_id=?",(invite_id,me)).fetchone()
+    if not row or row['status']!='pending' or now-float(row['created'])>300: c.close();raise HTTPException(404,'ইনভাইটটি আর সক্রিয় নেই')
+    if not accept:
+        changed=c.execute("UPDATE game_duo_invites SET status='rejected',responded=? WHERE id=? AND receiver_id=? AND status='pending'",(now,invite_id,me)).rowcount
+        if not changed: c.close();raise HTTPException(409,'ইনভাইটটি ইতিমধ্যে গ্রহণ বা বাতিল করা হয়েছে')
+        c.commit();c.close();return {'ok':True,'status':'rejected'}
+    room=secrets.token_urlsafe(18)
+    changed=c.execute("UPDATE game_duo_invites SET status='accepted',room_id=?,responded=? WHERE id=? AND status='pending'",(room,now,invite_id)).rowcount
+    if not changed: c.close();raise HTTPException(409,'ইনভাইটটি ইতিমধ্যে গ্রহণ বা বাতিল করা হয়েছে')
+    c.execute("INSERT INTO game_duo_rooms(id,game,player_one,player_two,status,state_json,version,turn_user,updated) VALUES(?,?,?,?,'lobby','{}',0,?,?)",(room,row['game'],row['sender_id'],me,row['sender_id'],now))
+    _insert_notification(c,row['sender_id'],'game_invite_accepted','Game Invitation Accepted','আপনার গেম ইনভাইট গ্রহণ করা হয়েছে।',f'game-invite-accepted:{invite_id}',now)
+    c.commit();c.close();return {'ok':True,'status':'accepted','room_id':room,'game':row['game']}
+
+@app.get('/api/games/duo/invites')
+def game_duo_incoming(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db();rows=c.execute("""SELECT i.id,i.game,i.created,u.name AS sender_name FROM game_duo_invites i
+      JOIN users u ON u.id=i.sender_id WHERE i.receiver_id=? AND i.status='pending' AND i.created>? ORDER BY i.created DESC""",(me,time.time()-300)).fetchall()
+    c.close();return {'invites':[dict(r) for r in rows]}
+
+def _game_duo_timeout_expired(room, now=None):
+    """Return whether the active player's authoritative DUO turn deadline has elapsed."""
+    if not room or room['status']!='playing':
+        return False
+    limit=_game_duo_turn_seconds(room['game'])
+    current=time.time() if now is None else now
+    return bool(limit and current-float(room['updated'] or current)>=limit)
+
+
+def _settle_duo_timeout(room_id):
+    now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c,seed_bank=False)
+    if postgres_enabled():
+        lock_id=2926122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(room_id)))%100000000)
+        c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
+    else:
+        c.execute('BEGIN IMMEDIATE')
+    room=c.execute('SELECT * FROM game_duo_rooms WHERE id=?',(room_id,)).fetchone()
+    if not room or room['status']!='playing':
+        c.commit();c.close();return None
+    limit=_game_duo_turn_seconds(room['game'])
+    if not _game_duo_timeout_expired(room, now):
+        c.commit();c.close();return None
+    loser=room['turn_user'] or room['player_one']
+    winner=room['player_two'] if loser==room['player_one'] else room['player_one']
+    for uid,delta in ((winner,50),(loser,-50)):
+        current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
+        old=int(current['points'] or 0) if current else 0
+        new=max(0,old+delta)
+        c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,new,now))
+    changed=c.execute("UPDATE game_duo_rooms SET status='finished',winner_id=?,finished=?,updated=? WHERE id=? AND status='playing' AND updated=?",(winner,now,now,room_id,room['updated'])).rowcount
+    c.commit();c.close()
+    return {'winner_id':winner,'loser_id':loser,'timeout_seconds':limit} if changed else None
+
+
+@app.get('/api/games/duo/rooms/{room_id}')
+def game_duo_room(room_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db();r=c.execute("""SELECT r.*,a.name AS player_one_name,b.name AS player_two_name
+      FROM game_duo_rooms r JOIN users a ON a.id=r.player_one JOIN users b ON b.id=r.player_two
+      WHERE r.id=? AND (r.player_one=? OR r.player_two=?)""",(room_id,me,me)).fetchone()
+    c.close()
+    if not r: raise HTTPException(404,'Room পাওয়া যায়নি')
+    # Do not let non-members settle another room by probing its identifier.
+    _settle_duo_timeout(room_id)
+    c=db();r=c.execute("""SELECT r.*,a.name AS player_one_name,b.name AS player_two_name
+      FROM game_duo_rooms r JOIN users a ON a.id=r.player_one JOIN users b ON b.id=r.player_two
+      WHERE r.id=? AND (r.player_one=? OR r.player_two=?)""",(room_id,me,me)).fetchone()
+    c.close()
+    if not r: raise HTTPException(404,'Room পাওয়া যায়নি')
+    limit=_game_duo_turn_seconds(r['game'])
+    remaining=max(0,int(limit-(time.time()-float(r['updated'] or time.time())))) if limit and r['status']=='playing' else None
+    return {'room':{'id':r['id'],'game':r['game'],'status':r['status'],'player_one':r['player_one'],'player_two':r['player_two'],'player_one_name':r['player_one_name'],'player_two_name':r['player_two_name'],'state':json.loads(r['state_json'] or '{}'),'version':r['version'],'turn_user':r['turn_user'],'turn_seconds':limit,'turn_remaining':remaining,'winner_id':r['winner_id']}}
+
+@app.post('/api/games/duo/rooms/{room_id}/start')
+def game_duo_start_room(room_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    now=time.time();c=db()
+    if postgres_enabled():
+        lock_id=2926122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(room_id)))%100000000)
+        c.execute('SELECT pg_advisory_xact_lock(?)',(lock_id,))
+    else:
+        c.execute('BEGIN IMMEDIATE')
+    r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
+    if not r:
+        c.rollback();c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
+    if r['status']=='lobby':
+        if r['game']=='solguti': initial_state=_duo_solguti_initial_state()
+        elif r['game']=='snakes': initial_state={'positions':[0,0]}
+        elif r['game']=='ludo': initial_state={'positions':[-1,-1],'six_run':[0,0]}
+        elif r['game']=='carrom': initial_state=_duo_carrom_initial_state()
+        else:
+            try: initial_state=json.loads(r['state_json'] or '{}')
+            except (TypeError,ValueError): initial_state={}
+        c.execute("UPDATE game_duo_rooms SET status='playing',state_json=?,turn_user=player_one,updated=? WHERE id=? AND status='lobby'",(json.dumps(initial_state,separators=(',',':')),now,room_id))
+    elif r['status']!='playing':
+        c.rollback();c.close();raise HTTPException(409,'এই গেমটি ইতিমধ্যে শেষ হয়েছে')
+    current=c.execute('SELECT status,turn_user,updated FROM game_duo_rooms WHERE id=?',(room_id,)).fetchone()
+    c.commit();c.close()
+    return {'ok':True,'status':current['status'],'turn_user':current['turn_user'],
+        'turn_seconds':_game_duo_turn_seconds(r['game']),
+        'turn_remaining':max(0,int(_game_duo_turn_seconds(r['game'])-(time.time()-float(current['updated'] or time.time())))) if current['status']=='playing' else None}
+
+@app.post('/api/games/duo/rooms/{room_id}/state')
+async def game_duo_update_state(room_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    try: data=await request.json()
+    except Exception: raise HTTPException(400,'Invalid state')
+    state=data.get('state');version=data.get('version')
+    if not isinstance(state,dict) or len(json.dumps(state))>120000 or not isinstance(version,int) or isinstance(version,bool) or version<0: raise HTTPException(400,'Invalid state')
+    now=time.time();c=db();r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
+    if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
+    c.close()
+    # Only a room participant may trigger its timeout settlement through this route.
+    _settle_duo_timeout(room_id)
+    c=db();r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
+    if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
+    # All non-Chess DUO games use their dedicated server-validated move endpoint.
+    # The snapshot relay remains Chess-only so clients cannot overwrite game state.
+    if r['game']!='chess': c.close();raise HTTPException(409,'এই গেমের DUO বোর্ডের চাল server যাচাই করে')
+    if state.get('game') not in (None,'chess') or not _valid_duo_chess_state(state,version): c.close();raise HTTPException(400,'Invalid chess state')
+    if r['status']!='playing': c.close();raise HTTPException(409,'গেম শেষ হয়েছে অথবা এখনো শুরু হয়নি')
+    if version!=int(r['version']): c.close();raise HTTPException(409,'গেমের state আপডেট হয়েছে; আবার sync করুন')
+    if r['turn_user'] and r['turn_user']!=me: c.close();raise HTTPException(403,'এখন অন্য খেলোয়াড়ের চাল')
+    try: previous_state=json.loads(r['state_json'] or '{}')
+    except (TypeError,ValueError): previous_state={}
+    if not _duo_chess_transition_valid(previous_state,state,version,me==r['player_one']):
+        c.close();raise HTTPException(409,'এক চালে শুধু নিজের বৈধ চালটি জমা দিন')
+    other=r['player_two'] if me==r['player_one'] else r['player_one']
+    terminal=_duo_chess_terminal_result(state)
+    winner=me if terminal=='checkmate' else None
+    changed=c.execute("UPDATE game_duo_rooms SET state_json=?,version=version+1,turn_user=?,status=?,winner_id=?,finished=?,updated=? WHERE id=? AND version=? AND turn_user=? AND status='playing'",(json.dumps(state,separators=(',',':')),other,'finished' if terminal else 'playing',winner,now if terminal else None,now,room_id,version,me)).rowcount
+    if not changed: c.close();raise HTTPException(409,'চালটি গ্রহণ করা যায়নি; বোর্ড আবার sync করুন')
+    if terminal=='checkmate':
+        month_key=_quiz_month_key(now)
+        for uid,delta in ((me,50),(other,-50)):
+            current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
+            old=int(current['points'] or 0) if current else 0
+            c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,max(0,old+delta),now))
+    c.commit();c.close();return {'ok':True,'version':version+1,'turn_user':other,'status':'finished' if terminal else 'playing','winner_id':winner}
+
+def _duo_solguti_geometry():
+    points=[(72+c*54,150+r*50) for r in range(5) for c in range(5)]
+    points += [(180,30),(126,80),(234,80),(72,132),(180,132),(288,132),
+               (72,368),(180,368),(288,368),(126,420),(234,420),(180,470)]
+    edges=[set() for _ in range(37)]
+    def edge(a,b):
+        edges[a].add(b);edges[b].add(a)
+    grid=lambda r,c:r*5+c
+    top=list(range(25,31));bot=list(range(31,37))
+    for r in range(5):
+        for c in range(5):
+            if c<4: edge(grid(r,c),grid(r,c+1))
+            if r<4: edge(grid(r,c),grid(r+1,c))
+            if r<4 and c<4:
+                if (r+c)%2==0: edge(grid(r,c),grid(r+1,c+1))
+                else: edge(grid(r,c+1),grid(r+1,c))
+    for a,b in [(top[0],top[1]),(top[0],top[2]),(top[1],top[2]),(top[1],top[3]),(top[1],top[4]),(top[2],top[4]),(top[2],top[5]),(top[3],top[4]),(top[4],top[5]),
+                (bot[0],bot[1]),(bot[1],bot[2]),(bot[0],bot[3]),(bot[1],bot[3]),(bot[1],bot[4]),(bot[2],bot[4]),(bot[3],bot[4]),(bot[3],bot[5]),(bot[4],bot[5]),
+                (top[3],grid(0,0)),(top[4],grid(0,2)),(top[5],grid(0,4)),(bot[0],grid(4,0)),(bot[1],grid(4,2)),(bot[2],grid(4,4))]:
+        edge(a,b)
+    return points,edges
+
+
+def _duo_solguti_initial_state():
+    board=[None]*37
+    for i in list(range(25,31))+list(range(0,10)): board[i]='p2'
+    for i in list(range(31,37))+list(range(15,25)): board[i]='p1'
+    return {'board':board}
+
+
+def _duo_solguti_moves(board,side,source):
+    points,edges=_duo_solguti_geometry();out=[]
+    if type(source) is not int or not 0<=source<37 or board[source]!=side: return out
+    for target in edges[source]:
+        if board[target] is None: out.append((target,None))
+    for middle in edges[source]:
+        if board[middle] is None or board[middle]==side: continue
+        for target in edges[middle]:
+            if target==source or board[target] is not None: continue
+            if points[target][0]-points[middle][0]==points[middle][0]-points[source][0] and points[target][1]-points[middle][1]==points[middle][1]-points[source][1]:
+                out.append((target,middle))
+    return out
+
+
+def _duo_solguti_apply(state,side,source,target):
+    if not isinstance(state,dict): raise ValueError('Invalid Sholo Guti state')
+    board=state.get('board')
+    if not isinstance(board,list) or len(board)!=37 or any(x not in (None,'p1','p2') for x in board):
+        raise ValueError('Invalid Sholo Guti board')
+    if side not in ('p1','p2') or type(source) is not int or type(target) is not int or not 0<=source<37 or not 0<=target<37:
+        raise ValueError('Invalid Sholo Guti move')
+    chain_from=state.get('chain_from')
+    if chain_from is not None and (type(chain_from) is not int or source!=chain_from):
+        raise ValueError('ক্যাপচার চাল একই গুটি দিয়ে শেষ করুন')
+    legal=dict((dest,cap) for dest,cap in _duo_solguti_moves(board,side,source))
+    # Sholo Guti requires a capture whenever any piece can capture; a
+    # multi-capture chain must additionally continue with that same piece.
+    if chain_from is None:
+        forced_capture=any(
+            captured is not None
+            for index,piece in enumerate(board) if piece==side
+            for _,captured in _duo_solguti_moves(board,side,index)
+        )
+        if forced_capture and (target not in legal or legal[target] is None):
+            raise ValueError('কাটার চাল থাকলে গুটি কাটতেই হবে')
+    if target not in legal or (chain_from is not None and legal[target] is None):
+        raise ValueError('এই চালটি বৈধ নয়')
+    updated=list(board);captured=legal[target];updated[target]=side;updated[source]=None
+    if captured is not None: updated[captured]=None
+    opponent='p2' if side=='p1' else 'p1'
+    more=bool(captured is not None and any(cap is not None for _,cap in _duo_solguti_moves(updated,side,target)))
+    winner=not any(x==opponent for x in updated) or not any(_duo_solguti_moves(updated,opponent,i) for i,x in enumerate(updated) if x==opponent)
+    return {'board':updated,'chain_from':target if more else None},captured is not None,more,winner
+
+
+def _duo_carrom_initial_state():
+    coins=[]
+    for i in range(9):
+        angle=i*math.pi*2/9
+        coins.append({'x':180+math.cos(angle)*24,'y':180+math.sin(angle)*24,'c':'white'})
+    for i in range(9):
+        angle=i*math.pi*2/9+math.pi/9
+        coins.append({'x':180+math.cos(angle)*42,'y':180+math.sin(angle)*42,'c':'black'})
+    coins.append({'x':180.0,'y':180.0,'c':'red'})
+    return {'coins':coins,'scores':[0,0],'colors':['white','black'],'striker_x':180,'queen_pending':None}
+
+
+def _duo_carrom_shot(state,player_index,striker_x,vx,vy):
+    if not isinstance(state,dict): raise ValueError('Invalid Carrom state')
+    coins=state.get('coins');scores=state.get('scores');colors=state.get('colors')
+    queen_pending=state.get('queen_pending')
+    if (queen_pending is not None and (type(queen_pending) is not int or queen_pending not in (0,1))) or (queen_pending is not None and queen_pending!=player_index):
+        raise ValueError('Queen must be covered by the player who pocketed it')
+    if not isinstance(coins,list) or len(coins)>19 or not isinstance(scores,list) or len(scores)!=2 or any(type(x) is not int or x<0 or x>9 for x in scores):
+        raise ValueError('Invalid Carrom board')
+    if colors!=['white','black'] or player_index not in (0,1):
+        raise ValueError('Invalid Carrom players')
+    if not all(isinstance(o,dict) and o.get('c') in ('white','black','red') and
+               type(o.get('x')) in (int,float) and type(o.get('y')) in (int,float) and
+               math.isfinite(o['x']) and math.isfinite(o['y']) and 20<=o['x']<=340 and 20<=o['y']<=340 for o in coins):
+        raise ValueError('Invalid Carrom coins')
+    if type(striker_x) not in (int,float) or not math.isfinite(striker_x) or not 48<=striker_x<=312:
+        raise ValueError('Invalid striker position')
+    if type(vx) not in (int,float) or type(vy) not in (int,float) or not math.isfinite(vx) or not math.isfinite(vy):
+        raise ValueError('Invalid Carrom shot')
+    speed=math.hypot(vx,vy)
+    if speed<1 or speed>18.01 or (player_index==0 and vy>=0) or (player_index==1 and vy<=0):
+        raise ValueError('Invalid Carrom shot direction or power')
+    own=colors[player_index]
+    objects=[{'x':float(o['x']),'y':float(o['y']),'vx':0.0,'vy':0.0,'r':9.0 if o['c']=='red' else 8.0,'c':o['c']} for o in coins]
+    striker={'x':float(striker_x),'y':310.0 if player_index==0 else 50.0,'vx':float(vx),'vy':float(vy),'r':13.0,'c':'striker'}
+    pockets=[(18,18),(342,18),(18,342),(342,342)]
+    score=list(scores);pocketed=False;shot_pocketed=[];red_pocketed=False;striker_foul=False
+    for _ in range(2500):
+        moving=False
+        all_objects=[striker]+objects
+        for obj in all_objects:
+            obj['x']+=obj['vx'];obj['y']+=obj['vy']
+            obj['vx']*=.993;obj['vy']*=.993
+            if abs(obj['vx'])<.055: obj['vx']=0.0
+            if abs(obj['vy'])<.055: obj['vy']=0.0
+            if obj['vx'] or obj['vy']: moving=True
+            if obj['x']<27+obj['r'] or obj['x']>333-obj['r']:
+                obj['vx']*=-.78;obj['x']=max(27+obj['r'],min(333-obj['r'],obj['x']))
+            if obj['y']<27+obj['r'] or obj['y']>333-obj['r']:
+                obj['vy']*=-.78;obj['y']=max(27+obj['r'],min(333-obj['r'],obj['y']))
+        for i in range(len(all_objects)):
+            for j in range(i+1,len(all_objects)):
+                a,b=all_objects[i],all_objects[j]
+                dx=b['x']-a['x'];dy=b['y']-a['y'];distance=math.hypot(dx,dy);minimum=a['r']+b['r']
+                if 0<distance<minimum:
+                    nx=dx/distance;ny=dy/distance;overlap=minimum-distance
+                    a['x']-=nx*overlap/2;a['y']-=ny*overlap/2
+                    b['x']+=nx*overlap/2;b['y']+=ny*overlap/2
+                    relative=(a['vx']-b['vx'])*nx+(a['vy']-b['vy'])*ny
+                    if relative>0:
+                        a['vx']-=relative*nx*.96;b['vx']+=relative*nx*.96
+                        a['vy']-=relative*ny*.96;b['vy']+=relative*ny*.96
+        remaining=[]
+        for coin in objects:
+            pocket=any(math.hypot(coin['x']-px,coin['y']-py)<28 for px,py in pockets)
+            if not pocket: remaining.append(coin);continue
+            if coin['c']==own:
+                score[player_index]=min(9,score[player_index]+1);pocketed=True;shot_pocketed.append(coin)
+            elif coin['c']=='red':
+                red_pocketed=True
+            else:
+                coin.update({'x':180.0,'y':180.0,'vx':0.0,'vy':0.0});remaining.append(coin)
+        objects=remaining
+        if any(math.hypot(striker['x']-px,striker['y']-py)<36 for px,py in pockets):
+            striker_foul=True
+            score[player_index]=max(0,score[player_index]-1);pocketed=False
+            # A striker foul cancels this turn's scoring and returns a coin.
+            if shot_pocketed:
+                returned=shot_pocketed.pop()
+                objects.append({'x':180.0,'y':180.0,'vx':0.0,'vy':0.0,'r':9.0 if returned['c']=='red' else 8.0,'c':returned['c']})
+            if red_pocketed or queen_pending is not None:
+                objects.append({'x':180.0,'y':180.0,'vx':0.0,'vy':0.0,'r':9.0,'c':'red'})
+                red_pocketed=False
+                queen_pending=None
+            striker.update({'x':float(striker_x),'y':310.0 if player_index==0 else 50.0,'vx':0.0,'vy':0.0})
+    if not striker_foul:
+        if queen_pending is not None:
+            if shot_pocketed:
+                score[player_index]=min(9,score[player_index]+1)
+                pocketed=True
+            else:
+                objects.append({'x':180.0,'y':180.0,'vx':0.0,'vy':0.0,'r':9.0,'c':'red'})
+            queen_pending=None
+        if red_pocketed:
+            if shot_pocketed:
+                score[player_index]=min(9,score[player_index]+1)
+            else:
+                queen_pending=player_index
+                pocketed=True
+    new_state={'coins':[{'x':round(o['x'],3),'y':round(o['y'],3),'c':o['c']} for o in objects],
+               'scores':score,'colors':colors,'striker_x':180.0,'queen_pending':queen_pending}
+    return new_state,pocketed,score[player_index]>=9
+
+
+DUO_LUDO_SAFE={0,8,13,21,26,34,39,47}
+
+
+def _duo_ludo_roll(state, player_index, roll):
+    if not isinstance(state,dict): state={}
+    positions=state.get('positions',[-1,-1])
+    six_run=state.get('six_run',[0,0])
+    if not isinstance(positions,list) or len(positions)!=2 or any(type(x) is not int or x< -1 or x>58 for x in positions):
+        raise ValueError('Invalid Ludo positions')
+    if not isinstance(six_run,list) or len(six_run)!=2 or any(type(x) is not int or x<0 or x>2 for x in six_run):
+        raise ValueError('Invalid Ludo six counter')
+    if player_index not in (0,1) or type(roll) is not int or not 1<=roll<=6:
+        raise ValueError('Invalid Ludo turn')
+    updated=list(positions);runs=list(six_run)
+    # A player's consecutive-six streak ends as soon as the opponent takes a turn.
+    runs[1-player_index]=0
+    runs[player_index]=runs[player_index]+1 if roll==6 else 0
+    if runs[player_index]>=3:
+        runs[player_index]=0
+        return {'positions':updated,'six_run':runs},False,False,False
+    old=updated[player_index]
+    # A token may leave its yard only on a six; the six still grants another roll.
+    if old<0:
+        if roll==6: updated[player_index]=0
+    elif old+roll<=58:
+        updated[player_index]=old+roll
+    captured=False
+    if 0<=updated[player_index]<52:
+        cell=((0 if player_index==0 else 26)+updated[player_index])%52
+        if cell not in DUO_LUDO_SAFE:
+            other=1-player_index;other_pos=updated[other]
+            other_cell=((26 if other==1 else 0)+other_pos)%52 if 0<=other_pos<52 else -1
+            if other_cell==cell: updated[other]=-1;captured=True
+    won=updated[player_index]==58
+    extra=roll==6 or captured
+    return {'positions':updated,'six_run':runs},captured,won,extra
+
+
+DUO_SNAKES_JUMPS={3:22,5:8,11:26,20:29,27:1,21:9,17:4,19:7,24:16,32:30,34:12,36:44,48:26,52:71,57:40,62:19,65:85,70:50,75:95,78:58,84:96,91:72,97:78}
+
+
+def _duo_snakes_roll(state, player_index, roll):
+    """Apply one server-rolled Snakes & Ladders turn to a validated two-player state."""
+    if not isinstance(state,dict): state={}
+    positions=state.get('positions',[0,0])
+    if not isinstance(positions,list) or len(positions)!=2 or any(type(x) is not int or x<0 or x>100 for x in positions):
+        raise ValueError('Invalid Snakes & Ladders position')
+    if player_index not in (0,1) or type(roll) is not int or not 1<=roll<=6:
+        raise ValueError('Invalid Snakes & Ladders turn')
+    updated=list(positions);start=updated[player_index];target=start
+    if start==0:
+        if roll==6: target=6
+    elif start+roll<=100:
+        target=start+roll
+    if target in DUO_SNAKES_JUMPS: target=DUO_SNAKES_JUMPS[target]
+    updated[player_index]=target
+    return {'positions':updated}, (player_index if target==100 else (player_index if roll==6 else 1-player_index)), target==100
+
+
+@app.post('/api/games/duo/rooms/{room_id}/move')
+async def game_duo_move(room_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    try: payload=await request.json()
+    except Exception: payload={}
+    expected_version=payload.get('version') if isinstance(payload,dict) else None
+    if type(expected_version) is not int or expected_version<0: raise HTTPException(400,'Invalid game version')
+    now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c,seed_bank=False)
+    if postgres_enabled():
+        lock_id=2926122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(room_id)))%100000000)
+        c.execute('SELECT pg_advisory_xact_lock(?)',(lock_id,))
+    else: c.execute('BEGIN IMMEDIATE')
+    room=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
+    if not room: c.rollback();c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
+    if room['game'] not in ('snakes','solguti','ludo','carrom'): c.rollback();c.close();raise HTTPException(409,'এই গেমের চালের ব্যবস্থা প্রস্তুত নয়')
+    if room['status']!='playing': c.rollback();c.close();raise HTTPException(409,'গেম শুরু হয়নি অথবা শেষ হয়েছে')
+    if int(room['version'])!=expected_version: c.rollback();c.close();raise HTTPException(409,'গেমের চাল আপডেট হয়েছে; আবার sync করুন')
+    if room['turn_user']!=me: c.rollback();c.close();raise HTTPException(403,'এখন অন্য খেলোয়াড়ের চাল')
+    limit=_game_duo_turn_seconds(room['game'])
+    if now-float(room['updated'] or now)>=limit:
+        c.rollback();c.close();_settle_duo_timeout(room_id);raise HTTPException(409,'চালের সময় শেষ; ফলাফল আপডেট হয়েছে')
+    try: state=json.loads(room['state_json'] or '{}')
+    except (TypeError,ValueError): state={}
+    player_index=0 if me==room['player_one'] else 1
+    opponent=room['player_two'] if me==room['player_one'] else room['player_one']
+    move_meta={}
+    if room['game']=='snakes':
+        roll=random.randint(1,6)
+        try: new_state,_,won=_duo_snakes_roll(state,player_index,roll)
+        except ValueError as exc: c.rollback();c.close();raise HTTPException(409,str(exc))
+        next_user=me if won or roll==6 else opponent
+        move_meta={'roll':roll}
+    elif room['game']=='ludo':
+        roll=random.randint(1,6)
+        try: new_state,captured,won,extra=_duo_ludo_roll(state,player_index,roll)
+        except ValueError as exc: c.rollback();c.close();raise HTTPException(409,str(exc))
+        next_user=me if won or extra else opponent
+        move_meta={'roll':roll,'captured':captured,'extra_turn':extra,'turn_skipped':roll==6 and not extra and new_state['six_run'][player_index]==0}
+    elif room['game']=='carrom':
+        try: new_state,pocketed,won=_duo_carrom_shot(state,player_index,payload.get('striker_x'),payload.get('vx'),payload.get('vy'))
+        except ValueError as exc: c.rollback();c.close();raise HTTPException(409,str(exc))
+        next_user=me if pocketed else opponent
+        move_meta={'pocketed':pocketed,'scores':new_state['scores'],'colors':new_state['colors']}
+    else:
+        source,target=payload.get('from'),payload.get('to')
+        side='p1' if player_index==0 else 'p2'
+        try: new_state,captured,more,won=_duo_solguti_apply(state,side,source,target)
+        except ValueError as exc: c.rollback();c.close();raise HTTPException(409,str(exc))
+        next_user=me if more else opponent
+        move_meta={'captured':captured,'chain_capture':more}
+    if won:
+        for uid,delta in ((me,50),(opponent,-50)):
+            current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
+            old=int(current['points'] or 0) if current else 0
+            c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,max(0,old+delta),now))
+        c.execute("UPDATE game_duo_rooms SET state_json=?,version=version+1,status='finished',winner_id=?,finished=?,updated=? WHERE id=? AND version=? AND status='playing'",(json.dumps(new_state,separators=(',',':')),me,now,now,room_id,room['version']))
+    else:
+        c.execute("UPDATE game_duo_rooms SET state_json=?,version=version+1,turn_user=?,updated=? WHERE id=? AND version=? AND status='playing'",(json.dumps(new_state,separators=(',',':')),next_user,now,room_id,room['version']))
+    c.commit();c.close()
+    return {'ok':True,**move_meta,'state':new_state,'version':int(room['version'])+1,'turn_user':next_user,'status':'finished' if won else 'playing','winner_id':me if won else None}
+
+
+@app.post('/api/games/duo/rooms/{room_id}/finish')
+async def game_duo_finish_room(room_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    try: data=await request.json()
+    except Exception: raise HTTPException(400,'Invalid game result')
+    result=str(data.get('result',''))
+    if result not in ('win','abandon','draw'): raise HTTPException(400,'Invalid game result')
+    now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c,seed_bank=False)
+    if postgres_enabled():
+        lock_id=2926122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(room_id)))%100000000)
+        c.execute('SELECT pg_advisory_xact_lock(?)',(lock_id,))
+    else:
+        c.execute('BEGIN IMMEDIATE')
+    room=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
+    if not room: c.rollback();c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
+    if room['status']=='finished':
+        winner=room['winner_id'];c.close()
+        return {'ok':True,'already_settled':True,'winner_id':winner}
+    if room['status']!='playing': c.rollback();c.close();raise HTTPException(409,'গেম শুরু হয়নি')
+    # A late abandon/draw claim must not override the winner already determined
+    # by the server-side turn deadline.
+    if _game_duo_timeout_expired(room, now):
+        c.rollback();c.close()
+        settled=_settle_duo_timeout(room_id)
+        if settled:
+            return {'ok':True,'already_settled':True,'winner_id':settled['winner_id'],'timeout':True}
+        check=db()
+        current=check.execute('SELECT status,winner_id FROM game_duo_rooms WHERE id=?',(room_id,)).fetchone()
+        check.close()
+        if current and current['status']=='finished':
+            return {'ok':True,'already_settled':True,'winner_id':current['winner_id'],'timeout':True}
+        raise HTTPException(409,'চালের সময় শেষ; ফলাফল আপডেট করুন')
+    if room['game']!='chess' and result!='abandon':
+        c.rollback();c.close();raise HTTPException(409,'এই গেমের DUO ফলাফল যাচাই ব্যবস্থা এখনো প্রস্তুত নয়')
+    opponent=room['player_two'] if me==room['player_one'] else room['player_one']
+    if room['game']=='chess' and result!='abandon':
+        try:
+            chess_state=json.loads(room['state_json'] or '{}')
+        except (TypeError,ValueError):
+            chess_state={}
+        board=_duo_chess_board_from_state(chess_state)
+        if board is None:
+            c.rollback();c.close();raise HTTPException(409,'Chess বোর্ডের চাল যাচাই করা যায়নি')
+        import chess
+        if result=='win':
+            if not board.is_checkmate():
+                c.rollback();c.close();raise HTTPException(409,'চেকমেট না হলে Win দাবি করা যাবে না')
+            verified_winner=room['player_two'] if board.turn==chess.WHITE else room['player_one']
+            if me!=verified_winner:
+                c.rollback();c.close();raise HTTPException(403,'চেকমেটের বিজয়ী খেলোয়াড়ই ফল জমা দিতে পারবেন')
+        elif result=='draw':
+            if board.is_checkmate() or not board.is_game_over(claim_draw=True):
+                c.rollback();c.close();raise HTTPException(409,'ড্র হওয়ার নিয়ম পূরণ হয়নি')
+    winner=opponent if result=='abandon' else (me if result=='win' else None)
+    deltas={me:(-50 if result=='abandon' else (50 if result=='win' else 0)),
+            opponent:(50 if result=='abandon' else (-50 if result=='win' else 0))}
+    for uid,delta in deltas.items():
+        if delta:
+            current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
+            old=int(current['points'] or 0) if current else 0
+            new=max(0,old+delta)
+            c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,new,now))
+    c.execute("UPDATE game_duo_rooms SET status='finished',winner_id=?,finished=?,updated=? WHERE id=? AND status='playing'",(winner,now,now,room_id))
+    c.commit();c.close()
+    return {'ok':True,'winner_id':winner,'your_delta':deltas[me],'opponent_delta':deltas[opponent]}
+    
 @app.get('/api/notifications/{user_id}')
 def get_notifications(user_id:str,request:Request):
     require_user(request,user_id)
@@ -482,6 +1142,14 @@ def get_notifications(user_id:str,request:Request):
                 if pending: item['request_id']=request_id
             except (TypeError,ValueError):
                 pass
+        if item.get('kind')=='game_invite' and str(item.get('unique_key','')).startswith('game-invite:'):
+            invite_id=str(item['unique_key']).split(':',1)[1]
+            pending=c.execute("SELECT id FROM game_duo_invites WHERE id=? AND receiver_id=? AND status='pending' AND created>?",(invite_id,user_id,now-300)).fetchone()
+            if pending: item['invite_id']=invite_id
+        if item.get('kind')=='game_invite_accepted' and str(item.get('unique_key','')).startswith('game-invite-accepted:'):
+            invite_id=str(item['unique_key']).split(':',1)[1]
+            room=c.execute("SELECT id FROM game_duo_rooms WHERE id=(SELECT room_id FROM game_duo_invites WHERE id=? AND sender_id=? AND status='accepted')",(invite_id,user_id)).fetchone()
+            if room: item['room_id']=room['id']
         notification_items.append(item)
     unread=c.execute('SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read_at IS NULL',(user_id,)).fetchone()
     c.commit();c.close()
@@ -7417,7 +8085,7 @@ async def start_maya_game(user_id:str,request:Request):
     match_id=str(x.get('match_id',''))[:80];game=str(x.get('game',''))
     if not match_id or game not in ('ludo','solguti','chess','snakes','carrom'):
         raise HTTPException(400,'Invalid game')
-    c=db();_ensure_quiz_schema(c)
+    c=db();_ensure_quiz_schema(c,seed_bank=False)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
       match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,status TEXT NOT NULL,
       started REAL NOT NULL,finished REAL, result TEXT, points_delta INTEGER NOT NULL DEFAULT 0)""")
@@ -7435,7 +8103,7 @@ async def finish_maya_game(user_id:str,request:Request):
     match_id=str(x.get('match_id',''))[:80];result=str(x.get('result',''))
     if not match_id or result not in ('win','loss','draw','abandon'): raise HTTPException(400,'Invalid game result')
     requested_delta={'win':50,'loss':-50,'draw':0,'abandon':-50}[result];now=time.time();month_key=_quiz_month_key(now)
-    c=db();_ensure_quiz_schema(c)
+    c=db();_ensure_quiz_schema(c,seed_bank=False)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
       match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,status TEXT NOT NULL,
       started REAL NOT NULL,finished REAL,result TEXT,points_delta INTEGER NOT NULL DEFAULT 0)""")
