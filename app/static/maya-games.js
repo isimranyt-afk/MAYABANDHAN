@@ -273,6 +273,24 @@ function quickSceneMarkup(key,lang,title,options){
  const p=personas[key]||personas.fairnewcolor;
  const personaStyle='--host-shirt:'+p[0]+';--host-pants:'+p[1]+';--host-hair:'+p[2]+';--host-accent:'+p[3]+';';
 
+
+ const hostLooks=[
+  ['#e9a77f','M68 78 Q48 20 105 11 Q160 2 166 60 L151 78 Q139 46 110 49 Q88 49 73 89Z'],
+  ['#b97855','M65 80 Q59 15 112 12 Q159 14 160 72 L144 58 Q126 39 95 52 L76 91Z'],
+  ['#f0bd91','M67 83 Q45 38 76 15 Q115 -8 151 22 Q174 47 151 84 L138 58 Q113 34 87 58Z'],
+  ['#8f553e','M64 84 Q53 34 83 13 Q116 -6 150 16 Q174 39 155 83 L144 63 Q113 41 80 68Z'],
+  ['#d99b72','M64 82 Q63 19 110 12 Q165 13 160 79 L148 65 Q132 39 106 45 Q81 50 75 88Z'],
+  ['#f3c59b','M66 78 Q47 28 87 10 Q128 -7 156 30 L159 79 Q136 49 111 47 Q84 48 72 89Z'],
+  ['#a9684c','M65 81 Q55 26 97 10 Q148 -3 164 46 L153 83 Q137 50 108 49 Q82 51 73 91Z'],
+  ['#e4ad86','M63 82 Q52 38 82 15 Q116 -7 148 16 Q170 36 156 82 L143 63 Q114 42 84 62Z'],
+  ['#c78663','M65 79 Q49 17 104 8 Q158 8 164 65 L151 78 Q135 47 109 46 Q85 49 74 89Z'],
+  ['#f0c29d','M67 81 Q56 23 99 11 Q151 -3 163 49 L153 82 Q136 48 110 48 Q84 50 73 90Z']
+ ];
+ const hostIndex=Math.max(0,Object.keys(personas).indexOf(key)),hd=hostLooks[hostIndex%hostLooks.length];
+ const hostSkin=hd[0],hostWide=hostIndex%3,hostHair=hd[1];
+ const hostShirt=hostWide===0?'M68 132 Q110 108 153 132 L165 247 Q110 268 55 246Z':hostWide===1?'M73 130 Q110 116 148 130 L157 249 Q110 259 62 245Z':'M64 135 Q110 105 157 135 L169 243 Q110 274 51 242Z';
+ const hostAccessory=['<path d="M82 30 Q110 2 140 28 L145 38 L78 38Z"/>','<path d="M75 53 Q110 42 151 53" fill="none" stroke="var(--host-accent)" stroke-width="9"/>','<path d="M100 14 L110 0 L120 14" fill="none" stroke="var(--host-accent)" stroke-width="7"/>'][hostIndex%3];
+ const hostArt=''+hostArt+'';
  const cages=options.map((option,index)=>'<button type="button" class="fair-human-cage" data-fair-choice="'+index+'" disabled aria-label="'+option+'"><span class="fair-human-cage-top"></span><span class="fair-human-cage-bars">╫╫╫</span><span class="fair-human-cage-door">▱</span><b>'+(index+1)+'</b><small>'+option+'</small></button>').join('');
  return '<section class="fair-human-stage fair-scene-'+key+'" id="fairCharacterStage" style="'+personaStyle+'">'+
  '<div class="fair-human-scenery"><span class="fair-human-sun"></span><span class="fair-human-scenery-icon">'+scene.back+'</span><span class="fair-human-role">'+role+'</span></div>'+
