@@ -10,6 +10,7 @@ from app.main import (
     _duo_ludo_roll,
     _duo_solguti_apply,
     _duo_solguti_initial_state,
+    _duo_solguti_geometry,
     _duo_solguti_moves,
     _duo_snakes_roll,
     _game_duo_board_ready,
@@ -76,7 +77,12 @@ def test_chess_board_reconstructs_checkmate():
 def test_solguti_has_sixteen_pieces_each_and_legal_first_move():
     state = _duo_solguti_initial_state()
     board = state["board"]
+    points, edges = _duo_solguti_geometry()
+    assert len(points) == 37 and len(set(points)) == 37
+    assert len(edges) == 37 and all(edges)
+    assert [points[i] for i in range(25)] == [(72+c*54,150+r*50) for r in range(5) for c in range(5)]
     assert len(board) == 37
+    assert board[10:15] == [None] * 5
     assert board.count("p1") == 16
     assert board.count("p2") == 16
     assert (10, None) in _duo_solguti_moves(board, "p1", 15)
