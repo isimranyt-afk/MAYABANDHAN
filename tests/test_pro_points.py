@@ -46,3 +46,40 @@ def test_point_deductions_reduce_normal_before_gold(tmp_path):
         "normal_points": 0, "gold_points": 3
     }
     c.close()
+
+
+
+def test_profile_badge_history_includes_each_month_point_color_bucket(tmp_path, monkeypatch):
+    import app.main as main
+
+    c = _db(tmp_path)
+    c.executescript("""
+        CREATE TABLE users(id TEXT PRIMARY KEY, name TEXT, created REAL);
+        CREATE TABLE auth_accounts(user_id TEXT PRIMARY KEY);
+        CREATE TABLE quiz_season_badges(
+            user_id TEXT, month_key TEXT, season_number INTEGER, rank INTEGER, points INTEGER
+        );
+    """)
+    c.execute("INSERT INTO users VALUES('u1','Member',1)")
+    c.execute("INSERT INTO auth_accounts VALUES('u1')")
+    c.execute("INSERT INTO quiz_season_badges VALUES('u1','2026-11',11,4,12)")
+    c.execute("INSERT INTO quiz_monthly_scores VALUES('u1','2026-11',12,1)")
+    c.execute("INSERT INTO quiz_monthly_point_buckets VALUES('u1','2026-11',0,12)")
+    c.execute("INSERT INTO quiz_monthly_scores VALUES('u1','2026-12',7,2)")
+    c.execute("INSERT INTO quiz_monthly_point_buckets VALUES('u1','2026-12',7,0)")
+    c.commit()
+
+    monkeypatch.setattr(main, "_sync_quiz_season_badges", lambda _c: None)
+    monkeypatch.setattr(main, "_quiz_month_key", lambda: "2026-12")
+    monkeypatch.setattr(main, "_quiz_season_number_for_month", lambda _key: 12)
+
+    badges = main._quiz_profile_badges(c, "u1")
+    assert badges[0]["month_key"] == "2026-12"
+    assert badges[0]["points"] == 7
+    assert badges[0]["normal_points"] == 7
+    assert badges[0]["gold_points"] == 0
+    assert badges[1]["month_key"] == "2026-11"
+    assert badges[1]["points"] == 12
+    assert badges[1]["normal_points"] == 0
+    assert badges[1]["gold_points"] == 12
+    c.close()
