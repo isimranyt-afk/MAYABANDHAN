@@ -43,10 +43,53 @@ async function openRoom(roomId){
   gameKey=r.game;duoRoomPlaying=r.status==='playing';$('#mayaGameTitle').textContent=names[r.game]+' · DUO';
   if(r.game==='chess'){await openDuoChess(roomId,r);return}
   if(r.game==='snakes'){await openDuoSnakes(roomId,r);return}
+  if(r.game==='solguti'){await openDuoSolguti(roomId,r);return}
   const safeName=v=>String(v||'Player').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
   $('#mayaGameBody').innerHTML='<div class="maya-game-status">DUO Lobby</div><div class="maya-duo-lobby"><p>👤 '+safeName(r.player_one_name)+'</p><p>👤 '+safeName(r.player_two_name)+'</p><p id="mayaDuoLobbyStatus">এই গেমের DUO বোর্ড প্রস্তুত করা হচ্ছে।</p><p class="maya-game-note">Chess DUO চালু আছে। অন্য গেমগুলোর একই বোর্ডে চাল সিঙ্ক সম্পূর্ণ না হওয়া পর্যন্ত সেগুলো চালু করা হচ্ছে না।</p></div>';
  }catch(e){$('#mayaGameBody').innerHTML='<div class="maya-game-status">DUO Game</div><div class="maya-duo-lobby" role="alert"><p>⚠️ গেম লোড করা যায়নি।</p><p>'+String(e.message||'আবার চেষ্টা করুন।').replace(/[&<>"]/g,'')+'</p><button type="button" class="maya-game-action" id="mayaDuoRoomRetry">আবার চেষ্টা করুন</button></div>';$('#mayaDuoRoomRetry')?.addEventListener('click',()=>openRoom(roomId))}
 }
+async function openDuoSolguti(roomId,initial){
+ const me=uid(),endpoint='/api/games/duo/rooms/'+encodeURIComponent(roomId);
+ let room=initial,version=Number(initial.version||0),busy=false,closed=false,poll=null,selected=null;
+ const points=[],edges=Array.from({length:37},()=>new Set()),add=(x,y)=>{points.push({x,y});return points.length-1};
+ const grid=[];for(let r=0;r<5;r++){grid[r]=[];for(let c=0;c<5;c++)grid[r][c]=add(72+c*54,132+r*50)}
+ const top=[add(180,28),add(126,78),add(234,78),add(72,128),add(180,128),add(288,128)];
+ const bot=[add(72,338),add(180,338),add(288,338),add(126,388),add(234,388),add(180,438)];
+ const edge=(a,b)=>{edges[a].add(b);edges[b].add(a)};
+ for(let r=0;r<5;r++)for(let c=0;c<5;c++){if(c<4)edge(grid[r][c],grid[r][c+1]);if(r<4)edge(grid[r][c],grid[r+1][c]);if(r<4&&c<4){if((r+c)%2===0)edge(grid[r][c],grid[r+1][c+1]);else edge(grid[r][c+1],grid[r+1][c])}}
+ [[top[0],top[1]],[top[0],top[2]],[top[1],top[2]],[top[1],top[3]],[top[1],top[4]],[top[2],top[4]],[top[2],top[5]],[top[3],top[4]],[top[4],top[5]],[bot[0],bot[1]],[bot[1],bot[2]],[bot[0],bot[3]],[bot[1],bot[3]],[bot[1],bot[4]],[bot[2],bot[4]],[bot[3],bot[4]],[bot[3],bot[5]],[bot[4],bot[5]],[top[3],grid[0][0]],[top[4],grid[0][2]],[top[5],grid[0][4]],[bot[0],grid[4][0]],[bot[1],grid[4][2]],[bot[2],grid[4][4]]].forEach(([a,b])=>edge(a,b));
+ const side=initial.player_one===me?'p1':'p2',myTurn=()=>room.turn_user===me,boardState=()=>room.state?.board||Array(37).fill(null);
+ function movesFrom(b,from){let out=[];for(const to of edges[from])if(!b[to])out.push({to,capture:null});for(const mid of edges[from])if(b[mid]&&b[mid]!==side)for(const to of edges[mid])if(to!==from&&!b[to]&&!((points[to].x-points[mid].x)!==(points[mid].x-points[from].x))&&!((points[to].y-points[mid].y)!==(points[mid].y-points[from].y)))out.push({to,capture:mid});return out}
+ $('#mayaGameBody').innerHTML='<div id="mayaDuoSolStatus" class="maya-game-status">Sholo Guti DUO</div><div id="mayaDuoSolClock" class="maya-game-status">⏱️ প্রস্তুত হচ্ছে…</div><div id="mayaDuoSolPlayers" class="maya-game-score"></div><div class="maya-duo-lobby" id="mayaDuoSolLoading" role="status"><span class="maya-page-spinner"></span><p>বোর্ড প্রস্তুত হচ্ছে…</p></div><svg id="mayaDuoSolBoard" viewBox="0 0 360 460" class="maya-sol-board" aria-label="Sholo Guti DUO board"></svg><button type="button" class="maya-game-action" id="mayaDuoSolStart">গেম শুরু করুন</button><p class="maya-game-note">প্রতি চাল ৩০ সেকেন্ড। প্রতিপক্ষের গুটি লাফিয়ে কাটুন; কাটার সুযোগ থাকলে একই গুটি দিয়ে চাল চালিয়ে যান।</p>';
+ const status=$('#mayaDuoSolStatus'),clock=$('#mayaDuoSolClock'),svg=$('#mayaDuoSolBoard'),start=$('#mayaDuoSolStart');
+ function draw(){
+  const b=boardState(),chain=room.state?.chain_from,activeFrom=chain!==null&&chain!==undefined?chain:selected,opts=activeFrom===null?[]:movesFrom(b,activeFrom);
+  let z='<rect x="8" y="8" width="344" height="444" rx="20" fill="#c49a62" stroke="#704b2b" stroke-width="8"/>';
+  edges.forEach((set,i)=>set.forEach(j=>{if(j>i)z+='<line x1="'+points[i].x+'" y1="'+points[i].y+'" x2="'+points[j].x+'" y2="'+points[j].y+'" stroke="#52391f" stroke-width="3"/>'}));
+  points.forEach((p,i)=>{const piece=b[i],valid=opts.some(m=>m.to===i);z+='<circle cx="'+p.x+'" cy="'+p.y+'" r="17" fill="#76512f" opacity=".16"/>';if(piece){const own=piece===side;z+='<circle data-point="'+i+'" cx="'+p.x+'" cy="'+p.y+'" r="14" fill="'+(piece==='p1'?'#c8323d':'#171c25')+'" stroke="'+(i===selected||i===chain?'#ffe36a':'#ead8b4')+'" stroke-width="'+(i===selected||i===chain?5:2)+'"/>'}else z+='<circle '+(valid?'data-point="'+i+'"':'')+' cx="'+p.x+'" cy="'+p.y+'" r="'+(valid?9:4)+'" fill="'+(valid?'#f6e06b':'#533a25')+'" stroke="#4b3b20" stroke-width="2"/>'});
+  svg.innerHTML=z;const c1=b.filter(x=>x==='p1').length,c2=b.filter(x=>x==='p2').length;$('#mayaDuoSolPlayers').textContent=(room.player_one_name||'Player 1')+' '+c1+' · '+(room.player_two_name||'Player 2')+' '+c2;
+ }
+ function paint(){
+  if(room.status==='finished'){closed=true;clearInterval(poll);duoRoomPlaying=false;status.textContent=room.winner_id===me?'🏆 আপনি জিতেছেন!':'গেম শেষ হয়েছে';start.remove();return}
+  if(room.status==='lobby'){status.textContent='দুজন প্রস্তুত হলে গেম শুরু করুন।';clock.textContent='⏱️ চালের অপেক্ষায়';start.hidden=false;return}
+  start.remove();duoRoomPlaying=true;const left=Math.max(0,Number(room.turn_remaining)||0);clock.textContent='⏱️ '+(myTurn()?'আপনার চাল: ':'বন্ধুর চাল: ')+left+'s';status.textContent=room.state?.chain_from!==null&&room.state?.chain_from!==undefined&&myTurn()?'একই গুটি দিয়ে আবার কাটুন!':(myTurn()?'আপনার চাল—একটি গুটি নির্বাচন করুন।':'বন্ধুর চাল চলছে…');
+ }
+ start.onclick=async()=>{start.disabled=true;try{const out=await api(endpoint+'/start',{});room.status=out.status;room.turn_user=out.turn_user;room.turn_remaining=out.turn_remaining;duoRoomPlaying=true;draw();paint()}catch(e){start.disabled=false;status.textContent=e.message}};
+ svg.onclick=async e=>{
+  if(busy||room.status!=='playing'||!myTurn())return;const node=e.target.closest('[data-point]');if(!node)return;const point=Number(node.dataset.point),b=boardState(),chain=room.state?.chain_from;
+  if(chain!==null&&chain!==undefined){selected=chain;const move=movesFrom(b,chain).find(m=>m.to===point&&m.capture!==null);if(!move)return}
+  else if(selected===null){if(b[point]===side){selected=point;draw()}return}
+  else if(b[point]===side){selected=point;draw();return}
+  const source=chain!==null&&chain!==undefined?chain:selected,move=movesFrom(b,source).find(m=>m.to===point);if(!move)return;
+  busy=true;status.textContent='চাল যাচাই হচ্ছে…';
+  try{const out=await api(endpoint+'/move',{version,from:source,to:point});room.state=out.state;version=Number(out.version);room.version=version;room.turn_user=out.turn_user;room.status=out.status;room.winner_id=out.winner_id;room.turn_remaining=out.status==='playing'?30:null;selected=out.chain_capture?point:null;draw();paint()}
+  catch(err){status.textContent=err.message;try{room=(await getApi(endpoint)).room;version=Number(room.version);selected=room.state?.chain_from??null;draw();paint()}catch(x){status.textContent='সংযোগে সমস্যা—আবার চেষ্টা করুন।'}}
+  finally{busy=false;paint()}
+ };
+ draw();paint();
+ poll=setInterval(async()=>{if(closed||ensure().hidden){clearInterval(poll);return}try{const latest=(await getApi(endpoint)).room;if(Number(latest.version)!==version||latest.status!==room.status||latest.turn_user!==room.turn_user){room=latest;version=Number(latest.version);selected=latest.state?.chain_from??null;draw()}else room=latest;paint()}catch(e){status.textContent='সংযোগ পুনরায় স্থাপনের চেষ্টা চলছে…'}},1000);
+}
+
 async function openDuoSnakes(roomId,initial){
  const me=uid(),endpoint='/api/games/duo/rooms/'+encodeURIComponent(roomId);
  let room=initial,version=Number(initial.version||0),busy=false,closed=false,poll=null;
