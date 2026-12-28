@@ -477,7 +477,7 @@ def _game_duo_turn_seconds(game):
 
 def _game_duo_board_ready(game):
     """Only expose DUO board updates when the server-backed board flow exists."""
-    return str(game or '') in ('chess','snakes','solguti')
+    return str(game or '') in ('chess','snakes','solguti','ludo')
 
 
 def _duo_chess_transition_valid(previous, submitted, version, player_is_white):
