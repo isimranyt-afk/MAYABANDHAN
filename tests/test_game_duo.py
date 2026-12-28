@@ -31,7 +31,8 @@ def test_only_fully_wired_duo_board_is_enabled():
     assert _game_duo_board_ready("chess")
     assert _game_duo_board_ready("snakes")
     assert _game_duo_board_ready("solguti")
-    for game in ("ludo", "carrom", "unknown", None):
+    assert _game_duo_board_ready("ludo")
+    for game in ("carrom", "unknown", None):
         assert not _game_duo_board_ready(game)
 
 
@@ -235,3 +236,39 @@ def test_duo_ludo_capture_safe_squares_and_invalid_state():
     import pytest
     with pytest.raises(ValueError):
         _duo_ludo_roll({"positions": [59, -1], "six_run": [0, 0]}, 0, 1)
+
+
+def test_duo_ludo_entry_movement_capture_and_exact_finish():
+    state, captured, won, extra = _duo_ludo_roll({"positions": [-1, -1], "six_run": [0, 0]}, 0, 1)
+    assert state["positions"] == [0, -1]
+    assert not captured and not won and not extra
+
+    state, captured, won, extra = _duo_ludo_roll({"positions": [0, 20], "six_run": [0, 0]}, 0, 3)
+    assert state["positions"] == [3, 20]
+    assert not captured and not won and not extra
+
+    state, captured, won, extra = _duo_ludo_roll({"positions": [57, -1], "six_run": [0, 0]}, 0, 1)
+    assert state["positions"] == [58, -1]
+    assert won and not captured
+
+
+def test_duo_ludo_capture_extra_turn_and_three_sixes_skip():
+    state, captured, won, extra = _duo_ludo_roll({"positions": [5, 31], "six_run": [0, 0]}, 0, 1)
+    assert captured and extra and state["positions"][1] == -1
+    assert not won
+
+    state, captured, won, extra = _duo_ludo_roll({"positions": [-1, -1], "six_run": [2, 0]}, 0, 6)
+    assert state["positions"] == [-1, -1]
+    assert state["six_run"][0] == 0
+    assert not captured and not won and not extra
+
+
+def test_duo_ludo_rejects_invalid_state_and_dice():
+    import pytest
+
+    with pytest.raises(ValueError):
+        _duo_ludo_roll({"positions": [99, -1], "six_run": [0, 0]}, 0, 2)
+    with pytest.raises(ValueError):
+        _duo_ludo_roll({"positions": [-1, -1], "six_run": [3, 0]}, 0, 2)
+    with pytest.raises(ValueError):
+        _duo_ludo_roll({"positions": [-1, -1], "six_run": [0, 0]}, 0, 8)
