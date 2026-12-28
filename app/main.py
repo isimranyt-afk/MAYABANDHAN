@@ -577,13 +577,15 @@ async def game_duo_quick_match(request:Request):
     if game not in _GAME_KEYS: raise HTTPException(400,'Invalid game')
     now=time.time();c=db()
     online=c.execute("""SELECT 1 FROM users u JOIN auth_accounts a ON a.user_id=u.id
-      JOIN live_presence p ON p.user_id=u.id WHERE u.id=? AND p.last_seen>?""",(me,now-90)).fetchone()
-    if not online: c.close();raise HTTPException(403,'Quick Match খেলতে Live Chat-এ অনলাইন থাকতে হবে')
+      WHERE u.id=?""",(me,)).fetchone()
+    if not online: c.close();raise HTTPException(403,'Quick Match খেলতে লগইন করা অ্যাকাউন্ট লাগবে')
     if postgres_enabled():
         lock_id=3026122800+(sum((i+1)*ord(ch) for i,ch in enumerate(game))%100000000)
         c.execute('SELECT pg_advisory_xact_lock(?)',(lock_id,))
     else:
         c.execute('BEGIN IMMEDIATE')
+    # Pressing Quick Match is itself a live heartbeat; players need not stay on Live Chat.
+    c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,now))
     current=c.execute('SELECT * FROM game_duo_queue WHERE user_id=?',(me,)).fetchone()
     if current and current['status']=='matched' and current['game']==game and current['room_id']:
         room=c.execute("SELECT id,status FROM game_duo_rooms WHERE id=? AND status IN ('lobby','playing')",(current['room_id'],)).fetchone()
