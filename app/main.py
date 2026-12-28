@@ -754,6 +754,16 @@ def _duo_solguti_apply(state,side,source,target):
     if chain_from is not None and (type(chain_from) is not int or source!=chain_from):
         raise ValueError('ক্যাপচার চাল একই গুটি দিয়ে শেষ করুন')
     legal=dict((dest,cap) for dest,cap in _duo_solguti_moves(board,side,source))
+    # Sholo Guti requires a capture whenever any piece can capture; a
+    # multi-capture chain must additionally continue with that same piece.
+    if chain_from is None:
+        forced_capture=any(
+            captured is not None
+            for index,piece in enumerate(board) if piece==side
+            for _,captured in _duo_solguti_moves(board,side,index)
+        )
+        if forced_capture and (target not in legal or legal[target] is None):
+            raise ValueError('কাটার চাল থাকলে গুটি কাটতেই হবে')
     if target not in legal or (chain_from is not None and legal[target] is None):
         raise ValueError('এই চালটি বৈধ নয়')
     updated=list(board);captured=legal[target];updated[target]=side;updated[source]=None
