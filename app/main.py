@@ -5289,10 +5289,10 @@ def update_profile_avatar_choice(user_id:str,x:UserAvatarChoice,request:Request)
 @app.get('/api/profile/{user_id}')
 def get_profile(user_id:str,request:Request):
     require_user(request,user_id)
-    c=db(); row=c.execute('SELECT u.name,u.about,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); referral_badges=_referral_public_badges(c).get(str(user_id),{}); avatar_choice=_user_avatar_map(c).get(str(user_id),''); quiz_badges=_quiz_profile_badges(c,user_id); quiz_rank,quiz_points=_quiz_current_rank(c,user_id); c.close()
+    c=db(); row=c.execute('SELECT u.name,u.about,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); referral_badges=_referral_public_badges(c).get(str(user_id),{}); avatar_choice=_user_avatar_map(c).get(str(user_id),''); quiz_badges=_quiz_profile_badges(c,user_id); quiz_rank,quiz_points=_quiz_current_rank(c,user_id); point_buckets=_quiz_point_buckets(c,user_id); c.close()
     if not row: raise HTTPException(404,'Profile not found')
     avatar_url=_public_profile_avatar_url(user_id)
-    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '',**referral_badges,'avatar':avatar_choice,'avatar_url':avatar_url,'quiz_badges':quiz_badges,'quiz_rank':quiz_rank,'quiz_points':quiz_points}
+    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '',**referral_badges,'avatar':avatar_choice,'avatar_url':avatar_url,'quiz_badges':quiz_badges,'quiz_rank':quiz_rank,'quiz_points':quiz_points,**point_buckets}
 
 @app.get('/api/public/profile/{user_id}/avatar')
 def get_public_profile_avatar(user_id:str,request:Request):
