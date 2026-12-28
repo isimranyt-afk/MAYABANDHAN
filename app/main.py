@@ -1157,8 +1157,8 @@ async def game_duo_finish_room(room_id:str,request:Request):
         winner=room['winner_id'];c.close()
         return {'ok':True,'already_settled':True,'winner_id':winner}
     if room['status']!='playing': c.rollback();c.close();raise HTTPException(409,'গেম শুরু হয়নি')
-    # A late abandon/draw claim must not override the winner already determined
-    # by the server-side turn deadline.
+    # If this player's clock expired, the timeout handler passes the turn;
+    # it must not turn a missed move into an automatic match forfeit.
     if _game_duo_timeout_expired(room, now):
         c.rollback();c.close()
         settled=_settle_duo_timeout(room_id)
