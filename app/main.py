@@ -714,9 +714,13 @@ def _duo_snakes_roll(state, player_index, roll):
 
 
 @app.post('/api/games/duo/rooms/{room_id}/move')
-def game_duo_move(room_id:str,request:Request):
+async def game_duo_move(room_id:str,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
+    try: payload=await request.json()
+    except Exception: payload={}
+    expected_version=payload.get('version') if isinstance(payload,dict) else None
+    if type(expected_version) is not int or expected_version<0: raise HTTPException(400,'Invalid game version')
     now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c)
     if postgres_enabled():
         lock_id=2926122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(room_id)))%100000000)
@@ -726,6 +730,7 @@ def game_duo_move(room_id:str,request:Request):
     if not room: c.rollback();c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
     if room['game']!='snakes': c.rollback();c.close();raise HTTPException(409,'এই গেমের চালের ব্যবস্থা প্রস্তুত নয়')
     if room['status']!='playing': c.rollback();c.close();raise HTTPException(409,'গেম শুরু হয়নি অথবা শেষ হয়েছে')
+    if int(room['version'])!=expected_version: c.rollback();c.close();raise HTTPException(409,'গেমের চাল আপডেট হয়েছে; আবার sync করুন')
     if room['turn_user']!=me: c.rollback();c.close();raise HTTPException(403,'এখন অন্য খেলোয়াড়ের চাল')
     if now-float(room['updated'] or now)>=10:
         c.rollback();c.close();_settle_duo_timeout(room_id);raise HTTPException(409,'চালের সময় শেষ; ফলাফল আপডেট হয়েছে')
