@@ -8103,17 +8103,17 @@ async def finish_maya_game(user_id:str,request:Request):
     except Exception: raise HTTPException(400,'Invalid game result')
     match_id=str(x.get('match_id',''))[:80];result=str(x.get('result',''))
     if not match_id or result not in ('win','loss','draw','abandon'): raise HTTPException(400,'Invalid game result')
-    requested_delta={'win':50,'loss':-50,'draw':0,'abandon':-50}[result];now=time.time();month_key=_quiz_month_key(now)
+    # SOLO boards run entirely in the browser; a client-reported win/loss/draw is not proof.\n    # Until each game has server-authoritative state validation, never award or deduct\n    # points from those claims. Keep the explicit abandon penalty as a user action.\n    requested_delta=-50 if result=='abandon' else 0\n    settled_result='abandon' if result=='abandon' else 'unverified'\n    now=time.time();month_key=_quiz_month_key(now)
     c=db();_ensure_quiz_schema(c,seed_bank=False)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
       match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,status TEXT NOT NULL,
       started REAL NOT NULL,finished REAL,result TEXT,points_delta INTEGER NOT NULL DEFAULT 0)""")
-    row=c.execute("SELECT user_id,status,started,points_delta,result FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
+    row=c.execute("SELECT user_id,game,status,started,points_delta,result FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
     if not row or str(row['user_id'])!=str(user_id): c.close();raise HTTPException(404,'Game session not found')
     if str(row['status'])=='finished':
         score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
         points=int(score['points'] or 0) if score else 0;c.close()
-        return {'ok':True,'already_settled':True,'awarded_points':int(row['points_delta'] or 0),'points':points}
+        return {'ok':True,'already_settled':True,'awarded_points':int(row['points_delta'] or 0),'points':points,'score_verified':False}
     if float(row['started'] or 0)>now+30: c.close();raise HTTPException(400,'Invalid game time')
     if postgres_enabled():
         lock_id=2026122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(user_id)))%100000000)
@@ -8124,7 +8124,7 @@ async def finish_maya_game(user_id:str,request:Request):
     current_points=int(current['points'] or 0) if current else 0
     new_points=max(0,current_points+requested_delta)
     delta=new_points-current_points
-    claimed=c.execute("UPDATE maya_game_matches SET status='finished',finished=?,result=?,points_delta=? WHERE match_id=? AND user_id=? AND status='active'",(now,result,delta,match_id,user_id))
+    claimed=c.execute("UPDATE maya_game_matches SET status='finished',finished=?,result=?,points_delta=? WHERE match_id=? AND user_id=? AND status='active'",(now,settled_result,delta,match_id,user_id))
     if claimed.rowcount!=1:
         score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
         points=int(score['points'] or 0) if score else 0
@@ -8133,7 +8133,7 @@ async def finish_maya_game(user_id:str,request:Request):
     c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",(user_id,month_key,delta,now))
     score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
     c.commit();points=int(score['points'] or 0);c.close()
-    return {'ok':True,'awarded_points':delta,'points':points,'result':result}
+    return {'ok':True,'awarded_points':delta,'points':points,'result':settled_result,'score_verified':False,'message':'SOLO result is not server-verified; no result points were applied.'}
 
 @app.get('/api/quiz/{user_id}/leaderboard')
 def get_quiz_leaderboard(user_id:str,request:Request):
