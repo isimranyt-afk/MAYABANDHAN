@@ -468,6 +468,28 @@ class GameDuoInvite(BaseModel):
 
 _GAME_KEYS={'ludo','solguti','chess','snakes','carrom'}
 
+def _game_duo_turn_seconds(game):
+    """Authoritative per-turn deadline shared by DUO API and timeout settlement."""
+    game=str(game or '')
+    if game=='solguti':
+        return 30
+    return 10 if game in _GAME_KEYS else None
+
+def _valid_duo_chess_state(state):
+    """Reject malformed/oversized chess snapshots before storing shared room state."""
+    if not isinstance(state,dict):
+        return False
+    fen=state.get('fen')
+    history=state.get('history')
+    if not isinstance(fen,str) or len(fen)>128 or not isinstance(history,list) or len(history)>500:
+        return False
+    fields=fen.split()
+    if len(fields)!=6 or fields[1] not in ('w','b') or fields[2]=='': 
+        return False
+    if not all(isinstance(move,str) and 0<len(move)<=16 for move in history):
+        return False
+    return True
+
 @app.get('/api/games/duo/friends')
 def game_duo_friends(request:Request):
     me=_auth_session(request)
@@ -538,7 +560,7 @@ def _settle_duo_timeout(room_id):
     room=c.execute('SELECT * FROM game_duo_rooms WHERE id=?',(room_id,)).fetchone()
     if not room or room['status']!='playing':
         c.commit();c.close();return None
-    limit=30 if str(room['game'])=='solguti' else (10 if str(room['game']) in _GAME_KEYS else None)
+    limit=_game_duo_turn_seconds(room['game'])
     if not limit or now-float(room['updated'] or now)<limit:
         c.commit();c.close();return None
     loser=room['turn_user'] or room['player_one']
@@ -563,7 +585,7 @@ def game_duo_room(room_id:str,request:Request):
       WHERE r.id=? AND (r.player_one=? OR r.player_two=?)""",(room_id,me,me)).fetchone()
     c.close()
     if not r: raise HTTPException(404,'Room পাওয়া যায়নি')
-    limit=30 if str(r['game'])=='solguti' else (10 if str(r['game']) in _GAME_KEYS else None)
+    limit=_game_duo_turn_seconds(r['game'])
     remaining=max(0,int(limit-(time.time()-float(r['updated'] or time.time())))) if limit and r['status']=='playing' else None
     return {'room':{'id':r['id'],'game':r['game'],'status':r['status'],'player_one':r['player_one'],'player_two':r['player_two'],'player_one_name':r['player_one_name'],'player_two_name':r['player_two_name'],'state':json.loads(r['state_json'] or '{}'),'version':r['version'],'turn_user':r['turn_user'],'turn_seconds':limit,'turn_remaining':remaining,'winner_id':r['winner_id']}}
 
@@ -585,7 +607,8 @@ async def game_duo_update_state(room_id:str,request:Request):
     try: data=await request.json()
     except Exception: raise HTTPException(400,'Invalid state')
     state=data.get('state');version=data.get('version')
-    if not isinstance(state,dict) or len(json.dumps(state))>120000 or not isinstance(version,int): raise HTTPException(400,'Invalid state')
+    if not isinstance(state,dict) or len(json.dumps(state))>120000 or not isinstance(version,int) or version<0: raise HTTPException(400,'Invalid state')
+    if state.get('game') not in (None,'chess') or (state.get('fen') is not None and not _valid_duo_chess_state(state)): raise HTTPException(400,'Invalid chess state')
     _settle_duo_timeout(room_id)
     now=time.time();c=db();r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
     if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
