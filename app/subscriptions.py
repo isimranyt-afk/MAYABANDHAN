@@ -3,7 +3,7 @@
 This module performs heuristic OCR-text matching for user-uploaded payment receipts.
 It is intentionally explicit that receipt text matching is not bank-side settlement proof.
 """
-import os, re, time, secrets, asyncio, hashlib, subprocess
+import os, re, time, secrets, asyncio, hashlib, subprocess, hmac
 import threading
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
@@ -195,7 +195,12 @@ def init_schema(db):
         user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
         days INTEGER NOT NULL, created REAL NOT NULL,
         PRIMARY KEY(user_id,source,source_id))""")
-    c.execute("""CREATE TABLE IF NOT EXISTS subscription_uploads (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, screenshot_hash TEXT NOT NULL UNIQUE, screenshot_data BYTEA NOT NULL, content_type TEXT NOT NULL, created REAL NOT NULL, delete_after REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending', failure_reason TEXT NOT NULL DEFAULT '')""")
+    c.execute("""CREATE TABLE IF NOT EXISTS subscription_uploads (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, screenshot_hash TEXT NOT NULL UNIQUE, screenshot_data BYTEA NOT NULL, content_type TEXT NOT NULL, created REAL NOT NULL, delete_after REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending', failure_reason TEXT NOT NULL DEFAULT '', requested_plan_id TEXT NOT NULL DEFAULT '', telegram_notified_at REAL)""")
+    for column, definition in (("requested_plan_id", "TEXT NOT NULL DEFAULT ''"), ("telegram_notified_at", "REAL")):
+        try:
+            c.execute(f"ALTER TABLE subscription_uploads ADD COLUMN {column} {definition}")
+        except Exception:
+            pass
     c.execute("CREATE INDEX IF NOT EXISTS idx_app_subscription_uploads_user ON subscription_uploads(user_id,created)")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_payments_hash ON subscription_payments(screenshot_hash)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_subscription_payments_user ON subscription_payments(user_id,created)")
@@ -308,6 +313,7 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
                     VALUES(?,?,?,?,?,?,?,'pending','')""",
                     (upload_id,user_id,digest,raw,mime,now,now+RETENTION))
                 c.commit()
+            c.execute("UPDATE subscription_uploads SET requested_plan_id=? WHERE id=? AND status='pending'", (plan_id,upload_id))
             upload = c.execute("SELECT * FROM subscription_uploads WHERE id=? AND user_id=?", (upload_id,user_id)).fetchone()
             text, ocr_engine = await asyncio.to_thread(_ocr_screenshot, upload["screenshot_data"])
             if len(text) > 12000:
