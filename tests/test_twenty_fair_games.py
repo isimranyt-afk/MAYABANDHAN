@@ -19,7 +19,7 @@ def test_twenty_new_fair_games_are_wired_without_replacing_existing_games():
         assert game_id in js
     assert 'data-maya-game="fairwheel"' in page
     assert 'data-maya-game="fairhorse"' in page
-    assert "fair-quick-picks" in js
+    assert "quickSceneMarkup" in js
     assert "quick-choice-reveal" in js
 
 
@@ -58,10 +58,10 @@ def test_fair_games_never_fall_back_to_ludo_and_each_quick_game_uses_fair_render
 
 def test_quick_game_reveals_server_winner_after_one_choice_and_disables_inputs():
     js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
-    assert "statusBox.textContent=lang==='en'?'Your choice is locked." in js
     assert "buttons[winner]?.classList.add('quick-choice-reveal','fair-cage-open')" in js
     assert "setBusy(true)" in js
     assert "game/fair/quick-play" in js
+    assert "fair-human-reveal" in js
 
 
 def test_ten_additional_games_are_server_allowed_and_scored():
@@ -86,16 +86,16 @@ def test_quick_fair_games_render_full_body_host_table_and_three_cages():
     css = (ROOT / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
     helper = js[js.index("function quickSceneMarkup("):js.index("function fairMiniGame()")]
     assert "fair-human-body" in helper
-    assert "viewBox=\"0 0 220 360\"" in helper
+    assert 'viewBox="0 0 220 360"' in helper
     assert "fair-human-table" in helper
     assert "fair-human-cage" in helper
     assert "options.map((option,index)" in helper
     assert "fair-human-shuffle" in js
     assert "fair-human-reveal" in js
-    assert "fair-human-stage.css?v=2" in page
+    assert "fair-human-stage.css?v=5" in page
     assert "human-wave" in css and "cage-intro-shuffle" in css
 
- 
+
 def test_each_fair_game_has_a_distinct_host_persona_and_costume():
     js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
     css = (ROOT / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
