@@ -2174,3 +2174,13 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 
 /* Carrom: usable striker baseline control on touch and desktop. */
 .maya-carrom-position{width:min(92vw,360px);display:flex;align-items:center;gap:10px;color:#f4e6c7;font-size:12px;font-weight:800}.maya-carrom-position input{flex:1;min-width:0;accent-color:#f6d66d;touch-action:pan-x}.maya-carrom-position span{width:42px;text-align:right}.maya-game-body svg,.maya-game-body canvas,.maya-game-body button{-webkit-tap-highlight-color:transparent}.maya-sol-board{touch-action:manipulation;user-select:none;-webkit-user-select:none}.maya-ludo-wrap{touch-action:manipulation}.maya-game-board.chess .maya-game-cell{aspect-ratio:1;min-width:0;padding:0;font-size:clamp(22px,7vw,38px)}
+
+/* Final mobile game interaction polish */
+.maya-game-body{min-width:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.maya-game-status{width:100%;max-width:560px;padding:9px 12px;border:1px solid #a7f3d044;border-radius:12px;background:#ffffff0b;line-height:1.5}
+.maya-game-action{min-height:46px;min-width:160px;cursor:pointer;touch-action:manipulation;box-shadow:0 5px 14px #0003}
+.maya-game-action:disabled{opacity:.55;cursor:wait}
+.maya-game-action:focus-visible,.maya-game-head button:focus-visible,.maya-sound-toggle:focus-visible{outline:3px solid #f6d66d;outline-offset:3px}
+.maya-ludo-wrap svg{user-select:none;-webkit-user-select:none}
+.maya-ludo-wrap .ludo-token{pointer-events:none}
+@media(max-width:420px){.maya-game-body{padding:10px 8px}.maya-ludo-wrap{padding:4px}.maya-game-note{font-size:11px}}
