@@ -137,6 +137,8 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS game_duo_invites (id TEXT PRIMARY KEY, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, game TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'pending\', room_id TEXT, created REAL NOT NULL, responded REAL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_game_duo_receiver ON game_duo_invites(receiver_id,status,created)')
     con.execute('CREATE TABLE IF NOT EXISTS game_duo_rooms (id TEXT PRIMARY KEY, game TEXT NOT NULL, player_one TEXT NOT NULL, player_two TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'lobby\', state_json TEXT NOT NULL DEFAULT \'{}\', version INTEGER NOT NULL DEFAULT 0, turn_user TEXT, updated REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS game_duo_queue (user_id TEXT PRIMARY KEY, game TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'waiting\', opponent_id TEXT, room_id TEXT, created REAL NOT NULL, updated REAL NOT NULL)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_game_duo_queue_match ON game_duo_queue(game,status,created)')
     if not postgres_enabled():
         duo_cols=[r[1] for r in con.execute('PRAGMA table_info(game_duo_rooms)').fetchall()]
         if 'winner_id' not in duo_cols: con.execute('ALTER TABLE game_duo_rooms ADD COLUMN winner_id TEXT')
@@ -556,6 +558,82 @@ def _valid_duo_chess_state(state, version=None):
 
 
 @app.get('/api/games/duo/friends')
+def _duo_initial_state(game):
+    if game=='solguti': return _duo_solguti_initial_state()
+    if game=='snakes': return {'positions':[0,0]}
+    if game=='ludo': return {'positions':[-1,-1],'six_run':[0,0]}
+    if game=='carrom': return _duo_carrom_initial_state()
+    return {}
+
+
+@app.post('/api/games/duo/quick-match')
+async def game_duo_quick_match(request:Request):
+    """Join or poll the online-only queue; the second compatible player creates the room."""
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    try: data=await request.json()
+    except Exception: raise HTTPException(400,'Invalid matchmaking request')
+    game=str(data.get('game',''))
+    if game not in _GAME_KEYS: raise HTTPException(400,'Invalid game')
+    now=time.time();c=db()
+    online=c.execute("""SELECT 1 FROM users u JOIN auth_accounts a ON a.user_id=u.id
+      JOIN live_presence p ON p.user_id=u.id WHERE u.id=? AND p.last_seen>?""",(me,now-90)).fetchone()
+    if not online: c.close();raise HTTPException(403,'Quick Match খেলতে Live Chat-এ অনলাইন থাকতে হবে')
+    if postgres_enabled():
+        lock_id=3026122800+(sum((i+1)*ord(ch) for i,ch in enumerate(game))%100000000)
+        c.execute('SELECT pg_advisory_xact_lock(?)',(lock_id,))
+    else:
+        c.execute('BEGIN IMMEDIATE')
+    current=c.execute('SELECT * FROM game_duo_queue WHERE user_id=?',(me,)).fetchone()
+    if current and current['status']=='matched' and current['game']==game and current['room_id']:
+        room=c.execute("SELECT id,status FROM game_duo_rooms WHERE id=? AND status IN ('lobby','playing')",(current['room_id'],)).fetchone()
+        if room:
+            c.commit();c.close()
+            return {'status':'matched','room_id':room['id'],'opponent_id':current['opponent_id'],'game':game}
+    c.execute("DELETE FROM game_duo_queue WHERE status='waiting' AND updated<?",(now-120,))
+    opponent=c.execute("""SELECT q.user_id,q.created FROM game_duo_queue q
+      JOIN users u ON u.id=q.user_id JOIN auth_accounts a ON a.user_id=u.id
+      JOIN live_presence p ON p.user_id=u.id
+      WHERE q.game=? AND q.status='waiting' AND q.user_id<>? AND q.updated>?
+        AND p.last_seen>? ORDER BY q.created,q.user_id LIMIT 1""",
+      (game,me,now-120,now-90)).fetchone()
+    if opponent:
+        room_id=secrets.token_urlsafe(18);player_one=opponent['user_id'];state=_duo_initial_state(game)
+        c.execute("""INSERT INTO game_duo_rooms
+          (id,game,player_one,player_two,status,state_json,version,turn_user,updated)
+          VALUES(?,?,?,?,'playing',?,0,?,?)""",
+          (room_id,game,player_one,me,json.dumps(state,separators=(',',':')),player_one,now))
+        c.execute("""UPDATE game_duo_queue SET status='matched',opponent_id=?,room_id=?,updated=?
+          WHERE user_id=? AND status='waiting'""",(me,room_id,now,player_one))
+        c.execute("""INSERT INTO game_duo_queue(user_id,game,status,opponent_id,room_id,created,updated)
+          VALUES(?,?,'matched',?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
+          game=excluded.game,status='matched',opponent_id=excluded.opponent_id,
+          room_id=excluded.room_id,created=excluded.created,updated=excluded.updated""",
+          (me,game,player_one,room_id,now,now))
+        c.commit();c.close()
+        return {'status':'matched','room_id':room_id,'opponent_id':player_one,'game':game}
+    c.execute("""INSERT INTO game_duo_queue(user_id,game,status,opponent_id,room_id,created,updated)
+      VALUES(?,?,'waiting',NULL,NULL,?,?) ON CONFLICT(user_id) DO UPDATE SET
+      game=excluded.game,status='waiting',opponent_id=NULL,room_id=NULL,
+      created=excluded.created,updated=excluded.updated""",(me,game,now,now))
+    c.commit();c.close()
+    return {'status':'waiting','game':game,'queue_expires_in':120}
+
+
+@app.post('/api/games/duo/quick-match/cancel')
+def game_duo_quick_match_cancel(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db()
+    row=c.execute('SELECT status,room_id FROM game_duo_queue WHERE user_id=?',(me,)).fetchone()
+    if row and row['status']=='waiting':
+        c.execute("DELETE FROM game_duo_queue WHERE user_id=? AND status='waiting'",(me,))
+        c.commit();c.close();return {'status':'cancelled'}
+    c.close()
+    if row and row['status']=='matched': return {'status':'matched','room_id':row['room_id']}
+    return {'status':'cancelled'}
+
+
 def game_duo_friends(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
