@@ -175,7 +175,7 @@ async function ringtoss(){
  function pos(e){let r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
  function down(e){if(busy||finished||round>=5||ring.active)return;let p=pos(e);if(Math.hypot(p.x-ring.x,p.y-ring.y)>85)return;drag=e.pointerId;aim=p;cv.setPointerCapture(e.pointerId);throwBtn.disabled=false;draw()}
  function move(e){if(drag!==e.pointerId)return;aim=pos(e);draw()}
- async function up(e){if(drag!==e.pointerId)return;let p=pos(e);drag=null;launch(ring.x-p.x,ring.y-p.y)}
+ async function up(e){if(drag!==e.pointerId)return;let p=pos(e);drag=null;launch(ring.x-p.x,p.y-ring.y)}
  async function launch(dx,dy){if(busy||ring.active||finished)return;if(dy<12){status('রিং ছোড়ার জন্য নিচের দিকে টেনে ছাড়ুন।');draw();return}busy=true;throwBtn.disabled=true;resetBtn.disabled=true;round++;shotHit=0;hud(0);ring={x:W/2,y:520,vx:Math.max(-7,Math.min(7,dx*.04)),vy:-Math.max(14,Math.min(21,dy*.05)),active:true};status('রিং ছুটছে…');last=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
  function tick(ts){if(!ring.active||!active)return;if(!last)last=ts;let dt=Math.min(2,(ts-last)/16.67);last=ts;ring.x+=ring.vx*dt;ring.y+=ring.vy*dt;ring.vy+=.43*dt;ring.vx*=Math.pow(.994,dt);
   if(!shotHit){for(const t of targets){if(t.hit)continue;if(Math.hypot(ring.x-t.x,ring.y-t.y)<27&&ring.y>t.y-27&&ring.y<t.y+22){shotHit=t.value;t.hit=true;hits++;sfx('capture');status('টার্গেটে লেগেছে! '+t.value+' পয়েন্ট');break}}}
