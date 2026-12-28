@@ -631,7 +631,7 @@ def _game_duo_timeout_expired(room, now=None):
 
 
 def _settle_duo_timeout(room_id):
-    now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c)
+    now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c,seed_bank=False)
     if postgres_enabled():
         lock_id=2926122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(room_id)))%100000000)
         c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
@@ -991,7 +991,7 @@ async def game_duo_move(room_id:str,request:Request):
     except Exception: payload={}
     expected_version=payload.get('version') if isinstance(payload,dict) else None
     if type(expected_version) is not int or expected_version<0: raise HTTPException(400,'Invalid game version')
-    now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c)
+    now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c,seed_bank=False)
     if postgres_enabled():
         lock_id=2926122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(room_id)))%100000000)
         c.execute('SELECT pg_advisory_xact_lock(?)',(lock_id,))
@@ -1054,7 +1054,7 @@ async def game_duo_finish_room(room_id:str,request:Request):
     except Exception: raise HTTPException(400,'Invalid game result')
     result=str(data.get('result',''))
     if result not in ('win','abandon','draw'): raise HTTPException(400,'Invalid game result')
-    now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c)
+    now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c,seed_bank=False)
     if postgres_enabled():
         lock_id=2926122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(room_id)))%100000000)
         c.execute('SELECT pg_advisory_xact_lock(?)',(lock_id,))
@@ -8085,7 +8085,7 @@ async def start_maya_game(user_id:str,request:Request):
     match_id=str(x.get('match_id',''))[:80];game=str(x.get('game',''))
     if not match_id or game not in ('ludo','solguti','chess','snakes','carrom'):
         raise HTTPException(400,'Invalid game')
-    c=db();_ensure_quiz_schema(c)
+    c=db();_ensure_quiz_schema(c,seed_bank=False)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
       match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,status TEXT NOT NULL,
       started REAL NOT NULL,finished REAL, result TEXT, points_delta INTEGER NOT NULL DEFAULT 0)""")
@@ -8103,7 +8103,7 @@ async def finish_maya_game(user_id:str,request:Request):
     match_id=str(x.get('match_id',''))[:80];result=str(x.get('result',''))
     if not match_id or result not in ('win','loss','draw','abandon'): raise HTTPException(400,'Invalid game result')
     requested_delta={'win':50,'loss':-50,'draw':0,'abandon':-50}[result];now=time.time();month_key=_quiz_month_key(now)
-    c=db();_ensure_quiz_schema(c)
+    c=db();_ensure_quiz_schema(c,seed_bank=False)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
       match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,status TEXT NOT NULL,
       started REAL NOT NULL,finished REAL,result TEXT,points_delta INTEGER NOT NULL DEFAULT 0)""")
