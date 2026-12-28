@@ -250,6 +250,35 @@ def test_carrom_pocket_scoring_and_opponent_coin_return():
     assert updated["coins"][0]["y"] == 180.0
 
 
+
+def test_carrom_queen_must_be_covered_by_same_player():
+    queen = {"coins": [{"x": 35.0, "y": 35.0, "c": "red"}],
+             "scores": [0, 0], "colors": ["white", "black"], "striker_x": 48}
+    pending, pocketed, won = _duo_carrom_shot(queen, 0, 48, 0, -1)
+    assert pocketed and not won
+    assert pending["scores"] == [0, 0]
+    assert pending["queen_pending"] == 0
+    assert all(coin["c"] != "red" for coin in pending["coins"])
+
+    cover = {"coins": [{"x": 35.0, "y": 35.0, "c": "white"}],
+             "scores": [0, 0], "colors": ["white", "black"],
+             "striker_x": 48, "queen_pending": 0}
+    covered, pocketed, won = _duo_carrom_shot(cover, 0, 48, 0, -1)
+    assert pocketed and not won
+    assert covered["scores"] == [2, 0]
+    assert covered["queen_pending"] is None
+
+
+def test_carrom_uncovered_queen_returns_to_center_and_cannot_change_player():
+    pending = {"coins": [], "scores": [0, 0], "colors": ["white", "black"],
+               "striker_x": 180, "queen_pending": 0}
+    returned, pocketed, won = _duo_carrom_shot(pending, 0, 180, 0, -1)
+    assert not pocketed and not won
+    assert returned["queen_pending"] is None
+    assert returned["coins"] == [{"x": 180.0, "y": 180.0, "c": "red"}]
+    with pytest.raises(ValueError):
+        _duo_carrom_shot(pending, 1, 180, 0, 1)
+
 def test_carrom_pointer_mapping_excludes_canvas_border():
     source = (Path(__file__).resolve().parents[1] / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
     start = source.index("async function openDuoCarrom(")
