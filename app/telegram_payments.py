@@ -71,17 +71,35 @@ def ensure_webhook():
     return bool(result)
 
 
+def send_ready():
+    """Confirm Telegram messaging and payment-review webhook are both configured."""
+    if not _token() or not _chat_id():
+        print("[TELEGRAM_READY] missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID")
+        return False
+    if not ensure_webhook():
+        print("[TELEGRAM_READY] webhook registration failed")
+        return False
+    result = _api("sendMessage", {
+        "chat_id": _chat_id(),
+        "text": "🟢 MAYABANDHAN TELEGRAM READY\\nStatus: Connected successfully\\nPayment review buttons: Webhook configured\\nTime: " + time.strftime("%d-%m-%Y %H:%M:%S UTC", time.gmtime()),
+        "disable_web_page_preview": True,
+    })
+    if not result:
+        print("[TELEGRAM_READY] test message delivery failed")
+        return False
+    print("[TELEGRAM_READY] test message delivered")
+    return True
+
+
 def send_alive():
     if not _token() or not _chat_id():
         return False
     result = _api("sendMessage", {
         "chat_id": _chat_id(),
-        "text": "🟢 MAYABANDHAN SERVER ALIVE\nStatus: Online\nTime: " + time.strftime("%d-%m-%Y %H:%M:%S UTC", time.gmtime()),
+        "text": "🟢 MAYABANDHAN SERVER ALIVE\\nStatus: Online\\nTime: " + time.strftime("%d-%m-%Y %H:%M:%S UTC", time.gmtime()),
         "disable_web_page_preview": True,
     })
     return bool(result)
-
-
 def send_payment_alert(upload_id, user_id, user_name, plan_id, amount, reason, screenshot, content_type):
     if not _token() or not _chat_id():
         return False
