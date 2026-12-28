@@ -2415,3 +2415,9 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .fair-character-stage.fair-hand-lift .fair-hand-action{bottom:124px}
 .fair-character-stage .fair-stage-hint{z-index:2;margin-top:4px}
 @media(max-width:420px){.fair-character-stage{min-height:352px}.fair-character-stage .fair-hand-action{bottom:54px}.fair-character-stage.fair-hand-reach .fair-hand-action{bottom:40px}.fair-character-stage.fair-hand-lift .fair-hand-action{bottom:114px}}
+
+/* MAYABANDHAN Pro identity: compact tick and slim sticker badge. */
+.maya-pro-verified-tick{display:inline-grid;place-items:center;width:16px;height:16px;min-width:16px;margin:0 3px;border-radius:50%;background:#1688ef;color:#fff;font:900 11px/1 Arial;vertical-align:middle;box-shadow:0 1px 5px #1688ef66}
+.maya-pro-vip-badge{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;margin-left:4px;padding:2px 4px;border:1px solid #e8bd56;border-radius:5px;background:linear-gradient(180deg,#fff3c2,#e6b84e 55%,#9b6819);color:#4a2c08;line-height:.9;vertical-align:middle;box-shadow:0 1px 5px #0003}
+.maya-pro-vip-badge>span{font-size:9px;line-height:8px}.maya-pro-vip-badge>b{font-size:10px;letter-spacing:.7px}.maya-pro-vip-badge>small{font-size:5px;letter-spacing:.2px;margin-top:2px}
+.pro-active-until{color:#f4ca68!important;font-weight:800}
