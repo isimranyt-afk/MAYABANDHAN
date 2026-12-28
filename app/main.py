@@ -557,7 +557,6 @@ def _valid_duo_chess_state(state, version=None):
         return False
 
 
-@app.get('/api/games/duo/friends')
 def _duo_initial_state(game):
     if game=='solguti': return _duo_solguti_initial_state()
     if game=='snakes': return {'positions':[0,0]}
@@ -636,6 +635,7 @@ def game_duo_quick_match_cancel(request:Request):
     return {'status':'cancelled'}
 
 
+@app.get('/api/games/duo/friends')
 def game_duo_friends(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
