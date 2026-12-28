@@ -2267,6 +2267,8 @@ async function bootAuth(){
   else if(item.kind==='payment_submitted')body=L==='bn'?'আপনার পেমেন্টের ছবি জমা হয়েছে। যাচাই সম্পন্ন হলে Subscription চালু হবে।':L==='hi'?'आपकी भुगतान रसीद जमा हो गई है। जाँच पूरी होने पर Subscription चालू होगा।':'Your payment receipt was submitted. Your subscription will activate after review.';
   else if(item.kind==='subscription_reminder')body=L==='bn'?'MAYABANDHAN-এর সব সুবিধা ব্যবহার করতে একটি Subscription Plan নিন।':L==='hi'?'MAYABANDHAN की सुविधाएँ जारी रखने के लिए Subscription Plan लें।':'Choose a subscription plan to use MAYABANDHAN features.';
   else if(item.kind==='friend_request'){const name=body.split(' আপনাকে')[0]||'বন্ধু';body=L==='bn'?name+' আপনাকে Friend Request পাঠিয়েছেন।':L==='hi'?name+' ने आपको Friend Request भेजी है।':name+' sent you a Friend Request.'}
+  else if(item.kind==='game_invite')body=L==='bn'?'আপনাকে একটি গেম খেলতে আমন্ত্রণ জানানো হয়েছে।':L==='hi'?'आपको गेम खेलने का निमंत्रण मिला है।':'You have a game invitation.';
+  else if(item.kind==='game_invite_accepted')body=L==='bn'?'আপনার গেম ইনভাইট গ্রহণ করা হয়েছে।':L==='hi'?'आपका गेम निमंत्रण स्वीकार किया गया।':'Your game invitation was accepted.';
   else if(item.kind==='friend_accepted')body=L==='bn'?'আপনার Friend Request গ্রহণ করা হয়েছে।':L==='hi'?'आपकी Friend Request स्वीकार कर ली गई है।':'Your Friend Request was accepted.';
   else if(item.kind==='call'){const name=body.split(' আপনাকে')[0]||'বন্ধু';body=L==='bn'?name+' আপনাকে কল করছেন।':L==='hi'?name+' आपको Call कर रहे हैं।':name+' is calling you.'}
   else if(item.kind==='story_like'){const name=body.split(' আপনার Story')[0]||'বন্ধু';body=L==='bn'?name+' আপনার Story-তে Like দিয়েছেন।':L==='hi'?name+' ने आपकी Story को Like किया।':name+' liked your Story.'}
@@ -2283,13 +2285,21 @@ async function bootAuth(){
   const box=el('notificationList');if(!box)return;box.replaceChildren();
   el('notificationSelectionActions')?.classList.toggle('hidden',!selectionMode);
   if(!currentItems.length){const p=document.createElement('p');p.className='notification-empty';p.textContent=words[lang()].empty;box.append(p);return}
-  const icons={welcome:'💗',message:'💬',friend_request:'👥',friend_accepted:'🤝',story_like:'❤️',story_comment:'💬',story_post:'📖',subscription_rejected:'⚠️',subscription_cancelled:'⚠️',payment_submitted:'💳',official_story:'📖',call:'📞',subscription:'🎉',subscription_reminder:'⭐',referral_reward:'🎁',announcement:'📢'};
+  const icons={welcome:'💗',message:'💬',friend_request:'👥',game_invite:'🎮',game_invite_accepted:'🎮',friend_accepted:'🤝',story_like:'❤️',story_comment:'💬',story_post:'📖',subscription_rejected:'⚠️',subscription_cancelled:'⚠️',payment_submitted:'💳',official_story:'📖',call:'📞',subscription:'🎉',subscription_reminder:'⭐',referral_reward:'🎁',announcement:'📢'};
   currentItems.forEach(item=>{
    const id=Number(item.id),row=document.createElement('article');row.className='notification-item'+(item.read_at?'':' unread')+(selectedIds.has(id)?' selected':'');
    const icon=document.createElement('span');icon.className='notification-item-icon';icon.textContent=icons[item.kind]||'🔔';
    const content=document.createElement('div');content.className='notification-item-content';
    const title=document.createElement('b'),body=document.createElement('div'),time=document.createElement('small'),t=localized(item);
    title.textContent=t.title;body.textContent=t.body;time.textContent=new Date(Number(item.created)*1000).toLocaleString();content.append(title,body,time);
+   if(item.kind==='game_invite'&&item.invite_id){
+    const actions=document.createElement('div');actions.className='notification-game-actions';
+    const accept=document.createElement('button');accept.type='button';accept.textContent=lang()==='bn'?'খেলব':'Accept';
+    const reject=document.createElement('button');reject.type='button';reject.textContent=lang()==='bn'?'না':'Reject';
+    accept.onclick=async e=>{e.stopPropagation();accept.disabled=reject.disabled=true;try{const d=await api('/api/games/duo/invites/'+encodeURIComponent(item.invite_id)+'/respond',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accept:true})});if(d.room_id)window.mayaGames?.openRoom(d.room_id);await refresh(false)}catch(err){toast(err.message);accept.disabled=reject.disabled=false}};
+    reject.onclick=async e=>{e.stopPropagation();accept.disabled=reject.disabled=true;try{await api('/api/games/duo/invites/'+encodeURIComponent(item.invite_id)+'/respond',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accept:false})});await refresh(false)}catch(err){toast(err.message);accept.disabled=reject.disabled=false}};
+    actions.append(accept,reject);content.append(actions);
+   }
    if(item.kind==='friend_request'&&Number(item.request_id)>0){
     const accept=document.createElement('button');accept.type='button';accept.className='notification-accept-friend';accept.textContent=lang()==='bn'?'অ্যাকসেপ্ট':lang()==='hi'?'स्वीकार करें':'Accept';
     accept.addEventListener('click',async e=>{e.stopPropagation();accept.disabled=true;try{await api('/api/friends/requests/'+Number(item.request_id)+'/accept',{method:'POST'});toast(lang()==='bn'?'Friend Request গ্রহণ করা হয়েছে':lang()==='hi'?'Friend Request स्वीकार कर लिया गया':'Friend Request accepted');await refresh(false)}catch(err){toast(err.message||'Request failed');accept.disabled=false}});content.appendChild(accept);
