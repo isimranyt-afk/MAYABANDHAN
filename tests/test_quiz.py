@@ -159,3 +159,39 @@ def test_v3_authored_quiz_bank_is_unique_multilingual_and_migration_is_idempoten
     after = conn.execute("SELECT COUNT(*) FROM quiz_questions WHERE active=1").fetchone()[0]
     assert after == before
     conn.close()
+
+
+def test_quiz_bank_shortage_response_includes_daily_free_usage(monkeypatch):
+    from fastapi.testclient import TestClient
+    import app.main as main
+
+    conn = sqlite3.connect(":memory:", check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.executescript("""
+        CREATE TABLE quiz_questions(id TEXT, active INTEGER);
+        CREATE TABLE quiz_question_month_usage(question_id TEXT, month_key TEXT);
+        CREATE TABLE quiz_monthly_scores(user_id TEXT, month_key TEXT, points INTEGER);
+    """)
+    monkeypatch.setattr(main, "db", lambda: conn)
+    monkeypatch.setattr(main, "require_user", lambda request, user_id: user_id)
+    monkeypatch.setattr(main, "_ensure_quiz_schema", lambda connection: None)
+    monkeypatch.setattr(main, "_sync_quiz_season_badges", lambda connection: None)
+    monkeypatch.setattr(main, "_quiz_cycle", lambda: (42, 90))
+    monkeypatch.setattr(main, "_quiz_round_question_ids", lambda connection, cycle: [])
+    monkeypatch.setattr(main, "_quiz_month_key", lambda now=None: "2026-12")
+    monkeypatch.setattr(main, "_quiz_daily_free_answer_usage",
+                        lambda connection, user_id: {"used": 1, "remaining": 1})
+    monkeypatch.setattr(main, "_quiz_season_info", lambda: (1, 1_800_000_000))
+
+    client = TestClient(main.app)
+    try:
+        response = client.get("/api/quiz/test-user?language=bn")
+    finally:
+        client.close()
+        conn.close()
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["bank_shortage"] is True
+    assert payload["daily_free_answers_used"] == 1
+    assert payload["daily_free_answers_remaining"] == 1
