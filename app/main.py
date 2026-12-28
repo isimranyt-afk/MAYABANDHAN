@@ -692,6 +692,67 @@ async def game_duo_update_state(room_id:str,request:Request):
     if not changed: c.close();raise HTTPException(409,'চালটি গ্রহণ করা যায়নি; বোর্ড আবার sync করুন')
     c.commit();c.close();return {'ok':True,'version':version+1,'turn_user':other}
 
+def _duo_solguti_geometry():
+    points=[(72+c*54,132+r*50) for r in range(5) for c in range(5)]
+    points += [(180,28),(126,78),(234,78),(72,128),(180,128),(288,128),
+               (72,338),(180,338),(288,338),(126,388),(234,388),(180,438)]
+    edges=[set() for _ in range(37)]
+    def edge(a,b):
+        edges[a].add(b);edges[b].add(a)
+    grid=lambda r,c:r*5+c
+    top=list(range(25,31));bot=list(range(31,37))
+    for r in range(5):
+        for c in range(5):
+            if c<4: edge(grid(r,c),grid(r,c+1))
+            if r<4: edge(grid(r,c),grid(r+1,c))
+            if r<4 and c<4:
+                if (r+c)%2==0: edge(grid(r,c),grid(r+1,c+1))
+                else: edge(grid(r,c+1),grid(r+1,c))
+    for a,b in [(top[0],top[1]),(top[0],top[2]),(top[1],top[2]),(top[1],top[3]),(top[1],top[4]),(top[2],top[4]),(top[2],top[5]),(top[3],top[4]),(top[4],top[5]),
+                (bot[0],bot[1]),(bot[1],bot[2]),(bot[0],bot[3]),(bot[1],bot[3]),(bot[1],bot[4]),(bot[2],bot[4]),(bot[3],bot[4]),(bot[3],bot[5]),(bot[4],bot[5]),
+                (top[3],grid(0,0)),(top[4],grid(0,2)),(top[5],grid(0,4)),(bot[0],grid(4,0)),(bot[1],grid(4,2)),(bot[2],grid(4,4))]:
+        edge(a,b)
+    return points,edges
+
+
+def _duo_solguti_initial_state():
+    board=[None]*37
+    for i in list(range(25,31))+list(range(0,10)): board[i]='p2'
+    for i in list(range(31,37))+list(range(15,25)): board[i]='p1'
+    return {'board':board}
+
+
+def _duo_solguti_moves(board,side,source):
+    points,edges=_duo_solguti_geometry();out=[]
+    if type(source) is not int or not 0<=source<37 or board[source]!=side: return out
+    for target in edges[source]:
+        if board[target] is None: out.append((target,None))
+    for middle in edges[source]:
+        if board[middle] is None or board[middle]==side: continue
+        for target in edges[middle]:
+            if target==source or board[target] is not None: continue
+            if points[target][0]-points[middle][0]==points[middle][0]-points[source][0] and points[target][1]-points[middle][1]==points[middle][1]-points[source][1]:
+                out.append((target,middle))
+    return out
+
+
+def _duo_solguti_apply(state,side,source,target):
+    if not isinstance(state,dict): raise ValueError('Invalid Sholo Guti state')
+    board=state.get('board')
+    if not isinstance(board,list) or len(board)!=37 or any(x not in (None,'p1','p2') for x in board):
+        raise ValueError('Invalid Sholo Guti board')
+    if side not in ('p1','p2') or type(source) is not int or type(target) is not int or not 0<=source<37 or not 0<=target<37:
+        raise ValueError('Invalid Sholo Guti move')
+    legal=dict((dest,cap) for dest,cap in _duo_solguti_moves(board,side,source))
+    if target not in legal: raise ValueError('এই চালটি বৈধ নয়')
+    updated=list(board);captured=legal[target];updated[target]=side;updated[source]=None
+    if captured is not None: updated[captured]=None
+    opponent='p2' if side=='p1' else 'p1'
+    more=bool(captured is not None and any(cap is not None for _,cap in _duo_solguti_moves(updated,side,target)))
+    winner=not any(x==opponent for x in updated) or not any(_duo_solguti_moves(updated,opponent,i) for i,x in enumerate(updated) if x==opponent)
+    return {'board':updated},captured is not None,more,winner
+
+
 DUO_SNAKES_JUMPS={3:22,5:8,11:26,20:29,27:1,21:9,17:4,19:7,24:16,32:30,34:12,36:44,48:26,52:71,57:40,62:19,65:85,70:50,75:95,78:58,84:96,91:72,97:78}
 
 
