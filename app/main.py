@@ -8204,7 +8204,7 @@ async def start_maya_game(user_id:str,request:Request):
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game session')
     match_id=str(x.get('match_id',''))[:80];game=str(x.get('game',''))
-    if not match_id or game not in ('ludo','solguti','chess','snakes','carrom','redblack','ringtoss','fairwheel','fairpaan','faircups','fairbox','fairdice','fairlucky7','fairring','fairbamboo','fairchicken','fairpot','faircowrie','fairhand','fairhorse','fairfishing','faircard','fairlottery','fairnewcolor','fairnewhand','fairnewfruit','fairnewwhiteball','fairnewsmallbig','fairnewdoor','fairnewpond','fairnewnest','fairnewstop','fairnewsunrise','fairnewmoon','fairnewbird','fairnewletter','fairnewrooster','fairnewboat','fairnewrice','fairnewleaf','fairnewrain','fairnewclock','fairnewkey'):
+    if not match_id or game not in ('ludo','solguti','chess','snakes','carrom','redblack','ringtoss','fairwheel','fairpaan','faircups','fairbox','fairdice','fairlucky7','fairring','fairbamboo','fairchicken','fairpot','faircowrie','fairhand','fairhorse','fairfishing','faircard','fairlottery','fairnewcolor','fairnewhand','fairnewfruit','fairnewwhiteball','fairnewsmallbig','fairnewdoor','fairnewpond','fairnewnest','fairnewstop','fairnewsunrise','fairnewmoon','fairnewbird','fairnewletter','fairnewrooster','fairnewboat','fairnewrice','fairnewleaf','fairnewrain','fairnewclock','fairnewkey','fairnewshadow','fairnewrhythm','fairnewmoonlady','fairnewflower','fairnewdoll','fairnewshell','fairnewcloud','fairnewpath','fairnewpeak','fairnewcarpet'):
         raise HTTPException(400,'Invalid game')
     c=db();_ensure_quiz_schema(c,seed_bank=False)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
@@ -8261,6 +8261,16 @@ async def play_quick_fair_game(user_id:str,request:Request):
         'fairnewrain': 15,
         'fairnewclock': 20,
         'fairnewkey': 25,
+        'fairnewshadow': 15,
+        'fairnewrhythm': 10,
+        'fairnewmoonlady': 20,
+        'fairnewflower': 10,
+        'fairnewdoll': 20,
+        'fairnewshell': 25,
+        'fairnewcloud': 15,
+        'fairnewpath': 15,
+        'fairnewpeak': 20,
+        'fairnewcarpet': 15,
     }
     if (not match_id or game not in rewards or isinstance(choice,bool)
             or not isinstance(choice,int) or choice not in (0,1,2)):
