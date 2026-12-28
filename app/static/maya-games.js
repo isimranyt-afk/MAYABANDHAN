@@ -267,7 +267,33 @@ const QUICK_SCENES={
 };
 function quickSceneMarkup(key,lang,title,options){
  const scene=QUICK_SCENES[key]||QUICK_SCENES.fairnewcolor,role=scene.role[lang]||scene.role.bn;
- return '<section class="fair-character-stage fair-scene-'+key+'" id="fairCharacterStage" style="--scene-index:1"><div class="fair-scene-sky"><span class="fair-scene-symbol">'+scene.back+'</span><i></i><i></i><i></i></div><div class="fair-character-figure"><span class="fair-character-avatar">'+scene.character+'</span><span class="fair-character-role">'+role+'</span><span class="fair-character-arm" aria-hidden="true">🤚</span></div><div class="fair-character-prompt">'+title+'</div>'+'<div class="fair-pick-grid fair-quick-picks fair-scene-options">'+options.map((option,index)=>'<button type="button" class="fair-pick" data-fair-choice="'+index+'">'+option+'</button>').join('')+'</div>'+'<div class="fair-hand-action" aria-hidden="true"><span class="fair-hand-orbit">✦</span><span class="fair-hand-palm">🖐️</span><span class="fair-hand-shadow"></span></div><div class="fair-stage-hint">'+(lang==='en'?'Watch the character, then choose one':lang==='hi'?'किरदार को देखें, फिर एक विकल्प चुनें':'ক্যারেক্টারটির নড়াচড়া দেখো, তারপর একটি বেছে নাও')+'</div></section>';
+ const objects={fairnewcolor:'🎨',fairnewhand:'✨',fairnewfruit:'🥭',fairnewwhiteball:'⚽',fairnewsmallbig:'🔢',fairnewdoor:'🗝️',fairnewpond:'🐟',fairnewnest:'🥚',fairnewstop:'⏱️',fairnewsunrise:'🌞',fairnewmoon:'🌙',fairnewbird:'🪶',fairnewletter:'✉️',fairnewrooster:'🐓',fairnewboat:'⛵',fairnewrice:'🌾',fairnewleaf:'🍃',fairnewrain:'💧',fairnewclock:'🕒',fairnewkey:'🔑',fairnewshadow:'🌑',fairnewrhythm:'🥁',fairnewmoonlady:'🌟',fairnewflower:'🌸',fairnewdoll:'🪆',fairnewshell:'🐚',fairnewcloud:'☁️',fairnewpath:'🧭',fairnewpeak:'💎',fairnewcarpet:'🪄'};
+ const item=objects[key]||'🌸';
+ const cages=options.map((option,index)=>'<button type="button" class="fair-human-cage" data-fair-choice="'+index+'" disabled aria-label="'+option+'"><span class="fair-human-cage-top"></span><span class="fair-human-cage-bars">╫╫╫</span><span class="fair-human-cage-door">▱</span><b>'+(index+1)+'</b><small>'+option+'</small></button>').join('');
+ return '<section class="fair-human-stage fair-scene-'+key+'" id="fairCharacterStage">'+
+ '<div class="fair-human-scenery"><span class="fair-human-sun"></span><span class="fair-human-scenery-icon">'+scene.back+'</span><span class="fair-human-role">'+role+'</span></div>'+
+ '<div class="fair-human-person" aria-label="'+role+'">'+
+ '<svg class="fair-human-body" viewBox="0 0 220 360" role="img" aria-label="Animated full-body cartoon host">'+
+ '<ellipse cx="110" cy="344" rx="62" ry="10" fill="#1d1230" opacity=".18"/>'+
+ '<path class="human-leg human-leg-left" d="M82 238 L76 316 Q72 335 91 337 L106 337 L111 257Z" fill="#31517d" stroke="#17233e" stroke-width="4"/>'+
+ '<path class="human-leg human-leg-right" d="M112 254 L123 318 Q126 337 146 337 L160 333 L145 239Z" fill="#31517d" stroke="#17233e" stroke-width="4"/>'+
+ '<path d="M73 330 Q91 322 110 335 L107 350 L62 350 Q57 340 73 330 M127 331 Q145 321 164 330 Q174 343 161 350 L119 350Z" fill="#392644"/>'+
+ '<path d="M68 132 Q110 108 153 132 L165 247 Q112 267 56 246Z" fill="#d65c87" stroke="#6f294f" stroke-width="5"/>'+
+ '<path d="M77 145 Q110 164 144 145 L137 220 L84 220Z" fill="#ffd6e8" opacity=".85"/>'+
+ '<path class="human-arm human-arm-left" d="M72 145 Q48 155 42 198 L27 221 Q19 232 29 239 Q40 244 49 229 L78 192Z" fill="#e9a77f" stroke="#7d4a42" stroke-width="4"/>'+
+ '<path class="human-arm human-arm-right" d="M148 145 Q174 151 179 183 L177 212 Q193 215 194 227 Q193 241 177 237 L158 228 Q148 222 151 205 L137 180Z" fill="#e9a77f" stroke="#7d4a42" stroke-width="4"/>'+
+ '<circle cx="194" cy="226" r="12" fill="#e9a77f" stroke="#7d4a42" stroke-width="3"/>'+
+ '<path d="M69 73 Q70 19 113 20 Q158 20 158 78 L150 123 Q136 150 109 150 Q79 145 68 112Z" fill="#e9a77f" stroke="#7d4a42" stroke-width="4"/>'+
+ '<path d="M67 82 Q56 26 106 11 Q155 4 166 56 L154 75 Q139 47 111 49 Q91 49 73 88Z" fill="#39243a"/>'+
+ '<path d="M83 94 Q91 88 99 94 M121 94 Q130 88 138 94" fill="none" stroke="#39243a" stroke-width="5" stroke-linecap="round"/>'+
+ '<circle cx="94" cy="105" r="4" fill="#292039"/><circle cx="129" cy="105" r="4" fill="#292039"/>'+
+ '<path d="M101 124 Q111 133 123 123" fill="none" stroke="#9b4658" stroke-width="4" stroke-linecap="round"/>'+
+ '<path d="M98 146 L110 164 L123 146" fill="#fff" stroke="#6f294f" stroke-width="3"/>'+
+ '<path d="M181 210 Q194 196 201 205 Q208 216 198 228 L188 237 Q177 233 181 210Z" fill="#e9a77f" stroke="#7d4a42" stroke-width="3"/>'+
+ '</svg><span class="fair-human-held-item">'+item+'</span><span class="fair-human-nameplate">'+role+'</span></div>'+
+ '<div class="fair-human-table-wrap"><div class="fair-human-instruction">'+title+'</div><div class="fair-human-table">'+
+ '<div class="fair-human-cages">'+cages+'</div><div class="fair-human-table-front"></div></div></div>'+
+ '<div class="fair-human-action-caption">'+(lang==='en'?'Watch the host hide the object, then choose a cage':lang==='hi'?'वस्तु छिपाते हुए देखें, फिर एक पिंजरा चुनें':'ক্যারেক্টারটি জিনিসটি লুকিয়ে রাখবে—তারপর একটি খাঁচা বেছে নাও')+'</div></section>';
 }
 function fairMiniGame(){
  const FAIR_API_BASE='/api/quiz/';
@@ -307,6 +333,10 @@ function fairMiniGame(){
  else if(gameKey==='faircard') markup+='<div class="fair-playing-card" id="fairPlayingCard">🂠</div>'+picks(['🔴 '+tr('red'),'⚫ '+tr('black')])+btn('fairCardPlay',tr('play'));
  else if(gameKey==='fairlottery') markup+='<p class="maya-game-note">'+tr('lottery')+'</p>'+picks([1,2,3,4,5,6,7,8,9])+btn('fairLotteryPlay',tr('play'));
  body(markup);
+ if(QUICK_GAME_DEFS[gameKey]){
+  const stage=$('#fairCharacterStage'),cages=$all('#mayaGameBody .fair-human-cage');
+  if(stage){stage.classList.add('fair-human-intro');setTimeout(()=>{stage.classList.remove('fair-human-intro');stage.classList.add('fair-human-ready');cages.forEach(b=>b.disabled=false)},2850)}
+ }
  const statusBox=$('#fairStatus'),spinner=$('#fairSpinner');
  function setBusy(on){busy=on;spinner.hidden=!on;$('#mayaGameBody').querySelectorAll('button').forEach(b=>b.disabled=on)}
  function resultTitle(d){
@@ -345,12 +375,14 @@ function fairMiniGame(){
     const stage=$('#fairCharacterStage'),buttons=$all('#mayaGameBody [data-fair-choice]');
     const picked=Number(pick),winner=Number(d.winning_choice);
     buttons[picked]?.classList.add('quick-choice-picked');
-    if(stage){stage.style.setProperty('--scene-index',String(picked+1));stage.classList.add('fair-hand-reach');}
-    statusBox.textContent=lang==='en'?'Choice locked. The character is reaching for the reveal…':lang==='hi'?'चुनाव तय है। किरदार विकल्प उठाने जा रहा है…':'পছন্দ লক হয়েছে। ক্যারেক্টারটি এবার অপশন তুলছে…';
-    await wait(620);
-    if(stage){stage.style.setProperty('--scene-index',String(winner+1));stage.classList.remove('fair-hand-reach');stage.classList.add('fair-hand-lift');}
-    buttons[winner]?.classList.add('quick-choice-reveal');
+    if(stage){stage.classList.remove('fair-human-ready');stage.classList.add('fair-human-place');}
+    statusBox.textContent=lang==='en'?'Choice locked. The host is opening the cages…':lang==='hi'?'चुनाव तय है। किरदार पिंजरे खोल रहा है…':'পছন্দ লক হয়েছে। ক্যারেক্টারটি এবার খাঁচা খুলছে…';
+    await wait(650);
+    if(stage){stage.classList.remove('fair-human-place');stage.classList.add('fair-human-shuffle');}
     await wait(1150);
+    if(stage){stage.classList.remove('fair-human-shuffle');stage.classList.add('fair-human-reveal');}
+    buttons[winner]?.classList.add('quick-choice-reveal');
+    await wait(900);
    }
    const scene=$('#mayaGameBody');scene.classList.add('fair-playing-'+gameKey);
    if(gameKey==='fairring'){const icon=$('#mayaGameBody .fair-hero-icon');if(icon){icon.classList.add('ring-throwing');icon.textContent='🪃';await wait(850);icon.textContent=d.caught?'🎯':'💨';icon.classList.add(d.caught?'scene-success':'scene-miss')}}
