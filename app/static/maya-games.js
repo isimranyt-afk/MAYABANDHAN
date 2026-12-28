@@ -12,7 +12,7 @@ function bindSound(){const b=$('#mayaSoundToggle');if(b)b.onclick=()=>{soundOn=!
 function rollAnimated(el,n){return new Promise(resolve=>{const d=$(el);if(!d){resolve(n);return}d.classList.add('rolling');sfx('roll');let i=0;const faces=['⚀','⚁','⚂','⚃','⚄','⚅'],t=setInterval(()=>{d.textContent=faces[Math.floor(Math.random()*6)];if(++i>=10){clearInterval(t);d.textContent=faces[n-1];d.classList.remove('rolling');sfx('tap');resolve(n)}},75)})}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const names={ludo:'LUDO',solguti:'SOLGUTI',chess:'CHESS',snakes:'SNAKES & LADDERS',carrom:'CARROM',redblack:'RED-BLACK LUCKY 7',ringtoss:'RING TOSS',fairwheel:'চরকি',fairpaan:'লাল পান কালো পান',faircups:'তিন কাপ বল',fairbox:'লাকি বক্স',fairdice:'পাশা ক্লিক',fairlucky7:'লাল পান · কালো পান · সাত',fairring:'আংটি ছোড়া',fairbamboo:'বাঁশ ধরা',fairchicken:'মুরগির খাঁচা',fairpot:'মাটির হাঁড়ি ভাঙা',faircowrie:'কড়ি খেলা',fairhand:'হাতের ভাগ্য',fairhorse:'ঘোড়দৌড়',fairfishing:'মাছ ধরা',faircard:'তাসের রং ধরা',fairlottery:'নম্বর লটারি',fairnewcolor:'রং মিলানো',fairnewhand:'ডান হাত বাঁ হাত',fairnewfruit:'ফল গোনা',fairnewwhiteball:'সাদা কালো বল',fairnewsmallbig:'ছোট বড় সংখ্যা',fairnewdoor:'দরজা খোলা',fairnewpond:'মাছের পুকুর',fairnewnest:'পাখির ডিম',fairnewstop:'ঠিক সময়ে থামা',fairnewsunrise:'সূর্যোদয়ের রং',fairnewmoon:'চাঁদের আলো',fairnewbird:'পাখি উড়ল',fairnewletter:'ডাকঘরের চিঠি',fairnewrooster:'ভাগ্যের মোরগ',fairnewboat:'নদীর নৌকা',fairnewrice:'ধানের শিষ',fairnewleaf:'পাতার রং',fairnewrain:'বৃষ্টির ফোঁটা',fairnewclock:'ঘড়ির কাঁটা',fairnewkey:'গোপন চাবি'};
+const names={ludo:'LUDO',solguti:'SOLGUTI',chess:'CHESS',snakes:'SNAKES & LADDERS',carrom:'CARROM',redblack:'RED-BLACK LUCKY 7',ringtoss:'RING TOSS',fairwheel:'চরকি',fairpaan:'লাল পান কালো পান',faircups:'তিন কাপ বল',fairbox:'লাকি বক্স',fairdice:'পাশা ক্লিক',fairlucky7:'লাল পান · কালো পান · সাত',fairring:'আংটি ছোড়া',fairbamboo:'বাঁশ ধরা',fairchicken:'মুরগির খাঁচা',fairpot:'মাটির হাঁড়ি ভাঙা',faircowrie:'কড়ি খেলা',fairhand:'হাতের ভাগ্য',fairhorse:'ঘোড়দৌড়',fairfishing:'মাছ ধরা',faircard:'তাসের রং ধরা',fairlottery:'নম্বর লটারি',fairnewcolor:'রং মিলানো',fairnewhand:'ডান হাত বাঁ হাত',fairnewfruit:'ফল গোনা',fairnewwhiteball:'সাদা কালো বল',fairnewsmallbig:'ছোট বড় সংখ্যা',fairnewdoor:'দরজা খোলা',fairnewpond:'মাছের পুকুর',fairnewnest:'পাখির ডিম',fairnewstop:'ঠিক সময়ে থামা',fairnewsunrise:'সূর্যোদয়ের রং',fairnewmoon:'চাঁদের আলো',fairnewbird:'পাখি উড়ল',fairnewletter:'ডাকঘরের চিঠি',fairnewrooster:'ভাগ্যের মোরগ',fairnewboat:'নদীর নৌকা',fairnewrice:'ধানের শিষ',fairnewleaf:'পাতার রং',fairnewrain:'বৃষ্টির ফোঁটা',fairnewclock:'ঘড়ির কাঁটা',fairnewkey:'গোপন চাবি',fairnewshadow:'রঙিন ছায়া',fairnewrhythm:'নাচের তাল',fairnewmoonlady:'চাঁদের বুড়ি',fairnewflower:'ফুলের মৌসুম',fairnewdoll:'খেলনা পুতুল',fairnewshell:'ঝিনুক খোঁজা',fairnewcloud:'মেঘের আকৃতি',fairnewpath:'ভ্রমণের পথ',fairnewpeak:'পাহাড়ের চূড়া',fairnewcarpet:'জাদুর কার্পেট'};
 function ensure(){let el=$('#mayaGameOverlay');if(el)return el;el=document.createElement('section');el.id='mayaGameOverlay';el.className='maya-game-overlay';el.hidden=true;el.innerHTML='<header class="maya-game-head"><strong id="mayaGameTitle">GAME</strong><button id="mayaGameExit" type="button" aria-label="Exit game">×</button></header><div id="mayaGameBody" class="maya-game-body"></div>';$('#quizModal .quiz-panel').append(el);['click','pointerdown','pointerup','touchstart'].forEach(type=>el.addEventListener(type,e=>e.stopPropagation()));$('#mayaGameExit').onclick=exit;return el}
 async function api(path,body){let h={'Content-Type':'application/json'},token=localStorage.getItem('maya_remember_token');if(token)h['X-Maya-Remember']=token;const r=await fetch(path,{method:'POST',credentials:'same-origin',headers:h,body:JSON.stringify(body)});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||'Could not save game result');return d}
 function id(){return 'mg-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}
@@ -21,7 +21,18 @@ function body(html){$('#mayaGameBody').innerHTML=html}
 async function finish(result){if(!active||settled)return;settled=true;active=false;clearInterval(interval);try{const d=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/finish',{match_id:matchId,result});$('#mayaGameBody').innerHTML='<div class="maya-game-result">'+(result==='win'?'🏆 YOU WIN!':result==='loss'?'GAME OVER':'DRAW')+'<br><strong>'+(d.awarded_points>0?'+':'')+d.awarded_points+' POINTS</strong><p class="maya-game-note">MAYA ELITE total: '+d.points+' points</p><button class="maya-game-action" id="mayaGameDone">Back to Games</button></div>';$('#mayaGameDone')?.addEventListener('click',closeOverlay);window.dispatchEvent(new Event('maya:game-points-updated'));}catch(e){$('#mayaGameBody').innerHTML='<p>'+e.message+'</p><button class="maya-game-action" id="mayaGameRetry">Retry result</button>';$('#mayaGameRetry')?.addEventListener('click',()=>{settled=false;active=true;finish(result)})}}
 function closeOverlay(){clearInterval(interval);ensure().hidden=true;active=false;settled=false;$('#mayaGameBody').replaceChildren()}
 async function exit(){if(!active||settled||String(gameKey).startsWith('fair')){closeOverlay();return}if($('#mayaGameExitConfirm'))return;const box=document.createElement('div');box.id='mayaGameExitConfirm';box.className='maya-game-confirm-backdrop';box.innerHTML='<div class="maya-game-confirm" role="dialog" aria-modal="true" aria-labelledby="mayaGameConfirmTitle"><strong id="mayaGameConfirmTitle">গেম থেকে বের হবেন?</strong><p>এখন গেম থেকে বেরিয়ে গেলে আপনার ৫০ MAYA ELITE পয়েন্ট কেটে নেওয়া হবে।</p><div><button type="button" id="mayaGameCancelExit">বাতিল</button><button type="button" id="mayaGameOkayExit">OK</button></div></div>';ensure().append(box);$('#mayaGameCancelExit').onclick=()=>box.remove();$('#mayaGameOkayExit').onclick=async()=>{if(!active||settled){box.remove();return}$('#mayaGameOkayExit').disabled=true;await finish('abandon');closeOverlay();const n=$('#quizGameNotice');if(n)n.textContent='Game abandoned · −50 MAYA ELITE points'};$('#mayaGameCancelExit').focus()}
-function renderGame(){({ludo:ludo,solguti:solguti,chess:chess,snakes:snakes,carrom:carrom,redblack:redblack,ringtoss:ringtoss,fairwheel:fairMiniGame,fairpaan:fairMiniGame,faircups:fairMiniGame,fairbox:fairMiniGame,fairdice:fairMiniGame,fairlucky7:fairMiniGame,fairring:fairMiniGame,fairbamboo:fairMiniGame,fairchicken:fairMiniGame,fairpot:fairMiniGame,faircowrie:fairMiniGame,fairhand:fairMiniGame,fairhorse:fairMiniGame,fairfishing:fairMiniGame,faircard:fairMiniGame,fairlottery:fairMiniGame}[gameKey]||ludo)()}
+function renderGame(){
+ // Route all three-choice fair games through the shared fair-game renderer.
+ if(QUICK_GAME_DEFS[gameKey]){fairMiniGame();return;}
+ const renderers={ludo,solguti,chess,snakes,carrom,redblack,ringtoss,
+  fairwheel:fairMiniGame,fairpaan:fairMiniGame,faircups:fairMiniGame,fairbox:fairMiniGame,
+  fairdice:fairMiniGame,fairlucky7:fairMiniGame,fairring:fairMiniGame,fairbamboo:fairMiniGame,
+  fairchicken:fairMiniGame,fairpot:fairMiniGame,faircowrie:fairMiniGame,fairhand:fairMiniGame,
+  fairhorse:fairMiniGame,fairfishing:fairMiniGame,faircard:fairMiniGame,fairlottery:fairMiniGame};
+ const renderer=renderers[gameKey];
+ if(!renderer){body('<div class="maya-game-status">এই গেমটি এখন পাওয়া যাচ্ছে না।</div><button class="maya-game-action" type="button" onclick="window.mayaGames.exit()">গেমের তালিকায় ফিরুন</button>');return;}
+ renderer();
+}
 function status(t){const e=$('#mayaGameStatus');if(e)e.textContent=t}
 function ludo(){
  const colors=['#e64b55','#3988e8'],labels=['YOU','COMPUTER'],start=[0,26];
@@ -210,7 +221,17 @@ const QUICK_GAME_DEFS={
   fairnewleaf:{title:{bn:"পাতার রং",hi:"पत्ता झरेगा",en:"Falling Leaf"},options:{bn:["🍃 পাতা ১","🍃 পাতা ২","🍃 পাতা ৩"],hi:["🍃 पत्ता १","🍃 पत्ता २","🍃 पत्ता ३"],en:["🍃 Leaf 1","🍃 Leaf 2","🍃 Leaf 3"]}},
   fairnewrain:{title:{bn:"বৃষ্টির ফোঁটা",hi:"बारिश की बूँद",en:"Rain Cloud"},options:{bn:["🌧️ মেঘ ১","🌧️ মেঘ ২","🌧️ মেঘ ৩"],hi:["🌧️ बादल १","🌧️ बादल २","🌧️ बादल ३"],en:["🌧️ Cloud 1","🌧️ Cloud 2","🌧️ Cloud 3"]}},
   fairnewclock:{title:{bn:"ঘড়ির কাঁটা",hi:"घड़ी का समय",en:"Clock Time"},options:{bn:["🕒 ঘড়ি ১","🕒 ঘড়ি ২","🕒 ঘড়ি ৩"],hi:["🕒 घड़ी १","🕒 घड़ी २","🕒 घड़ी ३"],en:["🕒 Clock 1","🕒 Clock 2","🕒 Clock 3"]}},
-  fairnewkey:{title:{bn:"গোপন চাবি",hi:"गुप्त चाबी",en:"Secret Key"},options:{bn:["🔒 তালা ১","🔒 তালা ২","🔒 তালা ৩"],hi:["🔒 ताला १","🔒 ताला २","🔒 ताला ३"],en:["🔒 Lock 1","🔒 Lock 2","🔒 Lock 3"]}}
+  fairnewkey:{title:{bn:"গোপন চাবি",hi:"गुप्त चाबी",en:"Secret Key"},options:{bn:["🔒 তালা ১","🔒 তালা ২","🔒 তালা ৩"],hi:["🔒 ताला १","🔒 ताला २","🔒 ताला ३"],en:["🔒 Lock 1","🔒 Lock 2","🔒 Lock 3"]}},
+  fairnewshadow:{title:{bn:"রঙিন ছায়া",hi:"रंगीन परछाईं",en:"Colorful Shadows"},options:{bn:["🌑 ছায়া ১","🌘 ছায়া ২","🌒 ছায়া ৩"],hi:["🌑 परछाईं १","🌘 परछाईं २","🌒 परछाईं ३"],en:["🌑 Shadow 1","🌘 Shadow 2","🌒 Shadow 3"]}},
+  fairnewrhythm:{title:{bn:"নাচের তাল",hi:"नृत्य की ताल",en:"Dance Rhythm"},options:{bn:["🥁 তাল ১","🎵 তাল ২","🪘 তাল ৩"],hi:["🥁 ताल १","🎵 ताल २","🪘 ताल ३"],en:["🥁 Beat 1","🎵 Beat 2","🪘 Beat 3"]}},
+  fairnewmoonlady:{title:{bn:"চাঁদের বুড়ি",hi:"चाँद की बुढ़िया",en:"Moon Granny"},options:{bn:["🌌 আকাশ ১","🌃 আকাশ ২","🌠 আকাশ ৩"],hi:["🌌 आसमान १","🌃 आसमान २","🌠 आसमान ३"],en:["🌌 Sky 1","🌃 Sky 2","🌠 Sky 3"]}},
+  fairnewflower:{title:{bn:"ফুলের মৌসুম",hi:"फूलों का मौसम",en:"Flower Season"},options:{bn:["🌹 গোলাপ","🌻 সূর্যমুখী","🌼 গাঁদা"],hi:["🌹 गुलाब","🌻 सूरजमुखी","🌼 गेंदा"],en:["🌹 Rose","🌻 Sunflower","🌼 Marigold"]}},
+  fairnewdoll:{title:{bn:"খেলনা পুতুল",hi:"खिलौना गुड़िया",en:"Toy Doll"},options:{bn:["🎁 বাক্স ১","🎁 বাক্স ২","🎁 বাক্স ৩"],hi:["🎁 डिब्बा १","🎁 डिब्बा २","🎁 डिब्बा ३"],en:["🎁 Box 1","🎁 Box 2","🎁 Box 3"]}},
+  fairnewshell:{title:{bn:"ঝিনুক খোঁজা",hi:"सीप की खोज",en:"Find the Pearl"},options:{bn:["🐚 ঝিনুক ১","🐚 ঝিনুক ২","🐚 ঝিনুক ৩"],hi:["🐚 सीप १","🐚 सीप २","🐚 सीप ३"],en:["🐚 Shell 1","🐚 Shell 2","🐚 Shell 3"]}},
+  fairnewcloud:{title:{bn:"মেঘের আকৃতি",hi:"बादल का आकार",en:"Cloud Shape"},options:{bn:["☁️ মেঘ ১","🌥️ মেঘ ২","🌤️ মেঘ ৩"],hi:["☁️ बादल १","🌥️ बादल २","🌤️ बादल ३"],en:["☁️ Cloud 1","🌥️ Cloud 2","🌤️ Cloud 3"]}},
+  fairnewpath:{title:{bn:"ভ্রমণের পথ",hi:"यात्रा का रास्ता",en:"Travel Route"},options:{bn:["🛤️ পথ ১","🌉 পথ ২","🌳 পথ ৩"],hi:["🛤️ रास्ता १","🌉 रास्ता २","🌳 रास्ता ३"],en:["🛤️ Route 1","🌉 Route 2","🌳 Route 3"]}},
+  fairnewpeak:{title:{bn:"পাহাড়ের চূড়া",hi:"पहाड़ की चोटी",en:"Mountain Peak"},options:{bn:["🏔️ চূড়া ১","⛰️ চূড়া ২","🏔️ চূড়া ৩"],hi:["🏔️ चोटी १","⛰️ चोटी २","🏔️ चोटी ३"],en:["🏔️ Peak 1","⛰️ Peak 2","🏔️ Peak 3"]}},
+  fairnewcarpet:{title:{bn:"জাদুর কার্পেট",hi:"जादुई कालीन",en:"Magic Carpet"},options:{bn:["🪄 কার্পেট ১","🪄 কার্পেট ২","🪄 কার্পেট ৩"],hi:["🪄 कालीन १","🪄 कालीन २","🪄 कालीन ३"],en:["🪄 Carpet 1","🪄 Carpet 2","🪄 Carpet 3"]}}
  };
 function fairMiniGame(){
  const FAIR_API_BASE='/api/quiz/';
@@ -283,7 +304,14 @@ function fairMiniGame(){
   try{
    const quick=!!QUICK_GAME_DEFS[gameKey];
    const d=await api(FAIR_API_BASE+encodeURIComponent(uid())+(quick?'/game/fair/quick-play':'/game/fair/play'),{match_id:matchId,game:gameKey,choice:pick});
-   if(quick){const buttons=$all('#mayaGameBody [data-fair-choice]');buttons[Number(pick)]?.classList.add('quick-choice-picked');buttons[Number(d.winning_choice)]?.classList.add('quick-choice-reveal');await wait(520)}
+   if(quick){
+    const buttons=$all('#mayaGameBody [data-fair-choice]');
+    buttons[Number(pick)]?.classList.add('quick-choice-picked');
+    statusBox.textContent=lang==='en'?'Your choice is locked. Revealing the winning option…':lang==='hi'?'आपकी पसंद तय है। सही विकल्प दिखाया जा रहा है…':'তোমার পছন্দ লক হয়েছে। এবার জেতার অপশন দেখানো হচ্ছে…';
+    await wait(360);
+    buttons[Number(d.winning_choice)]?.classList.add('quick-choice-reveal');
+    await wait(900);
+   }
    const scene=$('#mayaGameBody');scene.classList.add('fair-playing-'+gameKey);
    if(gameKey==='fairring'){const icon=$('#mayaGameBody .fair-hero-icon');if(icon){icon.classList.add('ring-throwing');icon.textContent='🪃';await wait(850);icon.textContent=d.caught?'🎯':'💨';icon.classList.add(d.caught?'scene-success':'scene-miss')}}
    if(gameKey==='fairbamboo'){const b=$all('.fair-pick')[Number(pick)];if(b){b.classList.add('bamboo-shake');await wait(850);b.classList.add('scene-reveal')}}
