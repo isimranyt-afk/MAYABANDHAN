@@ -39,15 +39,14 @@ async function openRoom(roomId){
  const d=await getApi('/api/games/duo/rooms/'+encodeURIComponent(roomId)),r=d.room;
  gameKey=r.game;$('#mayaGameTitle').textContent=names[r.game]+' · DUO';
  const safeName=v=>String(v||'Player').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
- $('#mayaGameBody').innerHTML='<div class="maya-game-status">DUO Lobby</div><div class="maya-duo-lobby"><p>👤 '+safeName(r.player_one_name)+'</p><p>👤 '+safeName(r.player_two_name)+'</p><p id="mayaDuoLobbyStatus">'+(r.status==='playing'?'দুজন প্রস্তুত · গেম সেশন তৈরি হয়েছে':'দুজন প্রস্তুত হলে Start চাপুন')+'</p><button class="maya-game-action" id="mayaDuoStart">START GAME</button><p class="maya-game-note">দুজনের একই বোর্ডে চাল চালা ও রিয়েল-টাইম সিঙ্ক সম্পূর্ণ না হওয়া পর্যন্ত এই DUO রুমে খেলা শুরু করা যাবে না।</p></div>';
- const start=$('#mayaDuoStart');start.disabled=r.status==='playing';
- start.onclick=async()=>{start.disabled=true;try{await api('/api/games/duo/rooms/'+encodeURIComponent(roomId)+'/start',{});$('#mayaDuoLobbyStatus').textContent='দুজন প্রস্তুত · গেম সেশন তৈরি হয়েছে'}catch(e){start.disabled=false;alert(e.message)}};
+ $('#mayaGameBody').innerHTML='<div class="maya-game-status">DUO Lobby</div><div class="maya-duo-lobby"><p>👤 '+safeName(r.player_one_name)+'</p><p>👤 '+safeName(r.player_two_name)+'</p><p id="mayaDuoLobbyStatus">দুজন খেলোয়াড় যুক্ত হয়েছেন।</p><button class="maya-game-action" id="mayaDuoStart" disabled>DUO GAME প্রস্তুত হচ্ছে</button><p class="maya-game-note">একই বোর্ডে দুজনের চাল ও রিয়েল-টাইম সিঙ্ক সম্পূর্ণভাবে যাচাই না হওয়া পর্যন্ত Start বন্ধ রাখা হয়েছে।</p></div>';
+ clearInterval(interval);
  interval=setInterval(async()=>{
   if(el.hidden||!$('#mayaDuoLobbyStatus')){clearInterval(interval);return}
   try{const latest=await getApi('/api/games/duo/rooms/'+encodeURIComponent(roomId));const room=latest.room;
-   if(room.status==='playing'){$('#mayaDuoLobbyStatus').textContent='দুজন প্রস্তুত · গেম সেশন তৈরি হয়েছে';$('#mayaDuoStart').disabled=true}
+   if(room.status==='playing'){$('#mayaDuoLobbyStatus').textContent='রুম সক্রিয় আছে; DUO বোর্ড সিঙ্ক এখনো প্রস্তুত নয়।'}
   }catch(e){$('#mayaDuoLobbyStatus').textContent='রুম সংযোগ বিচ্ছিন্ন';clearInterval(interval)}
- },2500);
+ },4000);
 }
 async function start(key){if(active)return;modePopup(key)}
 function body(html){$('#mayaGameBody').innerHTML=html}
