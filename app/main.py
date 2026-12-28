@@ -479,6 +479,21 @@ def _game_duo_board_ready(game):
     """Only expose DUO board updates when the server-backed board flow exists."""
     return str(game or '')=='chess'
 
+
+def _duo_chess_board_from_state(state):
+    """Rebuild a trusted chess board from the validated, replayable SAN history."""
+    if not _valid_duo_chess_state(state):
+        return None
+    try:
+        import chess
+        board=chess.Board()
+        for san in state['history']:
+            board.push_san(san)
+        return board
+    except (ImportError,ValueError,TypeError,IndexError):
+        return None
+
+
 def _valid_duo_chess_state(state, version=None):
     """Replay the complete SAN history and require an exact legal chess position."""
     if not isinstance(state,dict):
@@ -673,6 +688,24 @@ async def game_duo_finish_room(room_id:str,request:Request):
     if not _game_duo_board_ready(room['game']) and result!='abandon':
         c.rollback();c.close();raise HTTPException(409,'এই গেমের DUO ফলাফল যাচাই ব্যবস্থা এখনো প্রস্তুত নয়')
     opponent=room['player_two'] if me==room['player_one'] else room['player_one']
+    if room['game']=='chess' and result!='abandon':
+        try:
+            chess_state=json.loads(room['state_json'] or '{}')
+        except (TypeError,ValueError):
+            chess_state={}
+        board=_duo_chess_board_from_state(chess_state)
+        if board is None:
+            c.rollback();c.close();raise HTTPException(409,'Chess বোর্ডের চাল যাচাই করা যায়নি')
+        import chess
+        if result=='win':
+            if not board.is_checkmate():
+                c.rollback();c.close();raise HTTPException(409,'চেকমেট না হলে Win দাবি করা যাবে না')
+            verified_winner=room['player_one'] if board.turn==chess.WHITE else room['player_two']
+            if me!=verified_winner:
+                c.rollback();c.close();raise HTTPException(403,'চেকমেটের বিজয়ী খেলোয়াড়ই ফল জমা দিতে পারবেন')
+        elif result=='draw':
+            if board.is_checkmate() or not board.is_game_over(claim_draw=True):
+                c.rollback();c.close();raise HTTPException(409,'ড্র হওয়ার নিয়ম পূরণ হয়নি')
     winner=opponent if result=='abandon' else (me if result=='win' else None)
     deltas={me:(-50 if result=='abandon' else (50 if result=='win' else 0)),
             opponent:(50 if result=='abandon' else (-50 if result=='win' else 0))}
