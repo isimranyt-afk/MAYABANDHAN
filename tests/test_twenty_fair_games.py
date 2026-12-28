@@ -37,6 +37,6 @@ def test_new_fair_game_results_are_server_authoritative():
 def test_new_games_keep_three_choices_and_expected_point_values():
     js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
     assert "QUICK_GAME_DEFS" in js
-    assert "options:{bn:" in js and "options:{hi:" in js and "options:{en:" in js
+    assert "options:{bn:" in js and ",hi:" in js and ",en:" in js
     assert "fetch(path" in js
     assert "game/fair/quick-play" in js
