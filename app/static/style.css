@@ -2406,3 +2406,12 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .fair-scene-fairnewcarpet{background:linear-gradient(145deg,#51265d,#a34f80 55%,#e7b66e)}
 @media(max-width:420px){.fair-character-stage{min-height:252px;padding:14px 10px 12px}.fair-character-figure{min-height:106px}.fair-character-avatar{width:82px;height:82px;font-size:53px}.fair-character-arm{top:39px;font-size:30px}.fair-scene-options{gap:6px}.fair-scene-options .fair-pick{min-height:72px;padding:7px 3px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.fair-character-avatar,.fair-character-arm,.fair-scene-symbol,.fair-hand-orbit,.fair-hand-palm,.fair-scene-options .quick-choice-reveal{animation:none!important;transition:none!important}}
+
+/* Keep the three selectable objects inside the illustrated scene so the hand visibly reaches and lifts one. */
+.fair-character-stage{min-height:374px;padding-bottom:16px}
+.fair-character-stage .fair-scene-options{z-index:2;margin:6px auto 4px}
+.fair-character-stage .fair-hand-action{z-index:4;bottom:58px}
+.fair-character-stage.fair-hand-reach .fair-hand-action{bottom:43px}
+.fair-character-stage.fair-hand-lift .fair-hand-action{bottom:124px}
+.fair-character-stage .fair-stage-hint{z-index:2;margin-top:4px}
+@media(max-width:420px){.fair-character-stage{min-height:352px}.fair-character-stage .fair-hand-action{bottom:54px}.fair-character-stage.fair-hand-reach .fair-hand-action{bottom:40px}.fair-character-stage.fair-hand-lift .fair-hand-action{bottom:114px}}
