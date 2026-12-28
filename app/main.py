@@ -527,16 +527,40 @@ def game_duo_incoming(request:Request):
       JOIN users u ON u.id=i.sender_id WHERE i.receiver_id=? AND i.status='pending' AND i.created>? ORDER BY i.created DESC""",(me,time.time()-300)).fetchall()
     c.close();return {'invites':[dict(r) for r in rows]}
 
+def _settle_duo_timeout(room_id):
+    now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c)
+    c.execute('BEGIN IMMEDIATE')
+    room=c.execute('SELECT * FROM game_duo_rooms WHERE id=?',(room_id,)).fetchone()
+    if not room or room['status']!='playing':
+        c.commit();c.close();return None
+    limit={'carrom':10,'solguti':30}.get(str(room['game']))
+    if not limit or now-float(room['updated'] or now)<limit:
+        c.commit();c.close();return None
+    loser=room['turn_user'] or room['player_one']
+    winner=room['player_two'] if loser==room['player_one'] else room['player_one']
+    for uid,delta in ((winner,50),(loser,-50)):
+        current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
+        old=int(current['points'] or 0) if current else 0
+        new=max(0,old+delta)
+        c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,new,now))
+    changed=c.execute("UPDATE game_duo_rooms SET status='finished',winner_id=?,finished=?,updated=? WHERE id=? AND status='playing' AND updated=?",(winner,now,now,room_id,room['updated'])).rowcount
+    c.commit();c.close()
+    return {'winner_id':winner,'loser_id':loser,'timeout_seconds':limit} if changed else None
+
+
 @app.get('/api/games/duo/rooms/{room_id}')
 def game_duo_room(room_id:str,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
+    _settle_duo_timeout(room_id)
     c=db();r=c.execute("""SELECT r.*,a.name AS player_one_name,b.name AS player_two_name
       FROM game_duo_rooms r JOIN users a ON a.id=r.player_one JOIN users b ON b.id=r.player_two
       WHERE r.id=? AND (r.player_one=? OR r.player_two=?)""",(room_id,me,me)).fetchone()
     c.close()
     if not r: raise HTTPException(404,'Room পাওয়া যায়নি')
-    return {'room':{'id':r['id'],'game':r['game'],'status':r['status'],'player_one':r['player_one'],'player_two':r['player_two'],'player_one_name':r['player_one_name'],'player_two_name':r['player_two_name'],'state':json.loads(r['state_json'] or '{}'),'version':r['version'],'turn_user':r['turn_user']}}
+    limit={'carrom':10,'solguti':30}.get(str(r['game']))
+    remaining=max(0,int(limit-(time.time()-float(r['updated'] or time.time())))) if limit and r['status']=='playing' else None
+    return {'room':{'id':r['id'],'game':r['game'],'status':r['status'],'player_one':r['player_one'],'player_two':r['player_two'],'player_one_name':r['player_one_name'],'player_two_name':r['player_two_name'],'state':json.loads(r['state_json'] or '{}'),'version':r['version'],'turn_user':r['turn_user'],'turn_seconds':limit,'turn_remaining':remaining,'winner_id':r['winner_id']}}
 
 @app.post('/api/games/duo/rooms/{room_id}/start')
 def game_duo_start_room(room_id:str,request:Request):
@@ -557,9 +581,10 @@ async def game_duo_update_state(room_id:str,request:Request):
     except Exception: raise HTTPException(400,'Invalid state')
     state=data.get('state');version=data.get('version')
     if not isinstance(state,dict) or len(json.dumps(state))>120000 or not isinstance(version,int): raise HTTPException(400,'Invalid state')
+    _settle_duo_timeout(room_id)
     now=time.time();c=db();r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
     if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
-    if r['status']!='playing': c.close();raise HTTPException(409,'গেম এখনো শুরু হয়নি')
+    if r['status']!='playing': c.close();raise HTTPException(409,'গেম শেষ হয়েছে অথবা এখনো শুরু হয়নি')
     if version!=int(r['version']): c.close();raise HTTPException(409,'গেমের state আপডেট হয়েছে; আবার sync করুন')
     if r['turn_user'] and r['turn_user']!=me: c.close();raise HTTPException(403,'এখন অন্য খেলোয়াড়ের চাল')
     other=r['player_two'] if me==r['player_one'] else r['player_one']
