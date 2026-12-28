@@ -193,5 +193,5 @@ function carrom(){
 }
 
 document.addEventListener('click',e=>{const g=e.target.closest('[data-maya-game]');if(g){e.preventDefault();start(g.dataset.mayaGame)}});
-window.addEventListener('maya:game-points-updated',()=>{if($('#quizModal')&&!$('#quizModal').classList.contains('hidden')){const b=$('#quizBoardTab');if(b?.classList.contains('active'))b.click()}});window.mayaGames={start,exit,openRoom};
+window.addEventListener('maya:game-points-updated',()=>{if($('#quizModal')&&!$('#quizModal').classList.contains('hidden')){const b=$('#quizBoardTab');if(b?.classList.contains('active'))b.click()}});function showLoading(title='DUO Game'){const el=ensure();el.hidden=false;$('#mayaGameTitle').textContent=title;$('#mayaGameBody').innerHTML='<div class="maya-game-status">'+title+' খুলছে…</div><div class="maya-duo-lobby" role="status" aria-live="polite"><span class="maya-page-spinner" aria-hidden="true"></span><p>পেজ খুলেছে—গেম প্রস্তুত হচ্ছে…</p></div>'}window.mayaGames={start,exit,openRoom,showLoading,closeOverlay};
 })();
