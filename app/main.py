@@ -1,4 +1,4 @@
-import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip, base64, difflib
+import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip, base64, difflib, math
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -761,6 +761,84 @@ def _duo_solguti_apply(state,side,source,target):
     more=bool(captured is not None and any(cap is not None for _,cap in _duo_solguti_moves(updated,side,target)))
     winner=not any(x==opponent for x in updated) or not any(_duo_solguti_moves(updated,opponent,i) for i,x in enumerate(updated) if x==opponent)
     return {'board':updated,'chain_from':target if more else None},captured is not None,more,winner
+
+
+def _duo_carrom_initial_state():
+    coins=[]
+    for i in range(9):
+        angle=i*math.pi*2/9
+        coins.append({'x':180+math.cos(angle)*22,'y':180+math.sin(angle)*22,'c':'white'})
+    for i in range(9):
+        angle=i*math.pi*2/9+math.pi/9
+        coins.append({'x':180+math.cos(angle)*42,'y':180+math.sin(angle)*42,'c':'black'})
+    coins.append({'x':180.0,'y':180.0,'c':'red'})
+    return {'coins':coins,'scores':[0,0],'colors':['white','black'],'striker_x':180}
+
+
+def _duo_carrom_shot(state,player_index,striker_x,vx,vy):
+    if not isinstance(state,dict): raise ValueError('Invalid Carrom state')
+    coins=state.get('coins');scores=state.get('scores');colors=state.get('colors')
+    if not isinstance(coins,list) or len(coins)>19 or not isinstance(scores,list) or len(scores)!=2 or any(type(x) is not int or x<0 or x>9 for x in scores):
+        raise ValueError('Invalid Carrom board')
+    if colors!=['white','black'] or player_index not in (0,1):
+        raise ValueError('Invalid Carrom players')
+    if not all(isinstance(o,dict) and o.get('c') in ('white','black','red') and
+               type(o.get('x')) in (int,float) and type(o.get('y')) in (int,float) and
+               math.isfinite(o['x']) and math.isfinite(o['y']) and 20<=o['x']<=340 and 20<=o['y']<=340 for o in coins):
+        raise ValueError('Invalid Carrom coins')
+    if type(striker_x) not in (int,float) or not math.isfinite(striker_x) or not 48<=striker_x<=312:
+        raise ValueError('Invalid striker position')
+    if type(vx) not in (int,float) or type(vy) not in (int,float) or not math.isfinite(vx) or not math.isfinite(vy):
+        raise ValueError('Invalid Carrom shot')
+    speed=math.hypot(vx,vy)
+    if speed<1 or speed>18.01 or (player_index==0 and vy>=0) or (player_index==1 and vy<=0):
+        raise ValueError('Invalid Carrom shot direction or power')
+    own=colors[player_index]
+    objects=[{'x':float(o['x']),'y':float(o['y']),'vx':0.0,'vy':0.0,'r':9.0,'c':o['c']} for o in coins]
+    striker={'x':float(striker_x),'y':310.0 if player_index==0 else 50.0,'vx':float(vx),'vy':float(vy),'r':13.0,'c':'striker'}
+    pockets=[(18,18),(342,18),(18,342),(342,342)]
+    score=list(scores);pocketed=False
+    for _ in range(2500):
+        moving=False
+        all_objects=[striker]+objects
+        for obj in all_objects:
+            obj['x']+=obj['vx'];obj['y']+=obj['vy']
+            obj['vx']*=.993;obj['vy']*=.993
+            if abs(obj['vx'])<.055: obj['vx']=0.0
+            if abs(obj['vy'])<.055: obj['vy']=0.0
+            if obj['vx'] or obj['vy']: moving=True
+            if obj['x']<27+obj['r'] or obj['x']>333-obj['r']:
+                obj['vx']*=-.78;obj['x']=max(27+obj['r'],min(333-obj['r'],obj['x']))
+            if obj['y']<27+obj['r'] or obj['y']>333-obj['r']:
+                obj['vy']*=-.78;obj['y']=max(27+obj['r'],min(333-obj['r'],obj['y']))
+        for i in range(len(all_objects)):
+            for j in range(i+1,len(all_objects)):
+                a,b=all_objects[i],all_objects[j]
+                dx=b['x']-a['x'];dy=b['y']-a['y'];distance=math.hypot(dx,dy);minimum=a['r']+b['r']
+                if 0<distance<minimum:
+                    nx=dx/distance;ny=dy/distance;overlap=minimum-distance
+                    a['x']-=nx*overlap/2;a['y']-=ny*overlap/2
+                    b['x']+=nx*overlap/2;b['y']+=ny*overlap/2
+                    relative=(a['vx']-b['vx'])*nx+(a['vy']-b['vy'])*ny
+                    if relative>0:
+                        a['vx']-=relative*nx*.96;b['vx']+=relative*nx*.96
+                        a['vy']-=relative*ny*.96;b['vy']+=relative*ny*.96
+        remaining=[]
+        for coin in objects:
+            pocket=any(math.hypot(coin['x']-px,coin['y']-py)<28 for px,py in pockets)
+            if not pocket: remaining.append(coin);continue
+            if coin['c']==own or coin['c']=='red':
+                score[player_index]=min(9,score[player_index]+1);pocketed=True
+            else:
+                coin.update({'x':180.0,'y':180.0,'vx':0.0,'vy':0.0});remaining.append(coin)
+        objects=remaining
+        if any(math.hypot(striker['x']-px,striker['y']-py)<36 for px,py in pockets):
+            score[player_index]=max(0,score[player_index]-1);pocketed=False
+            striker.update({'x':float(striker_x),'y':310.0 if player_index==0 else 50.0,'vx':0.0,'vy':0.0})
+        if not moving: break
+    new_state={'coins':[{'x':round(o['x'],3),'y':round(o['y'],3),'c':o['c']} for o in objects],
+               'scores':score,'colors':colors,'striker_x':float(striker_x)}
+    return new_state,pocketed,score[player_index]>=9
 
 
 DUO_LUDO_SAFE={0,8,13,21,26,34,39,47}
