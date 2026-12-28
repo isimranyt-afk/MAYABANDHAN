@@ -58,7 +58,7 @@ def _api(method, payload=None, files=None, timeout=20):
 def ensure_webhook():
     token = _token()
     chat = _chat_id()
-    base = (os.getenv("PUBLIC_APP_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
+    base = (os.getenv("PUBLIC_APP_URL") or os.getenv("RENDER_EXTERNAL_URL") or "https://mayabandhan.onrender.com").strip().rstrip("/")
     secret = webhook_secret()
     if not token or not chat or not base or not secret:
         return False
@@ -66,7 +66,7 @@ def ensure_webhook():
         "url": base + "/api/telegram/payment-webhook",
         "secret_token": secret,
         "allowed_updates": ["callback_query"],
-        "drop_pending_updates": "false",
+        "drop_pending_updates": False,
     })
     return bool(result)
 
