@@ -7952,7 +7952,7 @@ def _record_quiz_points(c,user_id,month_key,delta,now):
     # Pre-feature points remain normal/black; only points earned while Pro is active become gold.
     c.execute("""INSERT INTO quiz_monthly_point_buckets(user_id,month_key,normal_points,gold_points)
         SELECT user_id,month_key,points,0 FROM quiz_monthly_scores
-        WHERE 1=1 ON CONFLICT(user_id,month_key) DO NOTHING""")
+        WHERE user_id=? AND month_key=? ON CONFLICT(user_id,month_key) DO NOTHING""",(user_id,month_key))
     row=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
     old=int(row['points'] or 0) if row else 0
     new=max(0,old+int(delta or 0))
@@ -7985,7 +7985,7 @@ def _quiz_point_buckets(c,user_id,month_key=None):
         PRIMARY KEY(user_id,month_key))""")
     c.execute("""INSERT INTO quiz_monthly_point_buckets(user_id,month_key,normal_points,gold_points)
         SELECT user_id,month_key,points,0 FROM quiz_monthly_scores
-        WHERE 1=1 ON CONFLICT(user_id,month_key) DO NOTHING""")
+        WHERE user_id=? AND month_key=? ON CONFLICT(user_id,month_key) DO NOTHING""",(user_id,key))
     row=c.execute("SELECT normal_points,gold_points FROM quiz_monthly_point_buckets WHERE user_id=? AND month_key=?",(user_id,key)).fetchone()
     return {'normal_points':int(row['normal_points'] or 0) if row else 0,
             'gold_points':int(row['gold_points'] or 0) if row else 0}
