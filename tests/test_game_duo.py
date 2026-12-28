@@ -1,4 +1,4 @@
-from app.main import _game_duo_turn_seconds, _valid_duo_chess_state
+from app.main import _duo_chess_board_from_state, _game_duo_turn_seconds, _valid_duo_chess_state
 
 
 def test_duo_turn_limits_are_consistent_for_all_five_games():
@@ -31,3 +31,13 @@ def test_only_fully_wired_duo_board_is_enabled():
     assert _game_duo_board_ready("chess")
     for game in ("ludo", "solguti", "snakes", "carrom", "unknown", None):
         assert not _game_duo_board_ready(game)
+
+
+def test_duo_chess_board_replays_checkmate_position():
+    state = {
+        "fen": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",
+        "history": ["f3", "e5", "g4", "Qh4#"],
+    }
+    board = _duo_chess_board_from_state(state)
+    assert board is not None
+    assert board.is_checkmate()
