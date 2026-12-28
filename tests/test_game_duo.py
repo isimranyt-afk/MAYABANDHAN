@@ -1,4 +1,5 @@
 import pytest
+from pathlib import Path
 
 from app.main import _duo_carrom_initial_state, _duo_carrom_shot, _duo_chess_board_from_state, _duo_chess_transition_valid, _duo_ludo_roll, _duo_solguti_apply, _duo_solguti_initial_state, _duo_solguti_moves, _duo_snakes_roll, _game_duo_turn_seconds, _valid_duo_chess_state
 
@@ -220,3 +221,18 @@ def test_carrom_pocket_scoring_and_opponent_coin_return():
     assert updated["coins"][0]["c"] == "black"
     assert updated["coins"][0]["x"] == 180.0
     assert updated["coins"][0]["y"] == 180.0
+
+
+def test_solguti_duo_client_coordinates_match_server_geometry():
+    source = (Path(__file__).resolve().parents[1] / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    start = source.index("async function openDuoSolguti(")
+    end = source.index("async function openDuoSnakes(", start)
+    client = source[start:end]
+    points, _ = _duo_solguti_geometry()
+    expected = (
+        "const top=[add(180,30),add(126,80),add(234,80),add(72,132),add(180,132),add(288,132)];",
+        "const bot=[add(72,368),add(180,368),add(288,368),add(126,420),add(234,420),add(180,470)];",
+    )
+    assert all(line in client for line in expected)
+    assert points[25:] == [(180,30),(126,80),(234,80),(72,132),(180,132),(288,132),
+                           (72,368),(180,368),(288,368),(126,420),(234,420),(180,470)]
