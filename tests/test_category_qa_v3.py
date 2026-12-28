@@ -126,8 +126,9 @@ def test_short_generic_words_do_not_match_every_question():
  
 def test_category_qa_cached_index_matches_native_romanized_and_typo_inputs():
     from app.main import _category_qa_search_index, _find_category_qa_entry
-    for category_id in (0, 4, 8):
-        for language in ('bn', 'hi', 'en'):
+    # Exercise each language and a different category without rebuilding nine
+    # identical-sized 41,400-entry indexes in every CI run.
+    for category_id, language in ((0, 'bn'), (4, 'hi'), (8, 'en')):
             exact, entries, postings = _category_qa_search_index(category_id, language)
             assert len(entries) == 41400
             romanized, answer = entries[0]
