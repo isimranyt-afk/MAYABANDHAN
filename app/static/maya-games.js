@@ -345,7 +345,7 @@ function fairMiniGame(){
     const plan=fairScenePlan,initial=Number(plan?.initial_cage??1),order=Array.isArray(plan?.final_order)?plan.final_order:[0,2,1];
     const held=stage.querySelector('.fair-human-held-item'),source=cages[initial];
     await wait(650);
-    if(held&&source){const token=document.createElement('span');token.className='fair-hidden-object';token.textContent=held.textContent;source.append(token);held.classList.add('fair-human-transfer');await wait(720);held.hidden=true;}
+    if(held&&source){const token=document.createElement('span');token.className='fair-hidden-object';token.textContent=held.textContent;source.append(token);const a=held.getBoundingClientRect(),b=source.getBoundingClientRect();held.style.setProperty('--place-x',(b.left+b.width/2-a.left-a.width/2)+'px');held.style.setProperty('--place-y',(b.top+b.height/2-a.top-a.height/2)+'px');held.classList.add('fair-human-transfer');await wait(720);held.hidden=true;}
     stage.classList.add('fair-human-place');
     await wait(450);
     stage.classList.remove('fair-human-intro','fair-human-place');stage.classList.add('fair-human-shuffle');
