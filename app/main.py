@@ -940,11 +940,6 @@ async def game_duo_move(room_id:str,request:Request):
         except ValueError as exc: c.rollback();c.close();raise HTTPException(409,str(exc))
         next_user=me if pocketed else opponent
         move_meta={'pocketed':pocketed,'scores':new_state['scores'],'colors':new_state['colors']}
-    elif room['game']=='carrom':
-        try: new_state,pocketed,won=_duo_carrom_shot(state,player_index,payload.get('x'),payload.get('vx'),payload.get('vy'))
-        except ValueError as exc: c.rollback();c.close();raise HTTPException(409,str(exc))
-        next_user=me if pocketed and not won else opponent
-        move_meta={'pocketed':pocketed}
     else:
         source,target=payload.get('from'),payload.get('to')
         side='p1' if player_index==0 else 'p2'
