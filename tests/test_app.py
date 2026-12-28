@@ -374,6 +374,7 @@ def test_natural_conversation_has_selected_language_and_varied_turns():
 
 
 
+# Regression coverage for the SOLO score trust boundary.
 def test_solo_client_reported_win_and_loss_cannot_change_elite_points():
     from app.main import db, _quiz_month_key, _ensure_quiz_schema
     uid = "ci_solo_unverified_score_user"
