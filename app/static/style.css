@@ -2275,3 +2275,5 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .maya-fair-result .fair-award{font:900 32px Manrope,sans-serif;color:#ffe18b}
 .maya-fair-result span{color:#d8ffeb;font-weight:700}
 @media(max-width:380px){.fair-wheel{width:250px}.fair-wheel-labels span{transform-origin:center 104px}.fair-pot{min-height:125px}.fair-cup{min-height:110px}.fair-cup span{font-size:40px}}
+
+.fair-pot-correct .fair-pot-lid{transform:translateY(-20px) scale(1.06);background:linear-gradient(145deg,#fff2a8,#d6a43e);box-shadow:0 0 0 3px #9fffc4,0 0 20px #ffe18b}
