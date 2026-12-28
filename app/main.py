@@ -588,12 +588,18 @@ async def game_duo_send_invite(request:Request):
     c.commit();c.close();return {'ok':True,'invite_id':invite_id}
 
 @app.post('/api/games/duo/invites/{invite_id}/respond')
+def _game_duo_invite_accept_value(data):
+    if not isinstance(data,dict) or not isinstance(data.get('accept'),bool):
+        raise HTTPException(400,'accept must be true or false')
+    return data['accept']
+
+
 async def game_duo_respond(invite_id:str,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     try: data=await request.json()
     except Exception: raise HTTPException(400,'Invalid response')
-    accept=bool(data.get('accept'));now=time.time();c=db()
+    accept=_game_duo_invite_accept_value(data);now=time.time();c=db()
     row=c.execute("SELECT * FROM game_duo_invites WHERE id=? AND receiver_id=?",(invite_id,me)).fetchone()
     if not row or row['status']!='pending' or now-float(row['created'])>300: c.close();raise HTTPException(404,'ইনভাইটটি আর সক্রিয় নেই')
     if not accept:
