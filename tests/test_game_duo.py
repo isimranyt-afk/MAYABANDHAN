@@ -29,7 +29,8 @@ def test_only_fully_wired_duo_board_is_enabled():
     from app.main import _game_duo_board_ready
 
     assert _game_duo_board_ready("chess")
-    for game in ("ludo", "solguti", "snakes", "carrom", "unknown", None):
+    assert _game_duo_board_ready("snakes")
+    for game in ("ludo", "solguti", "carrom", "unknown", None):
         assert not _game_duo_board_ready(game)
 
 
