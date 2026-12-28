@@ -221,6 +221,16 @@ def test_carrom_pocket_scoring_and_opponent_coin_return():
     assert updated["coins"][0]["y"] == 180.0
 
 
+def test_carrom_pointer_mapping_excludes_canvas_border():
+    source = (Path(__file__).resolve().parents[1] / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    start = source.index("async function openDuoCarrom(")
+    end = source.index("async function openDuoLudo(", start)
+    client = source[start:end]
+    assert "cv.clientLeft" in client and "cv.clientTop" in client
+    assert "360/(cv.clientWidth||360)" in client
+    assert "360/(cv.clientHeight||360)" in client
+
+
 def test_carrom_striker_foul_returns_one_coin_pocketed_in_same_shot():
     state = {"coins": [{"x": 35.0, "y": 35.0, "c": "white"}],
              "scores": [0, 0], "colors": ["white", "black"], "striker_x": 48}
