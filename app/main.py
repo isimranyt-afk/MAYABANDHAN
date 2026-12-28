@@ -8105,7 +8105,10 @@ async def finish_maya_game(user_id:str,request:Request):
     if not match_id or result not in ('win','loss','draw','abandon'): raise HTTPException(400,'Invalid game result')
     # SOLO boards run entirely in the browser; a client-reported win/loss/draw is not proof.
     # Until each game has server-authoritative state validation, never award or deduct
-    # points from those claims. Keep the explicit abandon penalty as a user action.\n    requested_delta=-50 if result=='abandon' else 0\n    settled_result='abandon' if result=='abandon' else 'unverified'\n    now=time.time();month_key=_quiz_month_key(now)
+    # points from those claims. Keep the explicit abandon penalty as a user action.
+    requested_delta=-50 if result=='abandon' else 0
+    settled_result='abandon' if result=='abandon' else 'unverified'
+    now=time.time();month_key=_quiz_month_key(now)
     c=db();_ensure_quiz_schema(c,seed_bank=False)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
       match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,status TEXT NOT NULL,
