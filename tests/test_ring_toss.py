@@ -4,15 +4,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_ring_toss_is_registered_and_touch_controlled():
+def test_fairground_games_replace_old_nonresponsive_ring_toss_tile():
     source = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
     page = (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8")
-    assert "ringtoss:'RING TOSS'" in source
-    assert "ringtoss:ringtoss" in source
-    assert 'data-maya-game="ringtoss"' in page
-    assert "pointerdown" in source and "pointermove" in source and "pointerup" in source
-    assert "requestAnimationFrame(tick)" in source
-    assert "launch(ring.x-p.x,p.y-ring.y)" in source
+    for game in ("fairwheel", "fairpaan", "faircups", "fairbox", "fairdice"):
+        assert f'data-maya-game="{game}"' in page
+    assert "function fairMiniGame()" in source
+    assert "/game/fair/play" in source
+    assert 'data-maya-game="ringtoss"' not in page
 
 
 def test_ring_toss_server_validates_five_rounds_and_shared_points():
