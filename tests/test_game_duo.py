@@ -342,7 +342,7 @@ def test_duo_solguti_capture_chain_must_continue_with_same_piece():
     assert state["chain_from"] == 2
 
     try:
-        _duo_solguti_apply(state, "p1", 20, 19)
+        _duo_solguti_apply(state, "p1", 20, 15)
     except ValueError:
         pass
     else:
