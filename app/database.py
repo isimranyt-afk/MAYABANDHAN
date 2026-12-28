@@ -57,6 +57,7 @@ TABLES = {
     "notifications": "app_notifications",
     "game_duo_invites": "app_game_duo_invites",
     "game_duo_rooms": "app_game_duo_rooms",
+    "game_duo_queue": "app_game_duo_queue",
     "qa_features": "app_qa_features",
     "qa_feature_df": "app_qa_feature_df",
 }
@@ -71,7 +72,7 @@ GENERATED_ID_TABLES = {
     "live_messages", "friend_requests", "user_statuses", "story_interactions",
     "messages", "unknown", "admin_drafts", "announcements", "notifications",
 }
-REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger','admin_blue_ticks','profile_photos','user_avatar_choices','subscription_sessions','subscriptions','subscription_payments','subscription_uploads','subscription_grants','notifications','ai_category_custom_qa','game_duo_invites','game_duo_rooms'})
+REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger','admin_blue_ticks','profile_photos','user_avatar_choices','subscription_sessions','subscriptions','subscription_payments','subscription_uploads','subscription_grants','notifications','ai_category_custom_qa','game_duo_invites','game_duo_rooms','game_duo_queue'})
 OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger','app_admin_blue_ticks','app_user_avatar_choices','app_subscription_sessions','app_subscriptions','app_subscription_payments','app_subscription_uploads','app_subscription_grants','app_notifications','app_ai_category_custom_qa')
 
 
@@ -367,6 +368,10 @@ def init_postgres():
             winner_id TEXT, finished DOUBLE PRECISION)""")
         conn.execute("ALTER TABLE app_game_duo_rooms ADD COLUMN IF NOT EXISTS winner_id TEXT")
         conn.execute("ALTER TABLE app_game_duo_rooms ADD COLUMN IF NOT EXISTS finished DOUBLE PRECISION")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_game_duo_queue (
+            user_id TEXT PRIMARY KEY, game TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'waiting',
+            opponent_id TEXT, room_id TEXT, created DOUBLE PRECISION NOT NULL, updated DOUBLE PRECISION)""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_game_duo_queue_match ON app_game_duo_queue(game,status,created)")
 
 
 def create_backup_file(sqlite_path):

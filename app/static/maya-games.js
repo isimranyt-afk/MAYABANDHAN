@@ -27,11 +27,31 @@ function modePopup(key){
 }
 async function showDuoFriends(key){
  const box=$('#mayaGameMode');if(!box)return;
- box.querySelector('.maya-game-confirm').innerHTML='<strong>DUO · '+names[key]+'</strong><p>অনলাইন বন্ধু নির্বাচন করুন</p><div id="mayaDuoFriends" role="status" aria-live="polite"><span class="maya-page-spinner" aria-hidden="true"></span><p>অনলাইন বন্ধুদের তালিকা লোড হচ্ছে…</p></div><button type="button" id="mayaDuoBack">ফিরে যান</button>';
- $('#mayaDuoBack').onclick=()=>modePopup(key);
- try{const d=await getApi('/api/games/duo/friends'),list=$('#mayaDuoFriends');list.replaceChildren();if(!d.friends?.length){list.textContent='এই মুহূর্তে কোনো বন্ধু অনলাইনে নেই।';return}
+ box.querySelector('.maya-game-confirm').innerHTML='<strong>DUO · '+names[key]+'</strong><p>অনলাইন খেলোয়াড় বেছে নিন অথবা Quick Match করুন</p><button type="button" class="maya-game-action" id="mayaDuoQuickMatch">⚡ QUICK MATCH</button><div id="mayaDuoQuickStatus" role="status" aria-live="polite"></div><div id="mayaDuoFriends" role="status" aria-live="polite"><span class="maya-page-spinner" aria-hidden="true"></span><p>অনলাইন খেলোয়াড়দের তালিকা লোড হচ্ছে…</p></div><button type="button" id="mayaDuoBack">ফিরে যান</button>';
+ const list=$('#mayaDuoFriends'),quick=$('#mayaDuoQuickMatch'),status=$('#mayaDuoQuickStatus');
+ let cancelled=false,searching=false;
+ const cancelQueue=()=>api('/api/games/duo/quick-match/cancel',{}).catch(()=>{});
+ $('#mayaDuoBack').onclick=()=>{cancelled=true;if(searching)cancelQueue();modePopup(key)};
+ quick.onclick=async()=>{
+  if(searching)return;searching=true;cancelled=false;quick.disabled=true;quick.textContent='🔎 প্রতিপক্ষ খোঁজা হচ্ছে…';
+  status.textContent='একই গেমে Start দেওয়া অনলাইন খেলোয়াড়ের জন্য অপেক্ষা করুন।';
+  list.replaceChildren();
+  const cancel=document.createElement('button');cancel.type='button';cancel.className='maya-game-action';cancel.textContent='ম্যাচ খোঁজা বন্ধ করুন';status.append(' ',cancel);
+  cancel.onclick=async()=>{cancelled=true;await cancelQueue();searching=false;quick.disabled=false;quick.textContent='⚡ QUICK MATCH';status.textContent='ম্যাচ খোঁজা বন্ধ হয়েছে।'};
+  try{
+   while(!cancelled){
+    const result=await api('/api/games/duo/quick-match',{game:key});
+    if(result.status==='matched'){
+     cancelled=true;searching=false;box.remove();await openRoom(result.room_id);return;
+    }
+    status.firstChild.textContent='অনলাইন প্রতিপক্ষ খোঁজা হচ্ছে…';
+    await wait(2000);
+   }
+  }catch(e){searching=false;quick.disabled=false;quick.textContent='⚡ QUICK MATCH';status.textContent=e.message}
+ };
+ try{const d=await getApi('/api/games/duo/friends');list.replaceChildren();if(!d.friends?.length){list.textContent='এই মুহূর্তে অন্য কোনো খেলোয়াড় অনলাইনে নেই।';return}
  d.friends.forEach(f=>{const row=document.createElement('div');row.className='maya-duo-friend';const name=document.createElement('span');name.textContent=f.name;const add=document.createElement('button');add.type='button';add.textContent='＋';add.setAttribute('aria-label','Invite '+f.name);add.onclick=async()=>{add.disabled=true;try{await api('/api/games/duo/invite',{receiver_id:f.id,game:key});add.textContent='✓';name.textContent=f.name+' · ইনভাইট পাঠানো হয়েছে'}catch(e){add.disabled=false;alert(e.message)}};row.append(name,add);list.append(row)});
- }catch(e){$('#mayaDuoFriends').textContent=e.message}
+ }catch(e){list.textContent=e.message}
 }
 async function openRoom(roomId){
  clearInterval(interval);duoRoomId=roomId;duoRoomPlaying=false;
