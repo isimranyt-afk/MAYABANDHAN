@@ -221,7 +221,7 @@ function fairMiniGame(){
  else if(gameKey==='fairpot') markup+='<p class="maya-game-note">'+tr('pot')+'</p>'+picks(['🏺 1','🏺 2','🏺 3']);
  else if(gameKey==='faircowrie') markup+='<p class="maya-game-note">'+tr('cowrie')+'</p>'+picks(['🪙 '+tr('head'),'🪙 '+tr('tail')])+btn('fairCowriePlay',tr('play'));
  else if(gameKey==='fairhand') markup+='<div class="fair-hero-icon">✋ 📜</div>'+btn('fairHand',tr('hand'));
- else if(gameKey==='fairhorse') markup+='<p class="maya-game-note">'+tr('horse')+'</p>'+picks(['🐎 1','🐎 2','🐎 3','🐎 4'])+btn('fairHorsePlay',tr('play'));
+ else if(gameKey==='fairhorse') markup+='<p class="maya-game-note">'+tr('horse')+'</p><div class="fair-horse-race" id="fairHorseRace">'+[1,2,3,4].map((n,i)=>'<button type="button" class="fair-horse-lane fair-pick" data-fair-choice="'+i+'"><b>'+n+'</b><span class="fair-track-line"></span><span class="fair-horse-runner">🐎</span><small>'+((lang==='en')?'HORSE ':lang==='hi'?'घोड़ा ':'ঘোড়া ')+n+'</small></button>').join('')+'</div>'+btn('fairHorsePlay',tr('play'));
  else if(gameKey==='fairfishing') markup+='<div class="fair-hero-icon">🎣 🐟</div>'+btn('fairFish',tr('fish'));
  else if(gameKey==='faircard') markup+='<div class="fair-playing-card" id="fairPlayingCard">🂠</div>'+picks(['🔴 '+tr('red'),'⚫ '+tr('black')])+btn('fairCardPlay',tr('play'));
  else if(gameKey==='fairlottery') markup+='<p class="maya-game-note">'+tr('lottery')+'</p>'+picks([1,2,3,4,5,6,7,8,9])+btn('fairLotteryPlay',tr('play'));
@@ -257,12 +257,20 @@ function fairMiniGame(){
   choice=pick;setBusy(true);statusBox.textContent=tr('loading');
   try{
    const d=await api(FAIR_API_BASE+encodeURIComponent(uid())+'/game/fair/play',{match_id:matchId,game:gameKey,choice:pick});
-   if(gameKey==='fairwheel'){const w=$('#fairWheel');w.style.transform='rotate('+(1440+(360-(Number(d.segment)*45+22.5)))+'deg)';await wait(1250)}
-   if(gameKey==='fairlucky7'){const w=$('#fairLuckyWheel');w.style.transform='rotate('+(1440+(360-(Number(d.winning)*120+60)))+'deg)';await wait(1200)}
+   const scene=$('#mayaGameBody');scene.classList.add('fair-playing-'+gameKey);
+   if(gameKey==='fairring'){const icon=$('#mayaGameBody .fair-hero-icon');if(icon){icon.classList.add('ring-throwing');icon.textContent='🪃';await wait(850);icon.textContent=d.caught?'🎯':'💨';icon.classList.add(d.caught?'scene-success':'scene-miss')}}
+   if(gameKey==='fairbamboo'){const b=$all('.fair-pick')[Number(pick)];if(b){b.classList.add('bamboo-shake');await wait(850);b.classList.add('scene-reveal')}}
+   if(gameKey==='fairchicken'){const b=$all('.fair-pick')[Number(pick)];if(b){b.classList.add('cage-opening');await wait(750);b.textContent=Number(pick)===Number(d.chicken_cage)?'🐔':'🪹';b.classList.add('scene-reveal')}}
+   if(gameKey==='fairpot'){const p=$all('.fair-pick')[Number(pick)];if(p){p.classList.add('pot-cracking');await wait(700);p.textContent='💥';p.classList.add('scene-reveal')}}
+   if(gameKey==='faircowrie'){const b=$all('.fair-pick')[Number(pick)];if(b){b.classList.add('coin-flipping');await wait(750);b.textContent=Number(d.side)===0?'🪙 '+tr('head'):'🪙 '+tr('tail')}}
+   if(gameKey==='fairhand'){const icon=$('#mayaGameBody .fair-hero-icon');if(icon){icon.classList.add('hand-drawing');await wait(850);icon.textContent='📜 '+d.ticket_points+' ✨'}}
+   if(gameKey==='fairfishing'){const icon=$('#mayaGameBody .fair-hero-icon');if(icon){icon.classList.add('fishing-cast');await wait(1100);icon.textContent=d.fish?'🐟 🎣':'💦 🎣'}}
+   if(gameKey==='fairwheel'){const w=$('#fairWheel');w.style.transform='rotate('+(1440+(360-(Number(d.segment)*45+22.5)))+'deg)';await wait(1550)}
+   if(gameKey==='fairlucky7'){const w=$('#fairLuckyWheel');w.style.transform='rotate('+(1440+(360-(Number(d.winning)*120+60)))+'deg)';await wait(1550)}
    if(gameKey==='faircups'){$all('.fair-cup').forEach((b,i)=>{if(i===Number(d.ball_index))b.classList.add('cup-reveal')});await wait(300)}
    if(gameKey==='fairpot'){const p=$all('.fair-pick')[pick];p.classList.add('box-open');await wait(250)}
    if(gameKey==='faircard'){$('#fairPlayingCard').textContent=d.color===0?'🟥':'⬛';$('#fairPlayingCard').classList.add('flipped');await wait(350)}
-   if(gameKey==='fairhorse'){$all('.fair-pick').forEach((b,i)=>b.classList.toggle('horse-winner',i===Number(d.winner)));await wait(500)}
+   if(gameKey==='fairhorse'){const race=$('#fairHorseRace');race.classList.add('race-running');$all('.fair-horse-lane').forEach((b,i)=>{b.classList.toggle('horse-selected',i===Number(pick));b.classList.toggle('horse-winner',i===Number(d.winner));b.classList.toggle('horse-loser',i!==Number(d.winner));const runner=b.querySelector('.fair-horse-runner');if(runner)runner.style.setProperty('--race-delay',(i*90)+'ms')});await wait(2350);race.classList.remove('race-running')}
    if(gameKey==='fairlottery'){const p=$all('.fair-pick')[pick-1];p.classList.add('lottery-open');await wait(300)}
    showResult(d);
   }catch(e){busy=false;spinner.hidden=true;$('#mayaGameBody').querySelectorAll('button').forEach(b=>b.disabled=false);statusBox.textContent=tr('loadingError');}
