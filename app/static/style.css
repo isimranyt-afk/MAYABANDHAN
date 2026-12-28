@@ -2184,3 +2184,8 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .maya-ludo-wrap svg{user-select:none;-webkit-user-select:none}
 .maya-ludo-wrap .ludo-token{pointer-events:none}
 @media(max-width:420px){.maya-game-body{padding:10px 8px}.maya-ludo-wrap{padding:4px}.maya-game-note{font-size:11px}}
+
+.maya-game-confirm-backdrop{position:absolute;inset:0;z-index:50;display:grid;place-items:center;padding:18px;background:#0009;backdrop-filter:blur(3px)}
+.maya-game-confirm{width:min(88vw,330px);padding:19px;border:1px solid #ffffff35;border-radius:18px;background:linear-gradient(145deg,#173f38,#10252b);box-shadow:0 18px 55px #0009;color:#f2fff8;text-align:center}
+.maya-game-confirm strong{font-size:17px;font-weight:900}.maya-game-confirm p{margin:12px 0 18px;color:#e5f4ed;font-size:14px;line-height:1.55}.maya-game-confirm>div{display:flex;justify-content:center;gap:10px}
+.maya-game-confirm button{min-width:105px;min-height:42px;padding:9px 15px;border:0;border-radius:11px;font-weight:900}#mayaGameCancelExit{background:#ffffff20;color:#fff}#mayaGameOkayExit{background:linear-gradient(120deg,#f8d477,#f0a83e);color:#392307}.maya-game-confirm button:disabled{opacity:.6}
