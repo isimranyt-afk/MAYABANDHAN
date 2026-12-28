@@ -74,7 +74,7 @@ function solguti(){
 
 async function chess(){
  body('<div class="maya-game-status" id="mayaGameStatus">Preparing chess board…</div>'+soundMarkup()+'<div class="maya-game-board chess" id="chessBoard"></div><p class="maya-game-note">Standard chess rules · Computer checks legal replies and chooses tactical moves.</p>');bindSound();
- try{if(!window.Chess){await new Promise((resolve,reject)=>{let sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js';sc.onload=resolve;sc.onerror=()=>reject(Error('Chess rules could not load. Check your connection.'));document.head.append(sc)})}
+ try{if(!window.Chess){await new Promise((resolve,reject)=>{let sc=document.createElement('script');sc.src='/static/chess.min.js?v=1';sc.onload=resolve;sc.onerror=()=>reject(Error('Chess rules could not load. Check your connection.'));document.head.append(sc)})}
  const game=new window.Chess(),b=$('#chessBoard');let from=null,thinking=false;const val={p:100,n:320,b:330,r:500,q:900,k:20000};
  function evaluate(g){let n=0;g.board().forEach((row,r)=>row.forEach((p,c)=>{if(!p)return;let center=3.5-(Math.abs(3.5-r)+Math.abs(3.5-c))/2;n+=(p.color==='b'?1:-1)*(val[p.type]+(p.type==='p'?center*5:center*2))}));if(g.in_check())n+=g.turn()==='w'?22:-22;return n}
  function draw(){b.replaceChildren();game.board().forEach((row,r)=>row.forEach((p,c)=>{let sq=String.fromCharCode(97+c)+(8-r),e=document.createElement('button');e.className='maya-game-cell '+((r+c)%2?'dark':'')+(from===sq?' selected':'');e.textContent=p?({wp:'♙',wr:'♖',wn:'♘',wb:'♗',wq:'♕',wk:'♔',bp:'♟',br:'♜',bn:'♞',bb:'♝',bq:'♛',bk:'♚'}[p.color+p.type]):'';e.onclick=()=>tap(sq);b.append(e)}))}
