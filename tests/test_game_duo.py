@@ -253,8 +253,8 @@ def test_carrom_pocket_scoring_and_opponent_coin_return():
 
 def test_carrom_queen_must_be_covered_by_same_player():
     queen = {"coins": [{"x": 35.0, "y": 35.0, "c": "red"}],
-             "scores": [0, 0], "colors": ["white", "black"], "striker_x": 48}
-    pending, pocketed, won = _duo_carrom_shot(queen, 0, 48, 0, -1)
+             "scores": [0, 0], "colors": ["white", "black"], "striker_x": 180}
+    pending, pocketed, won = _duo_carrom_shot(queen, 0, 180, 0, -1)
     assert pocketed and not won
     assert pending["scores"] == [0, 0]
     assert pending["queen_pending"] == 0
