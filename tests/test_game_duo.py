@@ -327,3 +327,26 @@ def test_duo_carrom_initial_board_and_authoritative_shot():
     for args in ((0, 400, 0, -12), (0, 180, 0, 30), (0, 180, 0, 12), (2, 180, 0, -12)):
         with pytest.raises(ValueError):
             _duo_carrom_shot(state, *args)
+
+
+
+def test_duo_solguti_capture_chain_must_continue_with_same_piece():
+    board = [None] * 37
+    board[0] = "p1"
+    board[20] = "p1"
+    board[1] = "p2"
+    board[3] = "p2"
+    state, captured, chain, won = _duo_solguti_apply({"board": board}, "p1", 0, 2)
+    assert captured and chain and not won
+    assert state["chain_from"] == 2
+
+    try:
+        _duo_solguti_apply(state, "p1", 20, 19)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("capture chain was allowed to switch pieces")
+
+    state, captured, chain, won = _duo_solguti_apply(state, "p1", 2, 4)
+    assert captured and not chain and won
+    assert state["board"][1] is None and state["board"][3] is None
