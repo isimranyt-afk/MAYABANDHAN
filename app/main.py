@@ -8204,7 +8204,7 @@ async def start_maya_game(user_id:str,request:Request):
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game session')
     match_id=str(x.get('match_id',''))[:80];game=str(x.get('game',''))
-    if not match_id or game not in ('ludo','solguti','chess','snakes','carrom','redblack'):
+    if not match_id or game not in ('ludo','solguti','chess','snakes','carrom','redblack','ringtoss'):
         raise HTTPException(400,'Invalid game')
     c=db();_ensure_quiz_schema(c,seed_bank=False)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
@@ -8291,6 +8291,64 @@ async def finish_redblack_game(user_id:str,request:Request):
     score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
     c.commit();points=int(score['points'] or 0);c.close()
     return {'ok':True,'correct_rounds':int(rounds['wins'] or 0),'awarded_points':delta,'points':points,'result':'win' if won else 'loss'}
+
+
+@app.post('/api/quiz/{user_id}/game/ringtoss/round')
+async def ringtoss_game_round(user_id:str,request:Request):
+    require_user(request,user_id)
+    try: x=await request.json()
+    except Exception: raise HTTPException(400,'Invalid ring toss result')
+    match_id=str(x.get('match_id',''))[:80];round_no=x.get('round');hit_value=x.get('hit_value',0)
+    if (not match_id or isinstance(round_no,bool) or not isinstance(round_no,int) or round_no<1 or round_no>5 or
+        isinstance(hit_value,bool) or not isinstance(hit_value,int) or hit_value not in (0,15,20,30,50,100)):
+        raise HTTPException(400,'Invalid ring toss result')
+    c=db();_ensure_quiz_schema(c,seed_bank=False)
+    c.execute("""CREATE TABLE IF NOT EXISTS maya_ringtoss_rounds(
+      match_id TEXT NOT NULL,user_id TEXT NOT NULL,round_no INTEGER NOT NULL,
+      hit_value INTEGER NOT NULL,created REAL NOT NULL,PRIMARY KEY(match_id,round_no))""")
+    match=c.execute("SELECT user_id,game,status FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
+    if not match or str(match['user_id'])!=str(user_id) or str(match['game'])!='ringtoss':
+        c.close();raise HTTPException(404,'Ring Toss session not found')
+    if str(match['status'])!='active':
+        c.close();raise HTTPException(409,'Game already finished')
+    prev=c.execute("SELECT COUNT(*) AS n FROM maya_ringtoss_rounds WHERE match_id=? AND user_id=?",(match_id,user_id)).fetchone()
+    if round_no!=int(prev['n'] or 0)+1:
+        c.close();raise HTTPException(409,'Rings must be thrown in order')
+    c.execute("INSERT INTO maya_ringtoss_rounds(match_id,user_id,round_no,hit_value,created) VALUES(?,?,?,?,?)",(match_id,user_id,round_no,hit_value,time.time()))
+    c.commit();c.close();return {'ok':True,'round':round_no,'hit_value':hit_value,'hit':hit_value>0}
+
+@app.post('/api/quiz/{user_id}/game/ringtoss/finish')
+async def finish_ringtoss_game(user_id:str,request:Request):
+    require_user(request,user_id)
+    try: x=await request.json()
+    except Exception: raise HTTPException(400,'Invalid ring toss result')
+    match_id=str(x.get('match_id',''))[:80]
+    if not match_id: raise HTTPException(400,'Invalid ring toss result')
+    now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c,seed_bank=False)
+    match=c.execute("SELECT user_id,game,status,points_delta FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
+    if not match or str(match['user_id'])!=str(user_id) or str(match['game'])!='ringtoss':
+        c.close();raise HTTPException(404,'Ring Toss session not found')
+    if str(match['status'])=='finished':
+        score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+        rows=c.execute("SELECT COALESCE(SUM(hit_value),0) AS total,SUM(CASE WHEN hit_value>0 THEN 1 ELSE 0 END) AS hits FROM maya_ringtoss_rounds WHERE match_id=? AND user_id=?",(match_id,user_id)).fetchone()
+        delta=int(match['points_delta'] or 0);points=int(score['points'] or 0) if score else 0;c.close()
+        return {'ok':True,'already_settled':True,'awarded_points':delta,'points':points,'hits':int(rows['hits'] or 0),'hit_points':int(rows['total'] or 0)}
+    rows=c.execute("SELECT COUNT(*) AS n,SUM(CASE WHEN hit_value>0 THEN 1 ELSE 0 END) AS hits,SUM(hit_value) AS total FROM maya_ringtoss_rounds WHERE match_id=? AND user_id=?",(match_id,user_id)).fetchone()
+    if int(rows['n'] or 0)!=5:
+        c.close();raise HTTPException(409,'Complete all five throws first')
+    hits=int(rows['hits'] or 0);hit_points=int(rows['total'] or 0);requested=hit_points if hits>=3 else -50
+    if postgres_enabled():
+        lock_id=2026122900+(sum((i+1)*ord(ch) for i,ch in enumerate(str(user_id)))%100000000);c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
+    else: c.execute("BEGIN IMMEDIATE")
+    current=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+    old=int(current['points'] or 0) if current else 0;delta=max(0,old+requested)-old
+    claimed=c.execute("UPDATE maya_game_matches SET status='finished',finished=?,result=?,points_delta=? WHERE match_id=? AND user_id=? AND status='active'",(now,'win' if hits>=3 else 'loss',delta,match_id,user_id))
+    if claimed.rowcount!=1:
+        c.rollback();c.close();raise HTTPException(409,'Game result already submitted')
+    c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",(user_id,month_key,delta,now))
+    score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+    c.commit();points=int(score['points'] or 0);c.close()
+    return {'ok':True,'hits':hits,'hit_points':hit_points,'awarded_points':delta,'points':points,'result':'win' if hits>=3 else 'loss'}
 
 @app.post('/api/quiz/{user_id}/game/finish')
 async def finish_maya_game(user_id:str,request:Request):
