@@ -8261,7 +8261,7 @@ async def play_fair_mini_game(user_id:str,request:Request):
         score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
         total=int(score['points'] or 0) if score else 0
         if not saved: c.close();raise HTTPException(409,'Game result is unavailable')
-        data=json.loads(saved['result_json']);data.update({'ok':True,'already_settled':True,'points':total,'awarded_points':int(saved['points'] or 0)})
+        data=json.loads(saved['result_json']);data.update({'ok':True,'result':json.loads(saved['result_json']),'already_settled':True,'points':total,'awarded_points':int(saved['points'] or 0)})
         c.close();return data
     if str(match['status'])!='active':
         c.close();raise HTTPException(409,'Game already finished')
@@ -8304,7 +8304,7 @@ async def play_fair_mini_game(user_id:str,request:Request):
         c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",
                   (user_id,month_key,awarded,now))
     c.commit()
-    result.update({'ok':True,'awarded_points':awarded,'points':new_total})
+    result.update({'ok':True,'result':dict(result),'awarded_points':awarded,'points':new_total})
     c.close()
     return result
 
