@@ -2280,3 +2280,42 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 
 /* MAYABANDHAN fairground collection: polished three-choice wheel and lightweight controls. */
 .maya-fair-disclaimer{margin:8px 12px 16px;padding:13px 15px;border:1px solid #f1d49a66;border-radius:14px;background:linear-gradient(135deg,#fff5d91a,#ffffff08);color:#f7e9c8;font-size:12px;line-height:1.7;text-align:center}.fair-pick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:100%;max-width:430px;margin:14px auto}.fair-pick{min-height:66px;padding:10px 5px;border:1px solid #ffffff35;border-radius:14px;background:linear-gradient(145deg,#ffffff20,#ffffff08);color:#fff;font-size:16px;font-weight:900;touch-action:manipulation}.fair-pick.selected{outline:3px solid #ffe18b;background:linear-gradient(145deg,#3d936b,#17553d)}.fair-hero-icon{display:grid;place-items:center;min-height:160px;width:min(85vw,300px);margin:12px auto;border:1px solid #f7d78b55;border-radius:22px;background:radial-gradient(circle,#ffffff20,#ffffff05);font-size:76px}.fair-lucky7-wheel-wrap{width:min(76vw,290px);aspect-ratio:1;margin:12px auto 18px;padding:8px;border-radius:50%;background:linear-gradient(145deg,#ffe6a1,#a76b24 42%,#fff0b7 68%,#714014);box-shadow:0 12px 30px #0008}.fair-lucky7-wheel{width:100%;height:100%;border:5px solid #f9e4a4;border-radius:50%;background:conic-gradient(#b51d2b 0 120deg,#111923 120deg 240deg,#d7a52d 240deg 360deg);display:flex;align-items:center;justify-content:space-around;color:#fff7d7;font-weight:1000;font-size:13px;text-align:center;transition:transform 1.25s cubic-bezier(.12,.72,.12,1)}.fair-lucky7-wheel span{width:30%;padding:5px;transform:rotate(0);text-shadow:0 2px 3px #000}.fair-lucky7-choices{grid-template-columns:repeat(3,minmax(0,1fr))}.fair-lucky7-choices .fair-pick:first-child{background:linear-gradient(145deg,#bd2635,#641522)}.fair-lucky7-choices .fair-pick:nth-child(2){background:linear-gradient(145deg,#303744,#0c1119)}.fair-lucky7-choices .fair-pick:nth-child(3){background:linear-gradient(145deg,#d6a43b,#71420f)}.fair-playing-card{display:grid;place-items:center;width:110px;height:150px;margin:12px auto;border-radius:15px;background:linear-gradient(145deg,#fff,#ddd);color:#1a1a1a;font-size:68px;box-shadow:0 10px 22px #0006;transition:transform .3s}.fair-playing-card.flipped{transform:rotateY(180deg)}.fair-pick.horse-winner{background:linear-gradient(145deg,#f8d477,#a86a16);color:#2e1a08}.fair-pick.lottery-open,.fair-pick.box-open{background:linear-gradient(145deg,#f8d477,#a86a16);color:#2e1a08}@media(max-width:380px){.fair-pick{font-size:13px;min-height:58px}.maya-fair-disclaimer{font-size:11px}}
+
+
+/* Lightweight fairground animations: CSS-only, bundled locally, no extra network calls. */
+.fair-horse-race{width:100%;max-width:460px;display:grid;gap:9px;margin:8px auto 12px}
+.fair-horse-lane{position:relative!important;display:grid!important;grid-template-columns:28px 1fr 42px;align-items:center;gap:7px;min-height:58px!important;overflow:hidden;padding:6px 9px!important;border:1px solid #f5d18b55!important;border-radius:13px!important;background:linear-gradient(90deg,#244b35,#315c3d 55%,#1b382c)!important;color:#fff!important;text-align:left}
+.fair-horse-lane>b{z-index:2;display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#f7d77c;color:#38230a;font-weight:1000}
+.fair-track-line{position:absolute;left:42px;right:46px;top:50%;height:2px;border-top:2px dashed #f4e7bb88}
+.fair-horse-runner{position:absolute;left:44px;top:50%;z-index:2;transform:translateY(-50%);font-size:27px;filter:drop-shadow(0 3px 2px #0007)}
+.fair-horse-lane small{z-index:2;justify-self:end;font-size:10px;font-weight:900;color:#ffe7a7}
+.fair-horse-race.race-running .fair-horse-runner{animation:fairHorseSprint 1.95s cubic-bezier(.12,.72,.16,1) var(--race-delay,0ms) both}
+.fair-horse-lane.horse-selected{outline:2px solid #ffe18b;background:linear-gradient(90deg,#385c8b,#315c3d 65%,#1b382c)!important}
+.fair-horse-lane.horse-winner{border-color:#ffe18b!important;background:linear-gradient(90deg,#6a4a12,#3d6b38)!important;box-shadow:0 0 18px #ffe18b66}
+.fair-horse-lane.horse-winner .fair-horse-runner{filter:drop-shadow(0 0 8px #ffe18b)}
+.fair-horse-lane.horse-loser{opacity:.75}
+@keyframes fairHorseSprint{0%{left:44px;transform:translateY(-50%) scale(.9)}15%{transform:translateY(-58%) scale(1.12)}35%{transform:translateY(-43%) scale(1)}60%{transform:translateY(-58%) scale(1.1)}85%{transform:translateY(-45%) scale(1)}100%{left:calc(100% - 54px);transform:translateY(-50%) scale(1.02)}}
+.bamboo-shake{animation:fairBambooShake .12s ease-in-out 6}
+@keyframes fairBambooShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+.cage-opening{animation:fairCageOpen .7s ease both}
+@keyframes fairCageOpen{0%{transform:scale(1)}45%{transform:translateY(-9px) rotate(-4deg)}100%{transform:translateY(-4px) rotate(3deg)}}
+.pot-cracking{animation:fairPotCrack .14s linear 5}
+@keyframes fairPotCrack{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.coin-flipping{animation:fairCoinFlip .18s ease-in-out 4}
+@keyframes fairCoinFlip{50%{transform:rotateY(180deg) translateY(-9px)}}
+.hand-drawing{animation:fairDrawCard .8s ease both}
+@keyframes fairDrawCard{0%{transform:translateY(0) scale(1)}45%{transform:translateY(-20px) rotate(-8deg) scale(1.08)}100%{transform:translateY(0) rotate(0) scale(1)}}
+.fishing-cast{animation:fairCastLine .9s ease both}
+@keyframes fairCastLine{0%{transform:translateY(0) rotate(0)}35%{transform:translateY(-24px) rotate(-18deg)}70%{transform:translateY(8px) rotate(10deg)}100%{transform:translateY(0) rotate(0)}}
+.ring-throwing{animation:fairRingThrow .8s ease-in-out both}
+@keyframes fairRingThrow{0%{transform:translate(0,0) rotate(0) scale(1)}45%{transform:translate(75px,-35px) rotate(280deg) scale(.72)}100%{transform:translate(0,0) rotate(720deg) scale(1)}}
+.scene-success{filter:drop-shadow(0 0 14px #ffe18b);animation:fairWinPop .45s ease}
+.scene-miss{opacity:.8}
+.scene-reveal{outline:3px solid #ffe18b!important;filter:drop-shadow(0 0 9px #ffe18b)}
+.fair-playing-faircard .fair-playing-card{animation:fairCardReveal .75s ease both}
+@keyframes fairCardReveal{0%{transform:rotateY(0) scale(1)}50%{transform:rotateY(90deg) scale(1.08)}100%{transform:rotateY(180deg) scale(1)}}
+.fair-playing-fairlottery .lottery-open{animation:fairWinPop .6s ease}
+.fair-playing-fairbox .box-open{animation:fairWinPop .6s ease}
+.fair-playing-fairdice .fair-dice-face{animation:fairDiceRoll .12s linear 10}
+@keyframes fairWinPop{0%{transform:scale(.8)}65%{transform:scale(1.13)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.fair-horse-race.race-running .fair-horse-runner,.bamboo-shake,.cage-opening,.pot-cracking,.coin-flipping,.hand-drawing,.fishing-cast,.ring-throwing,.fair-playing-faircard .fair-playing-card{animation-duration:.01ms!important;animation-iteration-count:1!important}}
