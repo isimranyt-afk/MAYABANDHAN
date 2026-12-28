@@ -234,7 +234,7 @@ function startSoloClock(){
  };
  soloObserver=new MutationObserver(tick);soloObserver.observe(statusEl,{childList:true,subtree:true,characterData:true});tick();soloClock=setInterval(tick,200);
 }
-function renderGame(){({ludo:ludo,solguti:solguti,chess:chess,snakes:snakes,carrom:carrom}[gameKey]||ludo)();startSoloClock()}
+function renderGame(){stopSoloClock();({ludo:ludo,solguti:solguti,chess:chess,snakes:snakes,carrom:carrom}[gameKey]||ludo)()}
 function status(t){const e=$('#mayaGameStatus');if(e)e.textContent=t}
 function ludo(){
  const colors=['#e64b55','#3988e8'],labels=['YOU','COMPUTER'],start=[0,26];
