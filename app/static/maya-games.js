@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s),uid=()=>localStorage.getItem('maya_uid')||'';
-let active=null,matchId='',gameKey='',settled=false,boardState=null,turn='you',selected=-1,interval=null;
+let active=null,matchId='',gameKey='',settled=false,boardState=null,turn='you',selected=-1,interval=null,currentPoints=0;
 
 let soundOn=true,audioCtx=null;
 function tone(freq=440,duration=.08,type='sine',gain=.035){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(gain,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}}
@@ -12,16 +12,16 @@ function bindSound(){const b=$('#mayaSoundToggle');if(b)b.onclick=()=>{soundOn=!
 function rollAnimated(el,n){return new Promise(resolve=>{const d=$(el);if(!d){resolve(n);return}d.classList.add('rolling');sfx('roll');let i=0;const faces=['⚀','⚁','⚂','⚃','⚄','⚅'],t=setInterval(()=>{d.textContent=faces[Math.floor(Math.random()*6)];if(++i>=10){clearInterval(t);d.textContent=faces[n-1];d.classList.remove('rolling');sfx('tap');resolve(n)}},75)})}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const names={ludo:'LUDO',solguti:'SOLGUTI',chess:'CHESS',snakes:'SNAKES & LADDERS',carrom:'CARROM',redblack:'RED-BLACK LUCKY 7',ringtoss:'RING TOSS'};
+const names={ludo:'LUDO',solguti:'SOLGUTI',chess:'CHESS',snakes:'SNAKES & LADDERS',carrom:'CARROM',redblack:'RED-BLACK LUCKY 7',ringtoss:'RING TOSS',fairwheel:'চরকি',fairpaan:'লাল পান কালো পান',faircups:'তিন কাপ বল',fairbox:'লাকি বক্স',fairdice:'পাশা ক্লিক'};
 function ensure(){let el=$('#mayaGameOverlay');if(el)return el;el=document.createElement('section');el.id='mayaGameOverlay';el.className='maya-game-overlay';el.hidden=true;el.innerHTML='<header class="maya-game-head"><strong id="mayaGameTitle">GAME</strong><button id="mayaGameExit" type="button" aria-label="Exit game">×</button></header><div id="mayaGameBody" class="maya-game-body"></div>';$('#quizModal .quiz-panel').append(el);['click','pointerdown','pointerup','touchstart'].forEach(type=>el.addEventListener(type,e=>e.stopPropagation()));$('#mayaGameExit').onclick=exit;return el}
 async function api(path,body){let h={'Content-Type':'application/json'},token=localStorage.getItem('maya_remember_token');if(token)h['X-Maya-Remember']=token;const r=await fetch(path,{method:'POST',credentials:'same-origin',headers:h,body:JSON.stringify(body)});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||'Could not save game result');return d}
 function id(){return 'mg-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}
-async function start(key){if(active)return;gameKey=key;matchId=id();settled=false;active=true;const el=ensure();el.hidden=false;$('#mayaGameTitle').textContent=names[key];$('#mayaGameBody').innerHTML='<div class="maya-game-status">Opening game…</div>';try{await api('/api/quiz/'+encodeURIComponent(uid())+'/game/start',{match_id:matchId,game:key});renderGame()}catch(e){active=false;el.hidden=true;alert(e.message)}}
+async function start(key){if(active)return;gameKey=key;matchId=id();settled=false;active=true;const el=ensure();el.hidden=false;$('#mayaGameTitle').textContent=names[key];$('#mayaGameBody').innerHTML='<div class="maya-game-status">গেম খুলছে…</div>';try{const started=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/start',{match_id:matchId,game:key});currentPoints=Number(started.points)||0;renderGame()}catch(e){active=false;el.hidden=true;alert(e.message)}}
 function body(html){$('#mayaGameBody').innerHTML=html}
 async function finish(result){if(!active||settled)return;settled=true;active=false;clearInterval(interval);try{const d=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/finish',{match_id:matchId,result});$('#mayaGameBody').innerHTML='<div class="maya-game-result">'+(result==='win'?'🏆 YOU WIN!':result==='loss'?'GAME OVER':'DRAW')+'<br><strong>'+(d.awarded_points>0?'+':'')+d.awarded_points+' POINTS</strong><p class="maya-game-note">MAYA ELITE total: '+d.points+' points</p><button class="maya-game-action" id="mayaGameDone">Back to Games</button></div>';$('#mayaGameDone')?.addEventListener('click',closeOverlay);window.dispatchEvent(new Event('maya:game-points-updated'));}catch(e){$('#mayaGameBody').innerHTML='<p>'+e.message+'</p><button class="maya-game-action" id="mayaGameRetry">Retry result</button>';$('#mayaGameRetry')?.addEventListener('click',()=>{settled=false;active=true;finish(result)})}}
 function closeOverlay(){clearInterval(interval);ensure().hidden=true;active=false;settled=false;$('#mayaGameBody').replaceChildren()}
 async function exit(){if(!active||settled){closeOverlay();return}if($('#mayaGameExitConfirm'))return;const box=document.createElement('div');box.id='mayaGameExitConfirm';box.className='maya-game-confirm-backdrop';box.innerHTML='<div class="maya-game-confirm" role="dialog" aria-modal="true" aria-labelledby="mayaGameConfirmTitle"><strong id="mayaGameConfirmTitle">গেম থেকে বের হবেন?</strong><p>এখন গেম থেকে বেরিয়ে গেলে আপনার ৫০ MAYA ELITE পয়েন্ট কেটে নেওয়া হবে।</p><div><button type="button" id="mayaGameCancelExit">বাতিল</button><button type="button" id="mayaGameOkayExit">OK</button></div></div>';ensure().append(box);$('#mayaGameCancelExit').onclick=()=>box.remove();$('#mayaGameOkayExit').onclick=async()=>{if(!active||settled){box.remove();return}$('#mayaGameOkayExit').disabled=true;await finish('abandon');closeOverlay();const n=$('#quizGameNotice');if(n)n.textContent='Game abandoned · −50 MAYA ELITE points'};$('#mayaGameCancelExit').focus()}
-function renderGame(){({ludo:ludo,solguti:solguti,chess:chess,snakes:snakes,carrom:carrom,redblack:redblack,ringtoss:ringtoss}[gameKey]||ludo)()}
+function renderGame(){({ludo:ludo,solguti:solguti,chess:chess,snakes:snakes,carrom:carrom,redblack:redblack,ringtoss:ringtoss,fairwheel:fairMiniGame,fairpaan:fairMiniGame,faircups:fairMiniGame,fairbox:fairMiniGame,fairdice:fairMiniGame}[gameKey]||ludo)()}
 function status(t){const e=$('#mayaGameStatus');if(e)e.textContent=t}
 function ludo(){
  const colors=['#e64b55','#3988e8'],labels=['YOU','COMPUTER'],start=[0,26];
@@ -187,6 +187,82 @@ async function ringtoss(){
  function reset(){if(busy||finished||round>=5)return;ring={x:W/2,y:520,vx:0,vy:0,active:false};throwBtn.disabled=true;resetBtn.disabled=true;status('রিং ধরে টেনে ছেড়ে দিন।');draw()}
  cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{drag=null;draw()});throwBtn.onclick=()=>{if(drag!==null){let dx=ring.x-aim.x,dy=ring.y-aim.y;drag=null;launch(dx,dy)}};resetBtn.onclick=reset;addEventListener('resize',resize,{passive:true});resize();hud(0);resetBtn.disabled=true;
 }
+
+
+/* Lightweight fairground mini-games: all outcomes and score changes come from the server. */
+function fairMiniGame(){
+ const FAIR_API_BASE='/api/quiz/';
+ const labels={fairwheel:'চরকি',fairpaan:'লাল পান কালো পান',faircups:'তিন কাপ বল',fairbox:'লাকি বক্স',fairdice:'পাশা ক্লিক'};
+ let busy=false,choice=null,shuffleDone=false,prepared=false;
+ const wheelValues=[0,10,20,50,0,100,5,0];
+ const scoreMarkup='<div class="fair-score-card">তোমার মোট পয়েন্ট <strong id="fairTotal">'+currentPoints+'</strong></div>';
+ let markup=scoreMarkup+'<div class="maya-game-status" id="fairStatus">একবার খেলো, ফলাফল দেখো!</div><div id="fairSpinner" class="fair-spinner-wrap" hidden><span class="fair-spinner"></span><span>সার্ভার থেকে ফল আসছে…</span></div>';
+ if(gameKey==='fairwheel'){
+  markup+='<div class="fair-wheel" id="fairWheel"><div class="fair-wheel-labels">'+wheelValues.map((v,i)=>'<span style="transform:rotate('+(i*45)+'deg) translateY(-94px) rotate('+(-i*45)+'deg)">'+v+'</span>').join('')+'</div><div class="fair-wheel-hub">চরকি</div></div><button type="button" class="maya-game-action fair-main-btn" id="fairSpin">🎡 ঘোরাও</button>';
+ }else if(gameKey==='fairpaan'){
+  markup+='<div class="fair-pots"><button type="button" data-fair-choice="0" class="fair-pot"><span class="fair-pot-lid">🥬</span><b>পাত্র ১</b></button><button type="button" data-fair-choice="1" class="fair-pot"><span class="fair-pot-lid">🥬</span><b>পাত্র ২</b></button></div><p class="maya-game-note">যে পাত্রে লাল পান আছে সেটি বেছে নাও। সঠিক হলে ১০০ পয়েন্ট।</p>';
+ }else if(gameKey==='faircups'){
+  markup+='<p class="maya-game-note">বলটি কোন কাপের নিচে আছে খুঁজে বের করো। কাপগুলো নড়ছে…</p><div class="fair-cups" id="fairCups">'+[0,1,2].map(i=>'<button type="button" class="fair-cup" data-fair-choice="'+i+'" disabled><span>🥤</span><b>কাপ '+(i+1)+'</b></button>').join('')+'</div><p class="maya-game-note" id="fairCupHint">কাপ বদল হচ্ছে, একটু অপেক্ষা করো…</p>';
+ }else if(gameKey==='fairbox'){
+  markup+='<p class="maya-game-note">একটি বাক্স বেছে খোলো। ভেতরে ০ থেকে ১০০ পয়েন্ট থাকতে পারে।</p><div class="fair-boxes">'+Array.from({length:9},(_,i)=>'<button type="button" class="fair-box" data-fair-choice="'+i+'" aria-label="বাক্স '+(i+1)+'">🎁<small>'+(i+1)+'</small></button>').join('')+'</div>';
+ }else{
+  markup+='<p class="maya-game-note">১ থেকে ৬-এর একটি সংখ্যা বেছে নিয়ে পাশা ছুঁড়ো। মিললে ৬০ পয়েন্ট।</p><div class="fair-dice-picks">'+[1,2,3,4,5,6].map(n=>'<button type="button" class="fair-number" data-dice-choice="'+n+'">'+n+'</button>').join('')+'</div><div class="fair-dice-face" id="fairDiceFace">⚀</div><button type="button" class="maya-game-action fair-main-btn" id="fairRoll" disabled>🎲 পাশা ছুঁড়ো</button>';
+ }
+ body(markup);
+ const statusBox=$('#fairStatus'),spinner=$('#fairSpinner');
+ function setBusy(on){busy=on;spinner.hidden=!on;$('#mayaGameBody').querySelectorAll('button').forEach(b=>b.disabled=on||b.disabled)}
+ function revealResult(d){
+  settled=true;active=false;const positive=Number(d.awarded_points)||0;currentPoints=Number(d.points)||currentPoints;
+  let title='ফলাফল';
+  if(gameKey==='fairwheel')title='চরকিতে এসেছে '+d.value+' পয়েন্ট';
+  if(gameKey==='fairpaan')title=(d.correct?'🎉 সঠিক পাত্র! ':'ভুল পাত্র! ')+'লাল পান ছিল '+(Number(d.pot_index)+1)+' নম্বর পাত্রে।';
+  if(gameKey==='faircups')title=d.correct?'🎉 বল পেয়েছ!':'বল ছিল '+(Number(d.ball_index)+1)+' নম্বর কাপে।';
+  if(gameKey==='fairbox')title='বাক্সে ছিল '+d.value+' পয়েন্ট';
+  if(gameKey==='fairdice')title='পাশায় উঠেছে '+d.rolled+(d.correct?' · মিলেছে!':' · মেলেনি।');
+  $('#mayaGameBody').innerHTML='<div class="fair-score-card">তোমার মোট পয়েন্ট <strong>'+currentPoints+'</strong></div><div class="maya-fair-result"><strong>'+title+'</strong><b class="fair-award">'+(positive?'+':'')+positive+' পয়েন্ট</b><span>নতুন মোট: '+currentPoints+' পয়েন্ট</span><button type="button" class="maya-game-action" id="mayaGameDone">গেম তালিকায় ফেরত</button></div>';
+  $('#mayaGameDone').addEventListener('click',closeOverlay);
+  window.dispatchEvent(new Event('maya:game-points-updated'));
+ }
+ async function play(pick){
+  if(busy||settled||!active)return;
+  choice=pick;setBusy(true);statusBox.textContent='ফলাফল যাচাই হচ্ছে…';
+  try{
+   const d=await api(FAIR_API_BASE+encodeURIComponent(uid())+'/game/fair/play',{match_id:matchId,game:gameKey,choice:pick});
+   if(gameKey==='fairwheel'){
+    const wheel=$('#fairWheel');wheel.style.transform='rotate('+(1440+(360-(Number(d.segment)*45+22.5)))+'deg)';
+    await wait(1250);
+   }else if(gameKey==='fairpaan'){
+    const pots=$('.fair-pots');if(pots){pots.classList.add('fair-reveal');const winner=$('.fair-pot[data-fair-choice="'+d.pot_index+'"]');if(winner)winner.classList.add('fair-pot-correct')}
+    await wait(350);
+   }else if(gameKey==='faircups'){
+    $all('.fair-cup').forEach((b,i)=>{if(i===Number(d.ball_index))b.classList.add('cup-reveal')});
+    await wait(350);
+   }else if(gameKey==='fairbox'){
+    const b=$('.fair-box[data-fair-choice="'+pick+'"]');if(b){b.classList.add('box-open');b.textContent='✨ '+d.value}
+    await wait(300);
+   }else if(gameKey==='fairdice'){
+    const face=$('#fairDiceFace'),faces=['⚀','⚁','⚂','⚃','⚄','⚅'];face.classList.add('rolling');
+    await wait(650);face.textContent=faces[Number(d.rolled)-1];face.classList.remove('rolling');
+   }
+   revealResult(d);
+  }catch(e){busy=false;spinner.hidden=true;$('#mayaGameBody').querySelectorAll('button').forEach(b=>b.disabled=false);if(gameKey==='fairdice'&&choice===null)$('#fairRoll').disabled=true;statusBox.textContent=e.message||'আবার চেষ্টা করো।';}
+ }
+ if(gameKey==='fairwheel')$('#fairSpin').addEventListener('click',()=>play('spin'));
+ if(gameKey==='fairpaan')$all('.fair-pot').forEach(b=>b.addEventListener('click',()=>play(Number(b.dataset.fairChoice))));
+ if(gameKey==='faircups'){
+  // The ball position was generated by the server when the game session started.
+  const cups=$all('.fair-cup');cups.forEach((b,i)=>{b.style.animationDelay=(i*90)+'ms';b.classList.add('cup-shuffle')});
+  setTimeout(()=>{shuffleDone=true;$('#fairCupHint').textContent='এবার একটি কাপ বেছে নাও।';cups.forEach(b=>b.disabled=false)},2100);
+  cups.forEach(b=>b.addEventListener('click',()=>{if(shuffleDone)play(Number(b.dataset.fairChoice))}));
+ }
+ if(gameKey==='fairbox')$all('.fair-box').forEach(b=>b.addEventListener('click',()=>play(Number(b.dataset.fairChoice))));
+ if(gameKey==='fairdice'){
+  const nums=$all('.fair-number'),roll=$('#fairRoll');
+  nums.forEach(b=>b.addEventListener('click',()=>{if(busy)return;nums.forEach(x=>x.classList.toggle('selected',x===b));choice=Number(b.dataset.diceChoice);roll.disabled=false}));
+  roll.addEventListener('click',()=>{if(choice!==null)play(choice)});
+ }
+}
+const $all=s=>Array.from(document.querySelectorAll(s));
 
 document.addEventListener('click',e=>{const g=e.target.closest('[data-maya-game]');if(g){e.preventDefault();start(g.dataset.mayaGame)}});
 window.addEventListener('maya:game-points-updated',()=>{if($('#quizModal')&&!$('#quizModal').classList.contains('hidden')){const b=$('#quizBoardTab');if(b?.classList.contains('active'))b.click()}});window.mayaGames={start,exit};
