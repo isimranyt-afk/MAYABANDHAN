@@ -683,8 +683,8 @@ async def game_duo_update_state(room_id:str,request:Request):
     _settle_duo_timeout(room_id)
     now=time.time();c=db();r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
     if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
-    # Until each non-Chess board has a complete authoritative DUO engine,
-    # never accept client-authored board snapshots for those games.
+    # All non-Chess DUO games use their dedicated server-validated move endpoint.
+    # The snapshot relay remains Chess-only so clients cannot overwrite game state.
     if r['game']!='chess': c.close();raise HTTPException(409,'এই গেমের DUO বোর্ডের চাল server যাচাই করে')
     if state.get('game') not in (None,'chess') or not _valid_duo_chess_state(state,version): c.close();raise HTTPException(400,'Invalid chess state')
     if r['status']!='playing': c.close();raise HTTPException(409,'গেম শেষ হয়েছে অথবা এখনো শুরু হয়নি')
