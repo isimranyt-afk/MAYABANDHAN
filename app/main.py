@@ -7628,6 +7628,7 @@ def _ensure_quiz_schema(c,seed_bank=True):
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_category_question_month_usage(
       category TEXT NOT NULL, question_id TEXT NOT NULL, month_key TEXT NOT NULL, cycle_id INTEGER NOT NULL,
       PRIMARY KEY(category,question_id,month_key))""")
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_migrations(name TEXT PRIMARY KEY, applied REAL NOT NULL)""")
     category_usage_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='category_question_usage_backfill_v1'").fetchone()
     if not category_usage_marker:
         for old_category_round in c.execute('SELECT category,cycle_id,question_ids,created FROM quiz_category_rounds').fetchall():
