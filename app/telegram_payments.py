@@ -65,7 +65,7 @@ def ensure_webhook():
     result = _api("setWebhook", {
         "url": base + "/api/telegram/payment-webhook",
         "secret_token": secret,
-        "allowed_updates": json.dumps(["callback_query"]),
+        "allowed_updates": ["callback_query"],
         "drop_pending_updates": "false",
     })
     return bool(result)
