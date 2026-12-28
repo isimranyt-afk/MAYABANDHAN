@@ -10,11 +10,14 @@ on:
       - '.github/workflows/android-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_VERSION_CODE: ${{ 10000 + github.run_number }}
+      ANDROID_VERSION_NAME: 1.0.${{ github.run_number }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -70,14 +73,35 @@ jobs:
           export MAYABANDHAN_KEY_ALIAS="$KEY_ALIAS"
           export MAYABANDHAN_KEY_PASSWORD="$KEY_PASSWORD"
           gradle --no-daemon -p android assembleRelease
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          cp "$APK" "$RUNNER_TEMP/MAYABANDHAN-Android.apk"
+          sha256sum "$RUNNER_TEMP/MAYABANDHAN-Android.apk" | awk '{print $1}' > "$RUNNER_TEMP/MAYABANDHAN-Android.apk.sha256"
           echo "release_ready=true" >> "$GITHUB_OUTPUT"
-          echo "Signed release APK built successfully." >> "$GITHUB_STEP_SUMMARY"
+          echo "Signed APK verified. Version $ANDROID_VERSION_NAME (code $ANDROID_VERSION_CODE)." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload signed release APK
         if: steps.signed_release.outputs.release_ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: mayabandhan-android-release-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: |
+            ${{ runner.temp }}/MAYABANDHAN-Android.apk
+            ${{ runner.temp }}/MAYABANDHAN-Android.apk.sha256
           if-no-files-found: error
           retention-days: 90
+
+      - name: Publish verified signed APK release
+        if: steps.signed_release.outputs.release_ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          TAG="android-release-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            "$RUNNER_TEMP/MAYABANDHAN-Android.apk#MAYABANDHAN-Android.apk" \
+            "$RUNNER_TEMP/MAYABANDHAN-Android.apk.sha256#MAYABANDHAN-Android.apk.sha256" \
+            --title "MAYABANDHAN Android ${ANDROID_VERSION_NAME}" \
+            --notes "Verified signed Android release. Version: ${ANDROID_VERSION_NAME}; version code: ${ANDROID_VERSION_CODE}. Web app content continues to update through the hosted service." \
+            --target "$GITHUB_SHA"
+          echo "Public APK: https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/MAYABANDHAN-Android.apk" >> "$GITHUB_STEP_SUMMARY"
