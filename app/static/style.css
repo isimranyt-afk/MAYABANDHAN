@@ -2319,3 +2319,12 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .fair-playing-fairdice .fair-dice-face{animation:fairDiceRoll .12s linear 10}
 @keyframes fairWinPop{0%{transform:scale(.8)}65%{transform:scale(1.13)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.fair-horse-race.race-running .fair-horse-runner,.bamboo-shake,.cage-opening,.pot-cracking,.coin-flipping,.hand-drawing,.fishing-cast,.ring-throwing,.fair-playing-faircard .fair-playing-card{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* New one-tap fair mini-games: responsive CSS-only reveal. */
+.fair-quick-picks{grid-template-columns:repeat(3,minmax(0,1fr));max-width:520px}
+.fair-quick-picks .fair-pick{min-height:82px;font-family:"Noto Sans Bengali","Noto Sans",sans-serif;white-space:normal;line-height:1.35}
+.fair-quick-picks .quick-choice-picked{transform:scale(.96);filter:brightness(1.15)}
+.fair-quick-picks .quick-choice-reveal{border:2px solid #ffe18b;background:linear-gradient(145deg,#f8d477,#a86a16);color:#2e1a08;animation:quickReveal .42s ease both}
+@keyframes quickReveal{0%{transform:scale(.92);opacity:.65}65%{transform:scale(1.045)}100%{transform:scale(1);opacity:1}}
+@media(max-width:380px){.fair-quick-picks .fair-pick{min-height:70px;font-size:12px;padding:7px 3px}}
+@media(prefers-reduced-motion:reduce){.fair-quick-picks .quick-choice-reveal{animation:none}}
