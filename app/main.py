@@ -692,6 +692,63 @@ async def game_duo_update_state(room_id:str,request:Request):
     if not changed: c.close();raise HTTPException(409,'চালটি গ্রহণ করা যায়নি; বোর্ড আবার sync করুন')
     c.commit();c.close();return {'ok':True,'version':version+1,'turn_user':other}
 
+DUO_SNAKES_JUMPS={3:22,5:8,11:26,20:29,27:1,21:9,17:4,19:7,24:16,32:30,34:12,36:44,48:26,52:71,57:40,62:19,65:85,70:50,75:95,78:58,84:96,91:72,97:78}
+
+
+def _duo_snakes_roll(state, player_index, roll):
+    """Apply one server-rolled Snakes & Ladders turn to a validated two-player state."""
+    if not isinstance(state,dict): state={}
+    positions=state.get('positions',[0,0])
+    if not isinstance(positions,list) or len(positions)!=2 or any(type(x) is not int or x<0 or x>100 for x in positions):
+        raise ValueError('Invalid Snakes & Ladders position')
+    if player_index not in (0,1) or type(roll) is not int or not 1<=roll<=6:
+        raise ValueError('Invalid Snakes & Ladders turn')
+    updated=list(positions);start=updated[player_index];target=start
+    if start==0:
+        if roll==6: target=6
+    elif start+roll<=100:
+        target=start+roll
+    if target in DUO_SNAKES_JUMPS: target=DUO_SNAKES_JUMPS[target]
+    updated[player_index]=target
+    return {'positions':updated}, (player_index if target==100 else (player_index if roll==6 else 1-player_index)), target==100
+
+
+@app.post('/api/games/duo/rooms/{room_id}/move')
+def game_duo_move(room_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c)
+    if postgres_enabled():
+        lock_id=2926122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(room_id)))%100000000)
+        c.execute('SELECT pg_advisory_xact_lock(?)',(lock_id,))
+    else: c.execute('BEGIN IMMEDIATE')
+    room=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
+    if not room: c.rollback();c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
+    if room['game']!='snakes': c.rollback();c.close();raise HTTPException(409,'এই গেমের চালের ব্যবস্থা প্রস্তুত নয়')
+    if room['status']!='playing': c.rollback();c.close();raise HTTPException(409,'গেম শুরু হয়নি অথবা শেষ হয়েছে')
+    if room['turn_user']!=me: c.rollback();c.close();raise HTTPException(403,'এখন অন্য খেলোয়াড়ের চাল')
+    if now-float(room['updated'] or now)>=10:
+        c.rollback();c.close();_settle_duo_timeout(room_id);raise HTTPException(409,'চালের সময় শেষ; ফলাফল আপডেট হয়েছে')
+    try: state=json.loads(room['state_json'] or '{}')
+    except (TypeError,ValueError): state={}
+    player_index=0 if me==room['player_one'] else 1
+    roll=random.randint(1,6)
+    try: new_state,next_index,won=_duo_snakes_roll(state,player_index,roll)
+    except ValueError as exc: c.rollback();c.close();raise HTTPException(409,str(exc))
+    opponent=room['player_two'] if me==room['player_one'] else room['player_one']
+    next_user=me if won or roll==6 else opponent
+    if won:
+        for uid,delta in ((me,50),(opponent,-50)):
+            current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
+            old=int(current['points'] or 0) if current else 0
+            c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,max(0,old+delta),now))
+        c.execute("UPDATE game_duo_rooms SET state_json=?,version=version+1,status='finished',winner_id=?,finished=?,updated=? WHERE id=? AND version=? AND status='playing'",(json.dumps(new_state,separators=(',',':')),me,now,now,room_id,room['version']))
+    else:
+        c.execute("UPDATE game_duo_rooms SET state_json=?,version=version+1,turn_user=?,updated=? WHERE id=? AND version=? AND status='playing'",(json.dumps(new_state,separators=(',',':')),next_user,now,room_id,room['version']))
+    c.commit();c.close()
+    return {'ok':True,'roll':roll,'state':new_state,'version':int(room['version'])+1,'turn_user':next_user,'status':'finished' if won else 'playing','winner_id':me if won else None}
+
+
 @app.post('/api/games/duo/rooms/{room_id}/finish')
 async def game_duo_finish_room(room_id:str,request:Request):
     me=_auth_session(request)
