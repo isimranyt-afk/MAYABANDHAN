@@ -1,14 +1,38 @@
 plugins {
     id 'com.android.application'
 }
+
+def releaseStoreFile = System.getenv("MAYABANDHAN_KEYSTORE_FILE")
+
 android {
     namespace 'com.mayabandhan.app'
     compileSdk 35
+
     defaultConfig {
         applicationId 'com.mayabandhan.app.installfix'
         minSdk 23
         targetSdk 35
-        versionCode 3
-        versionName '1.0.2'
+        versionCode 4
+        versionName '1.0.3'
+    }
+
+    signingConfigs {
+        release {
+            if (releaseStoreFile != null && !releaseStoreFile.isEmpty()) {
+                storeFile file(releaseStoreFile)
+                storePassword System.getenv("MAYABANDHAN_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("MAYABANDHAN_KEY_ALIAS")
+                keyPassword System.getenv("MAYABANDHAN_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (releaseStoreFile != null && !releaseStoreFile.isEmpty()) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+        }
     }
 }
