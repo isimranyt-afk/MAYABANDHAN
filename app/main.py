@@ -7446,8 +7446,18 @@ async def finish_maya_game(user_id:str,request:Request):
         points=int(score['points'] or 0) if score else 0;c.close()
         return {'ok':True,'already_settled':True,'awarded_points':int(row['points_delta'] or 0),'points':points}
     if float(row['started'] or 0)>now+30: c.close();raise HTTPException(400,'Invalid game time')
+    if postgres_enabled():
+        lock_id=2026122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(user_id)))%100000000)
+        c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
+    else:
+        c.execute("BEGIN IMMEDIATE")
+    claimed=c.execute("UPDATE maya_game_matches SET status='finished',finished=?,result=?,points_delta=? WHERE match_id=? AND user_id=? AND status='active'",(now,result,delta,match_id,user_id))
+    if claimed.rowcount!=1:
+        score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+        points=int(score['points'] or 0) if score else 0
+        c.commit();c.close()
+        return {'ok':True,'already_settled':True,'awarded_points':int(row['points_delta'] or 0),'points':points}
     c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",(user_id,month_key,delta,now))
-    c.execute("UPDATE maya_game_matches SET status='finished',finished=?,result=?,points_delta=? WHERE match_id=? AND status='active'",(now,result,delta,match_id))
     score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
     c.commit();points=int(score['points'] or 0);c.close()
     return {'ok':True,'awarded_points':delta,'points':points,'result':result}
