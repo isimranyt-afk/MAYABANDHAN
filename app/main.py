@@ -835,7 +835,7 @@ def _duo_carrom_shot(state,player_index,striker_x,vx,vy):
     if not isinstance(state,dict): raise ValueError('Invalid Carrom state')
     coins=state.get('coins');scores=state.get('scores');colors=state.get('colors')
     queen_pending=state.get('queen_pending')
-    if queen_pending not in (None,0,1) or (queen_pending is not None and queen_pending!=player_index):
+    if (queen_pending is not None and (type(queen_pending) is not int or queen_pending not in (0,1))) or (queen_pending is not None and queen_pending!=player_index):
         raise ValueError('Queen must be covered by the player who pocketed it')
     if not isinstance(coins,list) or len(coins)>19 or not isinstance(scores,list) or len(scores)!=2 or any(type(x) is not int or x<0 or x>9 for x in scores):
         raise ValueError('Invalid Carrom board')
