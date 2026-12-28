@@ -59,9 +59,17 @@ function startSoloClock(){
  const seconds=gameKey==='solguti'?30:10;
  const statusEl=$('#mayaGameStatus');if(!statusEl)return;
  const timer=document.createElement('div');timer.id='mayaTurnClock';timer.className='maya-game-status';timer.setAttribute('aria-live','polite');statusEl.insertAdjacentElement('afterend',timer);
- let wasUserTurn=false;
- const userTurn=()=>{const v=(statusEl.textContent||'').toLowerCase();return /your (first )?move|your turn|your move|you play first|you rolled|great capture|capture again|roll again/.test(v)};
- const tick=()=>{if(!active||settled){stopSoloClock();return}const yes=userTurn();if(yes&&!wasUserTurn){soloDeadline=Date.now()+seconds*1000}wasUserTurn=yes;if(!yes){timer.textContent='';return}const left=Math.max(0,Math.ceil((soloDeadline-Date.now())/1000));timer.textContent='⏱️ '+left+'s';if(left<=0){stopSoloClock();status('সময় শেষ! Computer wins.');sfx('lose');finish('loss')}};
+ let timedSide='';
+ const turnSide=()=>{const v=(statusEl.textContent||'').toLowerCase();
+  if(/your (first )?move|your turn|your move|you play first|you rolled|great capture|capture again|roll again|you pocketed/.test(v))return 'you';
+  if(/computer|opponent|bot/.test(v))return 'computer';
+  return '';
+ };
+ const tick=()=>{if(!active||settled){stopSoloClock();return}const side=turnSide();if(!side){timedSide='';timer.textContent='';return}
+  if(side!==timedSide){timedSide=side;soloDeadline=Date.now()+seconds*1000}
+  const left=Math.max(0,Math.ceil((soloDeadline-Date.now())/1000));timer.textContent=(side==='you'?'⏱️ Your turn: ':'⏱️ Computer turn: ')+left+'s';
+  if(left<=0){stopSoloClock();if(side==='you'){status('সময় শেষ! Computer wins.');sfx('lose');finish('loss')}else{status('Computer সময়মতো চাল দিতে পারেনি! You win.');sfx('win');finish('win')}}
+ };
  soloObserver=new MutationObserver(tick);soloObserver.observe(statusEl,{childList:true,subtree:true,characterData:true});tick();soloClock=setInterval(tick,200);
 }
 function renderGame(){({ludo:ludo,solguti:solguti,chess:chess,snakes:snakes,carrom:carrom}[gameKey]||ludo)();startSoloClock()}
