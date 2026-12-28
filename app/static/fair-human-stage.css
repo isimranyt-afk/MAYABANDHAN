@@ -52,3 +52,13 @@
 .fair-human-costume-prop{position:absolute;z-index:4;top:68px;right:18px;width:35px;height:35px;display:grid;place-items:center;border:2px solid #fff9;border-radius:50%;background:var(--host-accent);font-size:20px;box-shadow:0 3px 9px #24152d33}
 .fair-human-stage .fair-human-role{border-color:var(--host-accent);background:#fff9}
 .fair-human-stage .fair-human-nameplate{border:2px solid var(--host-accent)}
+
+/* Physical object hand-off, hidden-in-cage and reveal */
+.fair-human-cage{position:relative;}
+.fair-hidden-object{position:absolute;z-index:5;left:50%;top:48%;transform:translate(-50%,-50%) scale(.15);opacity:0;font-size:27px;filter:drop-shadow(0 2px 3px #24152d88);pointer-events:none;}
+.fair-human-stage.fair-human-reveal .fair-cage-open .fair-hidden-object{animation:fair-object-pop .65s cubic-bezier(.2,.8,.2,1) forwards;}
+.fair-human-stage.fair-human-reveal .fair-cage-open .fair-human-cage-door{transform:translateY(-22px) rotate(-38deg);transition:transform .45s ease;}
+.fair-human-stage.fair-human-reveal .fair-cage-open .fair-human-cage-bars{opacity:.18;transition:opacity .3s;}
+.fair-human-held-item.fair-human-transfer{animation:fair-host-place .72s ease-in forwards;}
+@keyframes fair-host-place{0%{transform:translate(0,0) scale(1);opacity:1}55%{transform:translate(-54px,70px) scale(.8);opacity:1}100%{transform:translate(-80px,145px) scale(.35);opacity:0}}
+@keyframes fair-object-pop{0%{transform:translate(-50%,-50%) scale(.15);opacity:0}70%{transform:translate(-50%,-80%) scale(1.2);opacity:1}100%{transform:translate(-50%,-70%) scale(1);opacity:1}}
