@@ -1800,7 +1800,10 @@ html>#liveUsersModal:has(#liveChatPane:not(.hidden)) .live-directory-search{disp
 .quiz-profile-badges{width:100%;margin:12px 0;padding:12px;border:1px solid #d9b35b66;border-radius:16px;background:linear-gradient(145deg,#211633,#120d21);box-shadow:inset 0 1px 0 #ffffff12}
 .quiz-profile-badges-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;color:#f5d88e;font-weight:900;letter-spacing:.6px}
 .quiz-profile-badges-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.quiz-profile-badge-item{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:5px 3px;border-radius:12px;background:linear-gradient(145deg,#ffffff0c,#ffffff04);border:1px solid #ffffff12}
+.quiz-profile-badge-item{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;min-width:0;padding:5px 3px 4px;border-radius:12px;background:linear-gradient(145deg,#ffffff0c,#ffffff04);border:1px solid #ffffff12}
+.quiz-profile-badge-top{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0}
+.quiz-profile-badge-points{display:block;min-width:30px;margin:0;padding:2px 8px;border-radius:8px;background:#f6f1e5;color:#171717;font:900 12px/1.15 Manrope,Arial,sans-serif;text-align:center;letter-spacing:.1px}
+.quiz-profile-badge-points.is-gold{color:#b8860b;font-weight:950;text-shadow:0 0 5px #f5c84b55}
 .quiz-profile-badge-item.is-locked{opacity:1}
 .quiz-season-badge-art{display:block;width:56px;height:56px;flex:0 0 56px;overflow:visible}
 .quiz-profile-badge-rank{font:900 14px/1 Manrope,Arial,sans-serif;color:#f4f1f8;white-space:nowrap}
@@ -2429,13 +2432,4 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .live-profile-points-line{display:block;white-space:nowrap;font-size:12px;font-weight:700;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 
 
-/* Compact point total sits directly beneath the season badge gallery on every profile. */
-.quiz-profile-points-under-badges{
- display:flex;align-items:center;justify-content:center;gap:5px;
- width:100%;margin:9px 0 0;padding:8px 10px;
- border:1px solid #e8dfcc;border-radius:10px;background:#f7f3e9;
- color:#181818;font:800 13px/1.35 'Hind Siliguri',Arial,sans-serif;
- text-align:center;
-}
-.quiz-profile-points-under-badges .maya-normal-points{color:#171717!important;font-weight:900}
-.quiz-profile-points-under-badges .maya-gold-points{color:#d5a11e!important;font-weight:950;text-shadow:0 0 7px #f5c84b55}
+

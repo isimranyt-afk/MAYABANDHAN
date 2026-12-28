@@ -908,11 +908,11 @@ function quizBadgeSvg(season){
  const c=colors[i%colors.length],icon=QUIZ_BADGE_ICONS[i],n=Math.max(1,Number(season)||1);
  return '<svg class="quiz-season-badge-art" viewBox="0 0 100 100" role="img" aria-label="S'+n+' badge"><defs><linearGradient id="qbg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+c[0]+'"/><stop offset=".48" stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[2]+'"/></linearGradient><filter id="qglow'+n+'" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M50 3 62 13 80 12 84 29 97 42 88 57 89 77 69 82 50 97 31 82 11 77 12 57 3 42 16 29 20 12 38 13Z" fill="url(#qbg'+n+')" stroke="#fff0b4" stroke-width="2.5" filter="url(#qglow'+n+')"/><path d="M50 12 62 22 78 22 77 39 88 50 77 63 77 78 60 78 50 89 39 78 23 78 23 63 12 50 23 39 22 22 39 22Z" fill="#180e32" stroke="'+c[0]+'" stroke-width="2"/><text x="50" y="57" text-anchor="middle" font-size="32">'+icon+'</text><path d="M25 69H75L69 88H31Z" fill="#160d2a" stroke="#f8d77b" stroke-width="1.8"/><text x="50" y="82" text-anchor="middle" font-size="12" font-weight="900" fill="#ffe6a1" font-family="Arial,sans-serif">S'+n+'</text></svg>';
 }
-function renderQuizBadgeGallery(box,badges,pointBuckets={}){
+function renderQuizBadgeGallery(box,badges){
  if(!box)return;
  const grid=box.querySelector('.quiz-profile-badges-grid');if(!grid)return;
  const heading=box.querySelector('.quiz-profile-badges-head b');
- if(heading)heading.textContent=language==='bn'?'ব্যাজসমূহ':language==='hi'?'बैज':'Badges';
+ if(heading)heading.textContent='MAYA ELITE';
  grid.replaceChildren();
  const list=Array.isArray(badges)?badges:[];
  if(!list.length){
@@ -922,17 +922,18 @@ function renderQuizBadgeGallery(box,badges,pointBuckets={}){
  }
  list.forEach(item=>{
   const card=document.createElement('div');card.className='quiz-profile-badge-item'+(item.locked?' is-locked':'');
-  const rank=Number(item.rank)||0;card.innerHTML=quizBadgeSvg(item.season_number)+'<span class="quiz-profile-badge-rank'+(rank<=3?' is-podium':rank<=10?' is-top-ten':'')+'">#'+rank+'</span>';
-  card.title='Season '+Number(item.season_number)+' · Rank #'+rank;card.setAttribute('aria-label',card.title);grid.appendChild(card);
+  const top=document.createElement('div');top.className='quiz-profile-badge-top';
+  const art=document.createElement('span');art.innerHTML=quizBadgeSvg(item.season_number);top.appendChild(art);
+  const rank=document.createElement('span');const rankValue=Number(item.rank)||0;
+  rank.className='quiz-profile-badge-rank'+(rankValue<=3?' is-podium':rankValue<=10?' is-top-ten':'');
+  rank.textContent='#'+rankValue;top.appendChild(rank);card.appendChild(top);
+  const points=document.createElement('span');points.className='quiz-profile-badge-points'+(Number(item.gold_points||0)>0?' is-gold':'');
+  points.textContent=String(Math.max(0,Number(item.points)||0));
+  card.appendChild(points);
+  card.title='Season '+Number(item.season_number)+' · Rank #'+rankValue+' · '+points.textContent;
+  card.setAttribute('aria-label',card.title);grid.appendChild(card);
  });
  grid.setAttribute('tabindex','0');grid.setAttribute('aria-label',language==='bn'?'স্লাইড করে সব ব্যাজ দেখুন':language==='hi'?'सभी बैज देखने के लिए स्वाइप करें':'Swipe to view all badges');
- let pointsLine=box.querySelector('.quiz-profile-points-under-badges');
- if(!pointsLine){pointsLine=document.createElement('div');pointsLine.className='quiz-profile-points-under-badges';box.appendChild(pointsLine)}
- const normal=Math.max(0,Number(pointBuckets.normal_points??pointBuckets.quiz_points??0)||0);
- const gold=Math.max(0,Number(pointBuckets.gold_points||0)||0);
- pointsLine.replaceChildren(document.createTextNode(language==='bn'?'পয়েন্ট: ':language==='hi'?'पॉइंट: ':'Points: '));
- const normalNode=document.createElement('span');normalNode.className='maya-normal-points';normalNode.textContent=String(normal);pointsLine.appendChild(normalNode);
- if(gold>0){pointsLine.appendChild(document.createTextNode(' + '));const goldNode=document.createElement('span');goldNode.className='maya-gold-points';goldNode.textContent=String(gold);pointsLine.appendChild(goldNode)}
  box.classList.remove('hidden');
 }
 async function loadUserProfile(){
