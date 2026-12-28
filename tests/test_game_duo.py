@@ -79,7 +79,7 @@ def test_chess_transition_requires_one_legal_move_by_current_player():
         "history": ["e4"],
     }
     black_move = {
-        "fen": "rnbqkbnr/pppp1ppp/8/8/4p3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+        "fen": "rnbqkbnr/pppp1ppp/8/8/4p3/4P3/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
         "history": ["e4", "e5"],
     }
     assert _duo_chess_transition_valid(initial, white_move, 0, True)
@@ -263,7 +263,7 @@ def test_carrom_pointer_mapping_excludes_canvas_border():
 def test_carrom_striker_foul_returns_one_coin_pocketed_in_same_shot():
     state = {"coins": [{"x": 35.0, "y": 35.0, "c": "white"}],
              "scores": [0, 0], "colors": ["white", "black"], "striker_x": 48}
-    updated, pocketed, won = _duo_carrom_shot(state, 0, 48, 0, -18)
+    updated, pocketed, won = _duo_carrom_shot(state, 0, 48, -0.1, -18)
     assert not pocketed and not won
     assert updated["scores"] == [0, 0]
     assert len(updated["coins"]) == 1
