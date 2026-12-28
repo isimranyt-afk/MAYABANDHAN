@@ -167,3 +167,74 @@ def test_three_cage_fair_game_wrong_choice_awards_zero(client):
     assert result.status_code == 200
     assert result.json()["result"] == "loss"
     assert result.json()["awarded_points"] == 0
+
+
+@pytest.mark.parametrize("choice", [True, False, -1, 3, "1", None])
+def test_three_cage_fair_game_rejects_invalid_choice_without_consuming_match(client, choice):
+    uid = "ci_quick_invalid_" + str(choice).replace("-", "m")
+    setup = client.post("/api/setup", json={
+        "user_id": uid, "name": "Invalid Choice Test", "mode": "friend",
+        "character_id": 0, "adult": False,
+    })
+    assert setup.status_code == 200
+    match_id = "ci-quick-invalid-" + str(choice).replace("-", "m")
+    started = client.post(
+        f"/api/quiz/{uid}/game/start",
+        json={"match_id": match_id, "game": "fairnewflower"},
+    )
+    assert started.status_code == 200
+
+    invalid = client.post(
+        f"/api/quiz/{uid}/game/fair/quick-play",
+        json={"match_id": match_id, "game": "fairnewflower", "choice": choice},
+    )
+    assert invalid.status_code == 400
+
+    scene = started.json()["fair_scene"]
+    correct_choice = scene["final_order"].index(scene["initial_cage"])
+    valid = client.post(
+        f"/api/quiz/{uid}/game/fair/quick-play",
+        json={"match_id": match_id, "game": "fairnewflower", "choice": correct_choice},
+    )
+    assert valid.status_code == 200
+    assert valid.json()["result"] == "win"
+    assert valid.json()["awarded_points"] > 0
+
+
+def test_three_cage_fair_game_rejects_game_mismatch_and_other_user(client):
+    uid = "ci_quick_isolation_owner"
+    other_uid = "ci_quick_isolation_other"
+    for user_id in (uid, other_uid):
+        setup = client.post("/api/setup", json={
+            "user_id": user_id, "name": "Session Isolation Test", "mode": "friend",
+            "character_id": 0, "adult": False,
+        })
+        assert setup.status_code == 200
+
+    match_id = "ci-quick-isolation-match"
+    started = client.post(
+        f"/api/quiz/{uid}/game/start",
+        json={"match_id": match_id, "game": "fairnewflower"},
+    )
+    assert started.status_code == 200
+
+    mismatch = client.post(
+        f"/api/quiz/{uid}/game/fair/quick-play",
+        json={"match_id": match_id, "game": "fairnewbird", "choice": 0},
+    )
+    assert mismatch.status_code == 404
+
+    other_user = client.post(
+        f"/api/quiz/{other_uid}/game/fair/quick-play",
+        json={"match_id": match_id, "game": "fairnewflower", "choice": 0},
+    )
+    assert other_user.status_code == 404
+
+    scene = started.json()["fair_scene"]
+    correct_choice = scene["final_order"].index(scene["initial_cage"])
+    owner_result = client.post(
+        f"/api/quiz/{uid}/game/fair/quick-play",
+        json={"match_id": match_id, "game": "fairnewflower", "choice": correct_choice},
+    )
+    assert owner_result.status_code == 200
+    assert owner_result.json()["result"] == "win"
