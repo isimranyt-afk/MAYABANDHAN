@@ -460,3 +460,12 @@ def test_duo_invitation_and_two_player_snakes_turns_end_to_end(monkeypatch):
         connection.execute("DELETE FROM users WHERE id IN (?,?)", (sender, receiver))
         connection.commit()
         connection.close()
+
+
+def test_neon_duo_tables_are_created_by_additive_runtime_migration():
+    from app.database import REQUIRED_TABLES, TABLES
+
+    # init_postgres() creates these two tables below its required-table check.
+    # They must therefore not be treated as pre-existing mandatory tables.
+    assert TABLES["game_duo_invites"] not in REQUIRED_TABLES
+    assert TABLES["game_duo_rooms"] not in REQUIRED_TABLES
