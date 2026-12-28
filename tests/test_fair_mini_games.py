@@ -69,6 +69,6 @@ def test_fair_mini_game_frontend_has_touch_buttons_and_loading_spinner():
         assert f'data-maya-game="{game}"' in html
     assert "/game/fair/play" in js
     assert "fairSpinner" in js
-    assert "pointer" not in js or "pointer" in js  # game controls use native button click/touch
+    assert "addEventListener('click'" in js  # native button click works for tap and mouse
     assert "touch-action:manipulation" in css
     assert "Noto+Sans+Bengali" in css
