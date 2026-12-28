@@ -41,3 +41,14 @@
 @keyframes host-celebrate{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @media(max-width:420px){.fair-human-stage{min-height:500px;padding-inline:7px}.fair-human-person{height:270px;margin-top:50px}.fair-human-body{height:270px}.fair-human-table{padding:12px 6px 0}.fair-human-cages{gap:5px}.fair-human-cage{min-height:98px}.fair-human-cage small{font-size:9px}.fair-human-held-item{top:145px;right:0}}
 @media(prefers-reduced-motion:reduce){.fair-human-stage *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Individual costume palettes for all 30 fair-game hosts */
+.fair-human-stage{background:radial-gradient(ellipse at 50% 0%,var(--host-accent) 0,#d8f0e9 52%,#9bc8bd 100%)}
+.fair-human-stage .human-leg{fill:var(--host-pants)!important}
+.fair-human-stage .human-arm{fill:#e9a77f}
+.fair-human-stage .fair-human-body>path:nth-of-type(4){fill:var(--host-shirt)!important}
+.fair-human-stage .fair-human-body>path:nth-of-type(5){fill:var(--host-accent)!important}
+.fair-human-stage .fair-human-body>path:nth-of-type(10){fill:var(--host-hair)!important}
+.fair-human-costume-prop{position:absolute;z-index:4;top:68px;right:18px;width:35px;height:35px;display:grid;place-items:center;border:2px solid #fff9;border-radius:50%;background:var(--host-accent);font-size:20px;box-shadow:0 3px 9px #24152d33}
+.fair-human-stage .fair-human-role{border-color:var(--host-accent);background:#fff9}
+.fair-human-stage .fair-human-nameplate{border:2px solid var(--host-accent)}
