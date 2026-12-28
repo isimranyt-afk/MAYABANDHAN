@@ -715,14 +715,37 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
         if not exists:
             c.close()
             raise HTTPException(404, "UID পাওয়া যায়নি")
+        plan_id = str(request.query_params.get("plan_id") or "monthly")
+        plan = next((item for item in PLANS if item["id"] == plan_id), None)
+        if not plan:
+            c.close()
+            raise HTTPException(422, "Invalid subscription plan")
         grant_id=secrets.token_hex(12)
-        expiry = _activate(c, resolved_user_id, "admin_free_month", 30, "admin", grant_id)
+        expiry = _activate(c, resolved_user_id, plan["id"], plan["days"], "admin", grant_id)
         c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
             VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
-            (resolved_user_id,"subscription","Subscription Activated","Admin has added a free subscription to your account.",time.time(),f"admin-subscription-grant:{grant_id}"))
+            (resolved_user_id,"subscription","Subscription Activated","Admin has added a subscription to your account.",time.time(),f"admin-subscription-grant:{grant_id}"))
         c.commit()
         c.close()
-        return {"ok": True, "expires_at": expiry}
+        return {"ok": True, "plan_id": plan["id"], "expires_at": expiry}
+
+    @router.delete("/api/admin/subscriptions/pro/{user_id}")
+    def admin_cancel_pro_subscription(user_id: str, request: Request):
+        require_admin(request)
+        c = db()
+        resolved_user_id = resolve_admin_user_id(user_id)
+        row = c.execute("SELECT plan_id FROM subscriptions WHERE user_id=?", (resolved_user_id,)).fetchone() if resolved_user_id else None
+        if not row or not str(row["plan_id"] or "").startswith("pro_"):
+            c.close()
+            raise HTTPException(404, "Active Pro subscription পাওয়া যায়নি")
+        c.execute("DELETE FROM subscriptions WHERE user_id=?", (resolved_user_id,))
+        now = time.time()
+        c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+            VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+            (resolved_user_id,"subscription_cancelled","Pro Subscription Cancelled","আপনার Pro Subscription Admin থেকে বাতিল করা হয়েছে।",now,f"admin-pro-cancel:{secrets.token_hex(8)}"))
+        c.commit()
+        c.close()
+        return {"ok": True}
 
     @router.delete("/api/admin/subscriptions/{user_id}")
     def admin_cancel_subscription(user_id: str, request: Request):
