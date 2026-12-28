@@ -137,9 +137,10 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS game_duo_invites (id TEXT PRIMARY KEY, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, game TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'pending\', room_id TEXT, created REAL NOT NULL, responded REAL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_game_duo_receiver ON game_duo_invites(receiver_id,status,created)')
     con.execute('CREATE TABLE IF NOT EXISTS game_duo_rooms (id TEXT PRIMARY KEY, game TEXT NOT NULL, player_one TEXT NOT NULL, player_two TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'lobby\', state_json TEXT NOT NULL DEFAULT \'{}\', version INTEGER NOT NULL DEFAULT 0, turn_user TEXT, updated REAL NOT NULL)')
-    duo_cols=[r[1] for r in con.execute('PRAGMA table_info(game_duo_rooms)').fetchall()]
-    if 'winner_id' not in duo_cols: con.execute('ALTER TABLE game_duo_rooms ADD COLUMN winner_id TEXT')
-    if 'finished' not in duo_cols: con.execute('ALTER TABLE game_duo_rooms ADD COLUMN finished REAL')
+    if not postgres_enabled():
+        duo_cols=[r[1] for r in con.execute('PRAGMA table_info(game_duo_rooms)').fetchall()]
+        if 'winner_id' not in duo_cols: con.execute('ALTER TABLE game_duo_rooms ADD COLUMN winner_id TEXT')
+        if 'finished' not in duo_cols: con.execute('ALTER TABLE game_duo_rooms ADD COLUMN finished REAL')
 
     con.execute('CREATE TABLE IF NOT EXISTS live_presence (user_id TEXT PRIMARY KEY, last_seen REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL, delivered_at REAL)')
@@ -537,7 +538,7 @@ def _settle_duo_timeout(room_id):
     room=c.execute('SELECT * FROM game_duo_rooms WHERE id=?',(room_id,)).fetchone()
     if not room or room['status']!='playing':
         c.commit();c.close();return None
-    limit={'carrom':10,'solguti':30}.get(str(room['game']))
+    limit=30 if str(room['game'])=='solguti' else (10 if str(room['game']) in _GAME_KEYS else None)
     if not limit or now-float(room['updated'] or now)<limit:
         c.commit();c.close();return None
     loser=room['turn_user'] or room['player_one']
@@ -562,7 +563,7 @@ def game_duo_room(room_id:str,request:Request):
       WHERE r.id=? AND (r.player_one=? OR r.player_two=?)""",(room_id,me,me)).fetchone()
     c.close()
     if not r: raise HTTPException(404,'Room পাওয়া যায়নি')
-    limit={'carrom':10,'solguti':30}.get(str(r['game']))
+    limit=30 if str(r['game'])=='solguti' else (10 if str(r['game']) in _GAME_KEYS else None)
     remaining=max(0,int(limit-(time.time()-float(r['updated'] or time.time())))) if limit and r['status']=='playing' else None
     return {'room':{'id':r['id'],'game':r['game'],'status':r['status'],'player_one':r['player_one'],'player_two':r['player_two'],'player_one_name':r['player_one_name'],'player_two_name':r['player_two_name'],'state':json.loads(r['state_json'] or '{}'),'version':r['version'],'turn_user':r['turn_user'],'turn_seconds':limit,'turn_remaining':remaining,'winner_id':r['winner_id']}}
 
@@ -605,7 +606,11 @@ async def game_duo_finish_room(room_id:str,request:Request):
     result=str(data.get('result',''))
     if result not in ('win','abandon','draw'): raise HTTPException(400,'Invalid game result')
     now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c)
-    c.execute('BEGIN IMMEDIATE')
+    if postgres_enabled():
+        lock_id=2926122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(room_id)))%100000000)
+        c.execute('SELECT pg_advisory_xact_lock(?)',(lock_id,))
+    else:
+        c.execute('BEGIN IMMEDIATE')
     room=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
     if not room: c.rollback();c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
     if room['status']=='finished':
