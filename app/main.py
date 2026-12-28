@@ -656,7 +656,12 @@ def game_duo_start_room(room_id:str,request:Request):
     if not r:
         c.rollback();c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
     if r['status']=='lobby':
-        c.execute("UPDATE game_duo_rooms SET status='playing',turn_user=player_one,updated=? WHERE id=? AND status='lobby'",(now,room_id))
+        if r['game']=='solguti': initial_state=_duo_solguti_initial_state()
+        elif r['game']=='snakes': initial_state={'positions':[0,0]}
+        else:
+            try: initial_state=json.loads(r['state_json'] or '{}')
+            except (TypeError,ValueError): initial_state={}
+        c.execute("UPDATE game_duo_rooms SET status='playing',state_json=?,turn_user=player_one,updated=? WHERE id=? AND status='lobby'",(json.dumps(initial_state,separators=(',',':')),now,room_id))
     elif r['status']!='playing':
         c.rollback();c.close();raise HTTPException(409,'এই গেমটি ইতিমধ্যে শেষ হয়েছে')
     current=c.execute('SELECT status,turn_user,updated FROM game_duo_rooms WHERE id=?',(room_id,)).fetchone()
