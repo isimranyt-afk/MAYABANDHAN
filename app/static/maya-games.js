@@ -191,6 +191,7 @@ async function ringtoss(){
 
 /* Lightweight fairground mini-games: all outcomes and score changes come from the server. */
 function fairMiniGame(){
+ const FAIR_API_BASE='/api/quiz/';
  const labels={fairwheel:'চরকি',fairpaan:'লাল পান কালো পান',faircups:'তিন কাপ বল',fairbox:'লাকি বক্স',fairdice:'পাশা ক্লিক'};
  let busy=false,choice=null,shuffleDone=false,prepared=false;
  const wheelValues=[0,10,20,50,0,100,5,0];
@@ -218,8 +219,7 @@ function fairMiniGame(){
   if(gameKey==='faircups')title=d.correct?'🎉 বল পেয়েছ!':'বল ছিল '+(Number(d.ball_index)+1)+' নম্বর কাপে।';
   if(gameKey==='fairbox')title='বাক্সে ছিল '+d.value+' পয়েন্ট';
   if(gameKey==='fairdice')title='পাশায় উঠেছে '+d.rolled+(d.correct?' · মিলেছে!':' · মেলেনি।');
-  $('#mayaGameBody').innerHTML=scoreMarkup.replace('>'+currentPoints+'<','>'+currentPoints+'<')+
-   '<div class="maya-fair-result"><strong>'+title+'</strong><b class="fair-award">'+(positive?'+':'')+positive+' পয়েন্ট</b><span>নতুন মোট: '+currentPoints+' পয়েন্ট</span><button type="button" class="maya-game-action" id="mayaGameDone">গেম তালিকায় ফেরত</button></div>';
+  $('#mayaGameBody').innerHTML='<div class="fair-score-card">তোমার মোট পয়েন্ট <strong>'+currentPoints+'</strong></div><div class="maya-fair-result"><strong>'+title+'</strong><b class="fair-award">'+(positive?'+':'')+positive+' পয়েন্ট</b><span>নতুন মোট: '+currentPoints+' পয়েন্ট</span><button type="button" class="maya-game-action" id="mayaGameDone">গেম তালিকায় ফেরত</button></div>';
   $('#mayaGameDone').addEventListener('click',closeOverlay);
   window.dispatchEvent(new Event('maya:game-points-updated'));
  }
@@ -227,7 +227,7 @@ function fairMiniGame(){
   if(busy||settled||!active)return;
   choice=pick;setBusy(true);statusBox.textContent='ফলাফল যাচাই হচ্ছে…';
   try{
-   const d=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/fair/play',{match_id:matchId,game:gameKey,choice:pick});
+   const d=await api(FAIR_API_BASE+encodeURIComponent(uid())+'/game/fair/play',{match_id:matchId,game:gameKey,choice:pick});
    if(gameKey==='fairwheel'){
     const wheel=$('#fairWheel');wheel.style.transform='rotate('+(1440+(360-(Number(d.segment)*45+22.5)))+'deg)';
     await wait(1250);
@@ -245,7 +245,7 @@ function fairMiniGame(){
     await wait(650);face.textContent=faces[Number(d.rolled)-1];face.classList.remove('rolling');
    }
    revealResult(d);
-  }catch(e){setBusy(false);statusBox.textContent=e.message||'আবার চেষ্টা করো।';}
+  }catch(e){busy=false;spinner.hidden=true;$('#mayaGameBody').querySelectorAll('button').forEach(b=>b.disabled=false);if(gameKey==='fairdice'&&choice===null)$('#fairRoll').disabled=true;statusBox.textContent=e.message||'আবার চেষ্টা করো।';}
  }
  if(gameKey==='fairwheel')$('#fairSpin').addEventListener('click',()=>play('spin'));
  if(gameKey==='fairpaan')$('.fair-pot').forEach(b=>b.addEventListener('click',()=>play(b.dataset.fairChoice)));
