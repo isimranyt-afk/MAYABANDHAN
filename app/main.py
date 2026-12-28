@@ -795,7 +795,7 @@ def _duo_carrom_shot(state,player_index,striker_x,vx,vy):
     if speed<1 or speed>18.01 or (player_index==0 and vy>=0) or (player_index==1 and vy<=0):
         raise ValueError('Invalid Carrom shot direction or power')
     own=colors[player_index]
-    objects=[{'x':float(o['x']),'y':float(o['y']),'vx':0.0,'vy':0.0,'r':9.0,'c':o['c']} for o in coins]
+    objects=[{'x':float(o['x']),'y':float(o['y']),'vx':0.0,'vy':0.0,'r':9.0 if o['c']=='red' else 8.0,'c':o['c']} for o in coins]
     striker={'x':float(striker_x),'y':310.0 if player_index==0 else 50.0,'vx':float(vx),'vy':float(vy),'r':13.0,'c':'striker'}
     pockets=[(18,18),(342,18),(18,342),(342,342)]
     score=list(scores);pocketed=False
