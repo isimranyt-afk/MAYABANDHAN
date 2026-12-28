@@ -1,4 +1,4 @@
-from app.main import _duo_chess_board_from_state, _game_duo_turn_seconds, _valid_duo_chess_state
+from app.main import _duo_chess_board_from_state, _duo_chess_transition_valid, _game_duo_turn_seconds, _valid_duo_chess_state
 
 
 def test_duo_turn_limits_are_consistent_for_all_five_games():
@@ -41,3 +41,26 @@ def test_duo_chess_board_replays_checkmate_position():
     board = _duo_chess_board_from_state(state)
     assert board is not None
     assert board.is_checkmate()
+
+
+
+def test_duo_chess_accepts_only_one_move_by_the_correct_player():
+    initial = {}
+    white_move = {
+        "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+        "history": ["e4"],
+    }
+    black_move = {
+        "fen": "rnbqkbnr/pppp1ppp/8/8/4p3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+        "history": ["e4", "e5"],
+    }
+    skipped_move = {
+        "fen": "rnbqkbnr/pppp1ppp/8/8/4p3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+        "history": ["e4", "e5"],
+    }
+    assert _duo_chess_transition_valid(initial, white_move, 0, True)
+    assert not _duo_chess_transition_valid(initial, white_move, 0, False)
+    assert _duo_chess_transition_valid(white_move, black_move, 1, False)
+    assert not _duo_chess_transition_valid(white_move, black_move, 1, True)
+    assert not _duo_chess_transition_valid(initial, skipped_move, 1, True)
+    assert not _duo_chess_transition_valid(white_move, white_move, 1, False)
