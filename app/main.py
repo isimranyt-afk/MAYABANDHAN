@@ -8204,7 +8204,7 @@ async def start_maya_game(user_id:str,request:Request):
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game session')
     match_id=str(x.get('match_id',''))[:80];game=str(x.get('game',''))
-    if not match_id or game not in ('ludo','solguti','chess','snakes','carrom','redblack','ringtoss'):
+    if not match_id or game not in ('ludo','solguti','chess','snakes','carrom','redblack','ringtoss','fairwheel','fairpaan','faircups','fairbox','fairdice'):
         raise HTTPException(400,'Invalid game')
     c=db();_ensure_quiz_schema(c,seed_bank=False)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
@@ -8212,9 +8212,101 @@ async def start_maya_game(user_id:str,request:Request):
       started REAL NOT NULL,finished REAL, result TEXT, points_delta INTEGER NOT NULL DEFAULT 0)""")
     c.execute("INSERT INTO maya_game_matches(match_id,user_id,game,status,started) VALUES(?,?,?,'active',?) ON CONFLICT(match_id) DO NOTHING",(match_id,user_id,game,time.time()))
     row=c.execute("SELECT user_id,game,status FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
+    if not row or str(row['user_id'])!=str(user_id) or str(row['game'])!=game:
+        c.close();raise HTTPException(409,'Game session conflict')
+    # Cup location is selected on the server before the shuffle animation starts.
+    if game=='faircups':
+        c.execute("""CREATE TABLE IF NOT EXISTS maya_fair_game_state(
+          match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,
+          result_json TEXT NOT NULL,choice TEXT,points INTEGER NOT NULL DEFAULT 0,created REAL NOT NULL)""")
+        c.execute("INSERT INTO maya_fair_game_state(match_id,user_id,game,result_json,created) VALUES(?,?,?,?,?) ON CONFLICT(match_id) DO NOTHING",
+                  (match_id,user_id,game,json.dumps({'ball_index':secrets.randbelow(3)}),time.time()))
+    month_key=_quiz_month_key(time.time())
+    score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+    points=int(score['points'] or 0) if score else 0
     c.commit();c.close()
-    if not row or str(row['user_id'])!=str(user_id) or str(row['game'])!=game: raise HTTPException(409,'Game session conflict')
-    return {'ok':True,'started':True}
+    return {'ok':True,'started':True,'points':points}
+
+
+@app.post('/api/quiz/{user_id}/game/fair/play')
+async def play_fair_mini_game(user_id:str,request:Request):
+    require_user(request,user_id)
+    try: x=await request.json()
+    except Exception: raise HTTPException(400,'Invalid game choice')
+    match_id=str(x.get('match_id',''))[:80]
+    game=str(x.get('game',''))
+    choice=x.get('choice')
+    valid={
+      'fairwheel': lambda v: v in (None,'spin'),
+      'fairpaan': lambda v: v in ('red','black'),
+      'faircups': lambda v: isinstance(v,int) and not isinstance(v,bool) and 0<=v<=2,
+      'fairbox': lambda v: isinstance(v,int) and not isinstance(v,bool) and 0<=v<=8,
+      'fairdice': lambda v: isinstance(v,int) and not isinstance(v,bool) and 1<=v<=6,
+    }
+    if not match_id or game not in valid or not valid[game](choice):
+        raise HTTPException(400,'Invalid game choice')
+    now=time.time();month_key=_quiz_month_key(now)
+    c=db();_ensure_quiz_schema(c,seed_bank=False)
+    c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
+      match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,status TEXT NOT NULL,
+      started REAL NOT NULL,finished REAL,result TEXT,points_delta INTEGER NOT NULL DEFAULT 0)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS maya_fair_game_state(
+      match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,
+      result_json TEXT NOT NULL,choice TEXT,points INTEGER NOT NULL DEFAULT 0,created REAL NOT NULL)""")
+    match=c.execute("SELECT user_id,game,status,points_delta,result FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
+    if not match or str(match['user_id'])!=str(user_id) or str(match['game'])!=game:
+        c.close();raise HTTPException(404,'Game session not found')
+    if str(match['status'])=='finished':
+        saved=c.execute("SELECT result_json,choice,points FROM maya_fair_game_state WHERE match_id=? AND user_id=?",(match_id,user_id)).fetchone()
+        score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+        total=int(score['points'] or 0) if score else 0
+        if not saved: c.close();raise HTTPException(409,'Game result is unavailable')
+        data=json.loads(saved['result_json']);data.update({'ok':True,'already_settled':True,'points':total,'awarded_points':int(saved['points'] or 0)})
+        c.close();return data
+    if str(match['status'])!='active':
+        c.close();raise HTTPException(409,'Game already finished')
+    saved=c.execute("SELECT result_json FROM maya_fair_game_state WHERE match_id=? AND user_id=?",(match_id,user_id)).fetchone()
+    if game=='faircups' and saved:
+        outcome=json.loads(saved['result_json']);winning=int(outcome['ball_index']);awarded=50 if choice==winning else 0
+        result={'ball_index':winning,'choice':choice,'correct':choice==winning}
+    elif game=='fairwheel':
+        values=[0,10,20,50,0,100,5,0];index=secrets.randbelow(8);awarded=values[index]
+        result={'segment':index,'value':awarded}
+    elif game=='fairpaan':
+        winning=secrets.choice(['red','black']);awarded=100 if choice==winning else 0
+        result={'paan':winning,'choice':choice,'correct':choice==winning}
+    elif game=='faircups':
+        winning=secrets.randbelow(3);awarded=50 if choice==winning else 0
+        result={'ball_index':winning,'choice':choice,'correct':choice==winning}
+    elif game=='fairbox':
+        values=[0,5,10,20,50,100,0,0,0];awarded=values[secrets.randbelow(len(values))]
+        result={'box':choice,'value':awarded}
+    else:
+        rolled=secrets.randbelow(6)+1;awarded=60 if choice==rolled else 0
+        result={'rolled':rolled,'choice':choice,'correct':choice==rolled}
+    if postgres_enabled():
+        lock_id=2026123000+(sum((i+1)*ord(ch) for i,ch in enumerate(str(user_id)))%100000000)
+        c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
+    else:
+        c.execute("BEGIN IMMEDIATE")
+    current=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+    old=int(current['points'] or 0) if current else 0
+    # Fair games never subtract points; zero-value outcomes leave the score unchanged.
+    new_total=old+awarded
+    payload=json.dumps(result,separators=(',',':'))
+    c.execute("INSERT INTO maya_fair_game_state(match_id,user_id,game,result_json,choice,points,created) VALUES(?,?,?,?,?,?,?) ON CONFLICT(match_id) DO UPDATE SET result_json=excluded.result_json,choice=excluded.choice,points=excluded.points",
+              (match_id,user_id,game,payload,json.dumps(choice),awarded,now))
+    claimed=c.execute("UPDATE maya_game_matches SET status='finished',finished=?,result=?,points_delta=? WHERE match_id=? AND user_id=? AND status='active'",
+                      (now,payload,awarded,match_id,user_id))
+    if claimed.rowcount!=1:
+        c.rollback();c.close();raise HTTPException(409,'Game result already submitted')
+    if awarded:
+        c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",
+                  (user_id,month_key,awarded,now))
+    c.commit()
+    result.update({'ok':True,'awarded_points':awarded,'points':new_total})
+    c.close()
+    return result
 
 
 @app.post('/api/quiz/{user_id}/game/redblack/round')
