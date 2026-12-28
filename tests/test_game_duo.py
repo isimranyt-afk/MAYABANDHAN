@@ -97,6 +97,18 @@ def test_solguti_capture_and_illegal_move_validation():
         _duo_solguti_apply({"board": board}, "p1", 15, 20)
 
 
+def test_solguti_requires_capture_when_any_piece_can_capture():
+    board = [None] * 37
+    board[15] = "p1"
+    board[20] = "p1"
+    board[10] = "p2"
+    # Piece 20 has a quiet adjacent move, but piece 15 can capture 10.
+    with pytest.raises(ValueError):
+        _duo_solguti_apply({"board": board}, "p1", 20, 21)
+    updated, captured, chain, won = _duo_solguti_apply({"board": board}, "p1", 15, 5)
+    assert captured and updated["board"][10] is None
+
+
 def test_solguti_chain_capture_must_continue_with_same_piece():
     board = [None] * 37
     board[0] = "p1"
