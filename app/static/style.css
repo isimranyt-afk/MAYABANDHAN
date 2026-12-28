@@ -2106,3 +2106,10 @@ body:not(.chat-open) header.top .header-tools .header-notification-button{
 .maya-support-form input:focus{border-color:#f1a9d7;box-shadow:0 0 0 2px #f1a9d733}
 .maya-support-form button{min-width:64px;border:0;border-radius:12px;padding:0 13px;background:linear-gradient(135deg,#e77ab9,#a653b5);color:#fff;font-size:13px;font-weight:850}
 @media(max-width:480px){#mayaHelpSupportChat{padding:0;align-items:stretch}.maya-support-panel{width:100%;height:100dvh;min-height:0;border:0;border-radius:0}.maya-support-head{padding-top:calc(12px + env(safe-area-inset-top))}.maya-support-form{padding-bottom:calc(10px + env(safe-area-inset-bottom))}}
+
+
+/* MAYABANDHAN: Quiz entry renamed to MAYA ELITE; scoped only to this button. */
+header.top .header-tools #quizOpen.maya-elite-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;min-height:36px;padding:7px 11px;border:1px solid #f5d58a;background:linear-gradient(135deg,#4a2c69 0%,#241735 55%,#50315d 100%);color:#fff4cf;font-weight:900;letter-spacing:.35px;box-shadow:0 3px 12px #0004,inset 0 1px 0 #ffffff26}
+header.top .header-tools #quizOpen .maya-elite-sticker{display:inline-grid;place-items:center;flex:0 0 auto;font-size:18px;line-height:1;filter:drop-shadow(0 1px 3px #f6cf76aa)}
+header.top .header-tools #quizOpen .maya-elite-label{display:inline-block;line-height:1;white-space:nowrap;font-size:12px;letter-spacing:.45px}
+@media(max-width:640px){header.top .header-tools #quizOpen.maya-elite-button{gap:4px;padding:6px 7px;min-height:32px}header.top .header-tools #quizOpen .maya-elite-sticker{font-size:16px}header.top .header-tools #quizOpen .maya-elite-label{font-size:10px;letter-spacing:.2px}}
