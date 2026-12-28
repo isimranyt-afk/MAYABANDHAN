@@ -32,7 +32,8 @@ def test_only_fully_wired_duo_board_is_enabled():
     assert _game_duo_board_ready("snakes")
     assert _game_duo_board_ready("solguti")
     assert _game_duo_board_ready("ludo")
-    for game in ("carrom", "unknown", None):
+    assert _game_duo_board_ready("carrom")
+    for game in ("unknown", None):
         assert not _game_duo_board_ready(game)
 
 
@@ -350,3 +351,24 @@ def test_duo_solguti_capture_chain_must_continue_with_same_piece():
     state, captured, chain, won = _duo_solguti_apply(state, "p1", 2, 4)
     assert captured and not chain and won
     assert state["board"][1] is None and state["board"][3] is None
+
+
+def test_duo_carrom_server_simulation_and_input_validation():
+    import pytest
+
+    initial = _duo_carrom_initial_state()
+    assert len(initial["coins"]) == 19
+    assert initial["scores"] == [0, 0]
+    assert initial["colors"] == ["white", "black"]
+
+    state, pocketed, won = _duo_carrom_shot(initial, 0, 48, 0.0, -1.0)
+    assert isinstance(state["coins"], list)
+    assert len(state["coins"]) <= 19
+    assert state["scores"] in ([0, 0], [1, 0])
+    assert not won
+    assert isinstance(pocketed, bool)
+
+    with pytest.raises(ValueError):
+        _duo_carrom_shot(initial, 0, 180, 0.0, 20.0)
+    with pytest.raises(ValueError):
+        _duo_carrom_shot(initial, 0, 180, 0.0, 4.0)  # wrong direction for player one
