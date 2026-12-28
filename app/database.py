@@ -55,6 +55,8 @@ TABLES = {
     "admin_drafts": "app_admin_drafts",
     "announcements": "app_announcements",
     "notifications": "app_notifications",
+    "game_duo_invites": "app_game_duo_invites",
+    "game_duo_rooms": "app_game_duo_rooms",
     "qa_features": "app_qa_features",
     "qa_feature_df": "app_qa_feature_df",
 }
