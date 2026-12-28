@@ -116,3 +116,5 @@ def test_three_cage_games_prepare_hidden_object_and_shuffle_before_choice():
     assert "order.forEach((original,position)" in js
     assert "stage.classList.add('fair-human-shuffle')" in js
     assert "fair-hidden-object" in js
+    assert "source.getBoundingClientRect()" in js
+    assert "var(--place-x" in (ROOT / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
