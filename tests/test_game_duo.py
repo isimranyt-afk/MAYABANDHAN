@@ -344,3 +344,119 @@ def test_duo_timeout_settlement_requires_room_membership_first():
     room_end = source.index("def game_duo_start_room(", room_start)
     room_route = source[room_start:room_end]
     assert room_route.index("if not r:") < room_route.index("_settle_duo_timeout(room_id)")
+
+
+def test_duo_invitation_and_two_player_snakes_turns_end_to_end(monkeypatch):
+    import secrets
+    import time
+    from fastapi.testclient import TestClient
+    import app.main as main
+
+    suffix = secrets.token_hex(6)
+    sender = "ci_duo_sender_" + suffix
+    receiver = "ci_duo_receiver_" + suffix
+    now = time.time()
+    connection = main.db()
+    connection.execute(
+        "INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,?,?,?,?)",
+        (sender, "Sender", "friend", 0, 0, now),
+    )
+    connection.execute(
+        "INSERT INTO users(id,name,mode,character_id,adult,created) VALUES(?,?,?,?,?,?)",
+        (receiver, "Receiver", "friend", 0, 0, now),
+    )
+    connection.execute(
+        "INSERT INTO auth_accounts(user_id,password_hash,created) VALUES(?,?,?)",
+        (sender, "test", now),
+    )
+    connection.execute(
+        "INSERT INTO auth_accounts(user_id,password_hash,created) VALUES(?,?,?)",
+        (receiver, "test", now),
+    )
+    connection.execute(
+        "INSERT INTO friends(user_id,friend_id,created) VALUES(?,?,?)",
+        (sender, receiver, now),
+    )
+    connection.execute(
+        "INSERT INTO live_presence(user_id,last_seen) VALUES(?,?)",
+        (receiver, now),
+    )
+    connection.commit()
+    connection.close()
+
+    monkeypatch.setattr(main, "_auth_session", lambda request: request.headers.get("x-test-user"))
+    monkeypatch.setattr(main, "require_user", lambda request, user_id: user_id)
+    monkeypatch.setattr(main.random, "randint", lambda low, high: 3)
+
+    client = TestClient(main.app)
+    sender_headers = {"X-Test-User": sender}
+    receiver_headers = {"X-Test-User": receiver}
+    invite_id = None
+    room_id = None
+    try:
+        sent = client.post(
+            "/api/games/duo/invite",
+            headers=sender_headers,
+            json={"receiver_id": receiver, "game": "snakes"},
+        )
+        assert sent.status_code == 200, sent.text
+        invite_id = sent.json()["invite_id"]
+
+        incoming = client.get("/api/games/duo/invites", headers=receiver_headers)
+        assert incoming.status_code == 200
+        assert any(item["id"] == invite_id for item in incoming.json()["invites"])
+
+        notifications = client.get(f"/api/notifications/{receiver}", headers=receiver_headers)
+        assert notifications.status_code == 200
+        invite_notification = next(
+            item for item in notifications.json()["notifications"]
+            if item.get("kind") == "game_invite"
+        )
+        assert invite_notification["invite_id"] == invite_id
+
+        accepted = client.post(
+            f"/api/games/duo/invites/{invite_id}/respond",
+            headers=receiver_headers,
+            json={"accept": True},
+        )
+        assert accepted.status_code == 200, accepted.text
+        room_id = accepted.json()["room_id"]
+
+        started = client.post(
+            f"/api/games/duo/rooms/{room_id}/start",
+            headers=sender_headers,
+        )
+        assert started.status_code == 200
+        assert started.json()["status"] == "playing"
+
+        first_move = client.post(
+            f"/api/games/duo/rooms/{room_id}/move",
+            headers=sender_headers,
+            json={"version": 0},
+        )
+        assert first_move.status_code == 200, first_move.text
+        assert first_move.json()["version"] == 1
+        assert first_move.json()["turn_user"] == receiver
+
+        second_move = client.post(
+            f"/api/games/duo/rooms/{room_id}/move",
+            headers=receiver_headers,
+            json={"version": 1},
+        )
+        assert second_move.status_code == 200, second_move.text
+        assert second_move.json()["version"] == 2
+        assert second_move.json()["turn_user"] == sender
+    finally:
+        connection = main.db()
+        if invite_id:
+            connection.execute("DELETE FROM notifications WHERE user_id IN (?,?) AND unique_key IN (?,?)",
+                               (sender, receiver, f"game-invite:{invite_id}", f"game-invite-accepted:{invite_id}"))
+            connection.execute("DELETE FROM game_duo_invites WHERE id=?", (invite_id,))
+        if room_id:
+            connection.execute("DELETE FROM game_duo_rooms WHERE id=?", (room_id,))
+        connection.execute("DELETE FROM friends WHERE user_id=? AND friend_id=?", (sender, receiver))
+        connection.execute("DELETE FROM live_presence WHERE user_id=?", (receiver,))
+        connection.execute("DELETE FROM auth_accounts WHERE user_id IN (?,?)", (sender, receiver))
+        connection.execute("DELETE FROM users WHERE id IN (?,?)", (sender, receiver))
+        connection.commit()
+        connection.close()
