@@ -2,9 +2,17 @@ from app.subscriptions import PAYEE_NAMES, PLANS, _norm
 
 
 def test_subscription_plan_amounts_and_durations_are_configured():
-    assert [(p["days"], p["amount"]) for p in PLANS] == [
+    normal = [p for p in PLANS if p.get("tier") != "pro"]
+    pro = [p for p in PLANS if p.get("tier") == "pro"]
+    assert [(p["days"], p["amount"]) for p in normal] == [
         (30, 99), (60, 179), (90, 249), (180, 399), (365, 499)
     ]
+    assert [(p["days"], p["amount"]) for p in pro] == [
+        (30, 198), (60, 358), (90, 498), (180, 798), (365, 998)
+    ]
+    assert all(pro_plan["amount"] == normal_plan["amount"] * 2
+               and pro_plan["days"] == normal_plan["days"]
+               for normal_plan, pro_plan in zip(normal, pro))
 
 
 def test_only_mayabandhan_is_an_accepted_payee_name():
