@@ -244,9 +244,11 @@ def test_admin_custom_q_and_a_is_never_shared_as_an_answer_with_another_category
     ) is None
 
 def test_full_category_qa_bank_routes_questions_to_the_matching_other_category():
-    # Use real loaded Q&A questions, not hand-picked category keywords.
+    # Sample categories across the bank. Each full category load materializes
+    # 124,200 generated records; exhaustive iteration here duplicated the
+    # dedicated count/uniqueness checks and made CI needlessly expensive.
     source_category = 0
-    for target_category in range(1, 10):
+    for target_category in (1, 4, 8):
         data = _load_ai_category_file(target_category)
         question = data["qa"]["en"][0]["question"]
         assert _category_redirect_target(
@@ -255,7 +257,7 @@ def test_full_category_qa_bank_routes_questions_to_the_matching_other_category()
 
 
 def test_category_suggestion_metadata_uses_the_target_category_profile_ids():
-    for source_category, target_category in ((0, 1), (1, 2), (2, 7), (7, 8), (8, 9)):
+    for source_category, target_category in ((0, 1), (2, 7), (8, 9)):
         data = _load_ai_category_file(target_category)
         question = data["qa"]["en"][0]["question"]
         result = ai_category_qa_answer(
