@@ -127,7 +127,7 @@ async function redblack(){
  const labels={red:'লাল পান',black:'কালা পান',seven:'ডাবল সেভেন'};
  body('<div class="maya-game-status" id="mayaGameStatus">প্রতিটি রাউন্ডে লাল পান, কালা পান অথবা সেভেন বেছে নাও। মোট ৫ রাউন্ড।</div><div class="maya-lucky7-score"><span>সঠিক <b id="luckyCorrect">0</b></span><span>রাউন্ড <b id="luckyRound">0/5</b></span></div><div class="maya-lucky7-wheel-wrap"><div class="maya-lucky7-pointer">▼</div><div class="maya-lucky7-wheel" id="luckyWheel"><div class="maya-lucky7-wheel-center">77</div></div></div><div class="maya-lucky7-result" id="luckyResult">চুরকি ঘোরানোর জন্য একটি অপশন বেছে নাও</div><div class="maya-lucky7-choices"><button type="button" data-lucky-choice="red">❤️<b>লাল পান</b></button><button type="button" data-lucky-choice="black">♠️<b>কালা পান</b></button><button type="button" data-lucky-choice="seven">7️⃣<b>সেভেন</b></button></div><p class="maya-game-note">৫টির মধ্যে ৩টি বা তার বেশি সঠিক হলে +৫০ পয়েন্ট। ৩টির কম হলে −৫০ পয়েন্ট। পয়েন্ট তোমার MAYA ELITE লিডারবোর্ডে যোগ হবে।</p>');
  const wheel=$('#luckyWheel'),resultBox=$('#luckyResult');
- const sector={red:0,black:6,seven:11};
+ const sectors={red:[0,2,4,7,9],black:[1,3,5,8,10],seven:[6,11]};
  const choices=$('.maya-lucky7-choices button');
  function update(){ $('#luckyCorrect').textContent=correct;$('#luckyRound').textContent=round+'/5'; }
  async function choose(choice){
@@ -136,7 +136,7 @@ async function redblack(){
   resultBox.textContent='চুরকি ঘুরছে…';sfx('roll');
   try{
    const d=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/redblack/round',{match_id:matchId,round:next,choice});
-   const target=sector[d.result]??0,turns=5+Math.floor(Math.random()*3);
+   const options=sectors[d.result]||[0],target=options[Math.floor(Math.random()*options.length)],turns=5+Math.floor(Math.random()*3);
    const rotation=turns*360+(360-target*30-15);
    wheel.style.transform='rotate('+rotation+'deg)';
    await wait(2600);
