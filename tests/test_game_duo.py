@@ -221,6 +221,16 @@ def test_carrom_pocket_scoring_and_opponent_coin_return():
     assert updated["coins"][0]["y"] == 180.0
 
 
+def test_carrom_striker_foul_returns_one_coin_pocketed_in_same_shot():
+    state = {"coins": [{"x": 35.0, "y": 35.0, "c": "white"}],
+             "scores": [0, 0], "colors": ["white", "black"], "striker_x": 48}
+    updated, pocketed, won = _duo_carrom_shot(state, 0, 48, 0, -18)
+    assert not pocketed and not won
+    assert updated["scores"] == [0, 0]
+    assert len(updated["coins"]) == 1
+    assert updated["coins"][0] == {"x": 180.0, "y": 180.0, "c": "white"}
+
+
 def test_solguti_duo_client_coordinates_match_server_geometry():
     source = (Path(__file__).resolve().parents[1] / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
     start = source.index("async function openDuoSolguti(")
