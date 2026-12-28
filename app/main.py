@@ -659,6 +659,7 @@ def game_duo_start_room(room_id:str,request:Request):
         if r['game']=='solguti': initial_state=_duo_solguti_initial_state()
         elif r['game']=='snakes': initial_state={'positions':[0,0]}
         elif r['game']=='ludo': initial_state={'positions':[-1,-1],'six_run':[0,0]}
+        elif r['game']=='carrom': initial_state=_duo_carrom_initial_state()
         else:
             try: initial_state=json.loads(r['state_json'] or '{}')
             except (TypeError,ValueError): initial_state={}
@@ -910,7 +911,7 @@ async def game_duo_move(room_id:str,request:Request):
     else: c.execute('BEGIN IMMEDIATE')
     room=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
     if not room: c.rollback();c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
-    if room['game'] not in ('snakes','solguti','ludo'): c.rollback();c.close();raise HTTPException(409,'এই গেমের চালের ব্যবস্থা প্রস্তুত নয়')
+    if room['game'] not in ('snakes','solguti','ludo','carrom'): c.rollback();c.close();raise HTTPException(409,'এই গেমের চালের ব্যবস্থা প্রস্তুত নয়')
     if room['status']!='playing': c.rollback();c.close();raise HTTPException(409,'গেম শুরু হয়নি অথবা শেষ হয়েছে')
     if int(room['version'])!=expected_version: c.rollback();c.close();raise HTTPException(409,'গেমের চাল আপডেট হয়েছে; আবার sync করুন')
     if room['turn_user']!=me: c.rollback();c.close();raise HTTPException(403,'এখন অন্য খেলোয়াড়ের চাল')
@@ -934,6 +935,11 @@ async def game_duo_move(room_id:str,request:Request):
         except ValueError as exc: c.rollback();c.close();raise HTTPException(409,str(exc))
         next_user=me if won or extra else opponent
         move_meta={'roll':roll,'captured':captured,'extra_turn':extra,'turn_skipped':roll==6 and not extra and new_state['six_run'][player_index]==0}
+    elif room['game']=='carrom':
+        try: new_state,pocketed,won=_duo_carrom_shot(state,player_index,payload.get('striker_x'),payload.get('vx'),payload.get('vy'))
+        except ValueError as exc: c.rollback();c.close();raise HTTPException(409,str(exc))
+        next_user=me if pocketed else opponent
+        move_meta={'pocketed':pocketed,'scores':new_state['scores'],'colors':new_state['colors']}
     else:
         source,target=payload.get('from'),payload.get('to')
         side='p1' if player_index==0 else 'p2'
