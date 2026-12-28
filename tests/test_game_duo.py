@@ -1,3 +1,4 @@
+import math
 import pytest
 from pathlib import Path
 
@@ -203,6 +204,9 @@ def test_carrom_initial_board_and_authoritative_shot():
     state = _duo_carrom_initial_state()
     assert len(state["coins"]) == 19 and state["scores"] == [0, 0]
     assert state["colors"] == ["white", "black"]
+    for i, coin in enumerate(state["coins"]):
+        for other in state["coins"][i + 1:]:
+            assert math.hypot(coin["x"] - other["x"], coin["y"] - other["y"]) >= 16
     moved, pocketed, won = _duo_carrom_shot(state, 0, 180, 0, -12)
     assert len(moved["coins"]) <= 19 and len(moved["scores"]) == 2
     assert not won
