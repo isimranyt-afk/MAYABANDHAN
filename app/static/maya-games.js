@@ -370,7 +370,11 @@ function fairMiniGame(){
     await wait(450);
     stage.classList.remove('fair-human-intro','fair-human-place');stage.classList.add('fair-human-shuffle');
     const rack=stage.querySelector('.fair-human-cages');
-    if(rack&&order.length===3){const byOriginal=[...cages];order.forEach((original,position)=>{const node=byOriginal[Number(original)];if(node){node.dataset.fairChoice=String(position);rack.append(node);}});}
+    if(rack&&order.length===3){
+     const byOriginal=[...cages],before=new Map(byOriginal.map(node=>[node,node.getBoundingClientRect()]));
+     order.forEach((original,position)=>{const node=byOriginal[Number(original)];if(node){node.dataset.fairChoice=String(position);rack.append(node);}});
+     byOriginal.forEach(node=>{const from=before.get(node),to=node.getBoundingClientRect();if(from&&to){const dx=from.left-to.left,dy=from.top-to.top;if(dx||dy)node.animate([{transform:'translate('+dx+'px,'+dy+'px) scale(.94)'},{transform:'translate(0,0) scale(1)'}],{duration:900,easing:'cubic-bezier(.2,.8,.2,1)'});}});
+    }
     await wait(1250);
     stage.classList.remove('fair-human-shuffle');stage.classList.add('fair-human-ready');
     $all('#mayaGameBody .fair-human-cage').forEach(b=>b.disabled=false);
