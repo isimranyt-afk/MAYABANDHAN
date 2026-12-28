@@ -2156,3 +2156,18 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .maya-game-result{padding:14px;border-radius:14px;background:#ffffff16;text-align:center;font-weight:900}
 
 .maya-game-notice{min-height:0;margin:0 2px 8px;padding:0;color:#ffe2a8;font-weight:800;text-align:center}.maya-game-notice:not(:empty){padding:10px;border:1px solid #f5cf8055;border-radius:12px;background:#f5cf8012;}
+
+/* Classic game presentation, animated dice and sound controls */
+.maya-dice-row{display:flex;align-items:center;justify-content:center;gap:14px;min-height:76px;margin:2px auto 10px}
+.maya-dice{width:64px;height:64px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#fff,#e7dfd1);color:#201b18;font-size:48px;line-height:1;box-shadow:0 8px 18px #0004,inset 0 2px 3px #fff;transition:transform .15s}
+.maya-dice.rolling{animation:mayaDiceSpin .16s linear infinite}
+@keyframes mayaDiceSpin{0%{transform:rotate(-12deg) scale(.92)}50%{transform:rotate(180deg) scale(1.08)}100%{transform:rotate(360deg) scale(.92)}}
+.maya-sound-toggle{width:42px;height:42px;border:1px solid #ffffff35;border-radius:50%;background:#ffffff16;color:#fff;font-size:20px}
+.maya-ludo-wrap{width:100%;max-width:510px;margin:4px auto;padding:7px;border-radius:18px;background:#443522;box-shadow:0 12px 28px #0005}
+.maya-ludo-wrap svg{display:block;width:100%;height:auto;border-radius:12px;touch-action:manipulation}
+.ludo-token.ludo-legal circle{filter:drop-shadow(0 0 5px #fff);animation:mayaTokenPulse .7s ease-in-out infinite alternate}
+@keyframes mayaTokenPulse{from{opacity:.72}to{opacity:1;filter:drop-shadow(0 0 8px #fff)}}
+.maya-sol-board{display:block;width:min(92vw,390px);height:auto;margin:4px auto;border-radius:16px;box-shadow:0 10px 24px #0004;touch-action:manipulation}
+.maya-game-board.snakes{grid-template-columns:repeat(10,minmax(0,1fr));width:min(90vw,380px);aspect-ratio:1;gap:1px}
+.maya-game-board.snakes .maya-game-cell{font-size:clamp(9px,2.5vw,14px);padding:0}
+.maya-game-board.snakes .maya-game-cell:nth-child(10n+1){border-left:2px solid #e7d2a8}
