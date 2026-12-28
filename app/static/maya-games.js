@@ -262,7 +262,7 @@ function fairMiniGame(){
   roll.addEventListener('click',()=>{if(choice!==null)play(choice)});
  }
 }
-const $=s=>Array.from(document.querySelectorAll(s));
+const $all=s=>Array.from(document.querySelectorAll(s));
 
 document.addEventListener('click',e=>{const g=e.target.closest('[data-maya-game]');if(g){e.preventDefault();start(g.dataset.mayaGame)}});
 window.addEventListener('maya:game-points-updated',()=>{if($('#quizModal')&&!$('#quizModal').classList.contains('hidden')){const b=$('#quizBoardTab');if(b?.classList.contains('active'))b.click()}});window.mayaGames={start,exit};
