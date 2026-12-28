@@ -14,6 +14,7 @@ from app.main import (
     _duo_snakes_roll,
     _game_duo_board_ready,
     _game_duo_turn_seconds,
+    _game_duo_timeout_expired,
     _valid_duo_chess_state,
 )
 
@@ -23,6 +24,17 @@ def test_duo_turn_limits_for_all_five_games():
     for game in ("ludo", "chess", "snakes", "carrom"):
         assert _game_duo_turn_seconds(game) == 10
     assert _game_duo_turn_seconds("unknown") is None
+
+
+def test_duo_timeout_deadline_is_authoritative_for_manual_finish():
+    active = {"status": "playing", "game": "carrom", "updated": 100.0}
+    assert not _game_duo_timeout_expired(active, now=109.9)
+    assert _game_duo_timeout_expired(active, now=110.0)
+    sholo = {"status": "playing", "game": "solguti", "updated": 100.0}
+    assert not _game_duo_timeout_expired(sholo, now=129.9)
+    assert _game_duo_timeout_expired(sholo, now=130.0)
+    assert not _game_duo_timeout_expired({"status": "finished", "game": "carrom", "updated": 1.0}, now=999.0)
+    assert not _game_duo_timeout_expired({"status": "playing", "game": "unknown", "updated": 1.0}, now=999.0)
 
 
 def test_all_five_duo_board_engines_are_ready():
