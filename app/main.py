@@ -480,6 +480,29 @@ def _game_duo_board_ready(game):
     return str(game or '')=='chess'
 
 
+def _duo_chess_transition_valid(previous, submitted, version, player_is_white):
+    """A turn may append exactly one legal move from the currently stored position."""
+    if not _valid_duo_chess_state(submitted, version):
+        return False
+    old_history=previous.get('history',[]) if isinstance(previous,dict) else []
+    new_history=submitted.get('history',[])
+    if not isinstance(old_history,list) or len(new_history)!=len(old_history)+1:
+        return False
+    if new_history[:-1]!=old_history:
+        return False
+    try:
+        import chess
+        board=chess.Board()
+        for san in old_history:
+            board.push_san(san)
+        if board.is_game_over(claim_draw=True):
+            return False
+        expected=chess.WHITE if player_is_white else chess.BLACK
+        return board.turn==expected and board.is_legal(board.parse_san(new_history[-1]))
+    except (ImportError,ValueError,TypeError,IndexError):
+        return False
+
+
 def _duo_chess_board_from_state(state):
     """Rebuild a trusted chess board from the validated, replayable SAN history."""
     if not _valid_duo_chess_state(state):
@@ -660,6 +683,10 @@ async def game_duo_update_state(room_id:str,request:Request):
     if r['status']!='playing': c.close();raise HTTPException(409,'গেম শেষ হয়েছে অথবা এখনো শুরু হয়নি')
     if version!=int(r['version']): c.close();raise HTTPException(409,'গেমের state আপডেট হয়েছে; আবার sync করুন')
     if r['turn_user'] and r['turn_user']!=me: c.close();raise HTTPException(403,'এখন অন্য খেলোয়াড়ের চাল')
+    try: previous_state=json.loads(r['state_json'] or '{}')
+    except (TypeError,ValueError): previous_state={}
+    if not _duo_chess_transition_valid(previous_state,state,version,me==r['player_one']):
+        c.close();raise HTTPException(409,'এক চালে শুধু নিজের বৈধ চালটি জমা দিন')
     other=r['player_two'] if me==r['player_one'] else r['player_one']
     changed=c.execute('UPDATE game_duo_rooms SET state_json=?,version=version+1,turn_user=?,updated=? WHERE id=? AND version=? AND turn_user=?',(json.dumps(state,separators=(',',':')),other,now,room_id,version,me)).rowcount
     if not changed: c.close();raise HTTPException(409,'চালটি গ্রহণ করা যায়নি; বোর্ড আবার sync করুন')
