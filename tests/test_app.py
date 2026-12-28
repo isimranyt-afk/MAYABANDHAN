@@ -375,7 +375,7 @@ def test_natural_conversation_has_selected_language_and_varied_turns():
 
 
 def test_solo_client_reported_win_and_loss_cannot_change_elite_points():
-    from app.main import db, _quiz_month_key
+    from app.main import db, _quiz_month_key, _ensure_quiz_schema
     uid = "ci_solo_unverified_score_user"
     month = _quiz_month_key()
     c = db()
@@ -403,7 +403,7 @@ def test_solo_client_reported_win_and_loss_cannot_change_elite_points():
 
 
 def test_solo_abandon_penalty_is_applied_once():
-    from app.main import db, _quiz_month_key
+    from app.main import db, _quiz_month_key, _ensure_quiz_schema
     uid = "ci_solo_abandon_score_user"
     month = _quiz_month_key()
     c = db()
