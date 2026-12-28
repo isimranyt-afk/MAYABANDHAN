@@ -1,4 +1,4 @@
-from app.main import _duo_chess_board_from_state, _duo_chess_transition_valid, _duo_ludo_roll, _duo_solguti_apply, _duo_solguti_initial_state, _duo_solguti_moves, _duo_snakes_roll, _game_duo_turn_seconds, _valid_duo_chess_state
+from app.main import _duo_chess_board_from_state, _duo_carrom_initial_state, _duo_carrom_shot, _duo_chess_transition_valid, _duo_ludo_roll, _duo_solguti_apply, _duo_solguti_initial_state, _duo_solguti_moves, _duo_snakes_roll, _game_duo_turn_seconds, _valid_duo_chess_state
 
 
 def test_duo_turn_limits_are_consistent_for_all_five_games():
@@ -272,3 +272,21 @@ def test_duo_ludo_rejects_invalid_state_and_dice():
         _duo_ludo_roll({"positions": [-1, -1], "six_run": [3, 0]}, 0, 2)
     with pytest.raises(ValueError):
         _duo_ludo_roll({"positions": [-1, -1], "six_run": [0, 0]}, 0, 8)
+
+
+
+def test_duo_carrom_server_state_and_shot_validation():
+    state = _duo_carrom_initial_state()
+    assert len(state["coins"]) == 19
+    assert state["scores"] == [0, 0]
+    updated, pocketed, won = _duo_carrom_shot(state, 0, 48, 0, -10)
+    assert len(updated["coins"]) == 19
+    assert updated["scores"] == [0, 0]
+    assert not pocketed and not won
+
+    try:
+        _duo_carrom_shot(state, 0, 180, 0, 10)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Carrom shot toward the wrong side was accepted")
