@@ -291,14 +291,12 @@ def test_carrom_uncovered_queen_returns_to_center_and_cannot_change_player():
     with pytest.raises(ValueError):
         _duo_carrom_shot(pending, 1, 180, 0, 1)
 
-def test_carrom_pointer_mapping_excludes_canvas_border():
+def test_solo_games_restore_no_duo_mode_or_turn_timer():
     source = (Path(__file__).resolve().parents[1] / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
-    start = source.index("async function openDuoCarrom(")
-    end = source.index("async function openDuoLudo(", start)
-    client = source[start:end]
-    assert "cv.clientLeft" in client and "cv.clientTop" in client
-    assert "360/(cv.clientWidth||360)" in client
-    assert "360/(cv.clientHeight||360)" in client
+    for game in ("ludo", "solguti", "chess", "snakes", "carrom", "archery"):
+        assert f"{game}:" in source or f"archery:'ARCHERY'" in source
+    assert "DUO" not in source and "duo" not in source
+    assert "startSoloClock" not in source and "turnClock" not in source
 
 
 def test_carrom_striker_foul_returns_one_coin_pocketed_in_same_shot():
@@ -312,29 +310,11 @@ def test_carrom_striker_foul_returns_one_coin_pocketed_in_same_shot():
 
 
 
-def test_chess_duo_client_shows_correct_finished_result_on_reconnect():
+def test_archery_client_uses_five_shots_and_three_hit_threshold():
     source = (Path(__file__).resolve().parents[1] / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
-    start = source.index("async function openDuoChess(")
-    client = source[start:]
-    assert "initial.status==='playing'||initial.status==='finished'" in client
-    assert "initial.winner_id===me?'🏆 আপনি জিতেছেন!':'বন্ধু জিতেছেন।'" in client
-    assert "latest.winner_id===me?'🏆 আপনি জিতেছেন!':'বন্ধু জিতেছেন।'" in client
-    assert ":'গেম ড্র হয়েছে।'" in client
-
-
-def test_solguti_duo_client_coordinates_match_server_geometry():
-    source = (Path(__file__).resolve().parents[1] / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
-    start = source.index("async function openDuoSolguti(")
-    end = source.index("async function openDuoSnakes(", start)
-    client = source[start:end]
-    points, _ = _duo_solguti_geometry()
-    expected = (
-        "const top=[add(180,30),add(126,80),add(234,80),add(72,132),add(180,132),add(288,132)];",
-        "const bot=[add(72,368),add(180,368),add(288,368),add(126,420),add(234,420),add(180,470)];",
-    )
-    assert all(line in client for line in expected)
-    assert points[25:] == [(180,30),(126,80),(234,80),(72,132),(180,132),(288,132),
-                           (72,368),(180,368),(288,368),(126,420),(234,420),(180,470)]
+    assert "let shot=0,hits=0" in source
+    assert "shot>=5" in source
+    assert "hits>=3?'win':'loss'" in source
 
 
 def test_duo_timeout_settlement_requires_room_membership_first():
