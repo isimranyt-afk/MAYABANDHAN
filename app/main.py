@@ -7625,6 +7625,20 @@ def _ensure_quiz_schema(c,seed_bank=True):
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_question_month_usage(
       question_id TEXT NOT NULL, month_key TEXT NOT NULL, cycle_id INTEGER NOT NULL,
       PRIMARY KEY(question_id,month_key))""")
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_category_question_month_usage(
+      category TEXT NOT NULL, question_id TEXT NOT NULL, month_key TEXT NOT NULL, cycle_id INTEGER NOT NULL,
+      PRIMARY KEY(category,question_id,month_key))""")
+    category_usage_marker=c.execute("SELECT name FROM quiz_migrations WHERE name='category_question_usage_backfill_v1'").fetchone()
+    if not category_usage_marker:
+        for old_category_round in c.execute('SELECT category,cycle_id,question_ids,created FROM quiz_category_rounds').fetchall():
+            try: old_category_ids=json.loads(old_category_round['question_ids'])
+            except Exception: old_category_ids=[]
+            old_category_month=_quiz_month_key(old_category_round['created'])
+            for old_category_qid in old_category_ids:
+                c.execute("""INSERT INTO quiz_category_question_month_usage(category,question_id,month_key,cycle_id)
+                    VALUES(?,?,?,?) ON CONFLICT(category,question_id,month_key) DO NOTHING""",
+                    (str(old_category_round['category']),str(old_category_qid),old_category_month,int(old_category_round['cycle_id'])))
+        c.execute("INSERT INTO quiz_migrations(name,applied) VALUES('category_question_usage_backfill_v1',?)",(time.time(),))
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_migrations(name TEXT PRIMARY KEY, applied REAL NOT NULL)""")
     usage_backfill=c.execute("SELECT name FROM quiz_migrations WHERE name='quiz_month_usage_backfill_v1'").fetchone()
     if not usage_backfill:
@@ -8051,12 +8065,18 @@ def get_quiz_category_questions(user_id:str,category:str,request:Request):
             valid=c.execute('SELECT COUNT(*) AS n FROM quiz_questions WHERE active=1 AND category=? AND id IN ('+marks+')',[category,*chosen]).fetchone()['n']
             if int(valid or 0)!=5:
                 c.execute('DELETE FROM quiz_category_rounds WHERE category=? AND cycle_id=?',(category,cycle))
-                c.execute('DELETE FROM quiz_question_month_usage WHERE cycle_id=? AND question_id IN ('+marks+')',[cycle,*chosen])
+                c.execute('DELETE FROM quiz_category_question_month_usage WHERE category=? AND cycle_id=? AND question_id IN ('+marks+')',[category,cycle,*chosen])
                 existing=None
+        elif not chosen:
+            # An empty round can happen when the old shared monthly usage pool
+            # was exhausted by the general quiz. Retry using category-local usage.
+            c.execute('DELETE FROM quiz_category_rounds WHERE category=? AND cycle_id=?',(category,cycle))
+            existing=None
     if not existing:
         month_key=_quiz_month_key()
         eligible=c.execute("""SELECT q.id FROM quiz_questions q
-            LEFT JOIN quiz_question_month_usage u ON u.question_id=q.id AND u.month_key=?
+            LEFT JOIN quiz_category_question_month_usage u
+              ON u.category=q.category AND u.question_id=q.id AND u.month_key=?
             WHERE q.active=1 AND q.category=? AND u.question_id IS NULL ORDER BY q.id""",(month_key,category)).fetchall()
         ids=[str(x['id']) for x in eligible]
         chosen=sorted(random.Random(str(cycle)+category).sample(ids,5)) if len(ids)>=5 else []
@@ -8066,8 +8086,8 @@ def get_quiz_category_questions(user_id:str,category:str,request:Request):
         try: chosen=[str(x) for x in json.loads(saved['question_ids'])] if saved else []
         except Exception: chosen=[]
         for qid in chosen:
-            c.execute("""INSERT INTO quiz_question_month_usage(question_id,month_key,cycle_id)
-                VALUES(?,?,?) ON CONFLICT(question_id,month_key) DO NOTHING""",(qid,month_key,cycle))
+            c.execute("""INSERT INTO quiz_category_question_month_usage(category,question_id,month_key,cycle_id)
+                VALUES(?,?,?,?) ON CONFLICT(category,question_id,month_key) DO NOTHING""",(category,qid,month_key,cycle))
     if not chosen:
         c.commit(); c.close()
         raise HTTPException(503,'Category question bank is preparing a new round.')
