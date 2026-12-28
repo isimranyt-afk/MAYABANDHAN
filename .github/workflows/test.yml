@@ -2,7 +2,7 @@ name: App checks
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/pro-subscription-plans-badges-points]
+    branches: [main, feature/pro-subscription-plans-badges-points, feature/profile-season-points-under-badge]
   pull_request:
     branches: [main]
 jobs:
