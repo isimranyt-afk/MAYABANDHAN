@@ -2,7 +2,7 @@ name: App checks
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/pro-subscription-plans-badges-points, feature/profile-season-points-under-badge, feature/maya-elite-monthly-points-badge]
+    branches: [main, feature/pro-subscription-plans-badges-points, feature/profile-season-points-under-badge, feature/maya-elite-monthly-points-badge, feature/pro-plan-benefits-preview]
   pull_request:
     branches: [main]
 jobs:
@@ -18,3 +18,4 @@ jobs:
       - run: pytest -q
 
       - run: node --check app/static/app.js
+      - run: node --check app/static/subscription.js
