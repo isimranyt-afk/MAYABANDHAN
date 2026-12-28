@@ -202,3 +202,36 @@ def test_duo_ludo_entry_capture_exact_finish_and_three_sixes():
     assert state["positions"] == [10, -1]
     assert state["six_run"] == [0, 0]
     assert not won and not extra
+
+
+def test_duo_ludo_entry_finish_and_three_sixes():
+    state, captured, won, extra = _duo_ludo_roll({"positions": [-1, -1], "six_run": [0, 0]}, 0, 1)
+    assert state["positions"] == [0, -1]
+    assert not captured and not won and not extra
+
+    state, captured, won, extra = _duo_ludo_roll({"positions": [57, -1], "six_run": [0, 0]}, 0, 1)
+    assert state["positions"] == [58, -1]
+    assert won and extra
+
+    state = {"positions": [-1, -1], "six_run": [2, 0]}
+    updated, captured, won, extra = _duo_ludo_roll(state, 0, 6)
+    assert updated["positions"] == [-1, -1]
+    assert updated["six_run"] == [0, 0]
+    assert not captured and not won and not extra
+
+
+def test_duo_ludo_capture_safe_squares_and_invalid_state():
+    state = {"positions": [0, 0], "six_run": [0, 0]}
+    updated, captured, won, extra = _duo_ludo_roll(state, 0, 1)
+    assert captured
+    assert updated["positions"] == [1, -1]
+    assert extra
+
+    safe_state = {"positions": [7, 0], "six_run": [0, 0]}
+    updated, captured, won, extra = _duo_ludo_roll(safe_state, 0, 1)
+    assert not captured
+    assert updated["positions"] == [8, 0]
+
+    import pytest
+    with pytest.raises(ValueError):
+        _duo_ludo_roll({"positions": [59, -1], "six_run": [0, 0]}, 0, 1)
