@@ -2120,3 +2120,37 @@ header.top .header-tools #shareApp.refer-plus-button{display:inline-flex;align-i
 header.top .header-tools #shareApp .refer-plus-sticker{display:inline-grid;place-items:center;flex:0 0 auto;font-size:18px;line-height:1;filter:drop-shadow(0 1px 3px #f6cf76aa)}
 header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-height:1;white-space:nowrap;font-size:12px;letter-spacing:.45px}
 @media(max-width:640px){header.top .header-tools #shareApp.refer-plus-button{gap:4px;padding:6px 7px;min-height:32px}header.top .header-tools #shareApp .refer-plus-sticker{font-size:16px}header.top .header-tools #shareApp .refer-plus-label{font-size:10px;letter-spacing:.2px}}
+
+/* MAYA ELITE Games Zone */
+.quiz-panel .referral-view-tabs{gap:6px;padding:10px 12px}
+.quiz-panel .referral-view-tabs button{min-width:0;padding:0 5px;min-height:40px;font-size:clamp(10px,2.8vw,13px);white-space:nowrap}
+.quiz-games-view{padding:14px 2px 24px}
+.quiz-games-heading{display:flex;flex-direction:column;gap:4px;margin:0 2px 14px;color:#e4fff1}
+.quiz-games-heading strong{font:900 17px Manrope,sans-serif;letter-spacing:1px}
+.quiz-games-heading small{color:#b8d9ce;font-size:12px}
+.quiz-games-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}
+.quiz-games-grid button{min-width:0;min-height:104px;border:1px solid #8de9c555;border-radius:17px;background:linear-gradient(145deg,#ffffff16,#ffffff08);color:#effff7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px 4px;cursor:pointer;box-shadow:0 6px 18px #0002}
+.quiz-games-grid button:active{transform:scale(.96)}
+.quiz-games-grid button span{font-size:34px;line-height:1.1}
+.quiz-games-grid button b{font:800 10px Manrope,sans-serif;text-align:center;overflow-wrap:anywhere}
+@media(max-width:360px){.quiz-games-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.maya-game-overlay{position:absolute;inset:0;z-index:20;background:radial-gradient(circle at 50% 0%,#20584c,#0b1820 70%);display:flex;flex-direction:column;min-height:100%;border-radius:inherit;overflow:hidden}
+.maya-game-overlay[hidden]{display:none}
+.maya-game-head{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;border-bottom:1px solid #ffffff20;gap:10px}
+.maya-game-head strong{font:900 16px Manrope,sans-serif;color:#e4fff1}
+.maya-game-head button{width:38px;height:38px;border:0;border-radius:50%;background:#ffffff18;color:#fff;font-size:25px}
+.maya-game-body{flex:1;overflow:auto;padding:14px;color:#effff7;display:flex;flex-direction:column;align-items:center;gap:12px}
+.maya-game-status{font-weight:800;text-align:center;color:#c9ffe5;min-height:24px}
+.maya-game-action{border:0;border-radius:12px;padding:11px 18px;background:linear-gradient(120deg,#a7f3d0,#6ee7b7);color:#073b2d;font-weight:900}
+.maya-game-board{width:min(88vw,380px);aspect-ratio:1;display:grid;gap:2px;border:5px solid #9ee8c8;border-radius:12px;overflow:hidden;background:#173a35}
+.maya-game-cell{display:grid;place-items:center;background:#d9c69c;color:#18362f;font-size:clamp(17px,5vw,29px);font-weight:900;min-width:0;min-height:0}
+.maya-game-cell.dark{background:#8f7658}
+.maya-game-cell.selected{outline:3px solid #5ef0bd;outline-offset:-3px}
+.maya-game-board.chess{grid-template-columns:repeat(8,1fr)}
+.maya-game-board.solguti{grid-template-columns:repeat(5,1fr)}
+.maya-game-board.ludo{grid-template-columns:repeat(5,1fr)}
+.maya-game-board.snakes{grid-template-columns:repeat(10,1fr)}
+.maya-game-board.carrom{border-radius:50%;position:relative;background:#c89d62;display:block;touch-action:none}
+.maya-game-note{font-size:12px;color:#c4d9d2;text-align:center;line-height:1.5}
+.maya-game-score{font:800 13px Manrope,sans-serif;color:#e4fff1}
+.maya-game-result{padding:14px;border-radius:14px;background:#ffffff16;text-align:center;font-weight:900}
