@@ -8,7 +8,7 @@ def test_duo_turn_limits_are_consistent_for_all_five_games():
     assert _game_duo_turn_seconds("unknown") is None
 
 
-def test_duo_chess_snapshot_requires_bounded_fen_and_history():
+def test_duo_chess_snapshot_replays_legal_history_and_matches_fen():
     valid = {
         "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
         "history": ["e4"],
@@ -17,10 +17,12 @@ def test_duo_chess_snapshot_requires_bounded_fen_and_history():
     assert _valid_duo_chess_state(valid, version=0)
     assert not _valid_duo_chess_state(valid, version=1)
     assert not _valid_duo_chess_state({"fen": "not a fen", "history": ["e4"]})
-    assert not _valid_duo_chess_state({"fen": "9/8/8/8/8/8/8/4K2k b - - 0 1", "history": ["e4"]})
+    assert not _valid_duo_chess_state({"fen": valid["fen"], "history": ["e5"]})
+    assert not _valid_duo_chess_state({"fen": valid["fen"], "history": ["e4", "e5"]})
     assert not _valid_duo_chess_state({"fen": valid["fen"], "history": [""]})
     assert not _valid_duo_chess_state({"fen": valid["fen"], "history": "e4"})
     assert not _valid_duo_chess_state({"fen": valid["fen"] + " " * 130, "history": ["e4"]})
+    assert not _valid_duo_chess_state({"fen": valid["fen"], "history": ["e4; DROP TABLE users"]})
 
 
 def test_only_fully_wired_duo_board_is_enabled():
