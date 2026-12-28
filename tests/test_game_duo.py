@@ -21,3 +21,11 @@ def test_duo_chess_snapshot_requires_bounded_fen_and_history():
     assert not _valid_duo_chess_state({"fen": valid["fen"], "history": [""]})
     assert not _valid_duo_chess_state({"fen": valid["fen"], "history": "e4"})
     assert not _valid_duo_chess_state({"fen": valid["fen"] + " " * 130, "history": ["e4"]})
+
+
+def test_only_fully_wired_duo_board_is_enabled():
+    from app.main import _game_duo_board_ready
+
+    assert _game_duo_board_ready("chess")
+    for game in ("ludo", "solguti", "snakes", "carrom", "unknown", None):
+        assert not _game_duo_board_ready(game)
