@@ -70,3 +70,11 @@ def test_ten_additional_games_are_server_allowed_and_scored():
                 "fairnewdoll", "fairnewshell", "fairnewcloud", "fairnewpath",
                 "fairnewpeak", "fairnewcarpet"]:
         assert f"'{key}'" in source
+
+
+def test_quick_scene_markup_does_not_depend_on_fairminigame_local_helpers():
+    js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    helper = js[js.index("function quickSceneMarkup("):js.index("function fairMiniGame()")]
+    assert "picks(" not in helper
+    assert "options.map((option,index)" in helper
+    assert 'data-fair-choice="'+"'+index+'""' in helper
