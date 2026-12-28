@@ -808,7 +808,7 @@ def _duo_carrom_shot(state,player_index,striker_x,vx,vy):
     objects=[{'x':float(o['x']),'y':float(o['y']),'vx':0.0,'vy':0.0,'r':9.0 if o['c']=='red' else 8.0,'c':o['c']} for o in coins]
     striker={'x':float(striker_x),'y':310.0 if player_index==0 else 50.0,'vx':float(vx),'vy':float(vy),'r':13.0,'c':'striker'}
     pockets=[(18,18),(342,18),(18,342),(342,342)]
-    score=list(scores);pocketed=False
+    score=list(scores);pocketed=False;shot_pocketed=[]
     for _ in range(2500):
         moving=False
         all_objects=[striker]+objects
@@ -839,12 +839,17 @@ def _duo_carrom_shot(state,player_index,striker_x,vx,vy):
             pocket=any(math.hypot(coin['x']-px,coin['y']-py)<28 for px,py in pockets)
             if not pocket: remaining.append(coin);continue
             if coin['c']==own or coin['c']=='red':
-                score[player_index]=min(9,score[player_index]+1);pocketed=True
+                score[player_index]=min(9,score[player_index]+1);pocketed=True;shot_pocketed.append(coin)
             else:
                 coin.update({'x':180.0,'y':180.0,'vx':0.0,'vy':0.0});remaining.append(coin)
         objects=remaining
         if any(math.hypot(striker['x']-px,striker['y']-py)<36 for px,py in pockets):
             score[player_index]=max(0,score[player_index]-1);pocketed=False
+            # A striker foul cancels the extra turn and returns one coin pocketed
+            # during this shot to the center, preventing a foul from scoring it.
+            if shot_pocketed:
+                returned=shot_pocketed.pop()
+                objects.append({'x':180.0,'y':180.0,'vx':0.0,'vy':0.0,'r':9.0 if returned['c']=='red' else 8.0,'c':returned['c']})
             striker.update({'x':float(striker_x),'y':310.0 if player_index==0 else 50.0,'vx':0.0,'vy':0.0})
         if not moving: break
     new_state={'coins':[{'x':round(o['x'],3),'y':round(o['y'],3),'c':o['c']} for o in objects],
