@@ -480,7 +480,7 @@ _GAME_KEYS={'ludo','solguti','chess','snakes','carrom'}
 def _game_duo_turn_seconds(game):
     """Authoritative per-turn deadline shared by DUO API and timeout settlement."""
     game=str(game or '')
-    if game=='solguti':
+    if game=='ludo':
         return 30
     return 10 if game in _GAME_KEYS else None
 
@@ -737,16 +737,13 @@ def _settle_duo_timeout(room_id):
     limit=_game_duo_turn_seconds(room['game'])
     if not _game_duo_timeout_expired(room, now):
         c.commit();c.close();return None
-    loser=room['turn_user'] or room['player_one']
-    winner=room['player_two'] if loser==room['player_one'] else room['player_one']
-    for uid,delta in ((winner,50),(loser,-50)):
-        current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
-        old=int(current['points'] or 0) if current else 0
-        new=max(0,old+delta)
-        c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,new,now))
-    changed=c.execute("UPDATE game_duo_rooms SET status='finished',winner_id=?,finished=?,updated=? WHERE id=? AND status='playing' AND updated=?",(winner,now,now,room_id,room['updated'])).rowcount
+    skipped=room['turn_user'] or room['player_one']
+    next_user=room['player_two'] if skipped==room['player_one'] else room['player_one']
+    # A missed turn is an automatic pass, not a forfeit: keep the match alive,
+    # preserve its board state and points, and give the opponent a fresh clock.
+    changed=c.execute("UPDATE game_duo_rooms SET turn_user=?,version=version+1,updated=? WHERE id=? AND status='playing' AND updated=?",(next_user,now,room_id,room['updated'])).rowcount
     c.commit();c.close()
-    return {'winner_id':winner,'loser_id':loser,'timeout_seconds':limit} if changed else None
+    return {'skipped_user':skipped,'turn_user':next_user,'timeout_seconds':limit,'version':int(room['version'])+1} if changed else None
 
 
 @app.get('/api/games/duo/rooms/{room_id}')
@@ -1166,7 +1163,7 @@ async def game_duo_finish_room(room_id:str,request:Request):
         c.rollback();c.close()
         settled=_settle_duo_timeout(room_id)
         if settled:
-            return {'ok':True,'already_settled':True,'winner_id':settled['winner_id'],'timeout':True}
+            return {'ok':True,'turn_passed':True,'turn_user':settled['turn_user'],'version':settled['version'],'timeout':True}
         check=db()
         current=check.execute('SELECT status,winner_id FROM game_duo_rooms WHERE id=?',(room_id,)).fetchone()
         check.close()
