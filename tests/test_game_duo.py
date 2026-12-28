@@ -14,7 +14,10 @@ def test_duo_chess_snapshot_requires_bounded_fen_and_history():
         "history": ["e4"],
     }
     assert _valid_duo_chess_state(valid)
+    assert _valid_duo_chess_state(valid, version=0)
+    assert not _valid_duo_chess_state(valid, version=1)
     assert not _valid_duo_chess_state({"fen": "not a fen", "history": ["e4"]})
+    assert not _valid_duo_chess_state({"fen": "9/8/8/8/8/8/8/4K2k b - - 0 1", "history": ["e4"]})
     assert not _valid_duo_chess_state({"fen": valid["fen"], "history": [""]})
     assert not _valid_duo_chess_state({"fen": valid["fen"], "history": "e4"})
     assert not _valid_duo_chess_state({"fen": valid["fen"] + " " * 130, "history": ["e4"]})
