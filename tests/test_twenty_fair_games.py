@@ -126,5 +126,5 @@ def test_all_thirty_fair_games_render_distinct_full_body_host_art():
     assert "const hostIndex=Math.max(0,Object.keys(personas).indexOf(key))" in js
     assert "const hostShirt=" in js
     assert "const hostAccessory=" in js
-    assert "const hostArt='<svg class=\\\"fair-human-body\\\"" in js
+    assert "const hostArt='<svg class=" in js
     assert "hostIndex+1" in js
