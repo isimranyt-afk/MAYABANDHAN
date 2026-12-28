@@ -269,22 +269,26 @@ function quickSceneMarkup(key,lang,title,options){
  const scene=QUICK_SCENES[key]||QUICK_SCENES.fairnewcolor,role=scene.role[lang]||scene.role.bn;
  const objects={fairnewcolor:'🎨',fairnewhand:'✨',fairnewfruit:'🥭',fairnewwhiteball:'⚽',fairnewsmallbig:'🔢',fairnewdoor:'🗝️',fairnewpond:'🐟',fairnewnest:'🥚',fairnewstop:'⏱️',fairnewsunrise:'🌞',fairnewmoon:'🌙',fairnewbird:'🪶',fairnewletter:'✉️',fairnewrooster:'🐓',fairnewboat:'⛵',fairnewrice:'🌾',fairnewleaf:'🍃',fairnewrain:'💧',fairnewclock:'🕒',fairnewkey:'🔑',fairnewshadow:'🌑',fairnewrhythm:'🥁',fairnewmoonlady:'🌟',fairnewflower:'🌸',fairnewdoll:'🪆',fairnewshell:'🐚',fairnewcloud:'☁️',fairnewpath:'🧭',fairnewpeak:'💎',fairnewcarpet:'🪄'};
  const item=objects[key]||'🌸';
+ const personas={fairnewcolor:[ '#e04d77','#31517d','#39243a','#ffe2a8','🎨' ],fairnewhand:[ '#267f9c','#263c62','#17243a','#c7f3ff','🧤' ],fairnewfruit:[ '#e5a12b','#5b793b','#563323','#ffe7a2','🍊' ],fairnewwhiteball:[ '#e8e8ef','#252d49','#20243b','#f7f7ff','🏅' ],fairnewsmallbig:[ '#7655bd','#343d72','#251d3d','#f1d7ff','📏' ],fairnewdoor:[ '#477c55','#69452f','#2a2532','#e8cf9e','🗝️' ],fairnewpond:[ '#238b9a','#264b75','#172b3e','#b9f0e8','🐠' ],fairnewnest:[ '#ad7040','#4d6544','#34251e','#f8db9a','🪺' ],fairnewstop:[ '#d04d42','#283b5e','#24243a','#ffe1a1','⏱️' ],fairnewsunrise:[ '#e58c37','#684a79','#432a3e','#fff0b3','🌅' ],fairnewmoon:[ '#354b92','#242a55','#171b38','#d8ddff','🌙' ],fairnewbird:[ '#4b9b69','#66412d','#2d241f','#d5f5bd','🪶' ],fairnewletter:[ '#b65b92','#3f4773','#38223c','#f9d7ec','✉️' ],fairnewrooster:[ '#bf4c36','#4b6139','#2b201e','#ffe0a1','🐓' ],fairnewboat:[ '#317fbd','#314d71','#202a40','#c9efff','⚓' ],fairnewrice:[ '#9b8a43','#526b42','#403326','#f6e8aa','🌾' ],fairnewleaf:[ '#43864e','#3f5b43','#26352a','#d8f2c8','🍃' ],fairnewrain:[ '#4d83b7','#34466c','#25243b','#d4eaff','☔' ],fairnewclock:[ '#9a653a','#33445e','#2a2730','#f4d5a3','🕰️' ],fairnewkey:[ '#bd9237','#4c5a73','#332a24','#ffedb2','🔑' ],fairnewshadow:[ '#554a79','#282d4b','#171b28','#d9d1ff','🌘' ],fairnewrhythm:[ '#b64b53','#4e385f','#2c1e2b','#ffd4c7','🥁' ],fairnewmoonlady:[ '#8c62ba','#3f456f','#352443','#f0d7ff','✨' ],fairnewflower:[ '#d65c87','#486b50','#35243b','#ffd7e7','🌸' ],fairnewdoll:[ '#bf729e','#625079','#38283f','#f8d8ed','🪆' ],fairnewshell:[ '#c17a50','#4d6272','#352b28','#ffe0c5','🐚' ],fairnewcloud:[ '#719acb','#43577a','#2a3147','#e3efff','☁️' ],fairnewpath:[ '#6c8950','#5c4d3b','#31271f','#e5e8bd','🧭' ],fairnewpeak:[ '#5c82a9','#47576c','#29303d','#d5e8f8','💎' ],fairnewcarpet:[ '#ad4850','#3e526e','#34202b','#ffd5b2','🪄' ]};
+ const p=personas[key]||personas.fairnewcolor;
+ const personaStyle='--host-shirt:'+p[0]+';--host-pants:'+p[1]+';--host-hair:'+p[2]+';--host-accent:'+p[3]+';';
+
  const cages=options.map((option,index)=>'<button type="button" class="fair-human-cage" data-fair-choice="'+index+'" disabled aria-label="'+option+'"><span class="fair-human-cage-top"></span><span class="fair-human-cage-bars">╫╫╫</span><span class="fair-human-cage-door">▱</span><b>'+(index+1)+'</b><small>'+option+'</small></button>').join('');
- return '<section class="fair-human-stage fair-scene-'+key+'" id="fairCharacterStage">'+
+ return '<section class="fair-human-stage fair-scene-'+key+'" id="fairCharacterStage" style="'+personaStyle+'">'+
  '<div class="fair-human-scenery"><span class="fair-human-sun"></span><span class="fair-human-scenery-icon">'+scene.back+'</span><span class="fair-human-role">'+role+'</span></div>'+
- '<div class="fair-human-person" aria-label="'+role+'">'+
+ '<div class="fair-human-person" aria-label="'+role+'"><span class="fair-human-costume-prop">'+p[4]+'</span>'+
  '<svg class="fair-human-body" viewBox="0 0 220 360" role="img" aria-label="Animated full-body cartoon host">'+
  '<ellipse cx="110" cy="344" rx="62" ry="10" fill="#1d1230" opacity=".18"/>'+
- '<path class="human-leg human-leg-left" d="M82 238 L76 316 Q72 335 91 337 L106 337 L111 257Z" fill="#31517d" stroke="#17233e" stroke-width="4"/>'+
+ '<path class="human-leg human-leg-left" d="M82 238 L76 316 Q72 335 91 337 L106 337 L111 257Z" fill="var(--host-pants)" stroke="#17233e" stroke-width="4"/>'+
  '<path class="human-leg human-leg-right" d="M112 254 L123 318 Q126 337 146 337 L160 333 L145 239Z" fill="#31517d" stroke="#17233e" stroke-width="4"/>'+
  '<path d="M73 330 Q91 322 110 335 L107 350 L62 350 Q57 340 73 330 M127 331 Q145 321 164 330 Q174 343 161 350 L119 350Z" fill="#392644"/>'+
- '<path d="M68 132 Q110 108 153 132 L165 247 Q112 267 56 246Z" fill="#d65c87" stroke="#6f294f" stroke-width="5"/>'+
- '<path d="M77 145 Q110 164 144 145 L137 220 L84 220Z" fill="#ffd6e8" opacity=".85"/>'+
+ '<path d="M68 132 Q110 108 153 132 L165 247 Q112 267 56 246Z" fill="var(--host-shirt)" stroke="#6f294f" stroke-width="5"/>'+
+ '<path d="M77 145 Q110 164 144 145 L137 220 L84 220Z" fill="var(--host-accent)" opacity=".85"/>'+
  '<path class="human-arm human-arm-left" d="M72 145 Q48 155 42 198 L27 221 Q19 232 29 239 Q40 244 49 229 L78 192Z" fill="#e9a77f" stroke="#7d4a42" stroke-width="4"/>'+
  '<path class="human-arm human-arm-right" d="M148 145 Q174 151 179 183 L177 212 Q193 215 194 227 Q193 241 177 237 L158 228 Q148 222 151 205 L137 180Z" fill="#e9a77f" stroke="#7d4a42" stroke-width="4"/>'+
  '<circle cx="194" cy="226" r="12" fill="#e9a77f" stroke="#7d4a42" stroke-width="3"/>'+
  '<path d="M69 73 Q70 19 113 20 Q158 20 158 78 L150 123 Q136 150 109 150 Q79 145 68 112Z" fill="#e9a77f" stroke="#7d4a42" stroke-width="4"/>'+
- '<path d="M67 82 Q56 26 106 11 Q155 4 166 56 L154 75 Q139 47 111 49 Q91 49 73 88Z" fill="#39243a"/>'+
+ '<path d="M67 82 Q56 26 106 11 Q155 4 166 56 L154 75 Q139 47 111 49 Q91 49 73 88Z" fill="var(--host-hair)"/>'+
  '<path d="M83 94 Q91 88 99 94 M121 94 Q130 88 138 94" fill="none" stroke="#39243a" stroke-width="5" stroke-linecap="round"/>'+
  '<circle cx="94" cy="105" r="4" fill="#292039"/><circle cx="129" cy="105" r="4" fill="#292039"/>'+
  '<path d="M101 124 Q111 133 123 123" fill="none" stroke="#9b4658" stroke-width="4" stroke-linecap="round"/>'+
