@@ -324,7 +324,12 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
         row = c.execute("SELECT plan_id,started_at,expires_at,source FROM subscriptions WHERE user_id=?", (user_id,)).fetchone()
         c.close()
         active = bool(row and float(row["expires_at"] or 0) > time.time())
-        return {"ok": True, "active": active, "subscription": dict(row) if row else None}
+        plan_id = str(row["plan_id"] or "") if row else ""
+        pro_active = bool(active and plan_id.startswith("pro_"))
+        return {"ok": True, "active": active, "subscription": dict(row) if row else None,
+                "pro_active": pro_active,
+                "tier": "pro" if pro_active else ("normal" if active else "free"),
+                "pro_expires_at": float(row["expires_at"]) if pro_active else None}
 
     @router.post("/api/subscription/upload/{user_id}")
     async def subscription_upload(user_id: str, request: Request,
