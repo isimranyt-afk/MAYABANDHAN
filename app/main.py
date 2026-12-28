@@ -4901,8 +4901,9 @@ def get_live_profile(user_id:str,request:Request):
     now=time.time();statuses=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC',(user_id,now)).fetchall()
     quiz_badges=_quiz_profile_badges(c,user_id) if user_id!=OFFICIAL_LIVE_ID else []
     quiz_rank,quiz_points=_quiz_current_rank(c,user_id) if user_id!=OFFICIAL_LIVE_ID else (None,0)
+    point_buckets=_quiz_point_buckets(c,user_id) if user_id!=OFFICIAL_LIVE_ID else {'normal_points':0,'gold_points':0}
     pro_state=public_subscription_state(c,user_id) if user_id!=OFFICIAL_LIVE_ID else {'pro_active':False,'pro_expires_at':None,'subscription_tier':'official'}
-    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'avatar':avatar_choice,'avatar_url':_public_profile_avatar_url(user_id),'is_friend':friend,'is_favorite':favorite,'friend_count':friend_count,'quiz_badges':quiz_badges,'quiz_rank':quiz_rank,'quiz_points':quiz_points,**pro_state,**referral_badges},'statuses':[dict(s) for s in statuses]}
+    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'avatar':avatar_choice,'avatar_url':_public_profile_avatar_url(user_id),'is_friend':friend,'is_favorite':favorite,'friend_count':friend_count,'quiz_badges':quiz_badges,'quiz_rank':quiz_rank,'quiz_points':quiz_points,**point_buckets,**pro_state,**referral_badges},'statuses':[dict(s) for s in statuses]}
 
 @app.get('/api/live/users')
 def live_users(request:Request):
@@ -8717,9 +8718,22 @@ def get_quiz_leaderboard(user_id:str,request:Request):
             p=folder/(key+'.'+ext)
             if p.is_file():return f"/api/public/profile/{uid}/avatar?v={p.stat().st_mtime_ns}"
         return ''
-    board=[{'user_id':r['id'],'rank':i+1,'name':r['name'] or 'বন্ধু','points':int(r['points'] or 0),'has_status':bool(r['has_status']),'admin_verified':ref_badges.get(str(r['id']),{}).get('admin_verified',False),'quiz_verified':verified.get(str(r['id']),False),'referral_verified':ref_badges.get(str(r['id']),{}).get('referral_verified',False),'membership_tier':ref_badges.get(str(r['id']),{}).get('membership_tier','Starter Member'),'pro_active':bool(ref_badges.get(str(r['id']),{}).get('pro_active',False)),'avatar':avatars.get(str(r['id'])) or _default_user_avatar(r['id']),'avatar_url':avatar_url(r['id'])} for i,r in enumerate(rows[:200])]
+    board=[]
+    for i,r in enumerate(rows[:200]):
+        buckets=_quiz_point_buckets(c,r['id'])
+        board.append({'user_id':r['id'],'rank':i+1,'name':r['name'] or 'বন্ধু','points':int(r['points'] or 0),
+            'normal_points':buckets['normal_points'],'gold_points':buckets['gold_points'],'has_status':bool(r['has_status']),
+            'admin_verified':ref_badges.get(str(r['id']),{}).get('admin_verified',False),
+            'quiz_verified':verified.get(str(r['id']),False),'referral_verified':ref_badges.get(str(r['id']),{}).get('referral_verified',False),
+            'membership_tier':ref_badges.get(str(r['id']),{}).get('membership_tier','Starter Member'),
+            'pro_active':bool(ref_badges.get(str(r['id']),{}).get('pro_active',False)),
+            'avatar':avatars.get(str(r['id')) or _default_user_avatar(r['id']),'avatar_url':avatar_url(r['id'])})
     own=next((r for r in rows if str(r['id'])==user_id),None)
-    me={'rank':rank,'points':int(own['points'] or 0) if own else 0,'admin_verified':ref_badges.get(user_id,{}).get('admin_verified',False),'quiz_verified':verified.get(user_id,False),'referral_verified':ref_badges.get(user_id,{}).get('referral_verified',False)}
+    own_buckets=_quiz_point_buckets(c,user_id)
+    me={'rank':rank,'points':int(own['points'] or 0) if own else 0,
+        'normal_points':own_buckets['normal_points'],'gold_points':own_buckets['gold_points'],
+        'admin_verified':ref_badges.get(user_id,{}).get('admin_verified',False),
+        'quiz_verified':verified.get(user_id,False),'referral_verified':ref_badges.get(user_id,{}).get('referral_verified',False)}
     c.close();return {'ok':True,'me':me,'leaderboard':board}
 
 _seen_route_keys = set()
