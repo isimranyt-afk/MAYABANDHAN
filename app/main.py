@@ -700,7 +700,7 @@ async def game_duo_finish_room(room_id:str,request:Request):
         if result=='win':
             if not board.is_checkmate():
                 c.rollback();c.close();raise HTTPException(409,'চেকমেট না হলে Win দাবি করা যাবে না')
-            verified_winner=room['player_one'] if board.turn==chess.WHITE else room['player_two']
+            verified_winner=room['player_two'] if board.turn==chess.WHITE else room['player_one']
             if me!=verified_winner:
                 c.rollback();c.close();raise HTTPException(403,'চেকমেটের বিজয়ী খেলোয়াড়ই ফল জমা দিতে পারবেন')
         elif result=='draw':
