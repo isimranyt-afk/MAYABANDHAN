@@ -154,3 +154,27 @@ def test_duo_snakes_rejects_malformed_positions_and_rolls():
     for player_index, roll in ((2, 3), (-1, 3), (0, 0), (0, 7), (0, True)):
         with pytest.raises(ValueError):
             _duo_snakes_roll({"positions": [0, 0]}, player_index, roll)
+
+
+def test_duo_solguti_chain_capture_must_continue_with_same_piece():
+    board = [None] * 37
+    board[0] = "p1"
+    board[1] = "p2"
+    board[3] = "p2"
+    board[10] = "p2"
+    state = {"board": board}
+
+    updated, captured, chain, won = _duo_solguti_apply(state, "p1", 0, 2)
+    assert captured and chain and not won
+    assert updated["chain_from"] == 2
+    assert updated["board"][2] == "p1"
+    assert updated["board"][1] is None
+
+    import pytest
+    with pytest.raises(ValueError):
+        _duo_solguti_apply(updated, "p1", 10, 15)
+
+    finished, captured, chain, won = _duo_solguti_apply(updated, "p1", 2, 4)
+    assert captured and not chain and won
+    assert finished["board"][4] == "p1"
+    assert finished["board"][3] is None
