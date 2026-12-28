@@ -517,6 +517,18 @@ def _duo_chess_board_from_state(state):
         return None
 
 
+def _duo_chess_terminal_result(state):
+    """Return checkmate/draw for a validated Chess state, otherwise None."""
+    board=_duo_chess_board_from_state(state)
+    if board is None:
+        return None
+    if board.is_checkmate():
+        return 'checkmate'
+    if board.is_game_over(claim_draw=True):
+        return 'draw'
+    return None
+
+
 def _valid_duo_chess_state(state, version=None):
     """Replay the complete SAN history and require an exact legal chess position."""
     if not isinstance(state,dict):
@@ -704,9 +716,17 @@ async def game_duo_update_state(room_id:str,request:Request):
     if not _duo_chess_transition_valid(previous_state,state,version,me==r['player_one']):
         c.close();raise HTTPException(409,'এক চালে শুধু নিজের বৈধ চালটি জমা দিন')
     other=r['player_two'] if me==r['player_one'] else r['player_one']
-    changed=c.execute('UPDATE game_duo_rooms SET state_json=?,version=version+1,turn_user=?,updated=? WHERE id=? AND version=? AND turn_user=?',(json.dumps(state,separators=(',',':')),other,now,room_id,version,me)).rowcount
+    terminal=_duo_chess_terminal_result(state)
+    winner=me if terminal=='checkmate' else None
+    changed=c.execute("UPDATE game_duo_rooms SET state_json=?,version=version+1,turn_user=?,status=?,winner_id=?,finished=?,updated=? WHERE id=? AND version=? AND turn_user=? AND status='playing'",(json.dumps(state,separators=(',',':')),other,'finished' if terminal else 'playing',winner,now if terminal else None,now,room_id,version,me)).rowcount
     if not changed: c.close();raise HTTPException(409,'চালটি গ্রহণ করা যায়নি; বোর্ড আবার sync করুন')
-    c.commit();c.close();return {'ok':True,'version':version+1,'turn_user':other}
+    if terminal=='checkmate':
+        month_key=_quiz_month_key(now)
+        for uid,delta in ((me,50),(other,-50)):
+            current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
+            old=int(current['points'] or 0) if current else 0
+            c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,max(0,old+delta),now))
+    c.commit();c.close();return {'ok':True,'version':version+1,'turn_user':other,'status':'finished' if terminal else 'playing','winner_id':winner}
 
 def _duo_solguti_geometry():
     points=[(72+c*54,150+r*50) for r in range(5) for c in range(5)]
