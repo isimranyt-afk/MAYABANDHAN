@@ -2299,7 +2299,7 @@ async function bootAuth(){
     const actions=document.createElement('div');actions.className='notification-game-actions';
     const accept=document.createElement('button');accept.type='button';accept.textContent=lang()==='bn'?'খেলব':'Accept';
     const reject=document.createElement('button');reject.type='button';reject.textContent=lang()==='bn'?'না':'Reject';
-    accept.onclick=async e=>{e.stopPropagation();accept.disabled=reject.disabled=true;try{const d=await api('/api/games/duo/invites/'+encodeURIComponent(item.invite_id)+'/respond',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accept:true})});if(d.room_id)window.mayaGames?.openRoom(d.room_id);await refresh(false)}catch(err){toast(err.message);accept.disabled=reject.disabled=false}};
+    accept.onclick=async e=>{e.stopPropagation();accept.disabled=reject.disabled=true;window.mayaGames?.showLoading('DUO Game');try{const d=await api('/api/games/duo/invites/'+encodeURIComponent(item.invite_id)+'/respond',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accept:true})});if(d.room_id)window.mayaGames?.openRoom(d.room_id);else window.mayaGames?.closeOverlay();await refresh(false)}catch(err){window.mayaGames?.closeOverlay();toast(err.message);accept.disabled=reject.disabled=false}};
     reject.onclick=async e=>{e.stopPropagation();accept.disabled=reject.disabled=true;try{await api('/api/games/duo/invites/'+encodeURIComponent(item.invite_id)+'/respond',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accept:false})});await refresh(false)}catch(err){toast(err.message);accept.disabled=reject.disabled=false}};
     actions.append(accept,reject);content.append(actions);
    }
