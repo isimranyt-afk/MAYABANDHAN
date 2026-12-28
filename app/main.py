@@ -7913,8 +7913,13 @@ def _quiz_profile_badges(c,user_id):
     if own:
         badges.insert(0,{'month_key':month_key,'season_number':_quiz_season_number_for_month(month_key),
             'rank':int(current_rank or 0),'points':int(own['points'] or 0),'locked':False})
+    # Attach the saved point-color split to each saved monthly badge, not just the current total.
+    # Historical months without a Pro ledger are safely backfilled as normal/black points.
+    for badge in badges:
+        buckets=_quiz_point_buckets(c,user_id,badge['month_key'])
+        badge['normal_points']=buckets['normal_points']
+        badge['gold_points']=buckets['gold_points']
     return badges
-
 
 def _quiz_daily_free_answer_usage(c,user_id,now=None):
     """Count all quiz-question answers across categories in the current IST day."""
