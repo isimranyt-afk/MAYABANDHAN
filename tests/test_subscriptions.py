@@ -84,3 +84,57 @@ def test_public_subscription_state_exposes_only_active_pro_entitlement(tmp_path)
         "pro_active": False, "pro_expires_at": None, "subscription_tier": "normal"
     }
     connection.close()
+
+
+
+def _subscription_test_db(tmp_path):
+    import sqlite3
+    connection = sqlite3.connect(tmp_path / "subscription-cancel.sqlite3")
+    connection.row_factory = sqlite3.Row
+    connection.executescript("""
+        CREATE TABLE subscriptions(
+            user_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at REAL NOT NULL,
+            expires_at REAL NOT NULL, source TEXT NOT NULL
+        );
+        CREATE TABLE subscription_grants(
+            user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
+            days INTEGER NOT NULL, created REAL NOT NULL,
+            PRIMARY KEY(user_id,source,source_id)
+        );
+        CREATE TABLE subscription_pro_backups(
+            user_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at REAL NOT NULL,
+            expires_at REAL NOT NULL, source TEXT NOT NULL
+        );
+    """)
+    return connection
+
+
+def test_cancel_pro_restores_remaining_normal_subscription(tmp_path, monkeypatch):
+    import app.subscriptions as subscriptions
+
+    c = _subscription_test_db(tmp_path)
+    monkeypatch.setattr(subscriptions.time, "time", lambda: 200.0)
+    normal_expiry = subscriptions._activate(c, "u1", "monthly", 30, "payment", "normal-1")
+    pro_expiry = subscriptions._activate(c, "u1", "pro_monthly", 30, "admin", "pro-1")
+    assert pro_expiry > normal_expiry
+    assert c.execute("SELECT plan_id FROM subscriptions WHERE user_id='u1'").fetchone()["plan_id"] == "pro_monthly"
+
+    assert subscriptions._cancel_pro_subscription(c, "u1", now=250.0) is True
+    restored = c.execute("SELECT plan_id,expires_at FROM subscriptions WHERE user_id='u1'").fetchone()
+    assert restored["plan_id"] == "monthly"
+    assert restored["expires_at"] == normal_expiry
+    assert c.execute("SELECT 1 FROM subscription_pro_backups WHERE user_id='u1'").fetchone() is None
+    c.close()
+
+
+def test_cancel_pro_does_not_restore_already_expired_normal_subscription(tmp_path, monkeypatch):
+    import app.subscriptions as subscriptions
+
+    c = _subscription_test_db(tmp_path)
+    monkeypatch.setattr(subscriptions.time, "time", lambda: 200.0)
+    subscriptions._activate(c, "u1", "monthly", 1, "payment", "normal-1")
+    subscriptions._activate(c, "u1", "pro_monthly", 30, "admin", "pro-1")
+
+    assert subscriptions._cancel_pro_subscription(c, "u1", now=200.0 + 86400 + 1) is True
+    assert c.execute("SELECT 1 FROM subscriptions WHERE user_id='u1'").fetchone() is None
+    c.close()
