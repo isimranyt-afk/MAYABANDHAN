@@ -8204,7 +8204,7 @@ async def start_maya_game(user_id:str,request:Request):
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game session')
     match_id=str(x.get('match_id',''))[:80];game=str(x.get('game',''))
-    if not match_id or game not in ('ludo','solguti','chess','snakes','carrom'):
+    if not match_id or game not in ('ludo','solguti','chess','snakes','carrom','redblack'):
         raise HTTPException(400,'Invalid game')
     c=db();_ensure_quiz_schema(c,seed_bank=False)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
@@ -8215,6 +8215,82 @@ async def start_maya_game(user_id:str,request:Request):
     c.commit();c.close()
     if not row or str(row['user_id'])!=str(user_id) or str(row['game'])!=game: raise HTTPException(409,'Game session conflict')
     return {'ok':True,'started':True}
+
+
+@app.post('/api/quiz/{user_id}/game/redblack/round')
+async def redblack_game_round(user_id:str,request:Request):
+    require_user(request,user_id)
+    try: x=await request.json()
+    except Exception: raise HTTPException(400,'Invalid round')
+    match_id=str(x.get('match_id',''))[:80]
+    round_no=x.get('round')
+    choice=str(x.get('choice',''))
+    if not match_id or isinstance(round_no,bool) or not isinstance(round_no,int) or round_no<1 or round_no>5 or choice not in ('red','black','seven'):
+        raise HTTPException(400,'Invalid round choice')
+    c=db();_ensure_quiz_schema(c,seed_bank=False)
+    c.execute("""CREATE TABLE IF NOT EXISTS maya_redblack_rounds(
+      match_id TEXT NOT NULL,user_id TEXT NOT NULL,round_no INTEGER NOT NULL,
+      choice TEXT NOT NULL,result TEXT NOT NULL,correct INTEGER NOT NULL,created REAL NOT NULL,
+      PRIMARY KEY(match_id,round_no))""")
+    match=c.execute("SELECT user_id,game,status FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
+    if not match or str(match['user_id'])!=str(user_id) or str(match['game'])!='redblack':
+        c.close();raise HTTPException(404,'Game session not found')
+    if str(match['status'])!='active':
+        c.close();raise HTTPException(409,'Game already finished')
+    previous=c.execute("SELECT COUNT(*) AS n FROM maya_redblack_rounds WHERE match_id=? AND user_id=?",(match_id,user_id)).fetchone()
+    count=int(previous['n'] or 0)
+    if round_no!=count+1:
+        c.close();raise HTTPException(409,'Rounds must be played in order')
+    # Twelve equal sectors: five red, five black and two double-seven sectors.
+    result=secrets.choice(['red']*5+['black']*5+['seven']*2)
+    correct=int(choice==result)
+    now=time.time()
+    c.execute("INSERT INTO maya_redblack_rounds(match_id,user_id,round_no,choice,result,correct,created) VALUES(?,?,?,?,?,?,?)",
+        (match_id,user_id,round_no,choice,result,correct,now))
+    c.commit();c.close()
+    return {'ok':True,'round':round_no,'choice':choice,'result':result,'correct':bool(correct),'completed':round_no,'total_rounds':5}
+
+@app.post('/api/quiz/{user_id}/game/redblack/finish')
+async def finish_redblack_game(user_id:str,request:Request):
+    require_user(request,user_id)
+    try: x=await request.json()
+    except Exception: raise HTTPException(400,'Invalid game result')
+    match_id=str(x.get('match_id',''))[:80]
+    if not match_id: raise HTTPException(400,'Invalid game result')
+    now=time.time();month_key=_quiz_month_key(now)
+    c=db();_ensure_quiz_schema(c,seed_bank=False)
+    c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
+      match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,status TEXT NOT NULL,
+      started REAL NOT NULL,finished REAL,result TEXT,points_delta INTEGER NOT NULL DEFAULT 0)""")
+    match=c.execute("SELECT user_id,game,status,points_delta FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
+    if not match or str(match['user_id'])!=str(user_id) or str(match['game'])!='redblack':
+        c.close();raise HTTPException(404,'Game session not found')
+    if str(match['status'])=='finished':
+        score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+        points=int(score['points'] or 0) if score else 0
+        delta=int(match['points_delta'] or 0);c.close()
+        return {'ok':True,'already_settled':True,'awarded_points':delta,'points':points}
+    rounds=c.execute("SELECT COUNT(*) AS n,SUM(correct) AS wins FROM maya_redblack_rounds WHERE match_id=? AND user_id=?",(match_id,user_id)).fetchone()
+    if int(rounds['n'] or 0)!=5:
+        c.close();raise HTTPException(409,'Complete all five rounds first')
+    won=int(rounds['wins'] or 0)>=3
+    requested=50 if won else -50
+    if postgres_enabled():
+        lock_id=2026122800+(sum((i+1)*ord(ch) for i,ch in enumerate(str(user_id)))%100000000)
+        c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
+    else:
+        c.execute("BEGIN IMMEDIATE")
+    current=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+    old=int(current['points'] or 0) if current else 0
+    delta=max(0,old+requested)-old
+    claimed=c.execute("UPDATE maya_game_matches SET status='finished',finished=?,result=?,points_delta=? WHERE match_id=? AND user_id=? AND status='active'",
+        (now,'win' if won else 'loss',delta,match_id,user_id))
+    if claimed.rowcount!=1:
+        c.rollback();c.close();raise HTTPException(409,'Game result already submitted')
+    c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",(user_id,month_key,delta,now))
+    score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+    c.commit();points=int(score['points'] or 0);c.close()
+    return {'ok':True,'correct_rounds':int(rounds['wins'] or 0),'awarded_points':delta,'points':points,'result':'win' if won else 'loss'}
 
 @app.post('/api/quiz/{user_id}/game/finish')
 async def finish_maya_game(user_id:str,request:Request):
@@ -8228,8 +8304,9 @@ async def finish_maya_game(user_id:str,request:Request):
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
       match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,status TEXT NOT NULL,
       started REAL NOT NULL,finished REAL,result TEXT,points_delta INTEGER NOT NULL DEFAULT 0)""")
-    row=c.execute("SELECT user_id,status,started,points_delta,result FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
+    row=c.execute("SELECT user_id,game,status,started,points_delta,result FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
     if not row or str(row['user_id'])!=str(user_id): c.close();raise HTTPException(404,'Game session not found')
+    if str(row['game'])=='redblack' and result!='abandon': c.close();raise HTTPException(400,'Use the five-round Lucky 7 settlement')
     if str(row['status'])=='finished':
         score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
         points=int(score['points'] or 0) if score else 0;c.close()
