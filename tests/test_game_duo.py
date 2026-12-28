@@ -1,5 +1,6 @@
 import math
 import pytest
+from fastapi import HTTPException
 from pathlib import Path
 
 from app.main import (
@@ -44,8 +45,9 @@ def test_duo_invite_response_requires_explicit_boolean():
     assert _game_duo_invite_accept_value({"accept": True}) is True
     assert _game_duo_invite_accept_value({"accept": False}) is False
     for invalid in ({}, {"accept": "false"}, {"accept": "true"}, {"accept": 0}, {"accept": 1}, None):
-        with pytest.raises(Exception):
+        with pytest.raises(HTTPException) as exc:
             _game_duo_invite_accept_value(invalid)
+        assert exc.value.status_code == 400
 
 
 def test_all_five_duo_board_engines_are_ready():
