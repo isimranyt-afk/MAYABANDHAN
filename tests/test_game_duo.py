@@ -1,4 +1,4 @@
-from app.main import _duo_chess_board_from_state, _duo_chess_transition_valid, _duo_snakes_roll, _game_duo_turn_seconds, _valid_duo_chess_state
+from app.main import _duo_chess_board_from_state, _duo_chess_transition_valid, _duo_solguti_apply, _duo_solguti_initial_state, _duo_solguti_moves, _duo_snakes_roll, _game_duo_turn_seconds, _valid_duo_chess_state
 
 
 def test_duo_turn_limits_are_consistent_for_all_five_games():
@@ -99,3 +99,38 @@ def test_duo_snakes_applies_ladders_snakes_exact_finish_and_turns():
     assert state["positions"] == [98, 0]  # exact roll required
     assert next_player == 1
     assert not won
+
+
+
+def test_duo_solguti_initial_board_has_sixteen_pieces_each_and_legal_first_move():
+    state = _duo_solguti_initial_state()
+    board = state["board"]
+    assert len(board) == 37
+    assert board.count("p1") == 16
+    assert board.count("p2") == 16
+    assert (10, None) in _duo_solguti_moves(board, "p1", 15)
+    updated, captured, chain, won = _duo_solguti_apply(state, "p1", 15, 10)
+    assert updated["board"][15] is None
+    assert updated["board"][10] == "p1"
+    assert not captured and not chain and not won
+
+
+def test_duo_solguti_server_captures_only_a_legal_adjacent_jump():
+    board = [None] * 37
+    board[15] = "p1"
+    board[10] = "p2"
+    state = {"board": board}
+    updated, captured, chain, won = _duo_solguti_apply(state, "p1", 15, 5)
+    assert captured
+    assert not chain
+    assert won
+    assert updated["board"][15] is None
+    assert updated["board"][10] is None
+    assert updated["board"][5] == "p1"
+
+    try:
+        _duo_solguti_apply(state, "p1", 15, 20)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("illegal Sholo Guti move was accepted")
