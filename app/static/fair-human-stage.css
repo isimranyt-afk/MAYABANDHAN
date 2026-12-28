@@ -64,7 +64,8 @@
 @keyframes fair-object-pop{0%{transform:translate(-50%,-50%) scale(.15);opacity:0}70%{transform:translate(-50%,-80%) scale(1.2);opacity:1}100%{transform:translate(-50%,-70%) scale(1);opacity:1}}
 
 /* Physical three-cage shuffle after the host places the hidden object. */
-.fair-human-stage.fair-human-shuffle .fair-human-cage{animation:fair-cage-jostle .55s ease-in-out 2;}
+/* The JS FLIP animation moves each cage between its real old and new slot. */
+.fair-human-stage.fair-human-shuffle .fair-human-cage{animation:none;will-change:transform;}
 .fair-human-stage.fair-human-shuffle .fair-human-cages{filter:drop-shadow(0 7px 8px #24152d35);}
 .fair-human-stage.fair-human-ready .fair-human-cage{cursor:pointer;}
 .fair-human-stage.fair-human-ready .fair-human-cage:focus-visible{outline:4px solid #4c2f9b;outline-offset:3px;}
