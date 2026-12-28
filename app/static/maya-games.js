@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s),uid=()=>localStorage.getItem('maya_uid')||'';
-let active=null,matchId='',gameKey='',settled=false,boardState=null,turn='you',selected=-1,interval=null;
+let active=null,matchId='',gameKey='',settled=false,boardState=null,turn='you',selected=-1,interval=null,soloClock=null,soloObserver=null,soloDeadline=0;
 
 let soundOn=true,audioCtx=null;
 function tone(freq=440,duration=.08,type='sine',gain=.035){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(gain,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}}
@@ -50,10 +50,21 @@ async function openRoom(roomId){
 }
 async function start(key){if(active)return;modePopup(key)}
 function body(html){$('#mayaGameBody').innerHTML=html}
-async function finish(result){if(!active||settled)return;settled=true;active=false;clearInterval(interval);try{const d=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/finish',{match_id:matchId,result});$('#mayaGameBody').innerHTML='<div class="maya-game-result">'+(result==='win'?'🏆 YOU WIN!':result==='loss'?'GAME OVER':'DRAW')+'<br><strong>'+(d.awarded_points>0?'+':'')+d.awarded_points+' POINTS</strong><p class="maya-game-note">MAYA ELITE total: '+d.points+' points</p><button class="maya-game-action" id="mayaGameDone">Back to Games</button></div>';$('#mayaGameDone')?.addEventListener('click',closeOverlay);window.dispatchEvent(new Event('maya:game-points-updated'));}catch(e){$('#mayaGameBody').innerHTML='<p>'+e.message+'</p><button class="maya-game-action" id="mayaGameRetry">Retry result</button>';$('#mayaGameRetry')?.addEventListener('click',()=>{settled=false;active=true;finish(result)})}}
-function closeOverlay(){clearInterval(interval);ensure().hidden=true;active=false;settled=false;$('#mayaGameBody').replaceChildren()}
+async function finish(result){if(!active||settled)return;stopSoloClock();settled=true;active=false;clearInterval(interval);try{const d=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/finish',{match_id:matchId,result});$('#mayaGameBody').innerHTML='<div class="maya-game-result">'+(result==='win'?'🏆 YOU WIN!':result==='loss'?'GAME OVER':'DRAW')+'<br><strong>'+(d.awarded_points>0?'+':'')+d.awarded_points+' POINTS</strong><p class="maya-game-note">MAYA ELITE total: '+d.points+' points</p><button class="maya-game-action" id="mayaGameDone">Back to Games</button></div>';$('#mayaGameDone')?.addEventListener('click',closeOverlay);window.dispatchEvent(new Event('maya:game-points-updated'));}catch(e){$('#mayaGameBody').innerHTML='<p>'+e.message+'</p><button class="maya-game-action" id="mayaGameRetry">Retry result</button>';$('#mayaGameRetry')?.addEventListener('click',()=>{settled=false;active=true;finish(result)})}}
+function closeOverlay(){clearInterval(interval);stopSoloClock();ensure().hidden=true;active=false;settled=false;$('#mayaGameBody').replaceChildren()}
 async function exit(){if(!active||settled){closeOverlay();return}if($('#mayaGameExitConfirm'))return;const box=document.createElement('div');box.id='mayaGameExitConfirm';box.className='maya-game-confirm-backdrop';box.innerHTML='<div class="maya-game-confirm" role="dialog" aria-modal="true" aria-labelledby="mayaGameConfirmTitle"><strong id="mayaGameConfirmTitle">গেম থেকে বের হবেন?</strong><p>এখন গেম থেকে বেরিয়ে গেলে আপনার ৫০ MAYA ELITE পয়েন্ট কেটে নেওয়া হবে।</p><div><button type="button" id="mayaGameCancelExit">বাতিল</button><button type="button" id="mayaGameOkayExit">OK</button></div></div>';ensure().append(box);$('#mayaGameCancelExit').onclick=()=>box.remove();$('#mayaGameOkayExit').onclick=async()=>{if(!active||settled){box.remove();return}$('#mayaGameOkayExit').disabled=true;await finish('abandon');closeOverlay();const n=$('#quizGameNotice');if(n)n.textContent='Game abandoned · −50 MAYA ELITE points'};$('#mayaGameCancelExit').focus()}
-function renderGame(){({ludo:ludo,solguti:solguti,chess:chess,snakes:snakes,carrom:carrom}[gameKey]||ludo)()}
+function stopSoloClock(){if(soloClock)clearInterval(soloClock);soloClock=null;if(soloObserver)soloObserver.disconnect();soloObserver=null;soloDeadline=0;const t=$('#mayaTurnClock');if(t)t.remove()}
+function startSoloClock(){
+ stopSoloClock();if(!active)return;
+ const seconds=gameKey==='solguti'?30:10;
+ const statusEl=$('#mayaGameStatus');if(!statusEl)return;
+ const timer=document.createElement('div');timer.id='mayaTurnClock';timer.className='maya-game-status';timer.setAttribute('aria-live','polite');statusEl.insertAdjacentElement('afterend',timer);
+ let wasUserTurn=false;
+ const userTurn=()=>{const v=(statusEl.textContent||'').toLowerCase();return /your (first )?move|your turn|your move|you play first/.test(v)};
+ const tick=()=>{if(!active||settled){stopSoloClock();return}const yes=userTurn();if(yes&&!wasUserTurn){soloDeadline=Date.now()+seconds*1000}wasUserTurn=yes;if(!yes){timer.textContent='';return}const left=Math.max(0,Math.ceil((soloDeadline-Date.now())/1000));timer.textContent='⏱️ '+left+'s';if(left<=0){stopSoloClock();status('সময় শেষ! Computer wins.');sfx('lose');finish('loss')}};
+ soloObserver=new MutationObserver(tick);soloObserver.observe(statusEl,{childList:true,subtree:true,characterData:true});tick();soloClock=setInterval(tick,200);
+}
+function renderGame(){({ludo:ludo,solguti:solguti,chess:chess,snakes:snakes,carrom:carrom}[gameKey]||ludo)();startSoloClock()}
 function status(t){const e=$('#mayaGameStatus');if(e)e.textContent=t}
 function ludo(){
  const colors=['#e64b55','#3988e8'],labels=['YOU','COMPUTER'],start=[0,26];
