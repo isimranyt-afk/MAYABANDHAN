@@ -537,7 +537,9 @@ def game_duo_start_room(room_id:str,request:Request):
     if not me: raise HTTPException(401,'লগইন করুন')
     now=time.time();c=db();r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
     if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
-    c.execute("UPDATE game_duo_rooms SET status='playing',updated=? WHERE id=?",(now,room_id));c.commit();c.close()
+    if r['status']=='lobby':
+        c.execute("UPDATE game_duo_rooms SET status='playing',turn_user=player_one,updated=? WHERE id=? AND status='lobby'",(now,room_id))
+    c.commit();c.close()
     return {'ok':True,'status':'playing'}
 
 @app.post('/api/games/duo/rooms/{room_id}/state')
@@ -552,6 +554,7 @@ async def game_duo_update_state(room_id:str,request:Request):
     if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
     if r['status']!='playing': c.close();raise HTTPException(409,'গেম এখনো শুরু হয়নি')
     if version!=int(r['version']): c.close();raise HTTPException(409,'গেমের state আপডেট হয়েছে; আবার sync করুন')
+    if r['turn_user'] and r['turn_user']!=me: c.close();raise HTTPException(403,'এখন অন্য খেলোয়াড়ের চাল')
     other=r['player_two'] if me==r['player_one'] else r['player_one']
     c.execute('UPDATE game_duo_rooms SET state_json=?,version=version+1,turn_user=?,updated=? WHERE id=? AND version=?',(json.dumps(state,separators=(',',':')),other,now,room_id,version))
     c.commit();c.close();return {'ok':True,'version':version+1,'turn_user':other}
