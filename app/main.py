@@ -8129,7 +8129,7 @@ async def finish_maya_game(user_id:str,request:Request):
         score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
         points=int(score['points'] or 0) if score else 0
         c.commit();c.close()
-        return {'ok':True,'already_settled':True,'awarded_points':int(row['points_delta'] or 0),'points':points}
+        return {'ok':True,'already_settled':True,'awarded_points':int(row['points_delta'] or 0),'points':points,'score_verified':False}
     c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",(user_id,month_key,delta,now))
     score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
     c.commit();points=int(score['points'] or 0);c.close()
