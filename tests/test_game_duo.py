@@ -272,3 +272,15 @@ def test_solguti_duo_client_coordinates_match_server_geometry():
     assert all(line in client for line in expected)
     assert points[25:] == [(180,30),(126,80),(234,80),(72,132),(180,132),(288,132),
                            (72,368),(180,368),(288,368),(126,420),(234,420),(180,470)]
+
+
+def test_duo_timeout_settlement_requires_room_membership_first():
+    source = (Path(__file__).resolve().parents[1] / "app" / "main.py").read_text(encoding="utf-8")
+    state_start = source.index("async def game_duo_update_state(")
+    state_end = source.index("def _duo_solguti_geometry(", state_start)
+    state_route = source[state_start:state_end]
+    assert state_route.index("if not r:") < state_route.index("_settle_duo_timeout(room_id)")
+    room_start = source.index("def game_duo_room(")
+    room_end = source.index("def game_duo_start_room(", room_start)
+    room_route = source[room_start:room_end]
+    assert room_route.index("if not r:") < room_route.index("_settle_duo_timeout(room_id)")
