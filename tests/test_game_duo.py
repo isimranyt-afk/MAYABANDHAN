@@ -30,7 +30,8 @@ def test_only_fully_wired_duo_board_is_enabled():
 
     assert _game_duo_board_ready("chess")
     assert _game_duo_board_ready("snakes")
-    for game in ("ludo", "solguti", "carrom", "unknown", None):
+    assert _game_duo_board_ready("solguti")
+    for game in ("ludo", "carrom", "unknown", None):
         assert not _game_duo_board_ready(game)
 
 
