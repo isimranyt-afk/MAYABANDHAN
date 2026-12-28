@@ -137,13 +137,7 @@ def test_duo_quick_match_pairs_two_online_players_without_invites(monkeypatch):
     try:
         user_one = _register_test_account(one, identity_one)
         user_two = _register_test_account(two, identity_two)
-        c = main.db()
-        now = time.time()
-        c.execute("INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen", (user_one, now))
-        c.execute("INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen", (user_two, now))
-        c.commit()
-        c.close()
-
+        # No Live Chat presence is seeded: pressing Quick Match must heartbeat both players.
         waiting = one.post("/api/games/duo/quick-match", json={"game": "snakes"})
         assert waiting.status_code == 200, waiting.text
         assert waiting.json()["status"] == "waiting"
