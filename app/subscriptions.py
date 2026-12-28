@@ -156,6 +156,18 @@ def _activate(c, uid, plan_id, days, source, source_id):
     return expiry
 
 
+def public_subscription_state(c, user_id, now=None):
+    """Return the server-authoritative active tier and expiry for public profile rendering."""
+    stamp = time.time() if now is None else float(now)
+    row = c.execute("SELECT plan_id,started_at,expires_at FROM subscriptions WHERE user_id=?", (str(user_id),)).fetchone()
+    if not row or float(row["expires_at"] or 0) <= stamp:
+        return {"pro_active": False, "pro_expires_at": None, "subscription_tier": "normal"}
+    plan_id = str(row["plan_id"] or "")
+    is_pro = plan_id.startswith("pro_")
+    return {"pro_active": is_pro, "pro_expires_at": float(row["expires_at"]) if is_pro else None,
+            "subscription_tier": "pro" if is_pro else "normal"}
+
+
 def grant_referral_rewards(c, referrer_id, paid_count=None, now=None):
     """Grant one free 30-day extension for every three verified paid referrals."""
     stamp = time.time() if now is None else float(now)
