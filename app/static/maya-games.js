@@ -102,8 +102,8 @@ async function openDuoSolguti(roomId,initial){
  let room=initial,version=Number(initial.version||0),busy=false,closed=false,poll=null,selected=null;
  const points=[],edges=Array.from({length:37},()=>new Set()),add=(x,y)=>{points.push({x,y});return points.length-1};
  const grid=[];for(let r=0;r<5;r++){grid[r]=[];for(let c=0;c<5;c++)grid[r][c]=add(72+c*54,150+r*50)}
- const top=[add(180,28),add(126,78),add(234,78),add(72,128),add(180,128),add(288,128)];
- const bot=[add(72,338),add(180,338),add(288,338),add(126,388),add(234,388),add(180,438)];
+ const top=[add(180,30),add(126,80),add(234,80),add(72,132),add(180,132),add(288,132)];
+ const bot=[add(72,368),add(180,368),add(288,368),add(126,420),add(234,420),add(180,470)];
  const edge=(a,b)=>{edges[a].add(b);edges[b].add(a)};
  for(let r=0;r<5;r++)for(let c=0;c<5;c++){if(c<4)edge(grid[r][c],grid[r][c+1]);if(r<4)edge(grid[r][c],grid[r+1][c]);if(r<4&&c<4){if((r+c)%2===0)edge(grid[r][c],grid[r+1][c+1]);else edge(grid[r][c+1],grid[r+1][c])}}
  [[top[0],top[1]],[top[0],top[2]],[top[1],top[2]],[top[1],top[3]],[top[1],top[4]],[top[2],top[4]],[top[2],top[5]],[top[3],top[4]],[top[4],top[5]],[bot[0],bot[1]],[bot[1],bot[2]],[bot[0],bot[3]],[bot[1],bot[3]],[bot[1],bot[4]],[bot[2],bot[4]],[bot[3],bot[4]],[bot[3],bot[5]],[bot[4],bot[5]],[top[3],grid[0][0]],[top[4],grid[0][2]],[top[5],grid[0][4]],[bot[0],grid[4][0]],[bot[1],grid[4][2]],[bot[2],grid[4][4]]].forEach(([a,b])=>edge(a,b));
