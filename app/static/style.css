@@ -2171,3 +2171,6 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .maya-game-board.snakes{grid-template-columns:repeat(10,minmax(0,1fr));width:min(90vw,380px);aspect-ratio:1;gap:1px}
 .maya-game-board.snakes .maya-game-cell{font-size:clamp(9px,2.5vw,14px);padding:0}
 .maya-game-board.snakes .maya-game-cell:nth-child(10n+1){border-left:2px solid #e7d2a8}
+
+/* Carrom: usable striker baseline control on touch and desktop. */
+.maya-carrom-position{width:min(92vw,360px);display:flex;align-items:center;gap:10px;color:#f4e6c7;font-size:12px;font-weight:800}.maya-carrom-position input{flex:1;min-width:0;accent-color:#f6d66d;touch-action:pan-x}.maya-carrom-position span{width:42px;text-align:right}.maya-game-body svg,.maya-game-body canvas,.maya-game-body button{-webkit-tap-highlight-color:transparent}.maya-sol-board{touch-action:manipulation;user-select:none;-webkit-user-select:none}.maya-ludo-wrap{touch-action:manipulation}.maya-game-board.chess .maya-game-cell{aspect-ratio:1;min-width:0;padding:0;font-size:clamp(22px,7vw,38px)}
