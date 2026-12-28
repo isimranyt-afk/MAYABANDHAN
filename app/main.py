@@ -134,6 +134,9 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS auth_recovery_devices (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_password_resets (user_id TEXT PRIMARY KEY, phone TEXT NOT NULL, otp_hash TEXT NOT NULL, expires REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, verified_until REAL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS auth_attempts (identity TEXT NOT NULL, attempted REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS game_duo_invites (id TEXT PRIMARY KEY, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, game TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'pending\', room_id TEXT, created REAL NOT NULL, responded REAL)')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_game_duo_receiver ON game_duo_invites(receiver_id,status,created)')
+    con.execute('CREATE TABLE IF NOT EXISTS game_duo_rooms (id TEXT PRIMARY KEY, game TEXT NOT NULL, player_one TEXT NOT NULL, player_two TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'lobby\', state_json TEXT NOT NULL DEFAULT \'{}\', version INTEGER NOT NULL DEFAULT 0, turn_user TEXT, updated REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_presence (user_id TEXT PRIMARY KEY, last_seen REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL, delivered_at REAL)')
     live_cols=[r[1] for r in con.execute('PRAGMA table_info(live_messages)').fetchall()]
@@ -453,6 +456,106 @@ def _insert_notification(c,user_id,kind,title,body='',unique_key=None,created=No
         (str(user_id),str(kind),str(title)[:160],str(body)[:500],stamp,key))
 
 
+
+class GameDuoInvite(BaseModel):
+    receiver_id:str=Field(min_length=8,max_length=100)
+    game:str=Field(min_length=3,max_length=20)
+
+_GAME_KEYS={'ludo','solguti','chess','snakes','carrom'}
+
+@app.get('/api/games/duo/friends')
+def game_duo_friends(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    now=time.time();c=db()
+    rows=c.execute("""SELECT u.id,u.name,p.last_seen FROM friends f
+      JOIN users u ON u.id=f.friend_id JOIN auth_accounts a ON a.user_id=u.id
+      LEFT JOIN live_presence p ON p.user_id=u.id
+      WHERE f.user_id=? AND p.last_seen>? ORDER BY u.name COLLATE NOCASE""",(me,now-90)).fetchall()
+    result=[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':True} for r in rows]
+    c.close();return {'friends':result}
+
+@app.post('/api/games/duo/invite')
+async def game_duo_send_invite(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    try: data=await request.json()
+    except Exception: raise HTTPException(400,'Invalid invite')
+    target=str(data.get('receiver_id',''));game=str(data.get('game',''))
+    if game not in _GAME_KEYS: raise HTTPException(400,'Invalid game')
+    if not target or target==me: raise HTTPException(400,'Invalid friend')
+    c=db();friend=c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,target)).fetchone()
+    online=c.execute('SELECT 1 FROM live_presence WHERE user_id=? AND last_seen>?',(target,time.time()-90)).fetchone()
+    if not friend or not online: c.close();raise HTTPException(403,'শুধু অনলাইন বন্ধুদের ইনভাইট করা যাবে')
+    pending=c.execute("SELECT id FROM game_duo_invites WHERE sender_id=? AND receiver_id=? AND game=? AND status='pending' AND created>?",(me,target,game,time.time()-300)).fetchone()
+    if pending: c.close();raise HTTPException(409,'ইনভাইট ইতিমধ্যেই পাঠানো হয়েছে')
+    invite_id=secrets.token_urlsafe(18);now=time.time()
+    c.execute("INSERT INTO game_duo_invites(id,sender_id,receiver_id,game,status,created) VALUES(?,?,?,?,'pending',?)",(invite_id,me,target,game,now))
+    sender=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
+    _insert_notification(c,target,'game_invite','Game Invitation',f"{(sender['name'] if sender else 'বন্ধু') or 'বন্ধু'} আপনাকে {game.upper()} খেলতে আমন্ত্রণ জানিয়েছেন।",f'game-invite:{invite_id}',now)
+    c.commit();c.close();return {'ok':True,'invite_id':invite_id}
+
+@app.post('/api/games/duo/invites/{invite_id}/respond')
+async def game_duo_respond(invite_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    try: data=await request.json()
+    except Exception: raise HTTPException(400,'Invalid response')
+    accept=bool(data.get('accept'));now=time.time();c=db()
+    row=c.execute("SELECT * FROM game_duo_invites WHERE id=? AND receiver_id=?",(invite_id,me)).fetchone()
+    if not row or row['status']!='pending' or now-float(row['created'])>300: c.close();raise HTTPException(404,'ইনভাইটটি আর সক্রিয় নেই')
+    if not accept:
+        c.execute("UPDATE game_duo_invites SET status='rejected',responded=? WHERE id=?",(now,invite_id));c.commit();c.close();return {'ok':True,'status':'rejected'}
+    room=secrets.token_urlsafe(18)
+    c.execute("UPDATE game_duo_invites SET status='accepted',room_id=?,responded=? WHERE id=?",(room,now,invite_id))
+    c.execute("INSERT INTO game_duo_rooms(id,game,player_one,player_two,status,state_json,version,turn_user,updated) VALUES(?,?,?,?,'lobby','{}',0,?,?)",(room,row['game'],row['sender_id'],me,row['sender_id'],now))
+    _insert_notification(c,row['sender_id'],'game_invite_accepted','Game Invitation Accepted','আপনার গেম ইনভাইট গ্রহণ করা হয়েছে।',f'game-invite-accepted:{invite_id}',now)
+    c.commit();c.close();return {'ok':True,'status':'accepted','room_id':room,'game':row['game']}
+
+@app.get('/api/games/duo/invites')
+def game_duo_incoming(request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db();rows=c.execute("""SELECT i.id,i.game,i.created,u.name AS sender_name FROM game_duo_invites i
+      JOIN users u ON u.id=i.sender_id WHERE i.receiver_id=? AND i.status='pending' AND i.created>? ORDER BY i.created DESC""",(me,time.time()-300)).fetchall()
+    c.close();return {'invites':[dict(r) for r in rows]}
+
+@app.get('/api/games/duo/rooms/{room_id}')
+def game_duo_room(room_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    c=db();r=c.execute("""SELECT r.*,a.name AS player_one_name,b.name AS player_two_name
+      FROM game_duo_rooms r JOIN users a ON a.id=r.player_one JOIN users b ON b.id=r.player_two
+      WHERE r.id=? AND (r.player_one=? OR r.player_two=?)""",(room_id,me,me)).fetchone()
+    c.close()
+    if not r: raise HTTPException(404,'Room পাওয়া যায়নি')
+    return {'room':{'id':r['id'],'game':r['game'],'status':r['status'],'player_one':r['player_one'],'player_two':r['player_two'],'player_one_name':r['player_one_name'],'player_two_name':r['player_two_name'],'state':json.loads(r['state_json'] or '{}'),'version':r['version'],'turn_user':r['turn_user']}}
+
+@app.post('/api/games/duo/rooms/{room_id}/start')
+def game_duo_start_room(room_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    now=time.time();c=db();r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
+    if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
+    c.execute("UPDATE game_duo_rooms SET status='playing',updated=? WHERE id=?",(now,room_id));c.commit();c.close()
+    return {'ok':True,'status':'playing'}
+
+@app.post('/api/games/duo/rooms/{room_id}/state')
+async def game_duo_update_state(room_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    try: data=await request.json()
+    except Exception: raise HTTPException(400,'Invalid state')
+    state=data.get('state');version=data.get('version')
+    if not isinstance(state,dict) or len(json.dumps(state))>120000 or not isinstance(version,int): raise HTTPException(400,'Invalid state')
+    now=time.time();c=db();r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
+    if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
+    if r['status']!='playing': c.close();raise HTTPException(409,'গেম এখনো শুরু হয়নি')
+    if version!=int(r['version']): c.close();raise HTTPException(409,'গেমের state আপডেট হয়েছে; আবার sync করুন')
+    other=r['player_two'] if me==r['player_one'] else r['player_one']
+    c.execute('UPDATE game_duo_rooms SET state_json=?,version=version+1,turn_user=?,updated=? WHERE id=? AND version=?',(json.dumps(state,separators=(',',':')),other,now,room_id,version))
+    c.commit();c.close();return {'ok':True,'version':version+1,'turn_user':other}
+
 @app.get('/api/notifications/{user_id}')
 def get_notifications(user_id:str,request:Request):
     require_user(request,user_id)
@@ -482,6 +585,10 @@ def get_notifications(user_id:str,request:Request):
                 if pending: item['request_id']=request_id
             except (TypeError,ValueError):
                 pass
+        if item.get('kind')=='game_invite' and str(item.get('unique_key','')).startswith('game-invite:'):
+            invite_id=str(item['unique_key']).split(':',1)[1]
+            pending=c.execute("SELECT id FROM game_duo_invites WHERE id=? AND receiver_id=? AND status='pending' AND created>?",(invite_id,user_id,now-300)).fetchone()
+            if pending: item['invite_id']=invite_id
         notification_items.append(item)
     unread=c.execute('SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read_at IS NULL',(user_id,)).fetchone()
     c.commit();c.close()
