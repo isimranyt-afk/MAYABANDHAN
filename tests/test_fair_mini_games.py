@@ -83,3 +83,87 @@ def test_fair_mini_game_frontend_has_touch_buttons_and_loading_spinner():
     assert "addEventListener('click'" in js  # native button click works for tap and mouse
     assert "touch-action:manipulation" in css
     assert "Noto+Sans+Bengali" in css
+
+
+
+QUICK_FAIR_GAMES = [
+    "fairnewcolor", "fairnewhand", "fairnewfruit", "fairnewwhiteball",
+    "fairnewsmallbig", "fairnewdoor", "fairnewpond", "fairnewnest",
+    "fairnewstop", "fairnewsunrise", "fairnewmoon", "fairnewbird",
+    "fairnewletter", "fairnewrooster", "fairnewboat", "fairnewrice",
+    "fairnewleaf", "fairnewrain", "fairnewclock", "fairnewkey",
+    "fairnewshadow", "fairnewrhythm", "fairnewmoonlady", "fairnewflower",
+    "fairnewdoll", "fairnewshell", "fairnewcloud", "fairnewpath",
+    "fairnewpeak", "fairnewcarpet",
+]
+
+
+@pytest.mark.parametrize("game", QUICK_FAIR_GAMES)
+def test_three_cage_fair_game_hides_server_plan_and_settles_correct_choice_once(client, game):
+    uid = "ci_quick_" + game
+    setup = client.post("/api/setup", json={
+        "user_id": uid, "name": "Quick Fair Test", "mode": "friend",
+        "character_id": 0, "adult": False,
+    })
+    assert setup.status_code == 200
+
+    match_id = "ci-quick-match-" + game
+    started = client.post(
+        f"/api/quiz/{uid}/game/start",
+        json={"match_id": match_id, "game": game},
+    )
+    assert started.status_code == 200
+    data = started.json()
+    assert data["started"] is True
+    assert "winning_choice" not in data
+    scene = data["fair_scene"]
+    initial = scene["initial_cage"]
+    order = scene["final_order"]
+    assert initial in (0, 1, 2)
+    assert sorted(order) == [0, 1, 2]
+    correct_choice = order.index(initial)
+
+    played = client.post(
+        f"/api/quiz/{uid}/game/fair/quick-play",
+        json={"match_id": match_id, "game": game, "choice": correct_choice},
+    )
+    assert played.status_code == 200
+    result = played.json()
+    assert result["result"] == "win"
+    assert result["winning_choice"] == correct_choice
+    assert result["awarded_points"] > 0
+
+    repeated = client.post(
+        f"/api/quiz/{uid}/game/fair/quick-play",
+        json={"match_id": match_id, "game": game, "choice": (correct_choice + 1) % 3},
+    )
+    assert repeated.status_code == 200
+    assert repeated.json()["already_settled"] is True
+    assert repeated.json()["awarded_points"] == result["awarded_points"]
+    assert repeated.json()["points"] == result["points"]
+
+
+def test_three_cage_fair_game_wrong_choice_awards_zero(client):
+    uid = "ci_quick_wrong_choice"
+    setup = client.post("/api/setup", json={
+        "user_id": uid, "name": "Quick Fair Wrong Choice Test", "mode": "friend",
+        "character_id": 0, "adult": False,
+    })
+    assert setup.status_code == 200
+    match_id = "ci-quick-wrong-choice"
+    started = client.post(
+        f"/api/quiz/{uid}/game/start",
+        json={"match_id": match_id, "game": "fairnewflower"},
+    )
+    assert started.status_code == 200
+    scene = started.json()["fair_scene"]
+    correct_choice = scene["final_order"].index(scene["initial_cage"])
+    wrong_choice = (correct_choice + 1) % 3
+
+    result = client.post(
+        f"/api/quiz/{uid}/game/fair/quick-play",
+        json={"match_id": match_id, "game": "fairnewflower", "choice": wrong_choice},
+    )
+    assert result.status_code == 200
+    assert result.json()["result"] == "loss"
+    assert result.json()["awarded_points"] == 0
