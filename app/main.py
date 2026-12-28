@@ -653,6 +653,12 @@ def _settle_duo_timeout(room_id):
 def game_duo_room(room_id:str,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
+    c=db();r=c.execute("""SELECT r.*,a.name AS player_one_name,b.name AS player_two_name
+      FROM game_duo_rooms r JOIN users a ON a.id=r.player_one JOIN users b ON b.id=r.player_two
+      WHERE r.id=? AND (r.player_one=? OR r.player_two=?)""",(room_id,me,me)).fetchone()
+    c.close()
+    if not r: raise HTTPException(404,'Room পাওয়া যায়নি')
+    # Do not let non-members settle another room by probing its identifier.
     _settle_duo_timeout(room_id)
     c=db();r=c.execute("""SELECT r.*,a.name AS player_one_name,b.name AS player_two_name
       FROM game_duo_rooms r JOIN users a ON a.id=r.player_one JOIN users b ON b.id=r.player_two
@@ -701,8 +707,12 @@ async def game_duo_update_state(room_id:str,request:Request):
     except Exception: raise HTTPException(400,'Invalid state')
     state=data.get('state');version=data.get('version')
     if not isinstance(state,dict) or len(json.dumps(state))>120000 or not isinstance(version,int) or isinstance(version,bool) or version<0: raise HTTPException(400,'Invalid state')
-    _settle_duo_timeout(room_id)
     now=time.time();c=db();r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
+    if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
+    c.close()
+    # Only a room participant may trigger its timeout settlement through this route.
+    _settle_duo_timeout(room_id)
+    c=db();r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
     if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
     # All non-Chess DUO games use their dedicated server-validated move endpoint.
     # The snapshot relay remains Chess-only so clients cannot overwrite game state.
