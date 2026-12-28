@@ -34,11 +34,20 @@ async function showDuoFriends(key){
  }catch(e){$('#mayaDuoFriends').textContent=e.message}
 }
 async function openRoom(roomId){
- const el=ensure();el.hidden=false;active=false;const d=await getApi('/api/games/duo/rooms/'+encodeURIComponent(roomId)),r=d.room;
- $('#mayaGameTitle').textContent=names[r.game]+' · DUO';
- $('#mayaGameBody').innerHTML='<div class="maya-game-status">DUO Lobby</div><div class="maya-duo-lobby"><p>👤 '+r.player_one_name+'</p><p>👤 '+r.player_two_name+'</p><p id="mayaDuoLobbyStatus">'+(r.status==='playing'?'গেম শুরু হয়েছে':'দুজন প্রস্তুত হলে Start চাপুন')+'</p><button class="maya-game-action" id="mayaDuoStart">START GAME</button><p class="maya-game-note">দুজনের একই বোর্ডের চাল সিঙ্ক করার ব্যবস্থা এখনো প্রস্তুত হচ্ছে; এই লবিতে Start চাপলে বোর্ড-সিঙ্ক ছাড়া গেম শুরু হবে না।</p></div>';
- $('#mayaDuoStart').disabled=r.status==='playing';
- $('#mayaDuoStart').onclick=async()=>{try{await api('/api/games/duo/rooms/'+encodeURIComponent(roomId)+'/start',{});$('#mayaDuoLobbyStatus').textContent='গেম শুরু হয়েছে';$('#mayaDuoStart').disabled=true}catch(e){alert(e.message)}};
+ clearInterval(interval);
+ const el=ensure();el.hidden=false;active=false;
+ const d=await getApi('/api/games/duo/rooms/'+encodeURIComponent(roomId)),r=d.room;
+ gameKey=r.game;$('#mayaGameTitle').textContent=names[r.game]+' · DUO';
+ const safeName=v=>String(v||'Player').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+ $('#mayaGameBody').innerHTML='<div class="maya-game-status">DUO Lobby</div><div class="maya-duo-lobby"><p>👤 '+safeName(r.player_one_name)+'</p><p>👤 '+safeName(r.player_two_name)+'</p><p id="mayaDuoLobbyStatus">'+(r.status==='playing'?'দুজন প্রস্তুত · গেম সেশন তৈরি হয়েছে':'দুজন প্রস্তুত হলে Start চাপুন')+'</p><button class="maya-game-action" id="mayaDuoStart">START GAME</button><p class="maya-game-note">দুজনের একই বোর্ডে চাল চালা ও রিয়েল-টাইম সিঙ্ক সম্পূর্ণ না হওয়া পর্যন্ত এই DUO রুমে খেলা শুরু করা যাবে না।</p></div>';
+ const start=$('#mayaDuoStart');start.disabled=r.status==='playing';
+ start.onclick=async()=>{start.disabled=true;try{await api('/api/games/duo/rooms/'+encodeURIComponent(roomId)+'/start',{});$('#mayaDuoLobbyStatus').textContent='দুজন প্রস্তুত · গেম সেশন তৈরি হয়েছে'}catch(e){start.disabled=false;alert(e.message)}};
+ interval=setInterval(async()=>{
+  if(el.hidden||!$('#mayaDuoLobbyStatus')){clearInterval(interval);return}
+  try{const latest=await getApi('/api/games/duo/rooms/'+encodeURIComponent(roomId));const room=latest.room;
+   if(room.status==='playing'){$('#mayaDuoLobbyStatus').textContent='দুজন প্রস্তুত · গেম সেশন তৈরি হয়েছে';$('#mayaDuoStart').disabled=true}
+  }catch(e){$('#mayaDuoLobbyStatus').textContent='রুম সংযোগ বিচ্ছিন্ন';clearInterval(interval)}
+ },2500);
 }
 async function start(key){if(active)return;modePopup(key)}
 function body(html){$('#mayaGameBody').innerHTML=html}
