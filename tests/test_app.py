@@ -430,3 +430,28 @@ def test_solo_abandon_penalty_is_applied_once():
     points = c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?", (uid, month)).fetchone()["points"]
     c.close()
     assert points == 30
+
+
+def test_redblack_lucky7_round_order_and_server_authoritative_results():
+    from app.main import db, _quiz_month_key, _ensure_quiz_schema
+    uid = "ci_redblack_lucky7_user"
+    month = _quiz_month_key()
+    c = db(); _ensure_quiz_schema(c, seed_bank=False)
+    c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated", (uid, month, 100, 1.0))
+    c.commit(); c.close()
+    match_id = "ci-redblack-five-rounds"
+    assert client.post(f"/api/quiz/{uid}/game/start", json={"match_id":match_id,"game":"redblack"}).status_code == 200
+    for n, choice in enumerate(("red","black","seven","red","black"), 1):
+        r = client.post(f"/api/quiz/{uid}/game/redblack/round", json={"match_id":match_id,"round":n,"choice":choice})
+        assert r.status_code == 200 and r.json()["round"] == n
+        assert r.json()["result"] in ("red","black","seven")
+    assert client.post(f"/api/quiz/{uid}/game/redblack/round", json={"match_id":match_id,"round":6,"choice":"red"}).status_code == 400
+    final = client.post(f"/api/quiz/{uid}/game/redblack/finish", json={"match_id":match_id})
+    assert final.status_code == 200
+    assert final.json()["awarded_points"] in (-50, 50)
+    again = client.post(f"/api/quiz/{uid}/game/redblack/finish", json={"match_id":match_id})
+    assert again.status_code == 200 and again.json()["already_settled"] is True
+    c = db()
+    score = c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?", (uid, month)).fetchone()["points"]
+    c.close()
+    assert score in (50, 150)
