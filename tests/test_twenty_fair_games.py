@@ -118,3 +118,13 @@ def test_three_cage_games_prepare_hidden_object_and_shuffle_before_choice():
     assert "fair-hidden-object" in js
     assert "source.getBoundingClientRect()" in js
     assert "var(--place-x" in (ROOT / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
+
+
+def test_all_thirty_fair_games_render_distinct_full_body_host_art():
+    js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    assert "const hostLooks=[" in js
+    assert "const hostIndex=Math.max(0,Object.keys(personas).indexOf(key))" in js
+    assert "const hostShirt=" in js
+    assert "const hostAccessory=" in js
+    assert "const hostArt='<svg class=\\\"fair-human-body\\\"" in js
+    assert "hostIndex+1" in js
