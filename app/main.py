@@ -589,6 +589,10 @@ def get_notifications(user_id:str,request:Request):
             invite_id=str(item['unique_key']).split(':',1)[1]
             pending=c.execute("SELECT id FROM game_duo_invites WHERE id=? AND receiver_id=? AND status='pending' AND created>?",(invite_id,user_id,now-300)).fetchone()
             if pending: item['invite_id']=invite_id
+        if item.get('kind')=='game_invite_accepted' and str(item.get('unique_key','')).startswith('game-invite-accepted:'):
+            invite_id=str(item['unique_key']).split(':',1)[1]
+            room=c.execute("SELECT id FROM game_duo_rooms WHERE id=(SELECT room_id FROM game_duo_invites WHERE id=? AND sender_id=? AND status='accepted')",(invite_id,user_id)).fetchone()
+            if room: item['room_id']=room['id']
         notification_items.append(item)
     unread=c.execute('SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read_at IS NULL',(user_id,)).fetchone()
     c.commit();c.close()
