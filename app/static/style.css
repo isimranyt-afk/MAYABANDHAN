@@ -2202,3 +2202,5 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
   line-height:14px!important;font-size:8px!important;padding:0 3px!important;
  }
 }
+
+.maya-game-mode-card{max-width:360px;width:calc(100% - 36px)}.maya-game-mode-actions{display:flex;gap:12px;margin:18px 0}.maya-game-mode-actions button,.maya-game-mode-card>button{flex:1;min-height:44px;border:0;border-radius:12px;font-weight:900}.maya-game-mode-actions button{background:#1769d2;color:white}.maya-game-mode-actions button+button{background:#16a36a}.maya-duo-friend{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border-bottom:1px solid #ffffff25}.maya-duo-friend button{width:42px;height:42px;border:0;border-radius:50%;font-size:24px;background:#16a36a;color:white}.maya-duo-lobby{padding:16px;text-align:center}.notification-game-actions{display:flex;gap:8px;margin-top:8px}.notification-game-actions button{padding:7px 14px;border:0;border-radius:8px;background:#168b55;color:white;font-weight:700}.notification-game-actions button+button{background:#a33;color:white}
