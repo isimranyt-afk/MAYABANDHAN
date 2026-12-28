@@ -153,6 +153,11 @@ def test_ludo_entry_capture_exact_finish_and_three_sixes():
     assert state["positions"] == [10, -1] and state["six_run"] == [0, 0]
     assert not captured and not won and not extra
 
+    # An opponent action breaks the previous player's consecutive-six streak.
+    state, captured, won, extra = _duo_ludo_roll({"positions": [10, -1], "six_run": [2, 1]}, 1, 1)
+    assert state["six_run"] == [0, 0]
+    assert not captured and not won and not extra
+
 
 def test_ludo_safe_square_and_invalid_state():
     state, captured, won, extra = _duo_ludo_roll({"positions": [7, 34], "six_run": [0, 0]}, 0, 1)
