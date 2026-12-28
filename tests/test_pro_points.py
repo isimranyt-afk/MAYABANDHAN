@@ -54,6 +54,11 @@ def test_profile_badge_history_includes_each_month_point_color_bucket(tmp_path, 
 
     c = _db(tmp_path)
     c.executescript("""
+        CREATE TABLE quiz_monthly_point_buckets(
+            user_id TEXT NOT NULL, month_key TEXT NOT NULL,
+            normal_points INTEGER NOT NULL DEFAULT 0, gold_points INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY(user_id,month_key)
+        );
         CREATE TABLE users(id TEXT PRIMARY KEY, name TEXT, created REAL);
         CREATE TABLE auth_accounts(user_id TEXT PRIMARY KEY);
         CREATE TABLE quiz_season_badges(
