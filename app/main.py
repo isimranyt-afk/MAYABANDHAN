@@ -794,20 +794,31 @@ async def game_duo_move(room_id:str,request:Request):
     else: c.execute('BEGIN IMMEDIATE')
     room=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
     if not room: c.rollback();c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
-    if room['game']!='snakes': c.rollback();c.close();raise HTTPException(409,'এই গেমের চালের ব্যবস্থা প্রস্তুত নয়')
+    if room['game'] not in ('snakes','solguti'): c.rollback();c.close();raise HTTPException(409,'এই গেমের চালের ব্যবস্থা প্রস্তুত নয়')
     if room['status']!='playing': c.rollback();c.close();raise HTTPException(409,'গেম শুরু হয়নি অথবা শেষ হয়েছে')
     if int(room['version'])!=expected_version: c.rollback();c.close();raise HTTPException(409,'গেমের চাল আপডেট হয়েছে; আবার sync করুন')
     if room['turn_user']!=me: c.rollback();c.close();raise HTTPException(403,'এখন অন্য খেলোয়াড়ের চাল')
-    if now-float(room['updated'] or now)>=10:
+    limit=_game_duo_turn_seconds(room['game'])
+    if now-float(room['updated'] or now)>=limit:
         c.rollback();c.close();_settle_duo_timeout(room_id);raise HTTPException(409,'চালের সময় শেষ; ফলাফল আপডেট হয়েছে')
     try: state=json.loads(room['state_json'] or '{}')
     except (TypeError,ValueError): state={}
     player_index=0 if me==room['player_one'] else 1
-    roll=random.randint(1,6)
-    try: new_state,next_index,won=_duo_snakes_roll(state,player_index,roll)
-    except ValueError as exc: c.rollback();c.close();raise HTTPException(409,str(exc))
     opponent=room['player_two'] if me==room['player_one'] else room['player_one']
-    next_user=me if won or roll==6 else opponent
+    move_meta={}
+    if room['game']=='snakes':
+        roll=random.randint(1,6)
+        try: new_state,_,won=_duo_snakes_roll(state,player_index,roll)
+        except ValueError as exc: c.rollback();c.close();raise HTTPException(409,str(exc))
+        next_user=me if won or roll==6 else opponent
+        move_meta={'roll':roll}
+    else:
+        source,target=payload.get('from'),payload.get('to')
+        side='p1' if player_index==0 else 'p2'
+        try: new_state,captured,more,won=_duo_solguti_apply(state,side,source,target)
+        except ValueError as exc: c.rollback();c.close();raise HTTPException(409,str(exc))
+        next_user=me if more else opponent
+        move_meta={'captured':captured,'chain_capture':more}
     if won:
         for uid,delta in ((me,50),(opponent,-50)):
             current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
@@ -817,7 +828,7 @@ async def game_duo_move(room_id:str,request:Request):
     else:
         c.execute("UPDATE game_duo_rooms SET state_json=?,version=version+1,turn_user=?,updated=? WHERE id=? AND version=? AND status='playing'",(json.dumps(new_state,separators=(',',':')),next_user,now,room_id,room['version']))
     c.commit();c.close()
-    return {'ok':True,'roll':roll,'state':new_state,'version':int(room['version'])+1,'turn_user':next_user,'status':'finished' if won else 'playing','winner_id':me if won else None}
+    return {'ok':True,**move_meta,'state':new_state,'version':int(room['version'])+1,'turn_user':next_user,'status':'finished' if won else 'playing','winner_id':me if won else None}
 
 
 @app.post('/api/games/duo/rooms/{room_id}/finish')
