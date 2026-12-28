@@ -1095,7 +1095,7 @@ async def game_duo_move(room_id:str,request:Request):
     if room['turn_user']!=me: c.rollback();c.close();raise HTTPException(403,'এখন অন্য খেলোয়াড়ের চাল')
     limit=_game_duo_turn_seconds(room['game'])
     if now-float(room['updated'] or now)>=limit:
-        c.rollback();c.close();_settle_duo_timeout(room_id);raise HTTPException(409,'চালের সময় শেষ; ফলাফল আপডেট হয়েছে')
+        c.rollback();c.close();_settle_duo_timeout(room_id);raise HTTPException(409,'চালের সময় শেষ; চাল প্রতিপক্ষের কাছে চলে গেছে—বোর্ড Sync করুন')
     try: state=json.loads(room['state_json'] or '{}')
     except (TypeError,ValueError): state={}
     player_index=0 if me==room['player_one'] else 1
