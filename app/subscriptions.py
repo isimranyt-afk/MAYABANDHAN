@@ -3,7 +3,7 @@
 This module performs heuristic OCR-text matching for user-uploaded payment receipts.
 It is intentionally explicit that receipt text matching is not bank-side settlement proof.
 """
-import os, re, time, secrets, asyncio, hashlib, subprocess
+import os, re, time, secrets, asyncio, hashlib, subprocess, hmac
 import threading
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
@@ -195,7 +195,12 @@ def init_schema(db):
         user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
         days INTEGER NOT NULL, created REAL NOT NULL,
         PRIMARY KEY(user_id,source,source_id))""")
-    c.execute("""CREATE TABLE IF NOT EXISTS subscription_uploads (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, screenshot_hash TEXT NOT NULL UNIQUE, screenshot_data BYTEA NOT NULL, content_type TEXT NOT NULL, created REAL NOT NULL, delete_after REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending', failure_reason TEXT NOT NULL DEFAULT '')""")
+    c.execute("""CREATE TABLE IF NOT EXISTS subscription_uploads (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, screenshot_hash TEXT NOT NULL UNIQUE, screenshot_data BYTEA NOT NULL, content_type TEXT NOT NULL, created REAL NOT NULL, delete_after REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending', failure_reason TEXT NOT NULL DEFAULT '', requested_plan_id TEXT NOT NULL DEFAULT '', telegram_notified_at REAL)""")
+    for column, definition in (("requested_plan_id", "TEXT NOT NULL DEFAULT ''"), ("telegram_notified_at", "REAL")):
+        try:
+            c.execute(f"ALTER TABLE subscription_uploads ADD COLUMN {column} {definition}")
+        except Exception:
+            pass
     c.execute("CREATE INDEX IF NOT EXISTS idx_app_subscription_uploads_user ON subscription_uploads(user_id,created)")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_payments_hash ON subscription_payments(screenshot_hash)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_subscription_payments_user ON subscription_payments(user_id,created)")
@@ -218,6 +223,43 @@ async def subscription_cleanup_loop(db):
         except Exception as exc:
             print(f"[SUBSCRIPTION_CLEANUP] {type(exc).__name__}: {exc}")
         await asyncio.sleep(3600)
+
+def _telegram_review_upload(db, upload_id, action):
+    """Apply Telegram admin review with the same subscription grant ledger as Admin Panel."""
+    c = db()
+    try:
+        row = c.execute("""SELECT p.user_id,p.status,p.requested_plan_id
+            FROM subscription_uploads p WHERE p.id=?""", (upload_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Payment request not found")
+        if row["status"] != "pending":
+            raise HTTPException(409, "This payment request was already reviewed")
+        now = time.time()
+        if action == "approve":
+            plan = next((p for p in PLANS if p["id"] == row["requested_plan_id"]), None)
+            if not plan:
+                raise HTTPException(422, "Selected plan is missing; review this request in Admin Panel")
+            expiry = _activate(c, row["user_id"], plan["id"], plan["days"], "admin_payment_review", upload_id)
+            c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+                VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+                (row["user_id"],"subscription","Subscription Approved","",now,f"admin-subscription-approved:{upload_id}"))
+            referral = c.execute("SELECT referrer_id FROM referrals WHERE referred_id=?", (row["user_id"],)).fetchone()
+            if referral and referral["referrer_id"] and referral["referrer_id"] != row["user_id"]:
+                c.execute("UPDATE referrals SET status='paid',paid_at=? WHERE referred_id=? AND status!='paid'", (now,row["user_id"]))
+                paid = c.execute("SELECT COUNT(*) AS n FROM referrals WHERE referrer_id=? AND status='paid' AND paid_at IS NOT NULL", (referral["referrer_id"],)).fetchone()
+                grant_referral_rewards(c, referral["referrer_id"], int(paid["n"] or 0), now)
+            c.execute("UPDATE subscription_uploads SET status='approved',failure_reason='' WHERE id=? AND status='pending'", (upload_id,))
+            c.commit()
+            return {"ok": True, "message": "Payment confirmed; subscription activated"}
+        c.execute("UPDATE subscription_uploads SET status='rejected',failure_reason='Admin rejected' WHERE id=? AND status='pending'", (upload_id,))
+        c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+            VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+            (row["user_id"],"subscription_rejected","Subscription Review Update","আপনার পেমেন্ট রিভিউ অনুমোদিত হয়নি। Help & Support-এ যোগাযোগ করুন।",now,f"admin-subscription-rejected:{upload_id}"))
+        c.commit()
+        return {"ok": True, "message": "Payment rejected"}
+    finally:
+        c.close()
+
 
 def create_router(db, require_user, require_admin, public_uid_map=None):
     router = APIRouter()
@@ -308,6 +350,7 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
                     VALUES(?,?,?,?,?,?,?,'pending','')""",
                     (upload_id,user_id,digest,raw,mime,now,now+RETENTION))
                 c.commit()
+            c.execute("UPDATE subscription_uploads SET requested_plan_id=? WHERE id=? AND status='pending'", (plan_id,upload_id))
             upload = c.execute("SELECT * FROM subscription_uploads WHERE id=? AND user_id=?", (upload_id,user_id)).fetchone()
             text, ocr_engine = await asyncio.to_thread(_ocr_screenshot, upload["screenshot_data"])
             if len(text) > 12000:
@@ -344,9 +387,22 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
         except HTTPException as exc:
             try:
                 c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE user_id=? AND screenshot_hash=? AND status='pending'", (str(exc.detail)[:300],user_id,digest))
+                alert = c.execute("""SELECT p.id,p.user_id,p.requested_plan_id,p.screenshot_data,p.content_type,u.name
+                    FROM subscription_uploads p LEFT JOIN users u ON u.id=p.user_id
+                    WHERE p.user_id=? AND p.screenshot_hash=? AND p.status='pending'""", (user_id,digest)).fetchone()
+                claimed = False
+                if alert:
+                    claim = c.execute("UPDATE subscription_uploads SET telegram_notified_at=? WHERE id=? AND telegram_notified_at IS NULL", (time.time(),alert["id"]))
+                    claimed = claim.rowcount == 1
                 c.commit()
-            except Exception:
-                pass
+                if alert and claimed:
+                    from .telegram_payments import send_payment_alert
+                    sent = await asyncio.to_thread(send_payment_alert, alert["id"], user_id, alert["name"], alert["requested_plan_id"], locals().get("amount_value"), str(exc.detail), alert["screenshot_data"], alert["content_type"])
+                    if not sent:
+                        c.execute("UPDATE subscription_uploads SET telegram_notified_at=NULL WHERE id=? AND status='pending'", (alert["id"],))
+                        c.commit()
+            except Exception as notify_error:
+                print(f"[TELEGRAM_PAYMENT_ALERT] failed: {type(notify_error).__name__}: {notify_error}")
             raise
         finally:
             c.close()
@@ -451,6 +507,51 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
         finally:
             c.close()
 
+
+    @router.get("/health/keepalive")
+    def telegram_keepalive():
+        """Lightweight inbound endpoint called by the external 10-minute GitHub schedule."""
+        from .telegram_payments import send_alive
+        sent = send_alive()
+        return {"ok": True, "telegram_notified": bool(sent)}
+
+    @router.post("/api/telegram/payment-webhook")
+    async def telegram_payment_webhook(request: Request):
+        from .telegram_payments import webhook_secret, answer_callback, edit_review_message
+        expected = webhook_secret()
+        supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+        if not expected or not hmac.compare_digest(expected, supplied):
+            raise HTTPException(403, "Forbidden")
+        try:
+            update = await request.json()
+        except Exception:
+            return {"ok": True}
+        callback = update.get("callback_query") if isinstance(update, dict) else None
+        if not callback:
+            return {"ok": True}
+        message = callback.get("message") or {}
+        chat = message.get("chat") or {}
+        allowed_chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+        if str(chat.get("id", "")) != allowed_chat:
+            answer_callback(callback.get("id", ""), "Not authorized", True)
+            return {"ok": True}
+        parts = str(callback.get("data") or "").split(":")
+        if len(parts) != 3 or parts[0] != "maya_pay" or parts[1] not in ("approve", "reject"):
+            answer_callback(callback.get("id", ""), "Invalid action", True)
+            return {"ok": True}
+        try:
+            result = _telegram_review_upload(db, parts[2], parts[1])
+            answer_callback(callback.get("id", ""), result["message"], not result["ok"])
+            if result["ok"]:
+                old_caption = str(message.get("caption") or "").split("\\nStatus:")[0]
+                status = "✅ APPROVED — subscription activated" if parts[1] == "approve" else "❌ REJECTED"
+                edit_review_message(chat.get("id"), message.get("message_id"), old_caption + "\\nStatus: " + status, parts[1] == "approve")
+        except HTTPException as exc:
+            answer_callback(callback.get("id", ""), str(exc.detail), True)
+        except Exception as exc:
+            print(f"[TELEGRAM_PAYMENT_REVIEW] {type(exc).__name__}: {exc}")
+            answer_callback(callback.get("id", ""), "Review failed. Please use Admin Panel.", True)
+        return {"ok": True}
 
     @router.get("/api/admin/live-call-config")
     def admin_live_call_config(request: Request):
