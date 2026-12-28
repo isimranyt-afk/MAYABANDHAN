@@ -1113,7 +1113,7 @@ html>#liveUsersModal{z-index:2147483643!important}
 }
 
 /* Quiz is visually isolated; it reuses the established full-screen referral shell. */
-.quiz-panel{background:radial-gradient(circle at 100% 0%,#174c45 0,transparent 36%),linear-gradient(160deg,#102a29,#101522 75%)}
+.quiz-panel{position:relative;overflow:hidden;background:radial-gradient(circle at 100% 0%,#174c45 0,transparent 36%),linear-gradient(160deg,#102a29,#101522 75%)}
 .quiz-panel .referral-head small{color:#9be7c6}
 .quiz-panel .referral-head h2{color:#e4fff1}
 .quiz-panel .referral-view-tabs button.active{background:linear-gradient(120deg,#a7f3d0,#6ee7b7);color:#073b2d}
