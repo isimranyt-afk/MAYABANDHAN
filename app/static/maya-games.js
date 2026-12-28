@@ -12,7 +12,7 @@ function bindSound(){const b=$('#mayaSoundToggle');if(b)b.onclick=()=>{soundOn=!
 function rollAnimated(el,n){return new Promise(resolve=>{const d=$(el);if(!d){resolve(n);return}d.classList.add('rolling');sfx('roll');let i=0;const faces=['⚀','⚁','⚂','⚃','⚄','⚅'],t=setInterval(()=>{d.textContent=faces[Math.floor(Math.random()*6)];if(++i>=10){clearInterval(t);d.textContent=faces[n-1];d.classList.remove('rolling');sfx('tap');resolve(n)}},75)})}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const names={ludo:'LUDO',solguti:'SOLGUTI',chess:'CHESS',snakes:'SNAKES & LADDERS',carrom:'CARROM',archery:'ARCHERY'};
+const names={ludo:'LUDO',solguti:'SOLGUTI',chess:'CHESS',snakes:'SNAKES & LADDERS',carrom:'CARROM'};
 function ensure(){let el=$('#mayaGameOverlay');if(el)return el;el=document.createElement('section');el.id='mayaGameOverlay';el.className='maya-game-overlay';el.hidden=true;el.innerHTML='<header class="maya-game-head"><strong id="mayaGameTitle">GAME</strong><button id="mayaGameExit" type="button" aria-label="Exit game">×</button></header><div id="mayaGameBody" class="maya-game-body"></div>';$('#quizModal .quiz-panel').append(el);['click','pointerdown','pointerup','touchstart'].forEach(type=>el.addEventListener(type,e=>e.stopPropagation()));$('#mayaGameExit').onclick=exit;return el}
 async function api(path,body){let h={'Content-Type':'application/json'},token=localStorage.getItem('maya_remember_token');if(token)h['X-Maya-Remember']=token;const r=await fetch(path,{method:'POST',credentials:'same-origin',headers:h,body:JSON.stringify(body)});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||'Could not save game result');return d}
 function id(){return 'mg-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}
@@ -21,7 +21,7 @@ function body(html){$('#mayaGameBody').innerHTML=html}
 async function finish(result){if(!active||settled)return;settled=true;active=false;clearInterval(interval);try{const d=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/finish',{match_id:matchId,result});$('#mayaGameBody').innerHTML='<div class="maya-game-result">'+(result==='win'?'🏆 YOU WIN!':result==='loss'?'GAME OVER':'DRAW')+'<br><strong>'+(d.awarded_points>0?'+':'')+d.awarded_points+' POINTS</strong><p class="maya-game-note">MAYA ELITE total: '+d.points+' points</p><button class="maya-game-action" id="mayaGameDone">Back to Games</button></div>';$('#mayaGameDone')?.addEventListener('click',closeOverlay);window.dispatchEvent(new Event('maya:game-points-updated'));}catch(e){$('#mayaGameBody').innerHTML='<p>'+e.message+'</p><button class="maya-game-action" id="mayaGameRetry">Retry result</button>';$('#mayaGameRetry')?.addEventListener('click',()=>{settled=false;active=true;finish(result)})}}
 function closeOverlay(){clearInterval(interval);ensure().hidden=true;active=false;settled=false;$('#mayaGameBody').replaceChildren()}
 async function exit(){if(!active||settled){closeOverlay();return}if($('#mayaGameExitConfirm'))return;const box=document.createElement('div');box.id='mayaGameExitConfirm';box.className='maya-game-confirm-backdrop';box.innerHTML='<div class="maya-game-confirm" role="dialog" aria-modal="true" aria-labelledby="mayaGameConfirmTitle"><strong id="mayaGameConfirmTitle">গেম থেকে বের হবেন?</strong><p>এখন গেম থেকে বেরিয়ে গেলে আপনার ৫০ MAYA ELITE পয়েন্ট কেটে নেওয়া হবে।</p><div><button type="button" id="mayaGameCancelExit">বাতিল</button><button type="button" id="mayaGameOkayExit">OK</button></div></div>';ensure().append(box);$('#mayaGameCancelExit').onclick=()=>box.remove();$('#mayaGameOkayExit').onclick=async()=>{if(!active||settled){box.remove();return}$('#mayaGameOkayExit').disabled=true;await finish('abandon');closeOverlay();const n=$('#quizGameNotice');if(n)n.textContent='Game abandoned · −50 MAYA ELITE points'};$('#mayaGameCancelExit').focus()}
-function renderGame(){({ludo:ludo,solguti:solguti,chess:chess,snakes:snakes,carrom:carrom,archery:archery}[gameKey]||ludo)()}
+function renderGame(){({ludo:ludo,solguti:solguti,chess:chess,snakes:snakes,carrom:carrom}[gameKey]||ludo)()}
 function status(t){const e=$('#mayaGameStatus');if(e)e.textContent=t}
 function ludo(){
  const colors=['#e64b55','#3988e8'],labels=['YOU','COMPUTER'],start=[0,26];
@@ -120,57 +120,6 @@ function carrom(){
 }
 
 
-function archery(){
- const anchor={x:88,y:326},target={x:342,y:164},W=420,H=500;
- let shot=0,hits=0,busy=false,pulling=false,pull={x:54,y:326},last={angle:39,power:0,speed:13},wind=0,drawAt=0;
- const ns='http://www.w3.org/2000/svg';
- body('<div class="maya-game-status" id="mayaGameStatus">🏹 ধনুকের তারে আঙুল চেপে ধরে পিছনে টানো। আঙুল না ছেড়ে ওপর-নিচে সরিয়ে লক্ষ্য ঠিক করো, তারপর ছেড়ে দাও।</div><div class="maya-game-score" id="archeryScore">শট ০/৫ · হিট ০</div><div class="maya-archery-shell maya-archery-real"><svg id="archerySvg" viewBox="0 0 420 500" class="maya-archery-board maya-archery-pro" role="img" aria-label="Archery range. Touch and hold the bowstring, pull back, aim and release."><defs><linearGradient id="arSky" x2="0" y2="1"><stop stop-color="#142b48"/><stop offset=".52" stop-color="#598b9b"/><stop offset="1" stop-color="#d1b88b"/></linearGradient><linearGradient id="arField" x2="0" y2="1"><stop stop-color="#567d55"/><stop offset="1" stop-color="#193c32"/></linearGradient><linearGradient id="arBow" x2="1" y2="0"><stop stop-color="#5d2e1b"/><stop offset=".5" stop-color="#e6b66d"/><stop offset="1" stop-color="#704027"/></linearGradient><radialGradient id="arGold"><stop stop-color="#fff6b0"/><stop offset="1" stop-color="#e3a72f"/></radialGradient><filter id="arGlow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="420" height="500" rx="20" fill="url(#arSky)"/><circle cx="330" cy="72" r="27" fill="#ffe6a2" opacity=".85"/><path d="M0 260 Q55 220 115 260 T235 250 T420 255 V500 H0Z" fill="#416b53"/><path d="M0 315 Q75 280 150 315 T300 308 T420 315 V500 H0Z" fill="url(#arField)"/><path d="M0 385 Q120 360 230 385 T420 380" fill="none" stroke="#c8b58d" stroke-width="2" opacity=".35"/><g opacity=".7" fill="#1c493d"><path d="M0 275l18-62 18 62zM27 280l20-78 20 78zM350 278l19-70 19 70zM382 282l18-65 20 65z"/></g><g id="arTarget"><path d="M350 194V360M324 360H376" stroke="#5b3928" stroke-width="9" stroke-linecap="round"/><path d="M350 194V360" stroke="#d7c09a" stroke-width="3"/><circle cx="350" cy="158" r="55" fill="#e9dfc9" stroke="#513b2c" stroke-width="6"/><circle cx="350" cy="158" r="46" fill="#c83f39"/><circle cx="350" cy="158" r="36" fill="#f7f0df"/><circle cx="350" cy="158" r="26" fill="#3478b8"/><circle cx="350" cy="158" r="16" fill="#e7b43c"/><circle cx="350" cy="158" r="7" fill="#b93632"/><path d="M350 92V105M350 211V224M284 158H297M403 158H416" stroke="#fff" stroke-width="2" opacity=".75"/></g><g opacity=".9"><text x="18" y="29" fill="#fff" font-size="12" font-weight="900" letter-spacing="1">WIND <tspan id="archeryWindText">→ 0.0</tspan></text><text x="402" y="29" text-anchor="end" fill="#fff" font-size="11" font-weight="800">DISTANCE 30m</text></g><g id="archeryAim"></g><g id="archeryBow"><path id="archeryLimb" d="M88 238 Q22 326 88 414" fill="none" stroke="url(#arBow)" stroke-width="14" stroke-linecap="round"/><path id="archeryLimbHighlight" d="M88 238 Q43 326 88 414" fill="none" stroke="#f4cc82" stroke-width="4" stroke-linecap="round"/><path id="archeryString" d="M88 238 L88 326 L88 414" fill="none" stroke="#fff1d1" stroke-width="2.5"/><path d="M88 302V350" stroke="#d4a45c" stroke-width="8" stroke-linecap="round"/><circle cx="88" cy="326" r="8" fill="#f6d28b" stroke="#53331f" stroke-width="3"/><circle cx="88" cy="326" r="17" fill="none" stroke="#ffe8a8" stroke-width="1.5" opacity=".55"/></g><g id="archeryArrows"></g><g id="archeryHint"><circle cx="88" cy="326" r="28" fill="none" stroke="#ffe6a1" stroke-width="2" stroke-dasharray="5 5"/><text x="88" y="369" text-anchor="middle" fill="#fff" font-size="11" font-weight="900">HOLD &amp; PULL</text></g><g id="archeryImpactFx"></g></svg><div class="maya-archery-hud"><span id="archeryShotHud">ARROW 1 / 5</span><span>HOLD · DRAW · AIM · RELEASE</span><span id="archeryPowerHud">DRAW 0%</span></div><div class="maya-archery-meter"><span id="archeryMeterFill"></span></div></div><p class="maya-game-note">ধনুকের তারের কাছে আঙুল চেপে ধরে বাঁদিকে টানো। আঙুল ধরে রেখেই ওপর-নিচে সরিয়ে লক্ষ্য ঠিক করো। টান যত বেশি, তীরের গতি তত বেশি। ছেড়ে দিলেই শট হবে। ৫টি তীরে ৩টি হিট হলে +৫০, নাহলে −৫০ পয়েন্ট।</p>');
- const svg=$('#archerySvg'),aim=$('#archeryAim'),arrows=$('#archeryArrows'),string=$('#archeryString'),limb=$('#archeryLimb'),limbHi=$('#archeryLimbHighlight'),hint=$('#archeryHint'),powerHud=$('#archeryPowerHud'),meter=$('#archeryMeterFill');
- const point=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
- const el=(tag,attrs,parent)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));parent.appendChild(n);return n};
- const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- function physics(a,p){
-  const rad=a*Math.PI/180,speed=10+p*.105,vx=speed*Math.cos(rad),vy=speed*Math.sin(rad),t=(target.x-anchor.x)/Math.max(2,vx);
-  return{x:target.x+wind*t*.65,y:anchor.y-vy*t+.5*.115*t*t+wind*t*.18,time:t};
- }
- function drawAim(p){
-  const dx=anchor.x-p.x,dy=anchor.y-p.y,dist=clamp(Math.hypot(dx,dy),8,120);
-  const angle=clamp(Math.atan2(dy,Math.max(12,dx))*180/Math.PI,8,68),power=clamp(Math.round((dist-12)/1.08),0,100),speed=10+power*.105;
-  last={angle,power,speed};powerHud.textContent='DRAW '+power+'%';meter.style.width=power+'%';
-  string.setAttribute('d','M88 238 Q'+(43-dist*.12)+' '+(326+(p.y-326)*.12)+' '+p.x+' '+p.y+' Q'+(43-dist*.12)+' '+(326+(p.y-326)*.12)+' 88 414');
-  limb.setAttribute('d','M88 238 Q'+(30-dist*.12)+' 326 88 414');limbHi.setAttribute('d','M88 238 Q'+(50-dist*.08)+' 326 88 414');
-  const end=physics(angle,power),steps=18;let dots='';
-  for(let i=1;i<=steps;i++){const t=end.time*i/steps,x=anchor.x+(target.x-anchor.x)*i/steps+wind*t*.65,y=anchor.y-speed*Math.sin(angle*Math.PI/180)*t+.5*.115*t*t+wind*t*.18;dots+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(i%3===0?2.4:1.6)+'" fill="#fff3bd" opacity="'+(1-i/(steps+3))+'"/>'}
-  const retY=clamp(end.y,38,455);
-  aim.innerHTML=dots+'<g filter="url(#arGlow)"><circle cx="'+end.x.toFixed(1)+'" cy="'+retY.toFixed(1)+'" r="12" fill="none" stroke="#ffe69b" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M'+(end.x-18)+' '+retY+'h36 M'+end.x+' '+(retY-18)+'v36" stroke="#fff4cf" stroke-width="1.3"/></g>';
-  hint.innerHTML='';
- }
- function resetAim(){
-  pulling=false;string.setAttribute('d','M88 238 L88 326 L88 414');limb.setAttribute('d','M88 238 Q22 326 88 414');limbHi.setAttribute('d','M88 238 Q43 326 88 414');aim.innerHTML='';
-  hint.innerHTML='<circle cx="88" cy="326" r="28" fill="none" stroke="#ffe6a1" stroke-width="2" stroke-dasharray="5 5"/><text x="88" y="369" text-anchor="middle" fill="#fff" font-size="11" font-weight="900">HOLD &amp; PULL</text>';
-  powerHud.textContent='DRAW 0%';meter.style.width='0%';
- }
- function updateScore(){const bn=['০','১','২','৩','৪','৫'];$('#archeryScore').textContent='শট '+bn[shot]+'/৫ · হিট '+bn[hits];$('#archeryShotHud').textContent='ARROW '+(shot+1)+' / 5'}
- function arrowShape(parent){const g=el('g',{},parent);el('line',{x1:-27,y1:0,x2:22,y2:0,stroke:'#f7e4bd','stroke-width':3.6,'stroke-linecap':'round'},g);el('path',{d:'M22 0L10 -6L10 6Z',fill:'#e7b84d'},g);el('path',{d:'M-20 0l-9 -7M-20 0l-9 7',stroke:'#f8f0dc','stroke-width':2.4,fill:'none'},g);return g}
- async function shoot(v){
-  busy=true;shot++;wind=(Math.random()-.5)*.75;$('#archeryWindText').textContent=(wind>=0?'→ ':'← ')+Math.abs(wind).toFixed(1)+' m/s';
-  const rad=v.angle*Math.PI/180,speed=10+v.power*.105,vx=speed*Math.cos(rad),vy=speed*Math.sin(rad),flight=physics(v.angle,v.power),arrow=arrowShape(arrows),begin=performance.now(),duration=clamp(flight.time*75,750,1700);
-  return new Promise(resolve=>{function frame(now){const t=clamp((now-begin)/duration,0,1),sec=flight.time*t,x=anchor.x+vx*sec+wind*sec*.65,y=anchor.y-vy*sec+.5*.115*sec*sec+wind*sec*.18;arrow.setAttribute('transform','translate('+x+' '+y+') rotate('+(-Math.atan2(vy-.115*sec-wind*.18,vx)*180/Math.PI)+')');if(t<1)requestAnimationFrame(frame);else resolve({x,y})}requestAnimationFrame(frame)})
-  .then(async impact=>{
-   const distance=Math.hypot(impact.x-target.x,impact.y-target.y),hit=distance<=47;
-   if(hit){hits++;el('circle',{cx:impact.x,cy:impact.y,r:5,fill:'#fff',stroke:'#a72c2b','stroke-width':2},arrows);const fx=el('circle',{cx:impact.x,cy:impact.y,r:13,fill:'none',stroke:'#fff2b3','stroke-width':2},$('#archeryImpactFx'));fx.animate([{opacity:1,transform:'scale(.6)'},{opacity:0,transform:'scale(2.4)'}],{duration:450});setTimeout(()=>fx.remove(),500)}
-   else{const x=clamp(impact.x,12,408),y=clamp(impact.y,35,475);el('circle',{cx:x,cy:y,r:3.5,fill:'#d9c9a6',opacity:.9},arrows)}
-   updateScore();arrow.remove();
-   if(shot>=5){$('#mayaGameStatus').textContent=hits>=3?'🏆 দুর্দান্ত! '+hits+'টি তীর লক্ষ্যভেদ করেছে।':'অনুশীলন চালিয়ে যাও—'+hits+'টি তীর লক্ষ্যভেদ করেছে।';sfx(hits>=3?'win':'lose');await wait(700);busy=false;finish(hits>=3?'win':'loss');return}
-   $('#mayaGameStatus').textContent=hit?'🎯 লক্ষ্যভেদ! পরের তীরের জন্য আবার ধনুক টানো।':'তীর লক্ষ্যভ্রষ্ট। এবার বাতাস দেখে নিশানা ঠিক করো।';busy=false;resetAim();updateScore();
-  });
- }
- svg.addEventListener('pointerdown',e=>{if(busy||shot>=5||!active)return;const p=point(e);if(p.x<38||p.x>150||p.y<225||p.y>430)return;e.preventDefault();pulling=true;drawAt=performance.now();pull={x:clamp(p.x,42,86),y:clamp(p.y,245,407)};svg.setPointerCapture(e.pointerId);drawAim(pull);$('#mayaGameStatus').textContent='ধনুক টানা হচ্ছে… আঙুল ধরে রেখে লক্ষ্য ঠিক করো।'});
- svg.addEventListener('pointermove',e=>{if(!pulling||busy)return;e.preventDefault();const p=point(e);pull={x:clamp(p.x,20,86),y:clamp(p.y,220,430)};drawAim(pull)});
- svg.addEventListener('pointerup',e=>{if(!pulling||busy)return;e.preventDefault();const v={...last};resetAim();if(v.power<10){$('#mayaGameStatus').textContent='আরও একটু পেছনে টেনে তারপর ছেড়ে দাও।';return}shoot(v)});
- svg.addEventListener('pointercancel',()=>{if(pulling)resetAim()});
- $('#archeryWindText').textContent='→ 0.0 m/s';updateScore();resetAim();
-}
 
 document.addEventListener('click',e=>{const g=e.target.closest('[data-maya-game]');if(g){e.preventDefault();start(g.dataset.mayaGame)}});
 window.addEventListener('maya:game-points-updated',()=>{if($('#quizModal')&&!$('#quizModal').classList.contains('hidden')){const b=$('#quizBoardTab');if(b?.classList.contains('active'))b.click()}});window.mayaGames={start,exit};
