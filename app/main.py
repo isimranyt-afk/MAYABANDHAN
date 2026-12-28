@@ -979,7 +979,7 @@ async def game_duo_finish_room(room_id:str,request:Request):
         winner=room['winner_id'];c.close()
         return {'ok':True,'already_settled':True,'winner_id':winner}
     if room['status']!='playing': c.rollback();c.close();raise HTTPException(409,'গেম শুরু হয়নি')
-    if room['game'] not in ('chess','snakes','solguti','ludo','carrom') and result!='abandon':
+    if room['game']!='chess' and result!='abandon':
         c.rollback();c.close();raise HTTPException(409,'এই গেমের DUO ফলাফল যাচাই ব্যবস্থা এখনো প্রস্তুত নয়')
     opponent=room['player_two'] if me==room['player_one'] else room['player_one']
     if room['game']=='chess' and result!='abandon':
