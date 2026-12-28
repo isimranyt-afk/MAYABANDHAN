@@ -36,11 +36,15 @@ async function showDuoFriends(key){
 async function openRoom(roomId){
  clearInterval(interval);duoRoomId=roomId;duoRoomPlaying=false;
  const el=ensure();el.hidden=false;active=false;
- const d=await getApi('/api/games/duo/rooms/'+encodeURIComponent(roomId)),r=d.room;
- gameKey=r.game;duoRoomPlaying=r.status==='playing';$('#mayaGameTitle').textContent=names[r.game]+' · DUO';
- if(r.game==='chess'){await openDuoChess(roomId,r);return}
- const safeName=v=>String(v||'Player').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
- $('#mayaGameBody').innerHTML='<div class="maya-game-status">DUO Lobby</div><div class="maya-duo-lobby"><p>👤 '+safeName(r.player_one_name)+'</p><p>👤 '+safeName(r.player_two_name)+'</p><p id="mayaDuoLobbyStatus">এই গেমের DUO বোর্ড প্রস্তুত করা হচ্ছে।</p><p class="maya-game-note">Chess DUO চালু আছে। অন্য গেমগুলোর একই বোর্ডে চাল সিঙ্ক সম্পূর্ণ না হওয়া পর্যন্ত সেগুলো চালু করা হচ্ছে না।</p></div>';
+ $('#mayaGameTitle').textContent='DUO Game';
+ $('#mayaGameBody').innerHTML='<div class="maya-game-status">DUO গেম খুলছে…</div><div class="maya-duo-lobby" role="status" aria-live="polite"><span class="maya-page-spinner" aria-hidden="true"></span><p>গেমের তথ্য লোড হচ্ছে…</p></div>';
+ try{
+  const d=await getApi('/api/games/duo/rooms/'+encodeURIComponent(roomId)),r=d.room;
+  gameKey=r.game;duoRoomPlaying=r.status==='playing';$('#mayaGameTitle').textContent=names[r.game]+' · DUO';
+  if(r.game==='chess'){await openDuoChess(roomId,r);return}
+  const safeName=v=>String(v||'Player').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  $('#mayaGameBody').innerHTML='<div class="maya-game-status">DUO Lobby</div><div class="maya-duo-lobby"><p>👤 '+safeName(r.player_one_name)+'</p><p>👤 '+safeName(r.player_two_name)+'</p><p id="mayaDuoLobbyStatus">এই গেমের DUO বোর্ড প্রস্তুত করা হচ্ছে।</p><p class="maya-game-note">Chess DUO চালু আছে। অন্য গেমগুলোর একই বোর্ডে চাল সিঙ্ক সম্পূর্ণ না হওয়া পর্যন্ত সেগুলো চালু করা হচ্ছে না।</p></div>';
+ }catch(e){$('#mayaGameBody').innerHTML='<div class="maya-game-status">DUO Game</div><div class="maya-duo-lobby" role="alert"><p>⚠️ গেম লোড করা যায়নি।</p><p>'+String(e.message||'আবার চেষ্টা করুন।').replace(/[&<>"]/g,'')+'</p><button type="button" class="maya-game-action" id="mayaDuoRoomRetry">আবার চেষ্টা করুন</button></div>';$('#mayaDuoRoomRetry')?.addEventListener('click',()=>openRoom(roomId))}
 }
 async function openDuoChess(roomId,initial){
  const el=ensure(),me=uid(),white=initial.player_one===me;
@@ -48,8 +52,9 @@ async function openDuoChess(roomId,initial){
  const endpoint='/api/games/duo/rooms/'+encodeURIComponent(roomId);
  const statusText=()=>{const s=$('#mayaDuoChessStatus');if(s)s.textContent=initial.status==='lobby'?'অন্য খেলোয়াড়ের অপেক্ষায়…':(initial.turn_user===me?'আপনার চাল':'বন্ধুর চাল');};
  async function loadChess(){if(!window.Chess){await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='/static/chess.min.js?v=1';sc.onload=resolve;sc.onerror=()=>reject(Error('Chess rules could not load'));document.head.append(sc)})}}
- await loadChess();game=new window.Chess();
- $('#mayaGameBody').innerHTML='<div id="mayaDuoChessStatus" class="maya-game-status">DUO Chess lobby</div><div id="mayaDuoChessClock" class="maya-game-status">⏱️ ১০ সেকেন্ড</div><div class="maya-game-score" id="mayaDuoChessPlayers"></div><div class="maya-game-board chess" id="mayaDuoChessBoard"></div><p class="maya-game-note">সাদা: '+(white?'আপনি':'বন্ধু')+' · কালো: '+(white?'বন্ধু':'আপনি')+' · প্রতি চালের সময় ১০ সেকেন্ড।</p><button class="maya-game-action" id="mayaDuoChessStart">গেম শুরু করুন</button>';
+ $('#mayaGameBody').innerHTML='<div id="mayaDuoChessStatus" class="maya-game-status">Chess DUO</div><div id="mayaDuoChessClock" class="maya-game-status">⏱️ প্রস্তুত হচ্ছে…</div><div class="maya-game-score" id="mayaDuoChessPlayers">'+String(initial.player_one_name||'Player')+' vs '+String(initial.player_two_name||'Player')+'</div><div class="maya-duo-lobby" id="mayaDuoChessLoading" role="status" aria-live="polite"><span class="maya-page-spinner" aria-hidden="true"></span><p>Chess বোর্ড লোড হচ্ছে…</p></div><div class="maya-game-board chess" id="mayaDuoChessBoard"></div><p class="maya-game-note">সাদা: '+(white?'আপনি':'বন্ধু')+' · কালো: '+(white?'বন্ধু':'আপনি')+' · প্রতি চালের সময় ১০ সেকেন্ড।</p><button class="maya-game-action" id="mayaDuoChessStart" disabled>গেম শুরু করুন</button>';
+ try{await loadChess();game=new window.Chess()}catch(e){$('#mayaDuoChessLoading').innerHTML='<p>⚠️ Chess লোড হয়নি।</p><button type="button" id="mayaDuoChessRetry" class="maya-game-action">আবার চেষ্টা করুন</button>';$('#mayaDuoChessRetry').onclick=()=>openDuoChess(roomId,initial);return}
+ $('#mayaDuoChessLoading')?.remove();$('#mayaDuoChessStart').disabled=false;
  $('#mayaDuoChessPlayers').textContent=initial.player_one_name+' vs '+initial.player_two_name;
  const board=$('#mayaDuoChessBoard');
  function setTurnClock(seconds){turnDeadline=Date.now()+Math.max(0,Number(seconds)||0)*1000;paintTurnClock()}
