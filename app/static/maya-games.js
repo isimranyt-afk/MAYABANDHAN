@@ -168,13 +168,13 @@ async function openDuoSnakes(roomId,initial){
  
 async function openDuoChess(roomId,initial){
  const el=ensure(),me=uid(),white=initial.player_one===me;
- let version=Number(initial.version||0),game=null,history=[],busy=false,closed=false,turnDeadline=0;
+ let version=Number(initial.version||0),game=null,history=[],busy=false,closed=false,turnDeadline=0;duoRoomPlaying=initial.status==='playing';
  const endpoint='/api/games/duo/rooms/'+encodeURIComponent(roomId);
  const statusText=()=>{const s=$('#mayaDuoChessStatus');if(s)s.textContent=initial.status==='lobby'?'অন্য খেলোয়াড়ের অপেক্ষায়…':(initial.turn_user===me?'আপনার চাল':'বন্ধুর চাল');};
  async function loadChess(){if(!window.Chess){await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='/static/chess.min.js?v=1';sc.onload=resolve;sc.onerror=()=>reject(Error('Chess rules could not load'));document.head.append(sc)})}}
  $('#mayaGameBody').innerHTML='<div id="mayaDuoChessStatus" class="maya-game-status">Chess DUO</div><div id="mayaDuoChessClock" class="maya-game-status">⏱️ প্রস্তুত হচ্ছে…</div><div class="maya-game-score" id="mayaDuoChessPlayers">'+String(initial.player_one_name||'Player')+' vs '+String(initial.player_two_name||'Player')+'</div><div class="maya-duo-lobby" id="mayaDuoChessLoading" role="status" aria-live="polite"><span class="maya-page-spinner" aria-hidden="true"></span><p>Chess বোর্ড লোড হচ্ছে…</p></div><div class="maya-game-board chess" id="mayaDuoChessBoard"></div><p class="maya-game-note">সাদা: '+(white?'আপনি':'বন্ধু')+' · কালো: '+(white?'বন্ধু':'আপনি')+' · প্রতি চালের সময় ১০ সেকেন্ড।</p><button class="maya-game-action" id="mayaDuoChessStart" disabled>গেম শুরু করুন</button>';
  try{await loadChess();game=new window.Chess();history=Array.isArray(initial.state?.history)?initial.state.history.slice():[];for(const san of history)if(!game.move(san))throw Error('Invalid saved Chess history')}catch(e){$('#mayaDuoChessLoading').innerHTML='<p>⚠️ Chess লোড হয়নি।</p><button type="button" id="mayaDuoChessRetry" class="maya-game-action">আবার চেষ্টা করুন</button>';$('#mayaDuoChessRetry').onclick=()=>openDuoChess(roomId,initial);return}
- $('#mayaDuoChessLoading')?.remove();$('#mayaDuoChessStart').disabled=false;
+ $('#mayaDuoChessLoading')?.remove();if(initial.status==='playing')$('#mayaDuoChessStart')?.remove();else $('#mayaDuoChessStart').disabled=false;
  $('#mayaDuoChessPlayers').textContent=initial.player_one_name+' vs '+initial.player_two_name;
  const board=$('#mayaDuoChessBoard');
  function setTurnClock(seconds){turnDeadline=Date.now()+Math.max(0,Number(seconds)||0)*1000;paintTurnClock()}
