@@ -646,11 +646,14 @@ async def game_duo_update_state(room_id:str,request:Request):
     try: data=await request.json()
     except Exception: raise HTTPException(400,'Invalid state')
     state=data.get('state');version=data.get('version')
-    if not isinstance(state,dict) or len(json.dumps(state))>120000 or not isinstance(version,int) or version<0: raise HTTPException(400,'Invalid state')
-    if state.get('game') not in (None,'chess') or (state.get('fen') is not None and not _valid_duo_chess_state(state,version)): raise HTTPException(400,'Invalid chess state')
+    if not isinstance(state,dict) or len(json.dumps(state))>120000 or not isinstance(version,int) or isinstance(version,bool) or version<0: raise HTTPException(400,'Invalid state')
     _settle_duo_timeout(room_id)
     now=time.time();c=db();r=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
     if not r: c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
+    # Until each non-Chess board has a complete authoritative DUO engine,
+    # never accept client-authored board snapshots for those games.
+    if r['game']!='chess': c.close();raise HTTPException(409,'এই গেমের DUO বোর্ড এখনো প্রস্তুত নয়')
+    if state.get('game') not in (None,'chess') or not _valid_duo_chess_state(state,version): c.close();raise HTTPException(400,'Invalid chess state')
     if r['status']!='playing': c.close();raise HTTPException(409,'গেম শেষ হয়েছে অথবা এখনো শুরু হয়নি')
     if version!=int(r['version']): c.close();raise HTTPException(409,'গেমের state আপডেট হয়েছে; আবার sync করুন')
     if r['turn_user'] and r['turn_user']!=me: c.close();raise HTTPException(403,'এখন অন্য খেলোয়াড়ের চাল')
@@ -679,6 +682,8 @@ async def game_duo_finish_room(room_id:str,request:Request):
         winner=room['winner_id'];c.close()
         return {'ok':True,'already_settled':True,'winner_id':winner}
     if room['status']!='playing': c.rollback();c.close();raise HTTPException(409,'গেম শুরু হয়নি')
+    if room['game']!='chess' and result!='abandon':
+        c.rollback();c.close();raise HTTPException(409,'এই গেমের DUO ফলাফল যাচাই ব্যবস্থা এখনো প্রস্তুত নয়')
     opponent=room['player_two'] if me==room['player_one'] else room['player_one']
     winner=opponent if result=='abandon' else (me if result=='win' else None)
     deltas={me:(-50 if result=='abandon' else (50 if result=='win' else 0)),
