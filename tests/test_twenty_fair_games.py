@@ -128,3 +128,12 @@ def test_all_thirty_fair_games_render_distinct_full_body_host_art():
     assert "const hostAccessory=" in js
     assert "const hostArt='<svg class=" in js
     assert "hostIndex+1" in js
+
+
+def test_fair_cage_shuffle_visibly_moves_each_cage_between_slots():
+    js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    css = (ROOT / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
+    assert "const byOriginal=[...cages],before=new Map" in js
+    assert "node.animate([{transform:'translate('" in js
+    assert "duration:900" in js
+    assert "fair-human-shuffle .fair-human-cage{animation:none" in css
