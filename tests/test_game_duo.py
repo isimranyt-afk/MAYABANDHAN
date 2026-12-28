@@ -138,8 +138,10 @@ def test_snakes_rejects_malformed_positions_and_rolls():
 
 def test_ludo_entry_capture_exact_finish_and_three_sixes():
     state, captured, won, extra = _duo_ludo_roll({"positions": [-1, -1], "six_run": [0, 0]}, 0, 1)
-    assert state["positions"] == [0, -1]
+    assert state["positions"] == [-1, -1]
     assert not captured and not won and not extra
+    state, captured, won, extra = _duo_ludo_roll({"positions": [-1, -1], "six_run": [0, 0]}, 0, 6)
+    assert state["positions"] == [0, -1] and extra
     state, captured, won, extra = _duo_ludo_roll({"positions": [4, 31], "six_run": [0, 0]}, 0, 1)
     assert state["positions"] == [5, -1]
     assert captured and not won and extra
