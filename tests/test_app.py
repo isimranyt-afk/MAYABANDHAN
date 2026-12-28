@@ -374,10 +374,10 @@ def test_natural_conversation_has_selected_language_and_varied_turns():
 
 
 
-# Regression coverage for the SOLO score trust boundary.
-def test_solo_client_reported_win_and_loss_cannot_change_elite_points():
+# Regression coverage for the noon-baseline SOLO scoring rules.
+def test_solo_win_and_loss_settle_fifty_elite_points_and_archery_is_allowed():
     from app.main import db, _quiz_month_key, _ensure_quiz_schema
-    uid = "ci_solo_unverified_score_user"
+    uid = "ci_solo_legacy_score_user"
     month = _quiz_month_key()
     c = db()
     _ensure_quiz_schema(c, seed_bank=False)
@@ -388,14 +388,18 @@ def test_solo_client_reported_win_and_loss_cannot_change_elite_points():
     )
     c.commit(); c.close()
 
-    for match_id, claimed_result in (("ci-solo-win", "win"), ("ci-solo-loss", "loss")):
-        started = client.post(f"/api/quiz/{uid}/game/start", json={"match_id": match_id, "game": "ludo"})
+    for match_id, game, claimed_result, expected_delta in (
+        ("ci-solo-win", "ludo", "win", 50),
+        ("ci-solo-loss", "ludo", "loss", -50),
+        ("ci-archery-win", "archery", "win", 50),
+        ("ci-archery-loss", "archery", "loss", -50),
+    ):
+        started = client.post(f"/api/quiz/{uid}/game/start", json={"match_id": match_id, "game": game})
         assert started.status_code == 200
         settled = client.post(f"/api/quiz/{uid}/game/finish", json={"match_id": match_id, "result": claimed_result})
         assert settled.status_code == 200
-        assert settled.json()["awarded_points"] == 0
-        assert settled.json()["score_verified"] is False
-        assert settled.json()["result"] == "unverified"
+        assert settled.json()["awarded_points"] == expected_delta
+        assert settled.json()["result"] == claimed_result
 
     c = db()
     points = c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?", (uid, month)).fetchone()["points"]
