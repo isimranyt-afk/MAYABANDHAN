@@ -1,4 +1,4 @@
-const C='maya-v196';
+const C='maya-v197';
 const CORE=['/','/?source=pwa','/static/style.css','/static/style.css?v=119','/static/style.css?v=121','/static/style.css?v=122','/static/chat-lock.css','/static/ai-companions.css','/static/ai-companions.js','/static/referrals.js','/static/quiz.js','/static/app.js','/static/app.js?v=141','/static/app.js?v=143','/static/app.js?v=145','/static/support-center.js?v=9','/static/quiz.js?v=28','/static/quiz.js?v=32','/static/maya-games.js?v=5','/static/maya-games.js?v=11','/static/maya-games.js?v=12','/static/maya-games.js?v=13','/static/maya-games.js?v=14','/static/maya-games.js?v=17','/static/chess.min.js?v=1','/static/referrals.js?v=38','/static/referrals.js?v=40','/static/subscription.js?v=7','/static/maya-logo.webp?v=20261226-logo2','/static/manifest.json','/static/photos/avatars.webp','/static/photos/profile-photos-50.webp','/static/admin.html','/static/password.html'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()).then(()=>{ if(self.registration.active) self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>cs.forEach(c=>c.postMessage({type:'MAYA_UPDATE_READY'}))); })));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('maya-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
@@ -6,7 +6,7 @@ self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return;
  const url=new URL(e.request.url);
  if(url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;
- const refreshFirst=e.request.mode==='navigate'||['/','/static/app.js','/static/style.css','/static/chat-lock.css','/static/ai-companions.css','/static/ai-companions.js','/static/referrals.js','/static/support-center.js','/static/subscription.js','/static/admin.html','/static/password.html'].includes(url.pathname);
+ const refreshFirst=e.request.mode==='navigate'||url.pathname==='/'||url.pathname.startsWith('/static/');
  if(refreshFirst){
   e.respondWith(fetch(e.request).then(response=>{
    if(response&&response.ok){const copy=response.clone();caches.open(C).then(cache=>cache.put(e.request,copy));return response;}
