@@ -8204,7 +8204,7 @@ async def start_maya_game(user_id:str,request:Request):
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game session')
     match_id=str(x.get('match_id',''))[:80];game=str(x.get('game',''))
-    if not match_id or game not in ('ludo','solguti','chess','snakes','carrom','redblack','ringtoss','fairwheel','fairpaan','faircups','fairbox','fairdice'):
+    if not match_id or game not in ('ludo','solguti','chess','snakes','carrom','redblack','ringtoss','fairwheel','fairpaan','faircups','fairbox','fairdice','fairlucky7','fairring','fairbamboo','fairchicken','fairpot','faircowrie','fairhand','fairhorse','fairfishing','faircard','fairlottery'):
         raise HTTPException(400,'Invalid game')
     c=db();_ensure_quiz_schema(c,seed_bank=False)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
@@ -8242,6 +8242,17 @@ async def play_fair_mini_game(user_id:str,request:Request):
       'faircups': lambda v: isinstance(v,int) and not isinstance(v,bool) and 0<=v<=2,
       'fairbox': lambda v: isinstance(v,int) and not isinstance(v,bool) and 0<=v<=8,
       'fairdice': lambda v: isinstance(v,int) and not isinstance(v,bool) and 1<=v<=6,
+      'fairlucky7': lambda v: isinstance(v,int) and not isinstance(v,bool) and 0<=v<=2,
+      'fairring': lambda v: v=='throw',
+      'fairbamboo': lambda v: isinstance(v,int) and not isinstance(v,bool) and 0<=v<=4,
+      'fairchicken': lambda v: isinstance(v,int) and not isinstance(v,bool) and 0<=v<=3,
+      'fairpot': lambda v: isinstance(v,int) and not isinstance(v,bool) and 0<=v<=2,
+      'faircowrie': lambda v: isinstance(v,int) and not isinstance(v,bool) and 0<=v<=1,
+      'fairhand': lambda v: v=='draw',
+      'fairhorse': lambda v: isinstance(v,int) and not isinstance(v,bool) and 0<=v<=3,
+      'fairfishing': lambda v: v=='cast',
+      'faircard': lambda v: isinstance(v,int) and not isinstance(v,bool) and 0<=v<=1,
+      'fairlottery': lambda v: isinstance(v,int) and not isinstance(v,bool) and 1<=v<=9,
     }
     if not match_id or game not in valid or not valid[game](choice):
         raise HTTPException(400,'Invalid game choice')
@@ -8281,9 +8292,44 @@ async def play_fair_mini_game(user_id:str,request:Request):
     elif game=='fairbox':
         values=[0,5,10,20,50,100,0,0,0];awarded=values[secrets.randbelow(len(values))]
         result={'box':choice,'value':awarded}
-    else:
+    elif game=='fairdice':
         rolled=secrets.randbelow(6)+1;awarded=60 if choice==rolled else 0
         result={'rolled':rolled,'choice':choice,'correct':choice==rolled}
+    elif game=='fairlucky7':
+        winning=secrets.randbelow(3);awarded=50 if choice==winning else 0
+        result={'winning':winning,'choice':choice,'correct':choice==winning,'labels':['red','black','seven']}
+    elif game=='fairring':
+        caught=secrets.randbelow(4)==0;awarded=20 if caught else 0
+        result={'caught':caught}
+    elif game=='fairbamboo':
+        values=[0,5,10,50,100];secrets.SystemRandom().shuffle(values);awarded=values[choice]
+        result={'chosen':choice,'values':values,'value':awarded}
+    elif game=='fairchicken':
+        winning=secrets.randbelow(4);awarded=30 if choice==winning else 0
+        result={'chicken_cage':winning,'choice':choice,'correct':choice==winning}
+    elif game=='fairpot':
+        awarded=secrets.choice([0,10,20,50])
+        result={'pot':choice,'value':awarded,'broken':True}
+    elif game=='faircowrie':
+        side=secrets.randbelow(2);awarded=20 if choice==side else 0
+        result={'side':side,'choice':choice,'correct':choice==side}
+    elif game=='fairhand':
+        awarded=secrets.choice([0,5,10,25,50])
+        result={'ticket_points':awarded}
+    elif game=='fairhorse':
+        winner=secrets.randbelow(4);awarded=40 if choice==winner else 0
+        result={'winner':winner,'choice':choice,'correct':choice==winner}
+    elif game=='fairfishing':
+        awarded=secrets.choice([0,0,10,20,50])
+        result={'fish':awarded>0,'weight_points':awarded}
+    elif game=='faircard':
+        color=secrets.randbelow(2);awarded=30 if choice==color else 0
+        result={'color':color,'choice':choice,'correct':choice==color}
+    elif game=='fairlottery':
+        winning=secrets.randbelow(9)+1;awarded=70 if choice==winning else 0
+        result={'number':winning,'choice':choice,'correct':choice==winning}
+    else:
+        raise HTTPException(400,'Unsupported fair game')
     if postgres_enabled():
         lock_id=2026123000+(sum((i+1)*ord(ch) for i,ch in enumerate(str(user_id)))%100000000)
         c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
