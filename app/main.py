@@ -748,14 +748,18 @@ def _duo_solguti_apply(state,side,source,target):
         raise ValueError('Invalid Sholo Guti board')
     if side not in ('p1','p2') or type(source) is not int or type(target) is not int or not 0<=source<37 or not 0<=target<37:
         raise ValueError('Invalid Sholo Guti move')
+    chain_from=state.get('chain_from')
+    if chain_from is not None and (type(chain_from) is not int or source!=chain_from):
+        raise ValueError('ক্যাপচার চাল একই গুটি দিয়ে শেষ করুন')
     legal=dict((dest,cap) for dest,cap in _duo_solguti_moves(board,side,source))
-    if target not in legal: raise ValueError('এই চালটি বৈধ নয়')
+    if target not in legal or (chain_from is not None and legal[target] is None):
+        raise ValueError('এই চালটি বৈধ নয়')
     updated=list(board);captured=legal[target];updated[target]=side;updated[source]=None
     if captured is not None: updated[captured]=None
     opponent='p2' if side=='p1' else 'p1'
     more=bool(captured is not None and any(cap is not None for _,cap in _duo_solguti_moves(updated,side,target)))
     winner=not any(x==opponent for x in updated) or not any(_duo_solguti_moves(updated,opponent,i) for i,x in enumerate(updated) if x==opponent)
-    return {'board':updated},captured is not None,more,winner
+    return {'board':updated,'chain_from':target if more else None},captured is not None,more,winner
 
 
 DUO_SNAKES_JUMPS={3:22,5:8,11:26,20:29,27:1,21:9,17:4,19:7,24:16,32:30,34:12,36:44,48:26,52:71,57:40,62:19,65:85,70:50,75:95,78:58,84:96,91:72,97:78}
