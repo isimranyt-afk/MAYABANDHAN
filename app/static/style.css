@@ -2221,3 +2221,11 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .maya-archery-board.maya-archery-pro{width:100%;max-width:410px;margin:0 auto;border:0;box-shadow:inset 0 0 0 1px #ffffff25;touch-action:none;user-select:none;-webkit-user-select:none}
 .maya-archery-hud{display:flex;justify-content:space-between;gap:5px;padding:9px 3px 3px;color:#ffe5a5;font-size:10px;font-weight:900;letter-spacing:.3px}
 .maya-archery-hud span:nth-child(2){color:#e7f5ef;text-align:center}
+
+/* Archery range HUD and draw feedback */
+.maya-archery-real{overflow:hidden;background:linear-gradient(155deg,#122b3c,#183c38 75%,#102b2b);border-color:#d5b87866}
+.maya-archery-real .maya-archery-hud{align-items:center;min-height:30px;padding:10px 4px 7px;font-size:9px;letter-spacing:.55px}
+.maya-archery-real .maya-archery-hud span:first-child,.maya-archery-real .maya-archery-hud span:last-child{white-space:nowrap;color:#ffdf96}
+.maya-archery-meter{height:7px;margin:0 4px 4px;overflow:hidden;border-radius:20px;background:#ffffff20;box-shadow:inset 0 1px 3px #0008}
+.maya-archery-meter span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#8acb9a,#f5d36f,#ed994b);box-shadow:0 0 10px #f5d36f88;transition:width .06s linear}
+.maya-archery-real .maya-archery-board{display:block;touch-action:none;overscroll-behavior:contain}
