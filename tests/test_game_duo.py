@@ -7,6 +7,7 @@ from app.main import (
     _duo_carrom_shot,
     _duo_chess_board_from_state,
     _duo_chess_transition_valid,
+    _duo_chess_terminal_result,
     _duo_ludo_roll,
     _duo_solguti_apply,
     _duo_solguti_initial_state,
@@ -84,6 +85,7 @@ def test_chess_board_reconstructs_checkmate():
     }
     board = _duo_chess_board_from_state(state)
     assert board is not None and board.is_checkmate()
+    assert _duo_chess_terminal_result(state) == 'checkmate'
 
 
 def test_solguti_has_sixteen_pieces_each_and_legal_first_move():
