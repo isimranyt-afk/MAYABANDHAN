@@ -27,7 +27,7 @@ def test_new_fair_game_results_are_server_authoritative():
     source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
     ast.parse(source)
     assert "/game/fair/quick-play" in source
-    assert "winning_choice=secrets.randbelow(3)" in source
+    assert "'winning_choice':order.index(initial)" in source
     assert "'result':'win' if won else 'loss'" in source
     assert "'awarded_points':awarded,'points':new_total" in source
     for key in GAME_KEYS:
@@ -59,7 +59,7 @@ def test_fair_games_never_fall_back_to_ludo_and_each_quick_game_uses_fair_render
 def test_quick_game_reveals_server_winner_after_one_choice_and_disables_inputs():
     js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
     assert "statusBox.textContent=lang==='en'?'Your choice is locked." in js
-    assert "buttons[Number(d.winning_choice)]?.classList.add('quick-choice-reveal')" in js
+    assert "buttons[winner]?.classList.add('quick-choice-reveal','fair-cage-open')" in js
     assert "setBusy(true)" in js
     assert "game/fair/quick-play" in js
 
@@ -105,3 +105,16 @@ def test_each_fair_game_has_a_distinct_host_persona_and_costume():
     assert "fair-human-costume-prop" in helper
     assert "--host-shirt:" in helper and "--host-pants:" in helper
     assert "var(--host-shirt)" in css and "var(--host-pants)" in css
+
+
+def test_three_cage_games_prepare_hidden_object_and_shuffle_before_choice():
+    source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+    js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    assert "response['fair_scene']" in source
+    assert "'initial_cage':initial,'final_order':order" in source
+    assert "const plan=fairScenePlan" in js
+    assert "order.forEach((original,position)" in js
+    assert "stage.classList.add('fair-human-shuffle')" in js
+    assert "fair-hidden-object" in js
+    assert "source.getBoundingClientRect()" in js
+    assert "var(--place-x" in (ROOT / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")

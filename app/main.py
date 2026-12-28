@@ -8214,6 +8214,20 @@ async def start_maya_game(user_id:str,request:Request):
     row=c.execute("SELECT user_id,game,status FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
     if not row or str(row['user_id'])!=str(user_id) or str(row['game'])!=game:
         c.close();raise HTTPException(409,'Game session conflict')
+    # Prepare a hidden-object plan for the three-cage games before the user chooses.
+    quick_keys={'fairnewcolor','fairnewhand','fairnewfruit','fairnewwhiteball','fairnewsmallbig','fairnewdoor','fairnewpond','fairnewnest','fairnewstop','fairnewsunrise','fairnewmoon','fairnewbird','fairnewletter','fairnewrooster','fairnewboat','fairnewrice','fairnewleaf','fairnewrain','fairnewclock','fairnewkey','fairnewshadow','fairnewrhythm','fairnewmoonlady','fairnewflower','fairnewdoll','fairnewshell','fairnewcloud','fairnewpath','fairnewpeak','fairnewcarpet'}
+    if game in quick_keys:
+        c.execute("""CREATE TABLE IF NOT EXISTS maya_fair_game_state(
+          match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,
+          result_json TEXT NOT NULL,choice TEXT,points INTEGER NOT NULL DEFAULT 0,created REAL NOT NULL)""")
+        state=c.execute("SELECT result_json FROM maya_fair_game_state WHERE match_id=? AND user_id=?",(match_id,user_id)).fetchone()
+        if not state:
+            initial=secrets.randbelow(3)
+            order=[0,1,2]
+            secrets.SystemRandom().shuffle(order)
+            if order==[0,1,2]: order=[1,0,2]
+            plan={'initial_cage':initial,'final_order':order,'winning_choice':order.index(initial)}
+            c.execute("INSERT INTO maya_fair_game_state(match_id,user_id,game,result_json,created) VALUES(?,?,?,?,?)",(match_id,user_id,game,json.dumps(plan,separators=(',',':')),time.time()))
     # Cup location is selected on the server before the shuffle animation starts.
     if game=='faircups':
         c.execute("""CREATE TABLE IF NOT EXISTS maya_fair_game_state(
@@ -8224,8 +8238,14 @@ async def start_maya_game(user_id:str,request:Request):
     month_key=_quiz_month_key(time.time())
     score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
     points=int(score['points'] or 0) if score else 0
+    response={'ok':True,'started':True,'points':points}
+    if game in quick_keys:
+        plan_row=c.execute("SELECT result_json FROM maya_fair_game_state WHERE match_id=? AND user_id=?",(match_id,user_id)).fetchone()
+        if plan_row:
+            plan=json.loads(plan_row['result_json'])
+            response['fair_scene']={'initial_cage':int(plan['initial_cage']),'final_order':plan['final_order']}
     c.commit();c.close()
-    return {'ok':True,'started':True,'points':points}
+    return response
 
 
 
@@ -8304,11 +8324,12 @@ async def play_quick_fair_game(user_id:str,request:Request):
         c.close()
         saved_data.update({'ok':True,'points':total,'awarded_points':int(saved['points'] or 0),'already_settled':True})
         return saved_data
-    if not match or str(match['status'])!='active' or saved:
+    if not match or str(match['status'])!='active':
         c.rollback()
         c.close()
         raise HTTPException(409,'Game already played or unavailable')
-    winning_choice=secrets.randbelow(3)
+    state=json.loads(saved['result_json']) if saved else {'winning_choice':secrets.randbelow(3)}
+    winning_choice=int(state.get('winning_choice',secrets.randbelow(3)))
     won=choice==winning_choice
     awarded=int(rewards[game]) if won else 0
     current=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
@@ -8317,7 +8338,7 @@ async def play_quick_fair_game(user_id:str,request:Request):
     payload={'ok':True,'game':game,'selected_choice':choice,'winning_choice':winning_choice,
              'result':'win' if won else 'loss','awarded_points':awarded,'points':new_total}
     encoded=json.dumps(payload,separators=(',',':'))
-    c.execute("INSERT INTO maya_fair_game_state(match_id,user_id,game,result_json,choice,points,created) VALUES(?,?,?,?,?,?,?)",
+    c.execute("INSERT INTO maya_fair_game_state(match_id,user_id,game,result_json,choice,points,created) VALUES(?,?,?,?,?,?,?) ON CONFLICT(match_id) DO UPDATE SET result_json=excluded.result_json,choice=excluded.choice,points=excluded.points",
               (match_id,user_id,game,encoded,json.dumps(choice),awarded,now))
     claimed=c.execute("UPDATE maya_game_matches SET status='finished',finished=?,result=?,points_delta=? WHERE match_id=? AND user_id=? AND status='active'",
                       (now,encoded,awarded,match_id,user_id))
