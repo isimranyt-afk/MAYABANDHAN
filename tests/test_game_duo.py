@@ -178,3 +178,20 @@ def test_carrom_initial_board_and_authoritative_shot():
         _duo_carrom_shot(state, 0, 400, 0, -12)
     with pytest.raises(ValueError):
         _duo_carrom_shot(state, 2, 180, 0, -12)
+
+
+def test_carrom_pocket_scoring_and_opponent_coin_return():
+    white_coin = {"coins": [{"x": 35.0, "y": 35.0, "c": "white"}],
+                  "scores": [0, 0], "colors": ["white", "black"], "striker_x": 48}
+    updated, pocketed, won = _duo_carrom_shot(white_coin, 0, 48, 0, -1)
+    assert pocketed and not won and updated["scores"] == [1, 0]
+    assert updated["coins"] == []
+
+    black_coin = {"coins": [{"x": 35.0, "y": 35.0, "c": "black"}],
+                  "scores": [0, 0], "colors": ["white", "black"], "striker_x": 48}
+    updated, pocketed, won = _duo_carrom_shot(black_coin, 0, 48, 0, -1)
+    assert not pocketed and not won and updated["scores"] == [0, 0]
+    assert len(updated["coins"]) == 1
+    assert updated["coins"][0]["c"] == "black"
+    assert updated["coins"][0]["x"] == 180.0
+    assert updated["coins"][0]["y"] == 180.0
