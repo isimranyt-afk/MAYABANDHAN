@@ -1688,12 +1688,10 @@ if('serviceWorker'in navigator){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(mayaUpdateReloading)return;mayaUpdateReloading=true;if(mayaUpdateBusy)return;location.reload()});
  navigator.serviceWorker.register('/sw.js').then(reg=>{
   watchMayaServiceWorker(reg);
-  if(!mayaUpdateCooldownActive())setMayaUpdateAvailable(true);
+  // Quietly check for newer web assets. The service worker activates updates
+  // automatically and controllerchange reloads the app without a new APK.
   reg.update().catch(()=>{});
-  setInterval(()=>{
-   reg.update().catch(()=>{});
-   if(!mayaUpdateCooldownActive())setMayaUpdateAvailable(true);
-  },60*60*1000);
+  setInterval(()=>reg.update().catch(()=>{}),60*60*1000);
  }).catch(()=>{});
 }
 $('#mayaAppUpdate')?.addEventListener('click',showMayaUpdate);
