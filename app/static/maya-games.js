@@ -12,7 +12,7 @@ function bindSound(){const b=$('#mayaSoundToggle');if(b)b.onclick=()=>{soundOn=!
 function rollAnimated(el,n){return new Promise(resolve=>{const d=$(el);if(!d){resolve(n);return}d.classList.add('rolling');sfx('roll');let i=0;const faces=['⚀','⚁','⚂','⚃','⚄','⚅'],t=setInterval(()=>{d.textContent=faces[Math.floor(Math.random()*6)];if(++i>=10){clearInterval(t);d.textContent=faces[n-1];d.classList.remove('rolling');sfx('tap');resolve(n)}},75)})}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const names={ludo:'LUDO',solguti:'SOLGUTI',chess:'CHESS',snakes:'SNAKES & LADDERS',carrom:'CARROM'};
+const names={ludo:'LUDO',solguti:'SOLGUTI',chess:'CHESS',snakes:'SNAKES & LADDERS',carrom:'CARROM',redblack:'RED-BLACK LUCKY 7'};
 function ensure(){let el=$('#mayaGameOverlay');if(el)return el;el=document.createElement('section');el.id='mayaGameOverlay';el.className='maya-game-overlay';el.hidden=true;el.innerHTML='<header class="maya-game-head"><strong id="mayaGameTitle">GAME</strong><button id="mayaGameExit" type="button" aria-label="Exit game">×</button></header><div id="mayaGameBody" class="maya-game-body"></div>';$('#quizModal .quiz-panel').append(el);['click','pointerdown','pointerup','touchstart'].forEach(type=>el.addEventListener(type,e=>e.stopPropagation()));$('#mayaGameExit').onclick=exit;return el}
 async function api(path,body){let h={'Content-Type':'application/json'},token=localStorage.getItem('maya_remember_token');if(token)h['X-Maya-Remember']=token;const r=await fetch(path,{method:'POST',credentials:'same-origin',headers:h,body:JSON.stringify(body)});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||'Could not save game result');return d}
 function id(){return 'mg-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}
@@ -21,7 +21,7 @@ function body(html){$('#mayaGameBody').innerHTML=html}
 async function finish(result){if(!active||settled)return;settled=true;active=false;clearInterval(interval);try{const d=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/finish',{match_id:matchId,result});$('#mayaGameBody').innerHTML='<div class="maya-game-result">'+(result==='win'?'🏆 YOU WIN!':result==='loss'?'GAME OVER':'DRAW')+'<br><strong>'+(d.awarded_points>0?'+':'')+d.awarded_points+' POINTS</strong><p class="maya-game-note">MAYA ELITE total: '+d.points+' points</p><button class="maya-game-action" id="mayaGameDone">Back to Games</button></div>';$('#mayaGameDone')?.addEventListener('click',closeOverlay);window.dispatchEvent(new Event('maya:game-points-updated'));}catch(e){$('#mayaGameBody').innerHTML='<p>'+e.message+'</p><button class="maya-game-action" id="mayaGameRetry">Retry result</button>';$('#mayaGameRetry')?.addEventListener('click',()=>{settled=false;active=true;finish(result)})}}
 function closeOverlay(){clearInterval(interval);ensure().hidden=true;active=false;settled=false;$('#mayaGameBody').replaceChildren()}
 async function exit(){if(!active||settled){closeOverlay();return}if($('#mayaGameExitConfirm'))return;const box=document.createElement('div');box.id='mayaGameExitConfirm';box.className='maya-game-confirm-backdrop';box.innerHTML='<div class="maya-game-confirm" role="dialog" aria-modal="true" aria-labelledby="mayaGameConfirmTitle"><strong id="mayaGameConfirmTitle">গেম থেকে বের হবেন?</strong><p>এখন গেম থেকে বেরিয়ে গেলে আপনার ৫০ MAYA ELITE পয়েন্ট কেটে নেওয়া হবে।</p><div><button type="button" id="mayaGameCancelExit">বাতিল</button><button type="button" id="mayaGameOkayExit">OK</button></div></div>';ensure().append(box);$('#mayaGameCancelExit').onclick=()=>box.remove();$('#mayaGameOkayExit').onclick=async()=>{if(!active||settled){box.remove();return}$('#mayaGameOkayExit').disabled=true;await finish('abandon');closeOverlay();const n=$('#quizGameNotice');if(n)n.textContent='Game abandoned · −50 MAYA ELITE points'};$('#mayaGameCancelExit').focus()}
-function renderGame(){({ludo:ludo,solguti:solguti,chess:chess,snakes:snakes,carrom:carrom}[gameKey]||ludo)()}
+function renderGame(){({ludo:ludo,solguti:solguti,chess:chess,snakes:snakes,carrom:carrom,redblack:redblack}[gameKey]||ludo)()}
 function status(t){const e=$('#mayaGameStatus');if(e)e.textContent=t}
 function ludo(){
  const colors=['#e64b55','#3988e8'],labels=['YOU','COMPUTER'],start=[0,26];
@@ -120,6 +120,44 @@ function carrom(){
 }
 
 
+
+
+async function redblack(){
+ let round=0,correct=0,busy=false;
+ const labels={red:'লাল পান',black:'কালা পান',seven:'ডাবল সেভেন'};
+ body('<div class="maya-game-status" id="mayaGameStatus">প্রতিটি রাউন্ডে লাল পান, কালা পান অথবা সেভেন বেছে নাও। মোট ৫ রাউন্ড।</div><div class="maya-lucky7-score"><span>সঠিক <b id="luckyCorrect">0</b></span><span>রাউন্ড <b id="luckyRound">0/5</b></span></div><div class="maya-lucky7-wheel-wrap"><div class="maya-lucky7-pointer">▼</div><div class="maya-lucky7-wheel" id="luckyWheel"><div class="maya-lucky7-wheel-center">77</div></div></div><div class="maya-lucky7-result" id="luckyResult">চুরকি ঘোরানোর জন্য একটি অপশন বেছে নাও</div><div class="maya-lucky7-choices"><button type="button" data-lucky-choice="red">❤️<b>লাল পান</b></button><button type="button" data-lucky-choice="black">♠️<b>কালা পান</b></button><button type="button" data-lucky-choice="seven">7️⃣<b>সেভেন</b></button></div><p class="maya-game-note">৫টির মধ্যে ৩টি বা তার বেশি সঠিক হলে +৫০ পয়েন্ট। ৩টির কম হলে −৫০ পয়েন্ট। পয়েন্ট তোমার MAYA ELITE লিডারবোর্ডে যোগ হবে।</p>');
+ const wheel=$('#luckyWheel'),resultBox=$('#luckyResult');
+ const sector={red:0,black:6,seven:11};
+ const choices=$('.maya-lucky7-choices button');
+ function update(){ $('#luckyCorrect').textContent=correct;$('#luckyRound').textContent=round+'/5'; }
+ async function choose(choice){
+  if(busy||round>=5||!active)return;busy=true;choices.forEach(b=>b.disabled=true);
+  const next=round+1;
+  resultBox.textContent='চুরকি ঘুরছে…';sfx('roll');
+  try{
+   const d=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/redblack/round',{match_id:matchId,round:next,choice});
+   const target=sector[d.result]??0,turns=5+Math.floor(Math.random()*3);
+   const rotation=turns*360+(360-target*30-15);
+   wheel.style.transform='rotate('+rotation+'deg)';
+   await wait(2600);
+   round=d.completed; if(d.correct)correct++;
+   resultBox.innerHTML=(d.correct?'✅ সঠিক! ':'❌ ভুল! ')+'ফলাফল: <strong>'+labels[d.result]+'</strong>';
+   status('তুমি বেছে নিয়েছিলে '+labels[choice]+' · চুরকিতে এসেছে '+labels[d.result]);
+   update();sfx(d.correct?'win':'lose');
+   if(round===5){
+    resultBox.textContent='৫ রাউন্ড শেষ · '+correct+'/5 সঠিক · ফলাফল হিসাব হচ্ছে…';
+    const final=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/redblack/finish',{match_id:matchId});
+    settled=true;active=false;
+    body('<div class="maya-game-result">'+(final.result==='win'?'🏆 YOU WIN!':'GAME OVER')+'<br><strong>'+correct+'/5 সঠিক</strong><br><strong>'+(final.awarded_points>0?'+':'')+final.awarded_points+' POINTS</strong><p class="maya-game-note">MAYA ELITE মোট: '+final.points+' পয়েন্ট</p><button class="maya-game-action" id="mayaGameDone">Back to Games</button></div>');
+    $('#mayaGameDone')?.addEventListener('click',closeOverlay);
+    window.dispatchEvent(new Event('maya:game-points-updated'));return;
+   }
+  }catch(e){resultBox.textContent=e.message;status('আবার চেষ্টা করো।');}
+  busy=false;choices.forEach(b=>b.disabled=false);
+ }
+ choices.forEach(b=>b.addEventListener('click',()=>choose(b.dataset.luckyChoice)));
+ update();
+}
 
 document.addEventListener('click',e=>{const g=e.target.closest('[data-maya-game]');if(g){e.preventDefault();start(g.dataset.mayaGame)}});
 window.addEventListener('maya:game-points-updated',()=>{if($('#quizModal')&&!$('#quizModal').classList.contains('hidden')){const b=$('#quizBoardTab');if(b?.classList.contains('active'))b.click()}});window.mayaGames={start,exit};
