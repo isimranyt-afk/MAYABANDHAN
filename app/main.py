@@ -560,10 +560,13 @@ def game_duo_friends(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
     now=time.time();c=db()
-    rows=c.execute("""SELECT u.id,u.name,p.last_seen FROM friends f
-      JOIN users u ON u.id=f.friend_id JOIN auth_accounts a ON a.user_id=u.id
-      LEFT JOIN live_presence p ON p.user_id=u.id
-      WHERE f.user_id=? AND p.last_seen>? ORDER BY u.name COLLATE NOCASE""",(me,now-90)).fetchall()
+    # Match Live Chat's All directory: any registered account with fresh
+    # presence can receive a DUO invite, whether or not they are friends.
+    rows=c.execute("""SELECT u.id,u.name,p.last_seen FROM users u
+      JOIN auth_accounts a ON a.user_id=u.id
+      JOIN live_presence p ON p.user_id=u.id
+      WHERE u.id<>? AND u.id<>? AND p.last_seen>?
+      ORDER BY u.name COLLATE NOCASE""",(me,OFFICIAL_LIVE_ID,now-90)).fetchall()
     result=[{'id':r['id'],'name':r['name'] or 'বন্ধু','online':True} for r in rows]
     c.close();return {'friends':result}
 
@@ -576,9 +579,13 @@ async def game_duo_send_invite(request:Request):
     target=str(data.get('receiver_id',''));game=str(data.get('game',''))
     if game not in _GAME_KEYS: raise HTTPException(400,'Invalid game')
     if not target or target==me: raise HTTPException(400,'Invalid friend')
-    c=db();friend=c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,target)).fetchone()
-    online=c.execute('SELECT 1 FROM live_presence WHERE user_id=? AND last_seen>?',(target,time.time()-90)).fetchone()
-    if not friend or not online: c.close();raise HTTPException(403,'শুধু অনলাইন বন্ধুদের ইনভাইট করা যাবে')
+    c=db()
+    eligible=c.execute("""SELECT 1 FROM users u
+      JOIN auth_accounts a ON a.user_id=u.id
+      JOIN live_presence p ON p.user_id=u.id
+      WHERE u.id=? AND u.id<>? AND u.id<>? AND p.last_seen>?""",
+      (target,me,OFFICIAL_LIVE_ID,time.time()-90)).fetchone()
+    if not eligible: c.close();raise HTTPException(403,'শুধু Live Chat All-এ অনলাইন ইউজারদের ইনভাইট করা যাবে')
     pending=c.execute("SELECT id FROM game_duo_invites WHERE sender_id=? AND receiver_id=? AND game=? AND status='pending' AND created>?",(me,target,game,time.time()-300)).fetchone()
     if pending: c.close();raise HTTPException(409,'ইনভাইট ইতিমধ্যেই পাঠানো হয়েছে')
     invite_id=secrets.token_urlsafe(18);now=time.time()
