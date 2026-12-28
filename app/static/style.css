@@ -2219,3 +2219,14 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .maya-lucky7-wheel-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:27%;height:27%;display:grid;place-items:center;border:5px solid #ffe7a5;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff1ad,#a35b13 72%);color:#5b210d;font-size:clamp(25px,8vw,42px);font-weight:1000;text-shadow:0 1px #fff8;box-shadow:0 4px 15px #0009}
 .maya-lucky7-result{width:100%;min-height:46px;display:grid;place-items:center;padding:10px;box-sizing:border-box;border:1px solid #f7d78b66;border-radius:13px;background:#ffffff12;color:#fff1c9;text-align:center;font-weight:800}.maya-lucky7-result strong{color:#ffdf8c}
 .maya-lucky7-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:100%}.maya-lucky7-choices button{min-height:72px;border:1px solid #ffffff42;border-radius:14px;background:linear-gradient(145deg,#ffffff20,#ffffff08);color:#fff;font-size:25px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:900}.maya-lucky7-choices button:first-child{background:linear-gradient(145deg,#b92a38,#671723)}.maya-lucky7-choices button:nth-child(2){background:linear-gradient(145deg,#303744,#0c1119)}.maya-lucky7-choices button:nth-child(3){background:linear-gradient(145deg,#d6a43b,#71420f);color:#fff4c5}.maya-lucky7-choices button b{font-size:12px}.maya-lucky7-choices button:disabled{opacity:.5;filter:grayscale(.3)}
+
+/* MAYABANDHAN Ring Toss: responsive low-overhead touch canvas */
+.maya-ring-hud{display:flex;justify-content:space-around;gap:8px;width:100%;padding:10px 8px;border:1px solid #ffffff26;border-radius:14px;background:#ffffff12;color:#f7e8c9;font-weight:800}
+.maya-ring-hud b{display:block;text-align:center;color:#fff;font-size:19px}
+.maya-ring-stage{position:relative;width:min(100%,440px);margin:8px auto 4px;border:2px solid #d5ad68;border-radius:20px;overflow:hidden;background:#182d49;box-shadow:0 14px 30px #0008;touch-action:none}
+#ringTossCanvas{display:block;width:100%;height:auto;aspect-ratio:7/10;touch-action:none;user-select:none;-webkit-user-select:none}
+.maya-ring-hint{position:absolute;left:10px;right:10px;bottom:9px;text-align:center;color:#fff4d5;font-size:12px;font-weight:800;text-shadow:0 2px 5px #000;pointer-events:none}
+.maya-ring-controls{display:flex;gap:10px;align-items:center;justify-content:center;width:100%}
+.maya-ring-controls .maya-game-action{flex:1;max-width:220px}
+.maya-ring-secondary{min-height:46px;padding:0 13px;border:1px solid #f3d69a;border-radius:12px;background:#ffffff14;color:#fff;font-weight:800}
+.maya-ring-secondary:disabled{opacity:.45}
