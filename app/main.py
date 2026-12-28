@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from app.database import connect as database_connect, init_postgres, postgres_enabled, create_backup_file
-from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router, subscription_cleanup_loop, grant_referral_rewards
+from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router, subscription_cleanup_loop, grant_referral_rewards, public_subscription_state
 
 BASE=Path(__file__).resolve().parent
 load_dotenv(BASE.parent/'.env')
@@ -4901,7 +4901,8 @@ def get_live_profile(user_id:str,request:Request):
     now=time.time();statuses=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC',(user_id,now)).fetchall()
     quiz_badges=_quiz_profile_badges(c,user_id) if user_id!=OFFICIAL_LIVE_ID else []
     quiz_rank,quiz_points=_quiz_current_rank(c,user_id) if user_id!=OFFICIAL_LIVE_ID else (None,0)
-    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'avatar':avatar_choice,'avatar_url':_public_profile_avatar_url(user_id),'is_friend':friend,'is_favorite':favorite,'friend_count':friend_count,'quiz_badges':quiz_badges,'quiz_rank':quiz_rank,'quiz_points':quiz_points,**referral_badges},'statuses':[dict(s) for s in statuses]}
+    pro_state=public_subscription_state(c,user_id) if user_id!=OFFICIAL_LIVE_ID else {'pro_active':False,'pro_expires_at':None,'subscription_tier':'official'}
+    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'avatar':avatar_choice,'avatar_url':_public_profile_avatar_url(user_id),'is_friend':friend,'is_favorite':favorite,'friend_count':friend_count,'quiz_badges':quiz_badges,'quiz_rank':quiz_rank,'quiz_points':quiz_points,**pro_state,**referral_badges},'statuses':[dict(s) for s in statuses]}
 
 @app.get('/api/live/users')
 def live_users(request:Request):
