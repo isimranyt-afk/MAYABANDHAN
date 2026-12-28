@@ -309,7 +309,9 @@ function quickSceneMarkup(key,lang,title,options){
  hostAccessory+
  '<path d="M181 210 Q194 196 201 205 Q208 216 198 228 L188 237 Q177 233 181 210Z" fill="'+hostSkin+'" stroke="#75473e" stroke-width="3"/>'+
  '</svg>';
- const cages=options.map((option,index)=>'<button type="button" class="fair-human-cage" data-fair-choice="'+index+'" disabled aria-label="'+option+'"><span class="fair-human-cage-top"></span><span class="fair-human-cage-bars">╫╫╫</span><span class="fair-human-cage-door">▱</span><b>'+(index+1)+'</b><small>'+option+'</small></button>').join('');
+ const cagePalettes=[['#b87943','#70401f','#f2c58a'],['#2878c7','#174778','#a9d9ff'],['#32945b','#175b35','#b8efc9'],['#292d38','#10141d','#858c9a'],['#d83e52','#8e1d35','#ffc0cb'],['#8a55c5','#4e2b7d','#ddc4ff'],['#e5a52f','#926014','#ffe4a0'],['#159c9a','#075c62','#a5f0e8'],['#e97832','#994016','#ffd0a8'],['#e7dce9','#8d7a91','#fff7ff'],['#5c6bc0','#303d82','#c5ceff'],['#a85b42','#653321','#f0b79e'],['#d2b83e','#83701b','#fff0a0'],['#3c9db8','#1b5a70','#b5edff'],['#bb4d9b','#70265d','#f6c4e8'],['#7b8d3d','#46531d','#dce9a0'],['#56616d','#252d38','#cbd5df'],['#f06b80','#9b3045','#ffd0d9'],['#4caa9c','#24675d','#c3f3e8'],['#b78bde','#704d96','#eddcff'],['#c58b35','#78501a','#f8d99b'],['#4279a8','#23435f','#c0e2ff'],['#8b5555','#542e35','#edc1c1'],['#6d9b4b','#3d6428','#d4edb8'],['#bd6c36','#78401d','#ffd0a5'],['#5269a8','#293c70','#c3d1ff'],['#9a9a9a','#555','#eee'],['#d16b2c','#873e15','#ffd1a4'],['#3f8d83','#20564f','#b5e6dc'],['#9b6b45','#5d3a23','#e8c29d']];
+ const shuffledPalettes=cagePalettes.slice().sort(()=>Math.random()-.5).slice(0,3);
+ const cages=options.map((option,index)=>{const cp=shuffledPalettes[index];return '<button type="button" class="fair-human-cage" style="--cage-main:'+cp[0]+';--cage-dark:'+cp[1]+';--cage-light:'+cp[2]+'" data-fair-choice="'+index+'" disabled aria-label="'+option+'"><span class="fair-human-cage-top"></span><span class="fair-human-cage-bars">╫╫╫</span><span class="fair-human-cage-door">▱</span><b>'+(index+1)+'</b><small>'+option+'</small></button>'}).join('');
  return '<section class="fair-human-stage fair-scene-'+key+'" id="fairCharacterStage" style="'+personaStyle+'">'+
  '<div class="fair-human-scenery"><span class="fair-human-sun"></span><span class="fair-human-scenery-icon">'+scene.back+'</span><span class="fair-human-role">'+role+'</span></div>'+
  '<div class="fair-human-person" aria-label="'+role+'"><span class="fair-human-costume-prop">'+p[4]+'</span>'+
@@ -410,9 +412,54 @@ function fairMiniGame(){
   $('#mayaGameBody').innerHTML='<div class="fair-score-card"><span>'+tr('score')+'</span><strong>'+currentPoints+'</strong></div><div class="maya-fair-result"><strong>'+esc(resultTitle(d))+'</strong><b class="fair-award">'+(positive?'+':'')+positive+' '+(lang==='en'?'points':lang==='hi'?'अंक':'পয়েন্ট')+'</b><span>'+tr('total')+': '+currentPoints+'</span><button type="button" class="maya-game-action" id="mayaGameDone">'+tr(quickAgain?'playAgain':'back')+'</button></div>';
   $('#mayaGameDone').addEventListener('click',()=>{if(quickAgain)start(gameKey);else closeOverlay()});window.dispatchEvent(new Event('maya:game-points-updated'));
  }
+ const dialogueThemes={
+ fairnewcolor:['রঙের ওস্তাদ','रंगों के उस्ताद','color maestro','রঙের রহস্য','रंगों का राज़','the color mystery'],
+ fairnewhand:['হাতসাফাইওয়ালা','हाथों के खिलाड़ी','hand trickster','হাতের চাল','हाथ की चाल','the hand trick'],
+ fairnewfruit:['ফলওয়ালা','फलवाला','fruit seller','মিষ্টি ফল','मीठा फल','the sweet fruit'],
+ fairnewwhiteball:['বলবাজ','गेंदबाज़','ball wizard','সাদা বল','सफेद गेंद','the white ball'],
+ fairnewsmallbig:['সংখ্যার জাদুকর','नंबरों के जादूगर','number wizard','ছোট-বড় হিসাব','छोटा-बड़ा हिसाब','the size puzzle'],
+ fairnewdoor:['চাবিওয়ালা','चाबीवाला','key keeper','রহস্যের দরজা','रहस्यमय दरवाज़ा','the mystery door'],
+ fairnewpond:['জেলেমশাই','मछुआरे','fisherman','পুকুরের মাছ','तालाब की मछली','the pond fish'],
+ fairnewnest:['বাসার পাহারাদার','घोंसले के रखवाले','nest keeper','লুকোনো ডিম','छिपा अंडा','the hidden egg'],
+ fairnewstop:['সময়ের দারোগা','समय के दरोगा','time keeper','থামার মুহূর্ত','रुकने का पल','the perfect stop'],
+ fairnewsunrise:['সূর্যদাদা','सूरज भैया','sunshine host','ভোরের আলো','सुबह की रोशनी','the sunrise glow'],
+ fairnewmoon:['চাঁদের বুড়ি','चाँद वाली दादी','moon granny','জোছনার টুকরো','चाँदनी का टुकड़ा','the moonlight'],
+ fairnewbird:['বনবন্ধু','जंगल के दोस्त','forest friend','ডালে বসা পাখি','डाली की चिड़िया','the little bird'],
+ fairnewletter:['ডাকপিয়ন কাকু','डाकिया काका','postman','গোপন চিঠি','गुप्त चिट्ठी','the secret letter'],
+ fairnewrooster:['মোরগমশাই','मुर्गा महाराज','rooster chief','কুঁকড়ু-কুঁ রহস্য','कुकड़ूँ-कूँ का राज़','the rooster'],
+ fairnewboat:['মাঝি ভাই','माँझी भैया','boatman','হারানো ঘাট','खोया घाट','the hidden boat'],
+ fairnewrice:['কৃষাণি দিদি','किसान दीदी','farmer','সোনালি ধান','सुनहरी धान','the golden rice'],
+ fairnewleaf:['পাতাপরি','पत्ती परी','leaf fairy','পাতার নিচের চমক','पत्ते का सरप्राइज़','the leaf surprise'],
+ fairnewrain:['বৃষ্টির মাস্টার','बारिश के उस्ताद','rain master','দুষ্টু ফোঁটা','शरारती बूँद','the cheeky raindrop'],
+ fairnewclock:['ঘড়িওয়ালা কাকা','घड़ीसाज़ काका','clockmaker','ঘড়ির কাঁটা','घड़ी की सुई','the clock hands'],
+ fairnewkey:['চাবির রক্ষক','चाबी के रखवाले','key guardian','তালার গোপন','ताले का राज़','the lock mystery'],
+ fairnewshadow:['ছায়ার জাদুকর','परछाईं के जादूगर','shadow wizard','নাচুনে ছায়া','नाचती परछाईं','the dancing shadow'],
+ fairnewrhythm:['তালগুরু','ताल गुरु','rhythm master','ঢুমতানা তাল','ढम-ताना ताल','the secret beat'],
+ fairnewmoonlady:['তারার ঠাকুমা','तारों वाली दादी','star granny','তারার ঝিলিক','तारों की चमक','the star sparkle'],
+ fairnewflower:['ফুলওয়ালি','फूलवाली','flower seller','ফুলের ঝুড়ি','फूलों की टोकरी','the flower basket'],
+ fairnewdoll:['পুতুলকারিগর','गुड़िया बनाने वाले','doll maker','পুতুলের দুষ্টুমি','गुड़िया की शरारत','the runaway doll'],
+ fairnewshell:['ঝিনুককন্যা','सीप परी','shell mermaid','ঝিনুকের ভেতর','सीप के अंदर','the secret shell'],
+ fairnewcloud:['মেঘশিল্পী','बादल कलाकार','cloud artist','তুলোর মেঘ','रुई जैसे बादल','the fluffy cloud'],
+ fairnewpath:['পথপ্রদর্শক','राह दिखाने वाले','pathfinder','গোলকধাঁধার পথ','भूलभुलैया की राह','the maze path'],
+ fairnewpeak:['পর্বতারোহী','पर्वतारोही','mountain climber','চূড়ার রহস্য','चोटी का राज़','the summit secret'],
+ fairnewcarpet:['জিনমশাই','जिन्न मियाँ','genie','উড়ন্ত কার্পেট','उड़ता कालीन','the flying carpet']
+ };
+ const dialogueTemplates={
+ bn:['আরে দাঁড়াও দাঁড়াও, রহস্যটা তো এখনই ফাঁস করছি!','হি হি! এমন মুখ করো না, একটু পরেই সব জানা যাবে!','চোখ দুটো খোলা রাখো, আজ কিন্তু চালাকি কম নয়!','ও বাবা, কী টানটান উত্তেজনা! দেখি কী হয়!','একটু ধৈর্য ধরো, মজাটা এখনো বাকি!','তোমার আন্দাজ দেখে আমি তো অবাক!','চুপিচুপি খবর নিচ্ছি, গোপনটা কোথায় লুকোল!','এই যে, রহস্যের গিঁট খুলতে শুরু করেছি!','হাসি থামাও, এবার আসল কাণ্ডটা দেখো!','উফ্‌, এমন রহস্য আমিও রোজ পাই না!','একটু অপেক্ষা, আমার জাদু-চোখ কাজ করছে!','তোমার পছন্দটা মনে রাখলাম, এবার দেখি কী বেরোয়!','আহা, কী দারুণ চাল! ফলটা খুলেই বলছি!','কেউ নড়বে না, রহস্যের পর্দা উঠছে!','এই খেলায় ভাগ্য আর বুদ্ধির লড়াই জমে গেছে!','ওই যে, গোপন খবরটা প্রায় হাতে এসে গেছে!','একটু টুকটাক পরীক্ষা করি, তারপর ফয়সালা!','হাসতে হাসতে কাজ করছি, কিন্তু নজর একদম ঠিক জায়গায়!','তোমার চোখকে আজ কঠিন পরীক্ষা দিলাম!','দেখি, তোমার বাছাই আমাকে চমকে দিতে পারে কি না!','আরে বাহ, কী সুন্দর আন্দাজ! এবার সত্যিটা দেখি!','রহস্যটা পালাতে চাইছে, আমি ধরে ফেলছি!','একটু থামো, পর্দার পেছনে কী আছে বুঝে নিই!','এই যে, গোপন বাক্সের খবর নিয়ে ফিরছি!','তোমার ধৈর্যের পরীক্ষা নিচ্ছি না কিন্তু… একটু নিচ্ছি!','চমক আসছে, চোখের পলক ফেলো না!','ওহো, ব্যাপারটা বেশ জমজমাট হয়ে উঠেছে!','আমার কানেও রহস্যের ফিসফাস পৌঁছে গেছে!','শেষ হাসিটা কার হবে, একটু পরেই জানা যাবে!','এই তো, রহস্যের তালায় হাত দিলাম!','দেখি দেখি, ভাগ্য আজ কার সঙ্গে হাত মেলায়!','হুঁম, আমার হিসাব বলছে চমকটা কাছেই!','একটু নাচানাচি হলো, এবার সত্যি কথা বলি!','তোমার বাছা জায়গাটা নিয়ে বেশ কৌতূহল হচ্ছে!','আহা, রহস্যের গন্ধ পাচ্ছি—খুলে দিচ্ছি!','ফলাফল আসছে, ধৈর্য ধরো বীর খেলোয়াড়!'],
+ hi:['अरे ठहरिए, राज़ अभी खोलता हूँ!','ही ही! इतना मत घबराइए, मज़ा अभी बाकी है!','आँखें खुली रखिए, आज चाल बड़ी निराली है!','वाह, कितना रोमांच है! देखते हैं क्या निकलता है!','ज़रा सब्र कीजिए, असली तमाशा बाकी है!','आपका अंदाज़ देखकर मैं भी चौंक गया!','चुपके से सुराग ढूँढ रहा हूँ, राज़ कहाँ छिपा है!','लीजिए, रहस्य की गाँठ खुलने लगी!','हँसी रोकिए, अब असली कमाल देखिए!','उफ़, ऐसा रहस्य रोज़ कहाँ मिलता है!','एक पल रुकिए, मेरी जादुई नज़र काम कर रही है!','आपकी पसंद याद रख ली, अब देखते हैं क्या निकलता है!','वाह, क्या चाल चली! नतीजा अभी बताता हूँ!','कोई हिलेगा नहीं, राज़ का पर्दा उठने वाला है!','इस खेल में किस्मत और अक़्ल की भिड़ंत है!','सुराग बस हाथ लगने ही वाला है!','थोड़ी जाँच कर लूँ, फिर फैसला सुनाऊँगा!','मज़ाक अपनी जगह, मेरी नज़र बिल्कुल सही है!','आज आपकी आँखों की कड़ी परीक्षा है!','देखें, आपका चुनाव मुझे चौंकाता है या नहीं!','अरे वाह, बढ़िया अंदाज़ा! अब सच देखते हैं!','राज़ भाग रहा है, मैं पकड़ने वाला हूँ!','एक पल ठहरिए, पर्दे के पीछे झाँक लूँ!','गुप्त डिब्बे की खबर लेकर आता हूँ!','आपका सब्र परख नहीं रहा… बस थोड़ा सा!','सरप्राइज़ आ रहा है, पलक मत झपकाइए!','ओहो, मामला तो बड़ा मज़ेदार हो गया!','मेरे कानों तक भी राज़ की फुसफुसाहट आई!','आख़िरी हँसी किसकी होगी, अभी पता चलेगा!','लीजिए, रहस्य के ताले को छू लिया!','देखें, किस्मत आज किससे हाथ मिलाती है!','हम्म, मेरा हिसाब कहता है चमत्कार पास है!','थोड़ा नाच हुआ, अब सच बताता हूँ!','आपकी चुनी जगह का राज़ जानने की उत्सुकता है!','वाह, राज़ की खुशबू आ रही है—खोलता हूँ!','नतीजा आ रहा है, धीरज रखिए खिलाड़ी!'],
+ en:['Hold that thought—the mystery is nearly out!','Hehe, don’t look so worried; the fun is just starting!','Keep those eyes open; I have a cheeky trick today!','What a suspenseful moment—let’s see what turns up!','A little patience, the best part is still coming!','Your guess has even surprised me!','I’m hunting for a tiny clue. Where did the secret hide?','There we go, the mystery knot is coming undone!','Save the giggles; the big reveal is next!','Whew, I don’t get a puzzle like this every day!','One moment, my magic eyes are at work!','I’ve noted your pick. Let’s see what it brings!','What a clever move! I’m checking the result now!','Nobody move—the curtain is about to rise!','Luck and cleverness are having a proper face-off!','The clue is almost in my hands!','Let me do a tiny inspection, then I’ll call it!','I’m joking around, but my eyes are on the prize!','Your eyes are getting a champion-level test today!','Let’s see if your choice can surprise me!','Well played! Now let’s uncover the truth!','The secret is trying to escape; I’m catching it!','Hold on while I peek behind the curtain!','I’m back in a tick with the secret-box news!','I’m not testing your patience… well, maybe a little!','A surprise is coming—don’t blink!','Oho, this is getting delightfully dramatic!','I can hear the mystery whispering already!','We’ll soon know who gets the last laugh!','I’ve got my hand on the mystery lock!','Let’s see who luck decides to high-five today!','Hmm, my calculations say a surprise is nearby!','A little shuffle, and now for the truth!','I’m curious about the spot you picked!','Aha, I can smell a secret. Let’s open it!','The result is on its way, brave player!']
+ };
+ const lastDialogueIndex={};
+ function characterDialogue(key,language){
+  const theme=dialogueThemes[key]||dialogueThemes.fairnewcolor,templates=dialogueTemplates[language]||dialogueTemplates.bn;
+  let idx=Math.floor(Math.random()*templates.length);if(lastDialogueIndex[key]===idx)idx=(idx+1+Math.floor(Math.random()*(templates.length-1)))%templates.length;lastDialogueIndex[key]=idx;
+  const role=theme[language==='bn'?0:language==='hi'?1:2],thing=theme[language==='bn'?3:language==='hi'?4:5];
+  const prefixes=language==='bn'?[role+' বলছে, ',role+' মশাই হাজির—',role+' হেসে বলছে, ']:language==='hi'?[role+' कहता है, ',role+' जी आ गए—',role+' हँसकर बोले, ']:[role+' says, ',role+' is here—',role+' grins, '];
+  return prefixes[idx%3]+templates[idx]+' '+(language==='bn'?' '+thing+'-এর রহস্যটা খুলছি!':language==='hi'?' '+thing+' का राज़ खोलता हूँ!':' Let’s uncover '+thing+'!');
+ }
  async function play(pick){
   if(busy||settled||!active)return;
-  choice=pick;setBusy(true);statusBox.textContent=tr('loading');
+  choice=pick;setBusy(true);statusBox.textContent=characterDialogue(gameKey,lang);
   try{
    const quick=!!QUICK_GAME_DEFS[gameKey];
    const d=await api(FAIR_API_BASE+encodeURIComponent(uid())+(quick?'/game/fair/quick-play':'/game/fair/play'),{match_id:matchId,game:gameKey,choice:pick});
