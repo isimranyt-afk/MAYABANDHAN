@@ -7962,6 +7962,7 @@ def _quiz_verified_map(c):
 def get_quiz_questions(user_id:str,request:Request):
     require_user(request,user_id)
     lang=request.query_params.get('language','en');lang=lang if lang in ('bn','hi','en') else 'en'
+    daily_free={'used':0,'remaining':2}
     c=db();_ensure_quiz_schema(c);_sync_quiz_season_badges(c)
     daily_free=_quiz_daily_free_answer_usage(c,user_id)
     cycle,remaining=_quiz_cycle()
@@ -8080,6 +8081,13 @@ def get_quiz_category_questions(user_id:str,category:str,request:Request):
               ON u.category=q.category AND u.question_id=q.id AND u.month_key=?
             WHERE q.active=1 AND q.category=? AND u.question_id IS NULL ORDER BY q.id""",(month_key,category)).fetchall()
         ids=[str(x['id']) for x in eligible]
+        # Category banks are intentionally smaller than the global quiz bank.
+        # When all unused category questions have been cycled this month, start
+        # a fresh category-local rotation instead of leaving the category stuck at 503.
+        if len(ids)<5:
+            c.execute("DELETE FROM quiz_category_question_month_usage WHERE category=? AND month_key=?",(category,month_key))
+            eligible=c.execute("SELECT id FROM quiz_questions WHERE active=1 AND category=? ORDER BY id",(category,)).fetchall()
+            ids=[str(x['id']) for x in eligible]
         chosen=sorted(random.Random(str(cycle)+category).sample(ids,5)) if len(ids)>=5 else []
         c.execute('INSERT INTO quiz_category_rounds(category,cycle_id,question_ids,created) VALUES(?,?,?,?) ON CONFLICT(category,cycle_id) DO NOTHING',
             (category,cycle,json.dumps(chosen,separators=(',',':')),time.time()))
