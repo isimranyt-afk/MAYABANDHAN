@@ -700,9 +700,9 @@ async def game_duo_update_state(room_id:str,request:Request):
     c.commit();c.close();return {'ok':True,'version':version+1,'turn_user':other}
 
 def _duo_solguti_geometry():
-    points=[(72+c*54,132+r*50) for r in range(5) for c in range(5)]
-    points += [(180,28),(126,78),(234,78),(72,128),(180,128),(288,128),
-               (72,338),(180,338),(288,338),(126,388),(234,388),(180,438)]
+    points=[(72+c*54,150+r*50) for r in range(5) for c in range(5)]
+    points += [(180,30),(126,80),(234,80),(72,132),(180,132),(288,132),
+               (72,368),(180,368),(288,368),(126,420),(234,420),(180,470)]
     edges=[set() for _ in range(37)]
     def edge(a,b):
         edges[a].add(b);edges[b].add(a)
