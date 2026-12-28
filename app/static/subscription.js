@@ -10,9 +10,9 @@ en:{choose:"Choose your plan",wait:"Please wait…",qrIntro:"Pay using any UPI a
 const LANG=()=>{const v=localStorage.getItem("maya_language")||"bn";return I18N[v]?v:"en"};
 const T=k=>I18N[LANG()][k]||I18N.en[k]||k;
 const PLAN_NAMES={
-bn:{monthly:"১ মাস",two_months:"২ মাস",three_months:"৩ মাস",six_months:"৬ মাস",yearly:"১ বছর"},
-hi:{monthly:"1 महीना",two_months:"2 महीने",three_months:"3 महीने",six_months:"6 महीने",yearly:"1 साल"},
-en:{monthly:"1 Month",two_months:"2 Months",three_months:"3 Months",six_months:"6 Months",yearly:"1 Year"}};
+bn:{monthly:"১ মাস",two_months:"২ মাস",three_months:"৩ মাস",six_months:"৬ মাস",yearly:"১ বছর",pro_monthly:"Pro · ১ মাস",pro_two_months:"Pro · ২ মাস",pro_three_months:"Pro · ৩ মাস",pro_six_months:"Pro · ৬ মাস",pro_yearly:"Pro · ১ বছর"},
+hi:{monthly:"1 महीना",two_months:"2 महीने",three_months:"3 महीने",six_months:"6 महीने",yearly:"1 साल",pro_monthly:"Pro · 1 महीना",pro_two_months:"Pro · 2 महीने",pro_three_months:"Pro · 3 महीने",pro_six_months:"Pro · 6 महीने",pro_yearly:"Pro · 1 साल"},
+en:{monthly:"1 Month",two_months:"2 Months",three_months:"3 Months",six_months:"6 Months",yearly:"1 Year",pro_monthly:"Pro · 1 Month",pro_two_months:"Pro · 2 Months",pro_three_months:"Pro · 3 Months",pro_six_months:"Pro · 6 Months",pro_yearly:"Pro · 1 Year"}};
 const planName=p=>PLAN_NAMES[LANG()][p.id]||p.label;
 const API_ERRORS={
 "শুধু পেমেন্টের ছবি আপলোড করুন":["শুধু পেমেন্টের ছবি আপলোড করুন","केवल भुगतान की तस्वीर अपलोड करें","Upload a payment image only"],
@@ -133,13 +133,52 @@ async function loadPlans(){
  const r=await fetch("/api/subscription/plans",{credentials:"same-origin",cache:"no-store"});if(!r.ok)throw new Error("Plans could not be loaded");
  const d=await r.json();plans=d.plans||[];
  const host=$("#mayaSubPlans");host.replaceChildren();
- plans.forEach(p=>{
-  const b=document.createElement("button");b.type="button";b.className="maya-sub-plan";
-  b.innerHTML='<span></span><strong></strong><small></small>';
-  b.querySelector("span").textContent=planName(p);b.querySelector("strong").textContent="₹"+p.amount;
-  const months=p.id==="yearly"?12:p.days/30;const saving=Math.max(0,Math.round((99*months-p.amount)/(99*months)*100));b.querySelector("small").textContent=p.days+" "+T("days")+(saving?" · "+T("save")+" "+saving+"%":"");
-  b.onclick=()=>selectPlan(p);host.appendChild(b);
- });
+ const style=document.createElement("style");style.textContent=`
+ .maya-sub-columns{display:grid;grid-template-columns:minmax(0,1fr) 2px minmax(0,1fr);gap:12px;align-items:stretch}
+ .maya-sub-column h3{margin:4px 0 10px;text-align:center;font-size:16px}
+ .maya-sub-divider{background:linear-gradient(180deg,transparent,#d8b2ff,#f7d47a,transparent);border-radius:4px}
+ .maya-sub-plan{width:100%;margin:0 0 9px;min-width:0}
+ .maya-sub-pro .maya-sub-plan{border-color:#d9ad53;background:linear-gradient(145deg,#392b20,#211a25)}
+ .maya-pro-example{margin-top:12px;padding:12px 9px;border:1px solid #d6b15c66;border-radius:15px;background:linear-gradient(145deg,#2a2030,#191323);text-align:center;overflow:hidden}
+ .maya-pro-example img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #e4c26d}
+ .maya-pro-name{display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap;font-size:11px;font-weight:800;overflow-wrap:anywhere}
+ .maya-blue-tick{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#238cff;color:white;font:900 10px Arial;flex:0 0 15px}
+ .maya-vip-mini{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:.9;padding:3px 5px;color:#f4d477;font:900 8px Arial;text-shadow:0 1px 3px #000}
+ .maya-vip-mini small{font-size:5px;letter-spacing:.2px;margin-top:2px}
+ .maya-pro-example .maya-season{font-size:9px;color:#c9b7df;margin:5px 0}
+ .maya-pro-example .maya-points{font-size:11px;font-weight:900;color:#f5cd62;white-space:nowrap}
+ .maya-pro-benefits{font-size:10px;line-height:1.5;color:#e9dced;margin:7px 0 0}
+ @media(max-width:380px){.maya-sub-columns{gap:7px}.maya-sub-column h3{font-size:13px}.maya-sub-plan{padding:8px 5px!important}.maya-pro-example{padding:9px 5px}.maya-pro-name{font-size:9px}}
+ `;host.appendChild(style);
+ const normal=plans.filter(p=>p.tier!=="pro"),pro=plans.filter(p=>p.tier==="pro");
+ const columns=document.createElement("div");columns.className="maya-sub-columns";
+ const makeColumn=(title,items,isPro)=>{
+  const col=document.createElement("section");col.className="maya-sub-column"+(isPro?" maya-sub-pro":"");
+  const h=document.createElement("h3");h.textContent=title;col.appendChild(h);
+  items.forEach(p=>{
+   const b=document.createElement("button");b.type="button";b.className="maya-sub-plan";
+   const label=document.createElement("span");label.textContent=planName(p);
+   const price=document.createElement("strong");price.textContent="₹"+p.amount;
+   const meta=document.createElement("small");meta.textContent=p.days+" "+T("days");
+   b.append(label,price,meta);b.onclick=()=>selectPlan(p);col.appendChild(b);
+  });
+  if(isPro){
+   const demo=document.createElement("div");demo.className="maya-pro-example";
+   const photo=document.createElement("img");photo.src="/static/maya-logo.webp";photo.alt="Profile photo example";
+   const name=document.createElement("div");name.className="maya-pro-name";name.append(document.createTextNode("Imran Mohammad Long Display Name "));
+   const tick=document.createElement("span");tick.className="maya-blue-tick";tick.textContent="✓";
+   const vip=document.createElement("span");vip.className="maya-vip-mini";vip.innerHTML="♛ VIP<small>MAYABANDHAN</small>";
+   name.append(tick,vip);
+   const season=document.createElement("div");season.className="maya-season";season.textContent="🏅 Season Elite · Rank #08";
+   const points=document.createElement("div");points.className="maya-points";points.textContent="✦ 1,250 GOLDEN POINTS";
+   const benefits=document.createElement("p");benefits.className="maya-pro-benefits";benefits.textContent="Blue Verification · VIP Badge · Golden Points · All Normal Benefits";
+   demo.append(photo,name,season,points,benefits);col.appendChild(demo);
+  }
+  return col;
+ };
+ columns.append(makeColumn("Normal Subscription",normal,false));
+ const divider=document.createElement("div");divider.className="maya-sub-divider";divider.setAttribute("aria-hidden","true");columns.appendChild(divider);
+ columns.append(makeColumn("Pro Subscription",pro,true));host.appendChild(columns);
 }
 async function selectPlan(p){
  selectedPlanId=p.id;

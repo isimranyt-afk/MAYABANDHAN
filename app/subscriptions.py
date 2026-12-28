@@ -15,7 +15,12 @@ PLANS = [
     {"id":"two_months","label":"2 Months","days":60,"amount":179},
     {"id":"three_months","label":"3 Months","days":90,"amount":249},
     {"id":"six_months","label":"6 Months","days":180,"amount":399},
-    {"id":"yearly","label":"1 Year","days":365,"amount":499},
+    {"id":"yearly","label":"1 Year","days":365,"amount":499,"tier":"normal"},
+    {"id":"pro_monthly","label":"Pro · 1 Month","days":30,"amount":198,"tier":"pro"},
+    {"id":"pro_two_months","label":"Pro · 2 Months","days":60,"amount":358,"tier":"pro"},
+    {"id":"pro_three_months","label":"Pro · 3 Months","days":90,"amount":498,"tier":"pro"},
+    {"id":"pro_six_months","label":"Pro · 6 Months","days":180,"amount":798,"tier":"pro"},
+    {"id":"pro_yearly","label":"Pro · 1 Year","days":365,"amount":998,"tier":"pro"},
 ]
 PAYEE_NAMES = ("MAYABANDHAN",)
 MAX_UPLOAD = 8 * 1024 * 1024
@@ -141,14 +146,54 @@ def _activate(c, uid, plan_id, days, source, source_id):
     if claim.rowcount != 1:
         existing = c.execute("SELECT expires_at FROM subscriptions WHERE user_id=?", (uid,)).fetchone()
         return float(existing["expires_at"] or 0) if existing else None
-    old = c.execute("SELECT expires_at FROM subscriptions WHERE user_id=?", (uid,)).fetchone()
-    start = max(now, float(old["expires_at"])) if old and float(old["expires_at"] or 0) > now else now
+
+    old = c.execute("SELECT plan_id,started_at,expires_at,source FROM subscriptions WHERE user_id=?", (uid,)).fetchone()
+    old_active = bool(old and float(old["expires_at"] or 0) > now)
+    if str(plan_id).startswith("pro_"):
+        # Preserve the remaining Normal entitlement before switching the active row to Pro.
+        if old_active and not str(old["plan_id"] or "").startswith("pro_"):
+            c.execute("""INSERT INTO subscription_pro_backups(user_id,plan_id,started_at,expires_at,source)
+                VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO NOTHING""",
+                (uid, old["plan_id"], old["started_at"], old["expires_at"], old["source"]))
+        elif not old_active:
+            c.execute("DELETE FROM subscription_pro_backups WHERE user_id=?", (uid,))
+    start = max(now, float(old["expires_at"])) if old_active else now
     expiry = start + int(days) * 86400
     c.execute("""INSERT INTO subscriptions(user_id,plan_id,started_at,expires_at,source)
         VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
         plan_id=excluded.plan_id,started_at=excluded.started_at,expires_at=excluded.expires_at,source=excluded.source""",
         (uid, plan_id, start, expiry, source))
     return expiry
+
+
+def _cancel_pro_subscription(c, uid, now=None):
+    """Cancel Pro and restore any still-valid Normal time that was active before Pro."""
+    stamp = time.time() if now is None else float(now)
+    current = c.execute("SELECT plan_id FROM subscriptions WHERE user_id=?", (uid,)).fetchone()
+    if not current or not str(current["plan_id"] or "").startswith("pro_"):
+        return False
+    backup = c.execute("""SELECT plan_id,started_at,expires_at,source
+        FROM subscription_pro_backups WHERE user_id=?""", (uid,)).fetchone()
+    if backup and float(backup["expires_at"] or 0) > stamp:
+        c.execute("""UPDATE subscriptions SET plan_id=?,started_at=?,expires_at=?,source=?
+            WHERE user_id=?""",
+            (backup["plan_id"], backup["started_at"], backup["expires_at"], backup["source"], uid))
+    else:
+        c.execute("DELETE FROM subscriptions WHERE user_id=?", (uid,))
+    c.execute("DELETE FROM subscription_pro_backups WHERE user_id=?", (uid,))
+    return True
+
+
+def public_subscription_state(c, user_id, now=None):
+    """Return the server-authoritative active tier and expiry for public profile rendering."""
+    stamp = time.time() if now is None else float(now)
+    row = c.execute("SELECT plan_id,started_at,expires_at FROM subscriptions WHERE user_id=?", (str(user_id),)).fetchone()
+    if not row or float(row["expires_at"] or 0) <= stamp:
+        return {"pro_active": False, "pro_expires_at": None, "subscription_tier": "normal"}
+    plan_id = str(row["plan_id"] or "")
+    is_pro = plan_id.startswith("pro_")
+    return {"pro_active": is_pro, "pro_expires_at": float(row["expires_at"]) if is_pro else None,
+            "subscription_tier": "pro" if is_pro else "normal"}
 
 
 def grant_referral_rewards(c, referrer_id, paid_count=None, now=None):
@@ -185,6 +230,9 @@ def init_schema(db):
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_sessions (
         user_id TEXT PRIMARY KEY, last_activity REAL NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS subscriptions (
+        user_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at REAL NOT NULL,
+        expires_at REAL NOT NULL, source TEXT NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS subscription_pro_backups (
         user_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at REAL NOT NULL,
         expires_at REAL NOT NULL, source TEXT NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_payments (
@@ -307,7 +355,12 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
         row = c.execute("SELECT plan_id,started_at,expires_at,source FROM subscriptions WHERE user_id=?", (user_id,)).fetchone()
         c.close()
         active = bool(row and float(row["expires_at"] or 0) > time.time())
-        return {"ok": True, "active": active, "subscription": dict(row) if row else None}
+        plan_id = str(row["plan_id"] or "") if row else ""
+        pro_active = bool(active and plan_id.startswith("pro_"))
+        return {"ok": True, "active": active, "subscription": dict(row) if row else None,
+                "pro_active": pro_active,
+                "tier": "pro" if pro_active else ("normal" if active else "free"),
+                "pro_expires_at": float(row["expires_at"]) if pro_active else None}
 
     @router.post("/api/subscription/upload/{user_id}")
     async def subscription_upload(user_id: str, request: Request,
@@ -693,14 +746,35 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
         if not exists:
             c.close()
             raise HTTPException(404, "UID পাওয়া যায়নি")
+        plan_id = str(request.query_params.get("plan_id") or "monthly")
+        plan = next((item for item in PLANS if item["id"] == plan_id), None)
+        if not plan:
+            c.close()
+            raise HTTPException(422, "Invalid subscription plan")
         grant_id=secrets.token_hex(12)
-        expiry = _activate(c, resolved_user_id, "admin_free_month", 30, "admin", grant_id)
+        expiry = _activate(c, resolved_user_id, plan["id"], plan["days"], "admin", grant_id)
         c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
             VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
-            (resolved_user_id,"subscription","Subscription Activated","Admin has added a free subscription to your account.",time.time(),f"admin-subscription-grant:{grant_id}"))
+            (resolved_user_id,"subscription","Subscription Activated","Admin has added a subscription to your account.",time.time(),f"admin-subscription-grant:{grant_id}"))
         c.commit()
         c.close()
-        return {"ok": True, "expires_at": expiry}
+        return {"ok": True, "plan_id": plan["id"], "expires_at": expiry}
+
+    @router.delete("/api/admin/subscriptions/pro/{user_id}")
+    def admin_cancel_pro_subscription(user_id: str, request: Request):
+        require_admin(request)
+        c = db()
+        resolved_user_id = resolve_admin_user_id(user_id)
+        if not resolved_user_id or not _cancel_pro_subscription(c, resolved_user_id):
+            c.close()
+            raise HTTPException(404, "Active Pro subscription পাওয়া যায়নি")
+        now = time.time()
+        c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+            VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+            (resolved_user_id,"subscription_cancelled","Pro Subscription Cancelled","আপনার Pro Subscription Admin থেকে বাতিল করা হয়েছে।",now,f"admin-pro-cancel:{secrets.token_hex(8)}"))
+        c.commit()
+        c.close()
+        return {"ok": True}
 
     @router.delete("/api/admin/subscriptions/{user_id}")
     def admin_cancel_subscription(user_id: str, request: Request):

@@ -170,6 +170,7 @@ body.admin-open #panel{min-height:100svh}
     <p class="qa-muted">যে সদস্যকে ফ্রি সাবস্ক্রিপশন দিতে চান, তার UID লিখুন। এটি আলাদা ম্যানেজমেন্ট অপশন।</p>
     <label for="subGrantUid">সদস্যের UID</label>
     <div class="qa-actions"><input id="subGrantUid" type="text" maxlength="64" placeholder="User UID"><button id="subGrantSearchButton" type="button">নাম খুঁজুন</button><button id="subGrantButton" type="button">১ মাস ফ্রি দিন</button></div>
+    <div class="qa-actions"><label for="subProPlan">Pro Plan</label><select id="subProPlan"><option value="pro_monthly">Pro · ১ মাস · ₹198</option><option value="pro_two_months">Pro · ২ মাস · ₹358</option><option value="pro_three_months">Pro · ৩ মাস · ₹498</option><option value="pro_six_months">Pro · ৬ মাস · ₹798</option><option value="pro_yearly">Pro · ১ বছর · ₹998</option></select><button id="subProGrantButton" type="button">Pro Subscription দিন</button></div>
     <p class="qa-muted" id="subGrantUser" aria-live="polite"></p>
     <p class="qa-status" id="subGrantStatus" aria-live="polite"></p>
   </section>
@@ -177,7 +178,7 @@ body.admin-open #panel{min-height:100svh}
     <h2>সাবস্ক্রিপশন বাতিল করুন</h2>
     <p class="qa-muted">এখানে UID দিয়ে আলাদাভাবে কোনো সদস্যের Active Subscription বাতিল করতে পারবেন।</p>
     <label for="subCancelUid">সদস্যের UID</label>
-    <div class="qa-actions"><input id="subCancelUid" type="text" maxlength="64" placeholder="User UID"><button id="subCancelSearchButton" type="button">নাম খুঁজুন</button><button id="subCancelButton" type="button">সাবস্ক্রিপশন বাতিল</button></div>
+    <div class="qa-actions"><input id="subCancelUid" type="text" maxlength="64" placeholder="User UID"><button id="subCancelSearchButton" type="button">নাম খুঁজুন</button><button id="subCancelButton" type="button">সাবস্ক্রিপশন বাতিল</button><button id="subCancelProButton" type="button">শুধু Pro Cancel</button></div>
     <p class="qa-muted" id="subCancelUser" aria-live="polite"></p>
     <p class="qa-status" id="subCancelStatus" aria-live="polite"></p>
   </section>
@@ -225,6 +226,14 @@ $('subGrantButton').onclick=async()=>{
  try{await req('/api/admin/subscriptions/grant/'+encodeURIComponent(uid),{method:'POST'});$('subGrantStatus').textContent='১ মাসের Free Subscription চালু হয়েছে।';$('subGrantUid').value='';await loadSubscriptions()}
  catch(e){$('subGrantStatus').textContent=e.message}finally{$('subGrantButton').disabled=false}
 };
+$('subProGrantButton').onclick=async()=>{
+ const uid=$('subGrantUid').value.trim(),plan=$('subProPlan').value,button=$('subProGrantButton');
+ if(!uid){$('subGrantStatus').textContent='UID লিখুন।';return}
+ if(!confirm('এই সদস্যকে নির্বাচিত Pro Subscription দেবেন?'))return;
+ button.disabled=true;$('subGrantStatus').textContent='Pro Subscription চালু হচ্ছে…';
+ try{await req('/api/admin/subscriptions/grant/'+encodeURIComponent(uid)+'?plan_id='+encodeURIComponent(plan),{method:'POST'});$('subGrantStatus').textContent='Pro Subscription চালু হয়েছে।';$('subGrantUid').value='';await loadSubscriptions()}
+ catch(e){$('subGrantStatus').textContent=e.message}finally{button.disabled=false}
+};
 $('subCancelButton').onclick=async()=>{
  const uid=$('subCancelUid').value.trim();if(!uid){$('subCancelStatus').textContent='UID লিখুন।';return}
  if(!confirm('এই UID-এর Active Subscription বাতিল করবেন?'))return;
@@ -232,6 +241,14 @@ $('subCancelButton').onclick=async()=>{
  try{await req('/api/admin/subscriptions/'+encodeURIComponent(uid),{method:'DELETE'});$('subCancelStatus').textContent='সাবস্ক্রিপশন বাতিল হয়েছে।';$('subCancelUid').value='';await loadSubscriptions()}
  catch(e){$('subCancelStatus').textContent=e.message}finally{$('subCancelButton').disabled=false}
 };
+$('subCancelProButton')?.addEventListener('click',async()=>{
+ const uid=$('subCancelUid').value.trim(),button=$('subCancelProButton');
+ if(!uid){$('subCancelStatus').textContent='UID লিখুন।';return}
+ if(!confirm('এই UID-এর Active Pro Subscription বাতিল করবেন?'))return;
+ button.disabled=true;$('subCancelStatus').textContent='Pro Subscription বাতিল হচ্ছে…';
+ try{await req('/api/admin/subscriptions/pro/'+encodeURIComponent(uid),{method:'DELETE'});$('subCancelStatus').textContent='Pro Subscription বাতিল হয়েছে।';$('subCancelUid').value='';await loadSubscriptions()}
+ catch(e){$('subCancelStatus').textContent=e.message}finally{button.disabled=false}
+});
 
 
 async function loadLiveCallConfig(){

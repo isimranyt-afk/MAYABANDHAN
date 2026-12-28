@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from app.database import connect as database_connect, init_postgres, postgres_enabled, create_backup_file
-from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router, subscription_cleanup_loop, grant_referral_rewards
+from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router, subscription_cleanup_loop, grant_referral_rewards, public_subscription_state
 
 BASE=Path(__file__).resolve().parent
 load_dotenv(BASE.parent/'.env')
@@ -832,7 +832,7 @@ async def game_duo_update_state(room_id:str,request:Request):
         for uid,delta in ((me,50),(other,-50)):
             current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
             old=int(current['points'] or 0) if current else 0
-            c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,max(0,old+delta),now))
+            _record_quiz_points(c,uid,month_key,delta,now)
     c.commit();c.close();return {'ok':True,'version':version+1,'turn_user':other,'status':'finished' if terminal else 'playing','winner_id':winner}
 
 def _duo_solguti_geometry():
@@ -1129,7 +1129,7 @@ async def game_duo_move(room_id:str,request:Request):
         for uid,delta in ((me,50),(opponent,-50)):
             current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
             old=int(current['points'] or 0) if current else 0
-            c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,max(0,old+delta),now))
+            _record_quiz_points(c,uid,month_key,delta,now)
         c.execute("UPDATE game_duo_rooms SET state_json=?,version=version+1,status='finished',winner_id=?,finished=?,updated=? WHERE id=? AND version=? AND status='playing'",(json.dumps(new_state,separators=(',',':')),me,now,now,room_id,room['version']))
     else:
         c.execute("UPDATE game_duo_rooms SET state_json=?,version=version+1,turn_user=?,updated=? WHERE id=? AND version=? AND status='playing'",(json.dumps(new_state,separators=(',',':')),next_user,now,room_id,room['version']))
@@ -1199,7 +1199,7 @@ async def game_duo_finish_room(room_id:str,request:Request):
             current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
             old=int(current['points'] or 0) if current else 0
             new=max(0,old+delta)
-            c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,new,now))
+            _record_quiz_points(c,uid,month_key,delta,now)
     c.execute("UPDATE game_duo_rooms SET status='finished',winner_id=?,finished=?,updated=? WHERE id=? AND status='playing'",(winner,now,now,room_id))
     c.commit();c.close()
     return {'ok':True,'winner_id':winner,'your_delta':deltas[me],'opponent_delta':deltas[opponent]}
@@ -4901,7 +4901,9 @@ def get_live_profile(user_id:str,request:Request):
     now=time.time();statuses=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC',(user_id,now)).fetchall()
     quiz_badges=_quiz_profile_badges(c,user_id) if user_id!=OFFICIAL_LIVE_ID else []
     quiz_rank,quiz_points=_quiz_current_rank(c,user_id) if user_id!=OFFICIAL_LIVE_ID else (None,0)
-    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'avatar':avatar_choice,'avatar_url':_public_profile_avatar_url(user_id),'is_friend':friend,'is_favorite':favorite,'friend_count':friend_count,'quiz_badges':quiz_badges,'quiz_rank':quiz_rank,'quiz_points':quiz_points,**referral_badges},'statuses':[dict(s) for s in statuses]}
+    point_buckets=_quiz_point_buckets(c,user_id) if user_id!=OFFICIAL_LIVE_ID else {'normal_points':0,'gold_points':0}
+    pro_state=public_subscription_state(c,user_id) if user_id!=OFFICIAL_LIVE_ID else {'pro_active':False,'pro_expires_at':None,'subscription_tier':'official'}
+    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'avatar':avatar_choice,'avatar_url':_public_profile_avatar_url(user_id),'is_friend':friend,'is_favorite':favorite,'friend_count':friend_count,'quiz_badges':quiz_badges,'quiz_rank':quiz_rank,'quiz_points':quiz_points,**point_buckets,**pro_state,**referral_badges},'statuses':[dict(s) for s in statuses]}
 
 @app.get('/api/live/users')
 def live_users(request:Request):
@@ -5147,7 +5149,9 @@ def _referral_public_badges(c):
     """Return referral-count tier and rolling Top-10 verification for public profiles."""
     rows=c.execute("""SELECT u.id,u.created,COUNT(DISTINCT r.referred_id) AS signup_count,
         SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count,
-        EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified
+        EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified,
+        (SELECT s.plan_id FROM subscriptions s WHERE s.user_id=u.id) AS active_plan_id,
+        (SELECT s.expires_at FROM subscriptions s WHERE s.user_id=u.id) AS subscription_expires_at
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id GROUP BY u.id,u.created""").fetchall()
     ranked=sorted(rows,key=lambda x:(-int(x['signup_count'] or 0),float(x['created'] or 0),str(x['id'])))
@@ -5155,10 +5159,11 @@ def _referral_public_badges(c):
     for rank,row in enumerate(ranked,1):
         count=int(row['signup_count'] or 0)
         admin_verified=bool(row['admin_verified'])
+        pro_active=bool(str(row['active_plan_id'] or '').startswith('pro_') and float(row['subscription_expires_at'] or 0)>time.time())
         result[str(row['id'])]={'membership_tier':_referral_tier(count),
             'referral_rank':rank,
             'referral_verified':bool(count>0 and rank<=10),
-            'admin_verified':admin_verified,
+            'admin_verified':admin_verified,'pro_active':pro_active,
             'referral_count':count,'paid_referrals':int(row['paid_count'] or 0)}
     _ensure_quiz_schema(c,seed_bank=False)
     quiz_rows=c.execute("""SELECT u.id,COALESCE(s.points,0) AS points
@@ -5229,6 +5234,7 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
             'referrals':signup_count,'paid_subscribers':paid,'successful_signups':signup_count,
             'tier':_referral_tier(signup_count),'has_status':bool(row['has_status']),'verified':bool(row['admin_verified'] or (signup_count>0 and i<=10)),
             'admin_verified':bool(row['admin_verified']),'quiz_verified':quiz_flags.get(str(row['id']),False),
+            'pro_active':bool(public_subscription_state(c,row['id'])['pro_active']),
             'avatar':avatar_map.get(str(row['id'])) or _default_user_avatar(row['id']),'avatar_url':_leader_avatar_url(row['id'])})
     own_row=next((row for row in rows if row['id']==user_id),None)
     signup_count=int(own['total'] or 0)
@@ -5237,6 +5243,7 @@ def get_referral_dashboard(user_id:str,request:Request,response:Response):
         'rank':rank,'paid_subscribers':paid_count,'successful_signups':signup_count,
         'tier':own_tier,'verified':bool((own_row and own_row['admin_verified']) or (signup_count>0 and rank and rank<=10)),
         'admin_verified':bool(own_row and own_row['admin_verified']),'referral_verified':bool(signup_count>0 and rank and rank<=10),'quiz_verified':quiz_flags.get(str(user_id),False),
+        'pro_active':bool(public_subscription_state(c,user_id)['pro_active']),
         'avatar':avatar_map.get(str(user_id)) or _default_user_avatar(user_id),'avatar_url':_leader_avatar_url(user_id)}
     thresholds=[0,1,3,5,8,12,15,18,20]
     tier_names=['Starter Member','Light Member','Superstar Member','Silver','Gold','Diamond','Ultra','Premium Ultra','Super Ultra']
@@ -5282,10 +5289,10 @@ def update_profile_avatar_choice(user_id:str,x:UserAvatarChoice,request:Request)
 @app.get('/api/profile/{user_id}')
 def get_profile(user_id:str,request:Request):
     require_user(request,user_id)
-    c=db(); row=c.execute('SELECT u.name,u.about,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); referral_badges=_referral_public_badges(c).get(str(user_id),{}); avatar_choice=_user_avatar_map(c).get(str(user_id),''); quiz_badges=_quiz_profile_badges(c,user_id); quiz_rank,quiz_points=_quiz_current_rank(c,user_id); c.close()
+    c=db(); row=c.execute('SELECT u.name,u.about,a.phone,a.email FROM users u LEFT JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone(); public_uid=_public_uid_map(c).get(user_id); referral_badges=_referral_public_badges(c).get(str(user_id),{}); avatar_choice=_user_avatar_map(c).get(str(user_id),''); quiz_badges=_quiz_profile_badges(c,user_id); quiz_rank,quiz_points=_quiz_current_rank(c,user_id); point_buckets=_quiz_point_buckets(c,user_id); c.close()
     if not row: raise HTTPException(404,'Profile not found')
     avatar_url=_public_profile_avatar_url(user_id)
-    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '',**referral_badges,'avatar':avatar_choice,'avatar_url':avatar_url,'quiz_badges':quiz_badges,'quiz_rank':quiz_rank,'quiz_points':quiz_points}
+    return {'name':row['name'] or 'বন্ধু','about':row['about'] or '','user_id':user_id,'public_uid':public_uid,'phone':row['phone'] or '', 'email':row['email'] or '',**referral_badges,'avatar':avatar_choice,'avatar_url':avatar_url,'quiz_badges':quiz_badges,'quiz_rank':quiz_rank,'quiz_points':quiz_points,**point_buckets}
 
 @app.get('/api/public/profile/{user_id}/avatar')
 def get_public_profile_avatar(user_id:str,request:Request):
@@ -7936,6 +7943,54 @@ def _quiz_lock_user_daily_answers(c,user_id,day_start):
         c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
 
 
+def _record_quiz_points(c,user_id,month_key,delta,now):
+    """Keep monthly leaderboard totals plus persistent Pro-earned/non-Pro point buckets."""
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_monthly_point_buckets(
+        user_id TEXT NOT NULL, month_key TEXT NOT NULL,
+        normal_points INTEGER NOT NULL DEFAULT 0, gold_points INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY(user_id,month_key))""")
+    # Pre-feature points remain normal/black; only points earned while Pro is active become gold.
+    c.execute("""INSERT INTO quiz_monthly_point_buckets(user_id,month_key,normal_points,gold_points)
+        SELECT user_id,month_key,points,0 FROM quiz_monthly_scores
+        WHERE user_id=? AND month_key=? ON CONFLICT(user_id,month_key) DO NOTHING""",(user_id,month_key))
+    row=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+    old=int(row['points'] or 0) if row else 0
+    new=max(0,old+int(delta or 0))
+    applied=new-old
+    bucket=c.execute("SELECT normal_points,gold_points FROM quiz_monthly_point_buckets WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+    normal=int(bucket['normal_points'] or 0) if bucket else 0
+    gold=int(bucket['gold_points'] or 0) if bucket else 0
+    if applied>0:
+        if public_subscription_state(c,user_id,now).get('pro_active'): gold+=applied
+        else: normal+=applied
+    elif applied<0:
+        deduction=-applied
+        from_normal=min(normal,deduction);normal-=from_normal;deduction-=from_normal
+        gold=max(0,gold-deduction)
+    c.execute("""INSERT INTO quiz_monthly_point_buckets(user_id,month_key,normal_points,gold_points)
+        VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET
+        normal_points=excluded.normal_points,gold_points=excluded.gold_points""",
+        (user_id,month_key,normal,gold))
+    c.execute("""INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated)
+        VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET
+        points=excluded.points,updated=excluded.updated""",(user_id,month_key,new,now))
+    return new,normal,gold
+
+
+def _quiz_point_buckets(c,user_id,month_key=None):
+    key=month_key or _quiz_month_key()
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_monthly_point_buckets(
+        user_id TEXT NOT NULL, month_key TEXT NOT NULL,
+        normal_points INTEGER NOT NULL DEFAULT 0, gold_points INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY(user_id,month_key))""")
+    c.execute("""INSERT INTO quiz_monthly_point_buckets(user_id,month_key,normal_points,gold_points)
+        SELECT user_id,month_key,points,0 FROM quiz_monthly_scores
+        WHERE user_id=? AND month_key=? ON CONFLICT(user_id,month_key) DO NOTHING""",(user_id,key))
+    row=c.execute("SELECT normal_points,gold_points FROM quiz_monthly_point_buckets WHERE user_id=? AND month_key=?",(user_id,key)).fetchone()
+    return {'normal_points':int(row['normal_points'] or 0) if row else 0,
+            'gold_points':int(row['gold_points'] or 0) if row else 0}
+
+
 def _quiz_public_rankings(c):
     rows=c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
       EXISTS(SELECT 1 FROM user_statuses st WHERE st.user_id=u.id AND st.expires>?) AS has_status,
@@ -8038,7 +8093,7 @@ async def submit_quiz_answer(user_id:str,request:Request):
     if inserted.rowcount != 1:
         c.close()
         raise HTTPException(409,'You have already answered this question.')
-    c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated',(user_id,_quiz_month_key(now),5 if correct else 0,now))
+    _record_quiz_points(c,user_id,_quiz_month_key(now),5 if correct else 0,now)
     c.commit();score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
     correct_answer=options[int(row['correct_index'])]
     c.close()
@@ -8142,8 +8197,7 @@ async def submit_quiz_category_answer(user_id:str,category:str,request:Request):
         (user_id,category,current,qid,choice,int(choice==int(row['correct_index'])),time.time()))
     if inserted.rowcount!=1: c.close(); raise HTTPException(409,'You have already answered this question.')
     correct=choice==int(row['correct_index']); now=time.time(); month_key=_quiz_month_key(now)
-    c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated',
-        (user_id,month_key,5 if correct else 0,now))
+    _record_quiz_points(c,user_id,month_key,5 if correct else 0,now)
     score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,month_key)).fetchone()
     options=json.loads(row[{'bn':'options_bn','hi':'options_hi','en':'options_en'}.get(payload.get('language','en'),'options_en')])
     c.commit();c.close()
@@ -8189,8 +8243,7 @@ async def claim_quiz_activity(user_id:str,request:Request):
         score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,month_key)).fetchone()
         c.close()
         return {'ok':True,'already_claimed':True,'awarded_points':0,'points':int(score['points'] or 0) if score else 0,'day_key':day_key}
-    c.execute("""INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,5,?)
-        ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+5,updated=excluded.updated""",(user_id,month_key,now))
+    _record_quiz_points(c,user_id,month_key,5,now)
     score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,month_key)).fetchone()
     c.commit();points=int(score['points'] or 0)
     c.close()
@@ -8347,8 +8400,7 @@ async def play_quick_fair_game(user_id:str,request:Request):
         c.close()
         raise HTTPException(409,'Game result already submitted')
     if awarded:
-        c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",
-                  (user_id,month_key,awarded,now))
+        _record_quiz_points(c,user_id,month_key,awarded,now)
     c.commit()
     c.close()
     return payload
@@ -8473,8 +8525,7 @@ async def play_fair_mini_game(user_id:str,request:Request):
     if claimed.rowcount!=1:
         c.rollback();c.close();raise HTTPException(409,'Game result already submitted')
     if awarded:
-        c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",
-                  (user_id,month_key,awarded,now))
+        _record_quiz_points(c,user_id,month_key,awarded,now)
     c.commit()
     result.update({'ok':True,'result':dict(result),'awarded_points':awarded,'points':new_total})
     c.close()
@@ -8551,7 +8602,7 @@ async def finish_redblack_game(user_id:str,request:Request):
         (now,'win' if won else 'loss',delta,match_id,user_id))
     if claimed.rowcount!=1:
         c.rollback();c.close();raise HTTPException(409,'Game result already submitted')
-    c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",(user_id,month_key,delta,now))
+    _record_quiz_points(c,user_id,month_key,delta,now)
     score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
     c.commit();points=int(score['points'] or 0);c.close()
     return {'ok':True,'correct_rounds':int(rounds['wins'] or 0),'awarded_points':delta,'points':points,'result':'win' if won else 'loss'}
@@ -8609,7 +8660,7 @@ async def finish_ringtoss_game(user_id:str,request:Request):
     claimed=c.execute("UPDATE maya_game_matches SET status='finished',finished=?,result=?,points_delta=? WHERE match_id=? AND user_id=? AND status='active'",(now,'win' if hits>=3 else 'loss',delta,match_id,user_id))
     if claimed.rowcount!=1:
         c.rollback();c.close();raise HTTPException(409,'Game result already submitted')
-    c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",(user_id,month_key,delta,now))
+    _record_quiz_points(c,user_id,month_key,delta,now)
     score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
     c.commit();points=int(score['points'] or 0);c.close()
     return {'ok':True,'hits':hits,'hit_points':hit_points,'awarded_points':delta,'points':points,'result':'win' if hits>=3 else 'loss'}
@@ -8649,7 +8700,7 @@ async def finish_maya_game(user_id:str,request:Request):
         points=int(score['points'] or 0) if score else 0
         c.commit();c.close()
         return {'ok':True,'already_settled':True,'awarded_points':int(row['points_delta'] or 0),'points':points}
-    c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",(user_id,month_key,delta,now))
+    _record_quiz_points(c,user_id,month_key,delta,now)
     score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
     c.commit();points=int(score['points'] or 0);c.close()
     return {'ok':True,'awarded_points':delta,'points':points,'result':result}
@@ -8667,9 +8718,22 @@ def get_quiz_leaderboard(user_id:str,request:Request):
             p=folder/(key+'.'+ext)
             if p.is_file():return f"/api/public/profile/{uid}/avatar?v={p.stat().st_mtime_ns}"
         return ''
-    board=[{'user_id':r['id'],'rank':i+1,'name':r['name'] or 'বন্ধু','points':int(r['points'] or 0),'has_status':bool(r['has_status']),'admin_verified':ref_badges.get(str(r['id']),{}).get('admin_verified',False),'quiz_verified':verified.get(str(r['id']),False),'referral_verified':ref_badges.get(str(r['id']),{}).get('referral_verified',False),'membership_tier':ref_badges.get(str(r['id']),{}).get('membership_tier','Starter Member'),'avatar':avatars.get(str(r['id'])) or _default_user_avatar(r['id']),'avatar_url':avatar_url(r['id'])} for i,r in enumerate(rows[:200])]
+    board=[]
+    for i,r in enumerate(rows[:200]):
+        buckets=_quiz_point_buckets(c,r['id'])
+        board.append({'user_id':r['id'],'rank':i+1,'name':r['name'] or 'বন্ধু','points':int(r['points'] or 0),
+            'normal_points':buckets['normal_points'],'gold_points':buckets['gold_points'],'has_status':bool(r['has_status']),
+            'admin_verified':ref_badges.get(str(r['id']),{}).get('admin_verified',False),
+            'quiz_verified':verified.get(str(r['id']),False),'referral_verified':ref_badges.get(str(r['id']),{}).get('referral_verified',False),
+            'membership_tier':ref_badges.get(str(r['id']),{}).get('membership_tier','Starter Member'),
+            'pro_active':bool(ref_badges.get(str(r['id']),{}).get('pro_active',False)),
+            'avatar':avatars.get(str(r['id'])) or _default_user_avatar(r['id']),'avatar_url':avatar_url(r['id'])})
     own=next((r for r in rows if str(r['id'])==user_id),None)
-    me={'rank':rank,'points':int(own['points'] or 0) if own else 0,'admin_verified':ref_badges.get(user_id,{}).get('admin_verified',False),'quiz_verified':verified.get(user_id,False),'referral_verified':ref_badges.get(user_id,{}).get('referral_verified',False)}
+    own_buckets=_quiz_point_buckets(c,user_id)
+    me={'rank':rank,'points':int(own['points'] or 0) if own else 0,
+        'normal_points':own_buckets['normal_points'],'gold_points':own_buckets['gold_points'],
+        'admin_verified':ref_badges.get(user_id,{}).get('admin_verified',False),
+        'quiz_verified':verified.get(user_id,False),'referral_verified':ref_badges.get(user_id,{}).get('referral_verified',False)}
     c.close();return {'ok':True,'me':me,'leaderboard':board}
 
 _seen_route_keys = set()
