@@ -92,5 +92,16 @@ def test_quick_fair_games_render_full_body_host_table_and_three_cages():
     assert "options.map((option,index)" in helper
     assert "fair-human-shuffle" in js
     assert "fair-human-reveal" in js
-    assert "fair-human-stage.css?v=1" in page
+    assert "fair-human-stage.css?v=2" in page
     assert "human-wave" in css and "cage-intro-shuffle" in css
+
+ 
+def test_each_fair_game_has_a_distinct_host_persona_and_costume():
+    js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    css = (ROOT / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
+    helper = js[js.index("function quickSceneMarkup("):js.index("function fairMiniGame()")]
+    assert "const personas={" in helper
+    assert helper.count("fairnew") >= 30
+    assert "fair-human-costume-prop" in helper
+    assert "--host-shirt:" in helper and "--host-pants:" in helper
+    assert "var(--host-shirt)" in css and "var(--host-pants)" in css
