@@ -379,14 +379,23 @@ function fairMiniGame(){
     const stage=$('#fairCharacterStage'),buttons=$all('#mayaGameBody [data-fair-choice]');
     const picked=Number(pick),winner=Number(d.winning_choice);
     buttons[picked]?.classList.add('quick-choice-picked');
-    if(stage){stage.classList.remove('fair-human-ready');stage.classList.add('fair-human-place');}
-    statusBox.textContent=lang==='en'?'Choice locked. The host is opening the cages…':lang==='hi'?'चुनाव तय है। किरदार पिंजरे खोल रहा है…':'পছন্দ লক হয়েছে। ক্যারেক্টারটি এবার খাঁচা খুলছে…';
+    if(stage){
+     stage.classList.remove('fair-human-ready');
+     const held=stage.querySelector('.fair-human-held-item'),target=buttons[winner];
+     if(held&&target){
+      const token=document.createElement('span');token.className='fair-hidden-object';token.textContent=held.textContent;
+      target.append(token);held.classList.add('fair-human-transfer');await wait(720);held.hidden=true;
+     }
+     stage.classList.add('fair-human-place');
+    }
+    statusBox.textContent=lang==='en'?'The host hides the object, then shuffles all three cages…':lang==='hi'?'किरदार वस्तु छिपाकर तीनों पिंजरों को मिला रहा है…':'ক্যারেক্টার জিনিসটি লুকিয়ে তিনটি খাঁচা অদলবদল করছে…';
     await wait(650);
     if(stage){stage.classList.remove('fair-human-place');stage.classList.add('fair-human-shuffle');}
-    await wait(1150);
+    await wait(1250);
     if(stage){stage.classList.remove('fair-human-shuffle');stage.classList.add('fair-human-reveal');}
-    buttons[winner]?.classList.add('quick-choice-reveal');
-    await wait(900);
+    buttons[winner]?.classList.add('quick-choice-reveal','fair-cage-open');
+    buttons[winner]?.querySelector('.fair-hidden-object')?.classList.add('fair-object-reveal');
+    await wait(1000);
    }
    const scene=$('#mayaGameBody');scene.classList.add('fair-playing-'+gameKey);
    if(gameKey==='fairring'){const icon=$('#mayaGameBody .fair-hero-icon');if(icon){icon.classList.add('ring-throwing');icon.textContent='🪃';await wait(850);icon.textContent=d.caught?'🎯':'💨';icon.classList.add(d.caught?'scene-success':'scene-miss')}}
