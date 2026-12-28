@@ -78,3 +78,19 @@ def test_quick_scene_markup_does_not_depend_on_fairminigame_local_helpers():
     assert "picks(" not in helper
     assert "options.map((option,index)" in helper
     assert "data-fair-choice=" in helper
+
+
+def test_quick_fair_games_render_full_body_host_table_and_three_cages():
+    js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    page = (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8")
+    css = (ROOT / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
+    helper = js[js.index("function quickSceneMarkup("):js.index("function fairMiniGame()")]
+    assert "fair-human-body" in helper
+    assert "viewBox=\"0 0 220 360\"" in helper
+    assert "fair-human-table" in helper
+    assert "fair-human-cage" in helper
+    assert "options.map((option,index)" in helper
+    assert "fair-human-shuffle" in js
+    assert "fair-human-reveal" in js
+    assert "fair-human-stage.css?v=1" in page
+    assert "human-wave" in css and "cage-intro-shuffle" in css
