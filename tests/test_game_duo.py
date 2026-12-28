@@ -270,6 +270,17 @@ def test_carrom_striker_foul_returns_one_coin_pocketed_in_same_shot():
     assert updated["coins"][0] == {"x": 180.0, "y": 180.0, "c": "white"}
 
 
+
+def test_chess_duo_client_shows_correct_finished_result_on_reconnect():
+    source = (Path(__file__).resolve().parents[1] / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    start = source.index("async function openDuoChess(")
+    client = source[start:]
+    assert "initial.status==='playing'||initial.status==='finished'" in client
+    assert "initial.winner_id===me?'🏆 আপনি জিতেছেন!':'বন্ধু জিতেছেন।'" in client
+    assert "latest.winner_id===me?'🏆 আপনি জিতেছেন!':'বন্ধু জিতেছেন।'" in client
+    assert ":'গেম ড্র হয়েছে।'" in client
+
+
 def test_solguti_duo_client_coordinates_match_server_geometry():
     source = (Path(__file__).resolve().parents[1] / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
     start = source.index("async function openDuoSolguti(")
