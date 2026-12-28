@@ -375,7 +375,7 @@ def test_natural_conversation_has_selected_language_and_varied_turns():
 
 
 # Regression coverage for the noon-baseline SOLO scoring rules.
-def test_solo_win_and_loss_settle_fifty_elite_points_and_archery_is_allowed():
+def test_solo_win_and_loss_settle_fifty_elite_points_and_archery_is_removed():
     from app.main import db, _quiz_month_key, _ensure_quiz_schema
     uid = "ci_solo_legacy_score_user"
     month = _quiz_month_key()
@@ -391,8 +391,6 @@ def test_solo_win_and_loss_settle_fifty_elite_points_and_archery_is_allowed():
     for match_id, game, claimed_result, expected_delta in (
         ("ci-solo-win", "ludo", "win", 50),
         ("ci-solo-loss", "ludo", "loss", -50),
-        ("ci-archery-win", "archery", "win", 50),
-        ("ci-archery-loss", "archery", "loss", -50),
     ):
         started = client.post(f"/api/quiz/{uid}/game/start", json={"match_id": match_id, "game": game})
         assert started.status_code == 200
@@ -400,6 +398,9 @@ def test_solo_win_and_loss_settle_fifty_elite_points_and_archery_is_allowed():
         assert settled.status_code == 200
         assert settled.json()["awarded_points"] == expected_delta
         assert settled.json()["result"] == claimed_result
+
+    rejected = client.post(f"/api/quiz/{uid}/game/start", json={"match_id": "ci-archery-removed", "game": "archery"})
+    assert rejected.status_code == 400
 
     c = db()
     points = c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?", (uid, month)).fetchone()["points"]

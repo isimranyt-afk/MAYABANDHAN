@@ -8204,7 +8204,7 @@ async def start_maya_game(user_id:str,request:Request):
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game session')
     match_id=str(x.get('match_id',''))[:80];game=str(x.get('game',''))
-    if not match_id or game not in ('ludo','solguti','chess','snakes','carrom','archery'):
+    if not match_id or game not in ('ludo','solguti','chess','snakes','carrom'):
         raise HTTPException(400,'Invalid game')
     c=db();_ensure_quiz_schema(c,seed_bank=False)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
