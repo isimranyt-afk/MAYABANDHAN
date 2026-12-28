@@ -81,14 +81,14 @@ function startSoloClock(){
  const seconds=gameKey==='solguti'?30:10;
  const statusEl=$('#mayaGameStatus');if(!statusEl)return;
  const timer=document.createElement('div');timer.id='mayaTurnClock';timer.className='maya-game-status';timer.setAttribute('aria-live','polite');statusEl.insertAdjacentElement('afterend',timer);
- let timedSide='';
+ let timedSide='',timedStatus='';
  const turnSide=()=>{const v=(statusEl.textContent||'').toLowerCase();
   if(/your (first )?move|your turn|your move|you play first|you rolled|great capture|capture again|roll again|you pocketed/.test(v))return 'you';
   if(/computer|opponent|bot/.test(v))return 'computer';
   return '';
  };
- const tick=()=>{if(!active||settled){stopSoloClock();return}const side=turnSide();if(!side){timedSide='';timer.textContent='';return}
-  if(side!==timedSide){timedSide=side;soloDeadline=Date.now()+seconds*1000}
+ const tick=()=>{if(!active||settled){stopSoloClock();return}const raw=statusEl.textContent||'',side=turnSide();if(!side){timedSide='';timedStatus='';timer.textContent='';return}
+  if(side!==timedSide||raw!==timedStatus){timedSide=side;timedStatus=raw;soloDeadline=Date.now()+seconds*1000}
   const left=Math.max(0,Math.ceil((soloDeadline-Date.now())/1000));timer.textContent=(side==='you'?'⏱️ Your turn: ':'⏱️ Computer turn: ')+left+'s';
   if(left<=0){stopSoloClock();if(side==='you'){status('সময় শেষ! Computer wins.');sfx('lose');finish('loss')}else{status('Computer সময়মতো চাল দিতে পারেনি! You win.');sfx('win');finish('win')}}
  };
