@@ -231,7 +231,7 @@ def test_duo_ludo_capture_safe_squares_and_invalid_state():
     safe_state = {"positions": [7, 34], "six_run": [0, 0]}
     updated, captured, won, extra = _duo_ludo_roll(safe_state, 0, 1)
     assert not captured
-    assert updated["positions"] == [8, 0]
+    assert updated["positions"] == [8, 34]
 
     import pytest
     with pytest.raises(ValueError):
@@ -253,7 +253,7 @@ def test_duo_ludo_entry_movement_capture_and_exact_finish():
 
 
 def test_duo_ludo_capture_extra_turn_and_three_sixes_skip():
-    state, captured, won, extra = _duo_ludo_roll({"positions": [5, 31], "six_run": [0, 0]}, 0, 1)
+    state, captured, won, extra = _duo_ludo_roll({"positions": [5, 32], "six_run": [0, 0]}, 0, 1)
     assert captured and extra and state["positions"][1] == -1
     assert not won
 
