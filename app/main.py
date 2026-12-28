@@ -603,6 +603,15 @@ def game_duo_incoming(request:Request):
       JOIN users u ON u.id=i.sender_id WHERE i.receiver_id=? AND i.status='pending' AND i.created>? ORDER BY i.created DESC""",(me,time.time()-300)).fetchall()
     c.close();return {'invites':[dict(r) for r in rows]}
 
+def _game_duo_timeout_expired(room, now=None):
+    """Return whether the active player's authoritative DUO turn deadline has elapsed."""
+    if not room or room['status']!='playing':
+        return False
+    limit=_game_duo_turn_seconds(room['game'])
+    current=time.time() if now is None else now
+    return bool(limit and current-float(room['updated'] or current)>=limit)
+
+
 def _settle_duo_timeout(room_id):
     now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c)
     if postgres_enabled():
@@ -614,7 +623,7 @@ def _settle_duo_timeout(room_id):
     if not room or room['status']!='playing':
         c.commit();c.close();return None
     limit=_game_duo_turn_seconds(room['game'])
-    if not limit or now-float(room['updated'] or now)<limit:
+    if not _game_duo_timeout_expired(room, now):
         c.commit();c.close();return None
     loser=room['turn_user'] or room['player_one']
     winner=room['player_two'] if loser==room['player_one'] else room['player_one']
@@ -999,6 +1008,19 @@ async def game_duo_finish_room(room_id:str,request:Request):
         winner=room['winner_id'];c.close()
         return {'ok':True,'already_settled':True,'winner_id':winner}
     if room['status']!='playing': c.rollback();c.close();raise HTTPException(409,'গেম শুরু হয়নি')
+    # A late abandon/draw claim must not override the winner already determined
+    # by the server-side turn deadline.
+    if _game_duo_timeout_expired(room, now):
+        c.rollback();c.close()
+        settled=_settle_duo_timeout(room_id)
+        if settled:
+            return {'ok':True,'already_settled':True,'winner_id':settled['winner_id'],'timeout':True}
+        check=db()
+        current=check.execute('SELECT status,winner_id FROM game_duo_rooms WHERE id=?',(room_id,)).fetchone()
+        check.close()
+        if current and current['status']=='finished':
+            return {'ok':True,'already_settled':True,'winner_id':current['winner_id'],'timeout':True}
+        raise HTTPException(409,'চালের সময় শেষ; ফলাফল আপডেট করুন')
     if room['game']!='chess' and result!='abandon':
         c.rollback();c.close();raise HTTPException(409,'এই গেমের DUO ফলাফল যাচাই ব্যবস্থা এখনো প্রস্তুত নয়')
     opponent=room['player_two'] if me==room['player_one'] else room['player_one']
