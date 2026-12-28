@@ -15,7 +15,12 @@ PLANS = [
     {"id":"two_months","label":"2 Months","days":60,"amount":179},
     {"id":"three_months","label":"3 Months","days":90,"amount":249},
     {"id":"six_months","label":"6 Months","days":180,"amount":399},
-    {"id":"yearly","label":"1 Year","days":365,"amount":499},
+    {"id":"yearly","label":"1 Year","days":365,"amount":499,"tier":"normal"},
+    {"id":"pro_monthly","label":"Pro · 1 Month","days":30,"amount":198,"tier":"pro"},
+    {"id":"pro_two_months","label":"Pro · 2 Months","days":60,"amount":358,"tier":"pro"},
+    {"id":"pro_three_months","label":"Pro · 3 Months","days":90,"amount":498,"tier":"pro"},
+    {"id":"pro_six_months","label":"Pro · 6 Months","days":180,"amount":798,"tier":"pro"},
+    {"id":"pro_yearly","label":"Pro · 1 Year","days":365,"amount":998,"tier":"pro"},
 ]
 PAYEE_NAMES = ("MAYABANDHAN",)
 MAX_UPLOAD = 8 * 1024 * 1024
