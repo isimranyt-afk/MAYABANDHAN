@@ -12,7 +12,7 @@ const T=k=>I18N[LANG()][k]||I18N.en[k]||k;
 const PLAN_NAMES={
 bn:{monthly:"১ মাস",two_months:"২ মাস",three_months:"৩ মাস",six_months:"৬ মাস",yearly:"১ বছর",pro_monthly:"Pro · ১ মাস",pro_two_months:"Pro · ২ মাস",pro_three_months:"Pro · ৩ মাস",pro_six_months:"Pro · ৬ মাস",pro_yearly:"Pro · ১ বছর"},
 hi:{monthly:"1 महीना",two_months:"2 महीने",three_months:"3 महीने",six_months:"6 महीने",yearly:"1 साल",pro_monthly:"Pro · 1 महीना",pro_two_months:"Pro · 2 महीने",pro_three_months:"Pro · 3 महीने",pro_six_months:"Pro · 6 महीने",pro_yearly:"Pro · 1 साल"},
-en:{monthly:"1 Month",two_months:"2 Months",three_months:"3 Months",six_months:"6 Months",yearly:"1 Year",pro_monthly:"Pro · 1 Month",pro_two_months:"Pro · 2 Months",pro_three_months:"Pro · 3 Months",pro_six_months:"Pro · 1 Year",pro_yearly:"Pro · 1 Year"}};
+en:{monthly:"1 Month",two_months:"2 Months",three_months:"3 Months",six_months:"6 Months",yearly:"1 Year",pro_monthly:"Pro · 1 Month",pro_two_months:"Pro · 2 Months",pro_three_months:"Pro · 3 Months",pro_six_months:"Pro · 6 Months",pro_yearly:"Pro · 1 Year"}};
 const planName=p=>PLAN_NAMES[LANG()][p.id]||p.label;
 const API_ERRORS={
 "শুধু পেমেন্টের ছবি আপলোড করুন":["শুধু পেমেন্টের ছবি আপলোড করুন","केवल भुगतान की तस्वीर अपलोड करें","Upload a payment image only"],
