@@ -832,7 +832,7 @@ async def game_duo_update_state(room_id:str,request:Request):
         for uid,delta in ((me,50),(other,-50)):
             current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
             old=int(current['points'] or 0) if current else 0
-            c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,max(0,old+delta),now))
+            _record_quiz_points(c,uid,month_key,delta,now)
     c.commit();c.close();return {'ok':True,'version':version+1,'turn_user':other,'status':'finished' if terminal else 'playing','winner_id':winner}
 
 def _duo_solguti_geometry():
@@ -1129,7 +1129,7 @@ async def game_duo_move(room_id:str,request:Request):
         for uid,delta in ((me,50),(opponent,-50)):
             current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
             old=int(current['points'] or 0) if current else 0
-            c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,max(0,old+delta),now))
+            _record_quiz_points(c,uid,month_key,delta,now)
         c.execute("UPDATE game_duo_rooms SET state_json=?,version=version+1,status='finished',winner_id=?,finished=?,updated=? WHERE id=? AND version=? AND status='playing'",(json.dumps(new_state,separators=(',',':')),me,now,now,room_id,room['version']))
     else:
         c.execute("UPDATE game_duo_rooms SET state_json=?,version=version+1,turn_user=?,updated=? WHERE id=? AND version=? AND status='playing'",(json.dumps(new_state,separators=(',',':')),next_user,now,room_id,room['version']))
@@ -1199,7 +1199,7 @@ async def game_duo_finish_room(room_id:str,request:Request):
             current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
             old=int(current['points'] or 0) if current else 0
             new=max(0,old+delta)
-            c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,new,now))
+            _record_quiz_points(c,uid,month_key,delta,now)
     c.execute("UPDATE game_duo_rooms SET status='finished',winner_id=?,finished=?,updated=? WHERE id=? AND status='playing'",(winner,now,now,room_id))
     c.commit();c.close()
     return {'ok':True,'winner_id':winner,'your_delta':deltas[me],'opponent_delta':deltas[opponent]}
@@ -7942,6 +7942,54 @@ def _quiz_lock_user_daily_answers(c,user_id,day_start):
         c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
 
 
+def _record_quiz_points(c,user_id,month_key,delta,now):
+    """Keep monthly leaderboard totals plus persistent Pro-earned/non-Pro point buckets."""
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_monthly_point_buckets(
+        user_id TEXT NOT NULL, month_key TEXT NOT NULL,
+        normal_points INTEGER NOT NULL DEFAULT 0, gold_points INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY(user_id,month_key))""")
+    # Pre-feature points remain normal/black; only points earned while Pro is active become gold.
+    c.execute("""INSERT INTO quiz_monthly_point_buckets(user_id,month_key,normal_points,gold_points)
+        SELECT user_id,month_key,points,0 FROM quiz_monthly_scores
+        WHERE 1=1 ON CONFLICT(user_id,month_key) DO NOTHING""")
+    row=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+    old=int(row['points'] or 0) if row else 0
+    new=max(0,old+int(delta or 0))
+    applied=new-old
+    bucket=c.execute("SELECT normal_points,gold_points FROM quiz_monthly_point_buckets WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+    normal=int(bucket['normal_points'] or 0) if bucket else 0
+    gold=int(bucket['gold_points'] or 0) if bucket else 0
+    if applied>0:
+        if public_subscription_state(c,user_id,now).get('pro_active'): gold+=applied
+        else: normal+=applied
+    elif applied<0:
+        deduction=-applied
+        from_normal=min(normal,deduction);normal-=from_normal;deduction-=from_normal
+        gold=max(0,gold-deduction)
+    c.execute("""INSERT INTO quiz_monthly_point_buckets(user_id,month_key,normal_points,gold_points)
+        VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET
+        normal_points=excluded.normal_points,gold_points=excluded.gold_points""",
+        (user_id,month_key,normal,gold))
+    c.execute("""INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated)
+        VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET
+        points=excluded.points,updated=excluded.updated""",(user_id,month_key,new,now))
+    return new,normal,gold
+
+
+def _quiz_point_buckets(c,user_id,month_key=None):
+    key=month_key or _quiz_month_key()
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_monthly_point_buckets(
+        user_id TEXT NOT NULL, month_key TEXT NOT NULL,
+        normal_points INTEGER NOT NULL DEFAULT 0, gold_points INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY(user_id,month_key))""")
+    c.execute("""INSERT INTO quiz_monthly_point_buckets(user_id,month_key,normal_points,gold_points)
+        SELECT user_id,month_key,points,0 FROM quiz_monthly_scores
+        WHERE 1=1 ON CONFLICT(user_id,month_key) DO NOTHING""")
+    row=c.execute("SELECT normal_points,gold_points FROM quiz_monthly_point_buckets WHERE user_id=? AND month_key=?",(user_id,key)).fetchone()
+    return {'normal_points':int(row['normal_points'] or 0) if row else 0,
+            'gold_points':int(row['gold_points'] or 0) if row else 0}
+
+
 def _quiz_public_rankings(c):
     rows=c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
       EXISTS(SELECT 1 FROM user_statuses st WHERE st.user_id=u.id AND st.expires>?) AS has_status,
@@ -8044,7 +8092,7 @@ async def submit_quiz_answer(user_id:str,request:Request):
     if inserted.rowcount != 1:
         c.close()
         raise HTTPException(409,'You have already answered this question.')
-    c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated',(user_id,_quiz_month_key(now),5 if correct else 0,now))
+    _record_quiz_points(c,user_id,_quiz_month_key(now),5 if correct else 0,now)
     c.commit();score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
     correct_answer=options[int(row['correct_index'])]
     c.close()
@@ -8148,8 +8196,7 @@ async def submit_quiz_category_answer(user_id:str,category:str,request:Request):
         (user_id,category,current,qid,choice,int(choice==int(row['correct_index'])),time.time()))
     if inserted.rowcount!=1: c.close(); raise HTTPException(409,'You have already answered this question.')
     correct=choice==int(row['correct_index']); now=time.time(); month_key=_quiz_month_key(now)
-    c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated',
-        (user_id,month_key,5 if correct else 0,now))
+    _record_quiz_points(c,user_id,month_key,5 if correct else 0,now)
     score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,month_key)).fetchone()
     options=json.loads(row[{'bn':'options_bn','hi':'options_hi','en':'options_en'}.get(payload.get('language','en'),'options_en')])
     c.commit();c.close()
@@ -8195,8 +8242,7 @@ async def claim_quiz_activity(user_id:str,request:Request):
         score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,month_key)).fetchone()
         c.close()
         return {'ok':True,'already_claimed':True,'awarded_points':0,'points':int(score['points'] or 0) if score else 0,'day_key':day_key}
-    c.execute("""INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,5,?)
-        ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+5,updated=excluded.updated""",(user_id,month_key,now))
+    _record_quiz_points(c,user_id,month_key,5,now)
     score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,month_key)).fetchone()
     c.commit();points=int(score['points'] or 0)
     c.close()
@@ -8353,8 +8399,7 @@ async def play_quick_fair_game(user_id:str,request:Request):
         c.close()
         raise HTTPException(409,'Game result already submitted')
     if awarded:
-        c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",
-                  (user_id,month_key,awarded,now))
+        _record_quiz_points(c,user_id,month_key,awarded,now)
     c.commit()
     c.close()
     return payload
@@ -8479,8 +8524,7 @@ async def play_fair_mini_game(user_id:str,request:Request):
     if claimed.rowcount!=1:
         c.rollback();c.close();raise HTTPException(409,'Game result already submitted')
     if awarded:
-        c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",
-                  (user_id,month_key,awarded,now))
+        _record_quiz_points(c,user_id,month_key,awarded,now)
     c.commit()
     result.update({'ok':True,'result':dict(result),'awarded_points':awarded,'points':new_total})
     c.close()
@@ -8557,7 +8601,7 @@ async def finish_redblack_game(user_id:str,request:Request):
         (now,'win' if won else 'loss',delta,match_id,user_id))
     if claimed.rowcount!=1:
         c.rollback();c.close();raise HTTPException(409,'Game result already submitted')
-    c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",(user_id,month_key,delta,now))
+    _record_quiz_points(c,user_id,month_key,delta,now)
     score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
     c.commit();points=int(score['points'] or 0);c.close()
     return {'ok':True,'correct_rounds':int(rounds['wins'] or 0),'awarded_points':delta,'points':points,'result':'win' if won else 'loss'}
@@ -8615,7 +8659,7 @@ async def finish_ringtoss_game(user_id:str,request:Request):
     claimed=c.execute("UPDATE maya_game_matches SET status='finished',finished=?,result=?,points_delta=? WHERE match_id=? AND user_id=? AND status='active'",(now,'win' if hits>=3 else 'loss',delta,match_id,user_id))
     if claimed.rowcount!=1:
         c.rollback();c.close();raise HTTPException(409,'Game result already submitted')
-    c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",(user_id,month_key,delta,now))
+    _record_quiz_points(c,user_id,month_key,delta,now)
     score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
     c.commit();points=int(score['points'] or 0);c.close()
     return {'ok':True,'hits':hits,'hit_points':hit_points,'awarded_points':delta,'points':points,'result':'win' if hits>=3 else 'loss'}
@@ -8655,7 +8699,7 @@ async def finish_maya_game(user_id:str,request:Request):
         points=int(score['points'] or 0) if score else 0
         c.commit();c.close()
         return {'ok':True,'already_settled':True,'awarded_points':int(row['points_delta'] or 0),'points':points}
-    c.execute("INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=quiz_monthly_scores.points+excluded.points,updated=excluded.updated",(user_id,month_key,delta,now))
+    _record_quiz_points(c,user_id,month_key,delta,now)
     score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
     c.commit();points=int(score['points'] or 0);c.close()
     return {'ok':True,'awarded_points':delta,'points':points,'result':result}
