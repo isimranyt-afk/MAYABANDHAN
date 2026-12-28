@@ -2208,3 +2208,10 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 
 /* Immediate in-page loading feedback for MAYABANDHAN game views */
 .maya-page-spinner{display:inline-block;width:28px;height:28px;border:3px solid #ffffff35;border-top-color:#fff;border-radius:50%;animation:mayaPageSpin .75s linear infinite;vertical-align:middle;margin:8px auto}@keyframes mayaPageSpin{to{transform:rotate(360deg)}}
+
+.maya-archery-board{display:block;width:min(100%,390px);height:auto;margin:12px auto;border:1px solid #ffffff2c;border-radius:18px;box-shadow:0 12px 30px #0004;touch-action:manipulation}
+.maya-archery-controls{display:grid;gap:12px;padding:12px;border:1px solid #ffffff25;border-radius:16px;background:linear-gradient(145deg,#173f38,#10252b);color:#fff}
+.maya-archery-controls label{display:grid;grid-template-columns:1fr auto;gap:7px;font-size:13px;font-weight:800}
+.maya-archery-controls input{grid-column:1/-1;width:100%;accent-color:#f4c66b}
+.maya-archery-controls strong{color:#ffdf8a}
+.maya-archery-controls button{width:100%;min-height:48px;font-size:16px;background:linear-gradient(120deg,#f8d477,#e99c38);color:#392307}
