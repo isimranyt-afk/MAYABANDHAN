@@ -371,3 +371,56 @@ def test_natural_conversation_has_selected_language_and_varied_turns():
     assert en and any(ch.isalpha() for ch in en)  # English reply must contain readable text; emoji are optional.
     outputs={_natural_conversation_reply(20,"তুমি এখন কী করছো?","bn",[]) for _ in range(12)}
     assert len(outputs)>1
+
+
+
+def test_solo_client_reported_win_and_loss_cannot_change_elite_points():
+    from app.main import db, _quiz_month_key
+    uid = "ci_solo_unverified_score_user"
+    month = _quiz_month_key()
+    c = db()
+    _ensure_quiz_schema(c, seed_bank=False)
+    c.execute(
+        "INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) "
+        "ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated",
+        (uid, month, 80, 1.0),
+    )
+    c.commit(); c.close()
+
+    for match_id, claimed_result in (("ci-solo-win", "win"), ("ci-solo-loss", "loss")):
+        started = client.post(f"/api/quiz/{uid}/game/start", json={"match_id": match_id, "game": "ludo"})
+        assert started.status_code == 200
+        settled = client.post(f"/api/quiz/{uid}/game/finish", json={"match_id": match_id, "result": claimed_result})
+        assert settled.status_code == 200
+        assert settled.json()["awarded_points"] == 0
+        assert settled.json()["score_verified"] is False
+        assert settled.json()["result"] == "unverified"
+
+    c = db()
+    points = c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?", (uid, month)).fetchone()["points"]
+    c.close()
+    assert points == 80
+
+
+def test_solo_abandon_penalty_is_applied_once():
+    from app.main import db, _quiz_month_key
+    uid = "ci_solo_abandon_score_user"
+    month = _quiz_month_key()
+    c = db()
+    _ensure_quiz_schema(c, seed_bank=False)
+    c.execute(
+        "INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) "
+        "ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated",
+        (uid, month, 80, 1.0),
+    )
+    c.commit(); c.close()
+    assert client.post(f"/api/quiz/{uid}/game/start", json={"match_id":"ci-solo-abandon", "game":"carrom"}).status_code == 200
+    first = client.post(f"/api/quiz/{uid}/game/finish", json={"match_id":"ci-solo-abandon", "result":"abandon"})
+    second = client.post(f"/api/quiz/{uid}/game/finish", json={"match_id":"ci-solo-abandon", "result":"abandon"})
+    assert first.status_code == second.status_code == 200
+    assert first.json()["awarded_points"] == -50
+    assert second.json()["already_settled"] is True
+    c = db()
+    points = c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?", (uid, month)).fetchone()["points"]
+    c.close()
+    assert points == 30
