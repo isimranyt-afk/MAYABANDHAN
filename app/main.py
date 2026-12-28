@@ -137,6 +137,10 @@ def init_db():
     con.execute('CREATE TABLE IF NOT EXISTS game_duo_invites (id TEXT PRIMARY KEY, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, game TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'pending\', room_id TEXT, created REAL NOT NULL, responded REAL)')
     con.execute('CREATE INDEX IF NOT EXISTS idx_game_duo_receiver ON game_duo_invites(receiver_id,status,created)')
     con.execute('CREATE TABLE IF NOT EXISTS game_duo_rooms (id TEXT PRIMARY KEY, game TEXT NOT NULL, player_one TEXT NOT NULL, player_two TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'lobby\', state_json TEXT NOT NULL DEFAULT \'{}\', version INTEGER NOT NULL DEFAULT 0, turn_user TEXT, updated REAL NOT NULL)')
+    duo_cols=[r[1] for r in con.execute('PRAGMA table_info(game_duo_rooms)').fetchall()]
+    if 'winner_id' not in duo_cols: con.execute('ALTER TABLE game_duo_rooms ADD COLUMN winner_id TEXT')
+    if 'finished' not in duo_cols: con.execute('ALTER TABLE game_duo_rooms ADD COLUMN finished REAL')
+
     con.execute('CREATE TABLE IF NOT EXISTS live_presence (user_id TEXT PRIMARY KEY, last_seen REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL, delivered_at REAL)')
     live_cols=[r[1] for r in con.execute('PRAGMA table_info(live_messages)').fetchall()]
@@ -563,6 +567,36 @@ async def game_duo_update_state(room_id:str,request:Request):
     if not changed: c.close();raise HTTPException(409,'চালটি গ্রহণ করা যায়নি; বোর্ড আবার sync করুন')
     c.commit();c.close();return {'ok':True,'version':version+1,'turn_user':other}
 
+@app.post('/api/games/duo/rooms/{room_id}/finish')
+async def game_duo_finish_room(room_id:str,request:Request):
+    me=_auth_session(request)
+    if not me: raise HTTPException(401,'লগইন করুন')
+    try: data=await request.json()
+    except Exception: raise HTTPException(400,'Invalid game result')
+    result=str(data.get('result',''))
+    if result not in ('win','abandon','draw'): raise HTTPException(400,'Invalid game result')
+    now=time.time();month_key=_quiz_month_key(now);c=db();_ensure_quiz_schema(c)
+    c.execute('BEGIN IMMEDIATE')
+    room=c.execute('SELECT * FROM game_duo_rooms WHERE id=? AND (player_one=? OR player_two=?)',(room_id,me,me)).fetchone()
+    if not room: c.rollback();c.close();raise HTTPException(404,'Room পাওয়া যায়নি')
+    if room['status']=='finished':
+        winner=room['winner_id'];c.close()
+        return {'ok':True,'already_settled':True,'winner_id':winner}
+    if room['status']!='playing': c.rollback();c.close();raise HTTPException(409,'গেম শুরু হয়নি')
+    opponent=room['player_two'] if me==room['player_one'] else room['player_one']
+    winner=opponent if result=='abandon' else (me if result=='win' else None)
+    deltas={me:(-50 if result=='abandon' else (50 if result=='win' else 0)),
+            opponent:(50 if result=='abandon' else (-50 if result=='win' else 0))}
+    for uid,delta in deltas.items():
+        if delta:
+            current=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(uid,month_key)).fetchone()
+            old=int(current['points'] or 0) if current else 0
+            new=max(0,old+delta)
+            c.execute('INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated) VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET points=excluded.points,updated=excluded.updated',(uid,month_key,new,now))
+    c.execute("UPDATE game_duo_rooms SET status='finished',winner_id=?,finished=?,updated=? WHERE id=? AND status='playing'",(winner,now,now,room_id))
+    c.commit();c.close()
+    return {'ok':True,'winner_id':winner,'your_delta':deltas[me],'opponent_delta':deltas[opponent]}
+    
 @app.get('/api/notifications/{user_id}')
 def get_notifications(user_id:str,request:Request):
     require_user(request,user_id)
