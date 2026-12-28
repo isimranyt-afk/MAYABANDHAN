@@ -135,3 +135,21 @@ def test_duo_solguti_server_captures_only_a_legal_adjacent_jump():
         pass
     else:
         raise AssertionError("illegal Sholo Guti move was accepted")
+
+
+def test_duo_snakes_rejects_malformed_positions_and_rolls():
+    import pytest
+
+    for state in (
+        {"positions": [0]},
+        {"positions": [-1, 0]},
+        {"positions": [101, 0]},
+        {"positions": [True, 0]},
+        {"positions": "0,0"},
+    ):
+        with pytest.raises(ValueError):
+            _duo_snakes_roll(state, 0, 3)
+
+    for player_index, roll in ((2, 3), (-1, 3), (0, 0), (0, 7), (0, True)):
+        with pytest.raises(ValueError):
+            _duo_snakes_roll({"positions": [0, 0]}, player_index, roll)
