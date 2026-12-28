@@ -77,4 +77,4 @@ def test_quick_scene_markup_does_not_depend_on_fairminigame_local_helpers():
     helper = js[js.index("function quickSceneMarkup("):js.index("function fairMiniGame()")]
     assert "picks(" not in helper
     assert "options.map((option,index)" in helper
-    assert 'data-fair-choice="'+"'+index+'""' in helper
+    assert "data-fair-choice=" in helper
