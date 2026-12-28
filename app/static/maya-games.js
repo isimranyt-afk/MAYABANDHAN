@@ -194,7 +194,7 @@ const QUICK_GAME_DEFS={
   fairnewcolor:{title:{bn:"রং মিলানো",hi:"रंग मिलान",en:"Color Match"},options:{bn:["🔴 লাল","🔵 নীল","🟡 হলুদ"],hi:["🔴 लाल","🔵 नीला","🟡 पीला"],en:["🔴 Red","🔵 Blue","🟡 Yellow"]}},
   fairnewhand:{title:{bn:"ডান হাত বাঁ হাত",hi:"दायाँ-बायाँ हाथ",en:"Right or Left Hand"},options:{bn:["🤚 ডান হাত","✋ বাঁ হাত","👐 দুই হাত"],hi:["🤚 दायाँ हाथ","✋ बायाँ हाथ","👐 दोनों हाथ"],en:["🤚 Right hand","✋ Left hand","👐 Both hands"]}},
   fairnewfruit:{title:{bn:"ফল গোনা",hi:"फल चुनो",en:"Pick a Fruit"},options:{bn:["🥭 আম","🍌 কলা","🍎 আপেল"],hi:["🥭 आम","🍌 केला","🍎 सेब"],en:["🥭 Mango","🍌 Banana","🍎 Apple"]}},
-  fairnewwhiteball:{title:{bn:"সাদা কালো বল",hi:"सफेद-काली गेंद",en:"White Ball"},options:{bn:["⚪ বল ১","⚫ বল ২","⚪ বল ৩"],hi:["⚪ गेंद १","⚫ गेंद २","⚪ गेंद ३"],en:["⚪ Ball 1","⚫ Ball 2","⚪ Ball 3"]}},
+  fairnewwhiteball:{title:{bn:"সাদা কালো বল",hi:"सफेद-काली गेंद",en:"White Ball"},options:{bn:["⚽ বল ১","⚽ বল ২","⚽ বল ৩"],hi:["⚽ गेंद १","⚽ गेंद २","⚽ गेंद ३"],en:["⚽ Ball 1","⚽ Ball 2","⚽ Ball 3"]}},
   fairnewsmallbig:{title:{bn:"ছোট বড় সংখ্যা",hi:"छोटी-बड़ी संख्या",en:"Small or Big"},options:{bn:["🔢 সংখ্যা ১","🔢 সংখ্যা ২","🔢 সংখ্যা ৩"],hi:["🔢 संख्या १","🔢 संख्या २","🔢 संख्या ३"],en:["🔢 Number 1","🔢 Number 2","🔢 Number 3"]}},
   fairnewdoor:{title:{bn:"দরজা খোলা",hi:"दरवाज़ा खोलो",en:"Open a Door"},options:{bn:["🚪 দরজা ১","🚪 দরজা ২","🚪 দরজা ৩"],hi:["🚪 दरवाज़ा १","🚪 दरवाज़ा २","🚪 दरवाज़ा ३"],en:["🚪 Door 1","🚪 Door 2","🚪 Door 3"]}},
   fairnewpond:{title:{bn:"মাছের পুকুর",hi:"मछली का तालाब",en:"Fish Pond"},options:{bn:["🐟 পুকুর ১","🐟 পুকুর ২","🐟 পুকুর ৩"],hi:["🐟 तालाब १","🐟 तालाब २","🐟 तालाब ३"],en:["🐟 Pond 1","🐟 Pond 2","🐟 Pond 3"]}},
