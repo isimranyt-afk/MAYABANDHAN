@@ -189,81 +189,107 @@ async function ringtoss(){
 }
 
 
-/* Lightweight fairground mini-games: all outcomes and score changes come from the server. */
+/* Fairground mini-games. All outcomes and points are authoritative on the server. */
 function fairMiniGame(){
  const FAIR_API_BASE='/api/quiz/';
- const labels={fairwheel:'চরকি',fairpaan:'লাল পান কালো পান',faircups:'তিন কাপ বল',fairbox:'লাকি বক্স',fairdice:'পাশা ক্লিক'};
- let busy=false,choice=null,shuffleDone=false,prepared=false;
- const wheelValues=[0,10,20,50,0,100,5,0];
- const scoreMarkup='<div class="fair-score-card">তোমার মোট পয়েন্ট <strong id="fairTotal">'+currentPoints+'</strong></div>';
- let markup=scoreMarkup+'<div class="maya-game-status" id="fairStatus">একবার খেলো, ফলাফল দেখো!</div><div id="fairSpinner" class="fair-spinner-wrap" hidden><span class="fair-spinner"></span><span>সার্ভার থেকে ফল আসছে…</span></div>';
- if(gameKey==='fairwheel'){
-  markup+='<div class="fair-wheel" id="fairWheel"><div class="fair-wheel-labels">'+wheelValues.map((v,i)=>'<span style="transform:rotate('+(i*45)+'deg) translateY(-94px) rotate('+(-i*45)+'deg)">'+v+'</span>').join('')+'</div><div class="fair-wheel-hub">চরকি</div></div><button type="button" class="maya-game-action fair-main-btn" id="fairSpin">🎡 ঘোরাও</button>';
- }else if(gameKey==='fairpaan'){
-  markup+='<div class="fair-pots"><button type="button" data-fair-choice="0" class="fair-pot"><span class="fair-pot-lid">🥬</span><b>পাত্র ১</b></button><button type="button" data-fair-choice="1" class="fair-pot"><span class="fair-pot-lid">🥬</span><b>পাত্র ২</b></button></div><p class="maya-game-note">যে পাত্রে লাল পান আছে সেটি বেছে নাও। সঠিক হলে ১০০ পয়েন্ট।</p>';
- }else if(gameKey==='faircups'){
-  markup+='<p class="maya-game-note">বলটি কোন কাপের নিচে আছে খুঁজে বের করো। কাপগুলো নড়ছে…</p><div class="fair-cups" id="fairCups">'+[0,1,2].map(i=>'<button type="button" class="fair-cup" data-fair-choice="'+i+'" disabled><span>🥤</span><b>কাপ '+(i+1)+'</b></button>').join('')+'</div><p class="maya-game-note" id="fairCupHint">কাপ বদল হচ্ছে, একটু অপেক্ষা করো…</p>';
- }else if(gameKey==='fairbox'){
-  markup+='<p class="maya-game-note">একটি বাক্স বেছে খোলো। ভেতরে ০ থেকে ১০০ পয়েন্ট থাকতে পারে।</p><div class="fair-boxes">'+Array.from({length:9},(_,i)=>'<button type="button" class="fair-box" data-fair-choice="'+i+'" aria-label="বাক্স '+(i+1)+'">🎁<small>'+(i+1)+'</small></button>').join('')+'</div>';
- }else{
-  markup+='<p class="maya-game-note">১ থেকে ৬-এর একটি সংখ্যা বেছে নিয়ে পাশা ছুঁড়ো। মিললে ৬০ পয়েন্ট।</p><div class="fair-dice-picks">'+[1,2,3,4,5,6].map(n=>'<button type="button" class="fair-number" data-dice-choice="'+n+'">'+n+'</button>').join('')+'</div><div class="fair-dice-face" id="fairDiceFace">⚀</div><button type="button" class="maya-game-action fair-main-btn" id="fairRoll" disabled>🎲 পাশা ছুঁড়ো</button>';
- }
+ const lang=(()=>{const v=localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(v)?v:'bn'})();
+ const T={
+ bn:{loading:'লোড হচ্ছে…',score:'তোমার মোট পয়েন্ট',spin:'চরকি ঘোরাও',choose:'একটি বেছে নাও',play:'শুরু করো',result:'খেলার ফল',earned:'পেয়েছ',total:'নতুন মোট',back:'গেমের তালিকায় ফেরত',retry:'আবার চেষ্টা করো',correct:'সঠিক হয়েছে!',wrong:'মেলেনি, পয়েন্ট ০',ring:'আংটি ছোড়ো',bamboo:'একটি বাঁশ বেছে নাও',chicken:'একটি খাঁচা বেছে নাও',pot:'একটি হাঁড়ি বেছে নাও',cowrie:'চিত না পট বেছে নাও',hand:'চিট তোলো',horse:'ঘোড়া বেছে নিয়ে দৌড় শুরু করো',fish:'বড়শি ফেলো',card:'লাল বা কালো বেছে তাস উল্টাও',lottery:'১–৯ থেকে নম্বর বেছে লটারি টানো',head:'চিত',tail:'পট',red:'লাল পান',black:'কালো পান',seven:'সাত',loadingError:'লোড হয়নি। আবার চেষ্টা করো।',noFish:'মাছ ওঠেনি',fishUp:'মাছ উঠেছে!',ringYes:'আংটি খুঁটিতে আটকে গেছে!',ringNo:'আংটি আটকায়নি',chickenYes:'খাঁচায় মুরগি ছিল!',chickenNo:'এই খাঁচায় মুরগি ছিল না',horseWin:'এই ঘোড়াটি জিতেছে!',horseLose:'অন্য ঘোড়াটি জিতেছে',cardRed:'লাল তাস',cardBlack:'কালো তাস',};
+ const U={
+ hi:{loading:'लोड हो रहा है…',score:'आपके कुल अंक',spin:'चर्खी घुमाएँ',choose:'एक विकल्प चुनें',play:'शुरू करें',result:'खेल का परिणाम',earned:'आपको मिले',total:'नया कुल',back:'गेम सूची में वापस',retry:'फिर कोशिश करें',correct:'सही जवाब!',wrong:'मेल नहीं हुआ, 0 अंक',ring:'अंगूठी फेंकें',bamboo:'एक बाँस चुनें',chicken:'एक पिंजरा चुनें',pot:'एक मटका चुनें',cowrie:'चित या पट चुनें',hand:'पर्ची निकालें',horse:'घोड़ा चुनकर दौड़ शुरू करें',fish:'काँटा डालें',card:'लाल या काला चुनकर पत्ता पलटें',lottery:'1–9 में से नंबर चुनकर लॉटरी निकालें',head:'चित',tail:'पट',red:'लाल पान',black:'काला पान',seven:'सात',loadingError:'लोड नहीं हुआ। फिर कोशिश करें।',noFish:'मछली नहीं मिली',fishUp:'मछली मिल गई!',ringYes:'अंगूठी खूंटी में फँस गई!',ringNo:'अंगूठी नहीं फँसी',chickenYes:'पिंजरे में मुर्गी थी!',chickenNo:'इस पिंजरे में मुर्गी नहीं थी',horseWin:'यह घोड़ा जीत गया!',horseLose:'दूसरा घोड़ा जीता',cardRed:'लाल पत्ता',cardBlack:'काला पत्ता'},
+ en:{loading:'Loading…',score:'Your total points',spin:'Spin the wheel',choose:'Choose one',play:'Play',result:'Game result',earned:'You earned',total:'New total',back:'Back to games',retry:'Try again',correct:'Correct!',wrong:'No match, 0 points',ring:'Throw the ring',bamboo:'Choose a bamboo',chicken:'Choose a cage',pot:'Choose a pot',cowrie:'Choose heads or tails',hand:'Draw a ticket',horse:'Choose a horse and start the race',fish:'Cast the fishing line',card:'Choose red or black and flip',lottery:'Choose 1–9 and draw the lottery',head:'Heads',tail:'Tails',red:'Red Paan',black:'Black Paan',seven:'Seven',loadingError:'Could not load. Please try again.',noFish:'No fish this time',fishUp:'You caught a fish!',ringYes:'The ring landed on the peg!',ringNo:'The ring missed',chickenYes:'There was a chicken in the cage!',chickenNo:'No chicken in this cage',horseWin:'Your horse won!',horseLose:'Another horse won',cardRed:'Red card',cardBlack:'Black card'}
+ }[lang]||{};
+ const tr=k=>((lang==='bn'?T:lang==='hi'?U:U)[k]||T[k]||k);
+ const titleMap={fairwheel:{bn:'চরকি',hi:'चर्खी',en:'Lucky Wheel'},fairpaan:{bn:'লাল পান কালো পান',hi:'लाल पान काला पान',en:'Red Paan / Black Paan'},faircups:{bn:'তিন কাপ বল',hi:'तीन कप गेंद',en:'Three Cups'},fairbox:{bn:'লাকি বক্স',hi:'लकी बॉक्स',en:'Lucky Box'},fairdice:{bn:'পাশা ক্লিক',hi:'पासा क्लिक',en:'Dice Click'},fairlucky7:{bn:'লাল পান · কালো পান · সাত',hi:'लाल पान · काला पान · सात',en:'Red Paan · Black Paan · Seven'},fairring:{bn:'আংটি ছোড়া',hi:'अंगूठी फेंक',en:'Ring Toss'},fairbamboo:{bn:'বাঁশ ধরা',hi:'बाँस पकड़ो',en:'Bamboo Pick'},fairchicken:{bn:'মুরগির খাঁচা',hi:'मुर्गी का पिंजरा',en:'Chicken Cage'},fairpot:{bn:'মাটির হাঁড়ি ভাঙা',hi:'मटका फोड़',en:'Pot Break'},faircowrie:{bn:'কড়ি খেলা',hi:'कौड़ी खेल',en:'Cowrie Toss'},fairhand:{bn:'হাতের ভাগ্য',hi:'हाथ की किस्मत',en:'Lucky Hand'},fairhorse:{bn:'ঘোড়দৌড়',hi:'घुड़दौड़',en:'Horse Race'},fairfishing:{bn:'বড়শি দিয়ে মাছ ধরা',hi:'मछली पकड़ना',en:'Fishing'},faircard:{bn:'তাসের রং ধরা',hi:'ताश का रंग',en:'Card Color'},fairlottery:{bn:'নম্বর লটারি',hi:'नंबर लॉटरी',en:'Number Lottery'}};
+ const title=(titleMap[gameKey]||{})[lang]||(titleMap[gameKey]||{}).bn||gameKey;
+ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let busy=false,choice=null;
+ const scoreMarkup='<div class="fair-score-card"><span>'+tr('score')+'</span><strong id="fairTotal">'+currentPoints+'</strong></div>';
+ const spin='<div id="fairSpinner" class="fair-spinner-wrap" hidden><span class="fair-spinner"></span><span>'+tr('loading')+'</span></div>';
+ let markup=scoreMarkup+'<div class="maya-game-status" id="fairStatus">'+tr('choose')+'</div>'+spin;
+ const btn=(id,label)=>'<button type="button" class="maya-game-action fair-main-btn" id="'+id+'">'+label+'</button>';
+ const picks=(arr,cls='fair-pick-grid')=>'<div class="'+cls+'">'+arr.map((a,i)=>'<button type="button" class="fair-pick" data-fair-choice="'+i+'">'+a+'</button>').join('')+'</div>';
+ if(gameKey==='fairwheel') markup+='<div class="fair-wheel" id="fairWheel"><div class="fair-wheel-labels">'+[0,10,20,50,0,100,5,0].map((v,i)=>'<span style="transform:rotate('+(i*45)+'deg) translateY(-94px) rotate('+(-i*45)+'deg)">'+v+'</span>').join('')+'</div><div class="fair-wheel-hub">MAYA</div></div>'+btn('fairSpin',tr('spin'));
+ else if(gameKey==='fairpaan') markup+='<div class="fair-pots"><button type="button" data-fair-choice="0" class="fair-pot"><span class="fair-pot-lid">🍃</span><b>পাত্র ১</b></button><button type="button" data-fair-choice="1" class="fair-pot"><span class="fair-pot-lid">🍃</span><b>পাত্র ২</b></button></div><p class="maya-game-note">যে পাত্রে লাল পান আছে সেটি বেছে নাও। সঠিক হলে ১০০ পয়েন্ট।</p>';
+ else if(gameKey==='faircups') markup+='<div class="fair-cups">'+[1,2,3].map((n,i)=>'<button type="button" class="fair-cup" data-fair-choice="'+i+'"><span>🥤</span><b>'+n+'</b></button>').join('')+'</div>';
+ else if(gameKey==='fairbox') markup+='<div class="fair-boxes">'+Array.from({length:9},(_,i)=>'<button type="button" class="fair-box" data-fair-choice="'+i+'">🎁<small>'+(i+1)+'</small></button>').join('')+'</div>';
+ else if(gameKey==='fairdice') markup+='<p class="maya-game-note">১–৬</p>'+picks([1,2,3,4,5,6],'fair-dice-picks')+'<div class="fair-dice-face" id="fairDiceFace">⚀</div>'+btn('fairRoll','🎲');
+ else if(gameKey==='fairlucky7') markup+='<div class="fair-lucky7-wheel-wrap"><div class="fair-lucky7-wheel" id="fairLuckyWheel"><span>🍃 '+tr('red')+'</span><span>🍃 '+tr('black')+'</span><span>7</span></div></div>'+picks(['🍃 '+tr('red'),'🍃 '+tr('black'),'7 '+tr('seven')],'fair-lucky7-choices')+btn('fairLuckySpin',tr('spin'));
+ else if(gameKey==='fairring') markup+='<div class="fair-hero-icon">🎯</div>'+btn('fairRing',tr('ring'));
+ else if(gameKey==='fairbamboo') markup+='<p class="maya-game-note">'+tr('bamboo')+'</p>'+picks(['🎋 1','🎋 2','🎋 3','🎋 4','🎋 5']);
+ else if(gameKey==='fairchicken') markup+='<p class="maya-game-note">'+tr('chicken')+'</p>'+picks(['🐔 1','🐔 2','🐔 3','🐔 4']);
+ else if(gameKey==='fairpot') markup+='<p class="maya-game-note">'+tr('pot')+'</p>'+picks(['🏺 1','🏺 2','🏺 3']);
+ else if(gameKey==='faircowrie') markup+='<p class="maya-game-note">'+tr('cowrie')+'</p>'+picks(['🪙 '+tr('head'),'🪙 '+tr('tail')])+btn('fairCowriePlay',tr('play'));
+ else if(gameKey==='fairhand') markup+='<div class="fair-hero-icon">✋ 📜</div>'+btn('fairHand',tr('hand'));
+ else if(gameKey==='fairhorse') markup+='<p class="maya-game-note">'+tr('horse')+'</p>'+picks(['🐎 1','🐎 2','🐎 3','🐎 4'])+btn('fairHorsePlay',tr('play'));
+ else if(gameKey==='fairfishing') markup+='<div class="fair-hero-icon">🎣 🐟</div>'+btn('fairFish',tr('fish'));
+ else if(gameKey==='faircard') markup+='<div class="fair-playing-card" id="fairPlayingCard">🂠</div>'+picks(['🔴 '+tr('red'),'⚫ '+tr('black')])+btn('fairCardPlay',tr('play'));
+ else if(gameKey==='fairlottery') markup+='<p class="maya-game-note">'+tr('lottery')+'</p>'+picks([1,2,3,4,5,6,7,8,9])+btn('fairLotteryPlay',tr('play'));
  body(markup);
  const statusBox=$('#fairStatus'),spinner=$('#fairSpinner');
- function setBusy(on){busy=on;spinner.hidden=!on;$('#mayaGameBody').querySelectorAll('button').forEach(b=>b.disabled=on||b.disabled)}
- function revealResult(d){
+ function setBusy(on){busy=on;spinner.hidden=!on;$('#mayaGameBody').querySelectorAll('button').forEach(b=>b.disabled=on)}
+ function resultTitle(d){
+  if(gameKey==='fairlucky7')return tr('result')+': '+[tr('red'),tr('black'),tr('seven')][d.winning]+(d.correct?' · '+tr('correct'):' · '+tr('wrong'));
+  if(gameKey==='fairring')return d.caught?tr('ringYes'):tr('ringNo');
+  if(gameKey==='fairbamboo')return '🎋 '+d.value+' '+(lang==='en'?'points':lang==='hi'?'अंक':'পয়েন্ট')+' · '+d.values.join(' / ');
+  if(gameKey==='fairchicken')return d.correct?tr('chickenYes'):tr('chickenNo');
+  if(gameKey==='fairpot')return '🏺 '+d.value+' '+(lang==='en'?'points':lang==='hi'?'अंक':'পয়েন্ট');
+  if(gameKey==='faircowrie')return (d.side===0?tr('head'):tr('tail'))+(d.correct?' · '+tr('correct'):' · '+tr('wrong'));
+  if(gameKey==='fairhand')return '📜 '+d.ticket_points+' '+(lang==='en'?'points':lang==='hi'?'अंक':'পয়েন্ট');
+  if(gameKey==='fairhorse')return d.correct?tr('horseWin'):tr('horseLose');
+  if(gameKey==='fairfishing')return d.fish?tr('fishUp')+' · '+d.weight_points:tr('noFish');
+  if(gameKey==='faircard')return (d.color===0?tr('cardRed'):tr('cardBlack'))+(d.correct?' · '+tr('correct'):' · '+tr('wrong'));
+  if(gameKey==='fairlottery')return '🎱 '+d.number+(d.correct?' · '+tr('correct'):' · '+tr('wrong'));
+  if(gameKey==='fairwheel')return '🎡 '+d.value+' '+(lang==='en'?'points':lang==='hi'?'अंक':'পয়েন্ট');
+  if(gameKey==='fairpaan')return (d.correct?'🎉 ':'')+'লাল পান ছিল '+(Number(d.pot_index)+1)+' নম্বর পাত্রে।';
+  if(gameKey==='faircups')return d.correct?'🎉 বল পেয়েছ!':'বল ছিল '+(Number(d.ball_index)+1)+' নম্বর কাপে।';
+  if(gameKey==='fairbox')return '🎁 '+d.value+' '+(lang==='en'?'points':lang==='hi'?'अंक':'পয়েন্ট');
+  if(gameKey==='fairdice')return '🎲 '+d.rolled+(d.correct?' · '+tr('correct'):' · '+tr('wrong'));
+  return tr('result');
+ }
+ function showResult(d){
   settled=true;active=false;const positive=Number(d.awarded_points)||0;currentPoints=Number(d.points)||currentPoints;
-  let title='ফলাফল';
-  if(gameKey==='fairwheel')title='চরকিতে এসেছে '+d.value+' পয়েন্ট';
-  if(gameKey==='fairpaan')title=(d.correct?'🎉 সঠিক পাত্র! ':'ভুল পাত্র! ')+'লাল পান ছিল '+(Number(d.pot_index)+1)+' নম্বর পাত্রে।';
-  if(gameKey==='faircups')title=d.correct?'🎉 বল পেয়েছ!':'বল ছিল '+(Number(d.ball_index)+1)+' নম্বর কাপে।';
-  if(gameKey==='fairbox')title='বাক্সে ছিল '+d.value+' পয়েন্ট';
-  if(gameKey==='fairdice')title='পাশায় উঠেছে '+d.rolled+(d.correct?' · মিলেছে!':' · মেলেনি।');
-  $('#mayaGameBody').innerHTML='<div class="fair-score-card">তোমার মোট পয়েন্ট <strong>'+currentPoints+'</strong></div><div class="maya-fair-result"><strong>'+title+'</strong><b class="fair-award">'+(positive?'+':'')+positive+' পয়েন্ট</b><span>নতুন মোট: '+currentPoints+' পয়েন্ট</span><button type="button" class="maya-game-action" id="mayaGameDone">গেম তালিকায় ফেরত</button></div>';
-  $('#mayaGameDone').addEventListener('click',closeOverlay);
-  window.dispatchEvent(new Event('maya:game-points-updated'));
+  $('#mayaGameBody').innerHTML='<div class="fair-score-card"><span>'+tr('score')+'</span><strong>'+currentPoints+'</strong></div><div class="maya-fair-result"><strong>'+esc(resultTitle(d))+'</strong><b class="fair-award">'+(positive?'+':'')+positive+' '+(lang==='en'?'points':lang==='hi'?'अंक':'পয়েন্ট')+'</b><span>'+tr('total')+': '+currentPoints+'</span><button type="button" class="maya-game-action" id="mayaGameDone">'+tr('back')+'</button></div>';
+  $('#mayaGameDone').addEventListener('click',closeOverlay);window.dispatchEvent(new Event('maya:game-points-updated'));
  }
  async function play(pick){
   if(busy||settled||!active)return;
-  choice=pick;setBusy(true);statusBox.textContent='ফলাফল যাচাই হচ্ছে…';
+  choice=pick;setBusy(true);statusBox.textContent=tr('loading');
   try{
    const d=await api(FAIR_API_BASE+encodeURIComponent(uid())+'/game/fair/play',{match_id:matchId,game:gameKey,choice:pick});
-   if(gameKey==='fairwheel'){
-    const wheel=$('#fairWheel');wheel.style.transform='rotate('+(1440+(360-(Number(d.segment)*45+22.5)))+'deg)';
-    await wait(1250);
-   }else if(gameKey==='fairpaan'){
-    const pots=$('.fair-pots');if(pots){pots.classList.add('fair-reveal');const winner=$('.fair-pot[data-fair-choice="'+d.pot_index+'"]');if(winner)winner.classList.add('fair-pot-correct')}
-    await wait(350);
-   }else if(gameKey==='faircups'){
-    $all('.fair-cup').forEach((b,i)=>{if(i===Number(d.ball_index))b.classList.add('cup-reveal')});
-    await wait(350);
-   }else if(gameKey==='fairbox'){
-    const b=$('.fair-box[data-fair-choice="'+pick+'"]');if(b){b.classList.add('box-open');b.textContent='✨ '+d.value}
-    await wait(300);
-   }else if(gameKey==='fairdice'){
-    const face=$('#fairDiceFace'),faces=['⚀','⚁','⚂','⚃','⚄','⚅'];face.classList.add('rolling');
-    await wait(650);face.textContent=faces[Number(d.rolled)-1];face.classList.remove('rolling');
-   }
-   revealResult(d);
-  }catch(e){busy=false;spinner.hidden=true;$('#mayaGameBody').querySelectorAll('button').forEach(b=>b.disabled=false);if(gameKey==='fairdice'&&choice===null)$('#fairRoll').disabled=true;statusBox.textContent=e.message||'আবার চেষ্টা করো।';}
+   if(gameKey==='fairwheel'){const w=$('#fairWheel');w.style.transform='rotate('+(1440+(360-(Number(d.segment)*45+22.5)))+'deg)';await wait(1250)}
+   if(gameKey==='fairlucky7'){const w=$('#fairLuckyWheel');w.style.transform='rotate('+(1440+(360-(Number(d.winning)*120+60)))+'deg)';await wait(1200)}
+   if(gameKey==='faircups'){$all('.fair-cup').forEach((b,i)=>{if(i===Number(d.ball_index))b.classList.add('cup-reveal')});await wait(300)}
+   if(gameKey==='fairpot'){const p=$all('.fair-pick')[pick];p.classList.add('box-open');await wait(250)}
+   if(gameKey==='faircard'){$('#fairPlayingCard').textContent=d.color===0?'🟥':'⬛';$('#fairPlayingCard').classList.add('flipped');await wait(350)}
+   if(gameKey==='fairhorse'){$all('.fair-pick').forEach((b,i)=>b.classList.toggle('horse-winner',i===Number(d.winner)));await wait(500)}
+   if(gameKey==='fairlottery'){const p=$all('.fair-pick')[pick-1];p.classList.add('lottery-open');await wait(300)}
+   showResult(d);
+  }catch(e){busy=false;spinner.hidden=true;$('#mayaGameBody').querySelectorAll('button').forEach(b=>b.disabled=false);statusBox.textContent=tr('loadingError');}
  }
+ const pickButtons=$all('#mayaGameBody [data-fair-choice]');
+ if(['fairpaan','faircups','fairbox','fairbamboo','fairchicken','fairpot'].includes(gameKey))pickButtons.forEach(b=>b.addEventListener('click',()=>play(Number(b.dataset.fairChoice))));
  if(gameKey==='fairwheel')$('#fairSpin').addEventListener('click',()=>play('spin'));
- if(gameKey==='fairpaan')$all('.fair-pot').forEach(b=>b.addEventListener('click',()=>play(Number(b.dataset.fairChoice))));
- if(gameKey==='faircups'){
-  // The ball position was generated by the server when the game session started.
-  const cups=$all('.fair-cup');cups.forEach((b,i)=>{b.style.animationDelay=(i*90)+'ms';b.classList.add('cup-shuffle')});
-  setTimeout(()=>{shuffleDone=true;$('#fairCupHint').textContent='এবার একটি কাপ বেছে নাও।';cups.forEach(b=>b.disabled=false)},2100);
-  cups.forEach(b=>b.addEventListener('click',()=>{if(shuffleDone)play(Number(b.dataset.fairChoice))}));
- }
- if(gameKey==='fairbox')$all('.fair-box').forEach(b=>b.addEventListener('click',()=>play(Number(b.dataset.fairChoice))));
- if(gameKey==='fairdice'){
-  const nums=$all('.fair-number'),roll=$('#fairRoll');
-  nums.forEach(b=>b.addEventListener('click',()=>{if(busy)return;nums.forEach(x=>x.classList.toggle('selected',x===b));choice=Number(b.dataset.diceChoice);roll.disabled=false}));
-  roll.addEventListener('click',()=>{if(choice!==null)play(choice)});
- }
+ if(gameKey==='fairdice'){let v=null;pickButtons.forEach(b=>b.addEventListener('click',()=>{v=Number(b.dataset.fairChoice);pickButtons.forEach(x=>x.classList.toggle('selected',x===b))}));$('#fairRoll').addEventListener('click',()=>{if(v!==null)play(v+1)})}
+ if(gameKey==='fairlucky7'){let v=null;pickButtons.forEach(b=>b.addEventListener('click',()=>{v=Number(b.dataset.fairChoice);pickButtons.forEach(x=>x.classList.toggle('selected',x===b))}));$('#fairLuckySpin').addEventListener('click',()=>{if(v!==null)play(v)})}
+ if(gameKey==='fairring')$('#fairRing').addEventListener('click',()=>play('throw'));
+ if(gameKey==='faircowrie'){let v=null;pickButtons.forEach(b=>b.addEventListener('click',()=>{v=Number(b.dataset.fairChoice);pickButtons.forEach(x=>x.classList.toggle('selected',x===b))}));$('#fairCowriePlay').addEventListener('click',()=>{if(v!==null)play(v)})}
+ if(gameKey==='fairhand')$('#fairHand').addEventListener('click',()=>play('draw'));
+ if(gameKey==='fairhorse'){let v=null;pickButtons.forEach(b=>b.addEventListener('click',()=>{v=Number(b.dataset.fairChoice);pickButtons.forEach(x=>x.classList.toggle('selected',x===b))}));$('#fairHorsePlay').addEventListener('click',()=>{if(v!==null)play(v)})}
+ if(gameKey==='fairfishing')$('#fairFish').addEventListener('click',()=>play('cast'));
+ if(gameKey==='faircard'){let v=null;pickButtons.forEach(b=>b.addEventListener('click',()=>{v=Number(b.dataset.fairChoice);pickButtons.forEach(x=>x.classList.toggle('selected',x===b))}));$('#fairCardPlay').addEventListener('click',()=>{if(v!==null)play(v)})}
+ if(gameKey==='fairlottery'){let v=null;pickButtons.forEach(b=>b.addEventListener('click',()=>{v=Number(b.dataset.fairChoice);pickButtons.forEach(x=>x.classList.toggle('selected',x===b))}));$('#fairLotteryPlay').addEventListener('click',()=>{if(v!==null)play(v)})}
 }
 const $all=s=>Array.from(document.querySelectorAll(s));
-
+function localizeFairMenu(){
+ const lang=['bn','hi','en'].includes(localStorage.getItem('maya_language'))?localStorage.getItem('maya_language'):'bn';
+ const names={bn:{fairwheel:'চরকি',fairpaan:'লাল পান কালো পান',faircups:'তিন কাপ বল',fairbox:'লাকি বক্স',fairdice:'পাশা ক্লিক',fairlucky7:'লাল পান · কালো পান · সাত',fairring:'আংটি ছোড়া',fairbamboo:'বাঁশ ধরা',fairchicken:'মুরগির খাঁচা',fairpot:'মাটির হাঁড়ি ভাঙা',faircowrie:'কড়ি খেলা',fairhand:'হাতের ভাগ্য',fairhorse:'ঘোড়দৌড়',fairfishing:'মাছ ধরা',faircard:'তাসের রং ধরা',fairlottery:'নম্বর লটারি'},hi:{fairwheel:'चर्खी',fairpaan:'लाल पान काला पान',faircups:'तीन कप गेंद',fairbox:'लकी बॉक्स',fairdice:'पासा क्लिक',fairlucky7:'लाल पान · काला पान · सात',fairring:'अंगूठी फेंक',fairbamboo:'बाँस पकड़ो',fairchicken:'मुर्गी का पिंजरा',fairpot:'मटका फोड़',faircowrie:'कौड़ी खेल',fairhand:'हाथ की किस्मत',fairhorse:'घुड़दौड़',fairfishing:'मछली पकड़ना',faircard:'ताश का रंग',fairlottery:'नंबर लॉटरी'},en:{fairwheel:'Lucky Wheel',fairpaan:'Red Paan / Black Paan',faircups:'Three Cups',fairbox:'Lucky Box',fairdice:'Dice Click',fairlucky7:'Red Paan · Black Paan · Seven',fairring:'Ring Toss',fairbamboo:'Bamboo Pick',fairchicken:'Chicken Cage',fairpot:'Pot Break',faircowrie:'Cowrie Toss',fairhand:'Lucky Hand',fairhorse:'Horse Race',fairfishing:'Fishing',faircard:'Card Color',fairlottery:'Number Lottery'}}[lang];
+ document.querySelectorAll('[data-maya-game]').forEach(b=>{const k=b.dataset.mayaGame;if(names[k]){const label=b.querySelector('b');if(label)label.textContent=names[k]}});
+ const heading=document.querySelector('.quiz-games-heading');if(heading){const copy={bn:['GAMES ZONE','মেলার আনন্দে খেলো, আনন্দ ভাগ করো।'],hi:['गेम ज़ोन','मेले के खेलों का आनंद लें और खुशियाँ बाँटें।'],en:['GAMES ZONE','Enjoy the fair games and share the fun.']}[lang];heading.innerHTML='<strong>'+copy[0]+'</strong><small>'+copy[1]+'</small>'}
+}
+localizeFairMenu();
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='language')setTimeout(localizeFairMenu,0)});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-maya-game]');if(g){e.preventDefault();start(g.dataset.mayaGame)}});
-window.addEventListener('maya:game-points-updated',()=>{if($('#quizModal')&&!$('#quizModal').classList.contains('hidden')){const b=$('#quizBoardTab');if(b?.classList.contains('active'))b.click()}});window.mayaGames={start,exit};
+window.addEventListener('maya:game-points-updated',()=>{if($('#quizModal')&&!$('#quizModal').classList.contains('hidden')){const b=$('#quizBoardTab');if(b?.classList.contains('active'))b.click()}});
+window.mayaGames={start,exit};
 })();
