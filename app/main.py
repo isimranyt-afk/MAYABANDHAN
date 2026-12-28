@@ -856,6 +856,8 @@ def _duo_ludo_roll(state, player_index, roll):
     if player_index not in (0,1) or type(roll) is not int or not 1<=roll<=6:
         raise ValueError('Invalid Ludo turn')
     updated=list(positions);runs=list(six_run)
+    # A player's consecutive-six streak ends as soon as the opponent takes a turn.
+    runs[1-player_index]=0
     runs[player_index]=runs[player_index]+1 if roll==6 else 0
     if runs[player_index]>=3:
         runs[player_index]=0
