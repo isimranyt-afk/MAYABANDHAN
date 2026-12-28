@@ -351,6 +351,20 @@ def init_postgres():
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_subscription_uploads_user ON app_subscription_uploads(user_id,created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_subscription_payments_user ON app_subscription_payments(user_id,created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_subscriptions_expiry ON app_subscriptions(expires_at)")
+        # DUO board-game rooms and invitations; additive, preserving existing data.
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_game_duo_invites (
+            id TEXT PRIMARY KEY, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL,
+            game TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+            room_id TEXT, created DOUBLE PRECISION NOT NULL, responded DOUBLE PRECISION)""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_game_duo_receiver ON app_game_duo_invites(receiver_id,status,created)")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_game_duo_rooms (
+            id TEXT PRIMARY KEY, game TEXT NOT NULL, player_one TEXT NOT NULL,
+            player_two TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'lobby',
+            state_json TEXT NOT NULL DEFAULT '{}', version BIGINT NOT NULL DEFAULT 0,
+            turn_user TEXT, updated DOUBLE PRECISION NOT NULL,
+            winner_id TEXT, finished DOUBLE PRECISION)""")
+        conn.execute("ALTER TABLE app_game_duo_rooms ADD COLUMN IF NOT EXISTS winner_id TEXT")
+        conn.execute("ALTER TABLE app_game_duo_rooms ADD COLUMN IF NOT EXISTS finished DOUBLE PRECISION")
 
 
 def create_backup_file(sqlite_path):
