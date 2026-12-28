@@ -23,7 +23,7 @@ function modePopup(key){
  const old=$('#mayaGameMode');if(old)old.remove();
  const box=document.createElement('div');box.id='mayaGameMode';box.className='maya-game-confirm-backdrop';
  box.innerHTML='<div class="maya-game-confirm maya-game-mode-card" role="dialog" aria-modal="true"><strong>'+names[key]+'</strong><p>কীভাবে খেলতে চান?</p><div class="maya-game-mode-actions"><button type="button" id="mayaGameSolo">SOLO</button><button type="button" id="mayaGameDuo">DUO</button></div><button type="button" id="mayaGameModeClose">বন্ধ করুন</button></div>';
- ensure().append(box);$('#mayaGameSolo').onclick=()=>{box.remove();startSolo(key)};$('#mayaGameDuo').onclick=()=>showDuoFriends(key);$('#mayaGameModeClose').onclick=()=>box.remove();
+ const overlay=ensure();overlay.hidden=false;overlay.append(box);$('#mayaGameSolo').onclick=()=>{box.remove();startSolo(key)};$('#mayaGameDuo').onclick=()=>showDuoFriends(key);$('#mayaGameModeClose').onclick=()=>box.remove();
 }
 async function showDuoFriends(key){
  const box=$('#mayaGameMode');if(!box)return;
