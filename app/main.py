@@ -8727,7 +8727,7 @@ def get_quiz_leaderboard(user_id:str,request:Request):
             'quiz_verified':verified.get(str(r['id']),False),'referral_verified':ref_badges.get(str(r['id']),{}).get('referral_verified',False),
             'membership_tier':ref_badges.get(str(r['id']),{}).get('membership_tier','Starter Member'),
             'pro_active':bool(ref_badges.get(str(r['id']),{}).get('pro_active',False)),
-            'avatar':avatars.get(str(r['id')) or _default_user_avatar(r['id']),'avatar_url':avatar_url(r['id'])})
+            'avatar':avatars.get(str(r['id'])) or _default_user_avatar(r['id']),'avatar_url':avatar_url(r['id'])})
     own=next((r for r in rows if str(r['id'])==user_id),None)
     own_buckets=_quiz_point_buckets(c,user_id)
     me={'rank':rank,'points':int(own['points'] or 0) if own else 0,
