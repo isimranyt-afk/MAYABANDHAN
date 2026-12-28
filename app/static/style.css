@@ -2230,3 +2230,48 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .maya-ring-controls .maya-game-action{flex:1;max-width:220px}
 .maya-ring-secondary{min-height:46px;padding:0 13px;border:1px solid #f3d69a;border-radius:12px;background:#ffffff14;color:#fff;font-weight:800}
 .maya-ring-secondary:disabled{opacity:.45}
+
+
+/* Touch-first Bengali fair mini-games */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap');
+.maya-game-body,.maya-game-body button{font-family:'Noto Sans Bengali','Hind Siliguri',sans-serif}
+.maya-game-body button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.maya-game-body button:disabled{opacity:.52;cursor:wait}
+.fair-score-card{width:100%;max-width:420px;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border:1px solid #9ee8c755;border-radius:14px;background:#ffffff12;color:#eafff4;font-weight:700}
+.fair-score-card strong{font:900 23px Manrope,sans-serif;color:#ffe18b}
+.fair-spinner-wrap{display:flex;align-items:center;justify-content:center;gap:10px;color:#ddffed;font-size:13px;font-weight:700;min-height:32px}
+.fair-spinner-wrap[hidden]{display:none}
+.fair-spinner{width:22px;height:22px;border:3px solid #ffffff40;border-top-color:#8fffc2;border-radius:50%;animation:fairSpin .7s linear infinite}
+@keyframes fairSpin{to{transform:rotate(360deg)}}
+.fair-wheel{position:relative;width:min(76vw,290px);aspect-ratio:1;margin:12px auto 8px;border:9px solid #f9df9c;border-radius:50%;background:conic-gradient(#bd2635 0 45deg,#18232d 45deg 90deg,#bd2635 90deg 135deg,#18232d 135deg 180deg,#bd2635 180deg 225deg,#18232d 225deg 270deg,#bd2635 270deg 315deg,#18232d 315deg 360deg);box-shadow:0 12px 28px #0008,inset 0 0 0 3px #fff3;transition:transform 1.25s cubic-bezier(.12,.72,.12,1)}
+.fair-wheel:before{content:"▼";position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:25px;color:#ffe8a8;text-shadow:0 2px 4px #000;z-index:2}
+.fair-wheel-labels{position:absolute;inset:0}
+.fair-wheel-labels span{position:absolute;left:50%;top:50%;margin-left:-14px;margin-top:-10px;width:28px;height:20px;text-align:center;color:#fff;font-weight:900;font-size:14px;text-shadow:0 2px 3px #000}
+.fair-wheel-hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:26%;height:26%;display:grid;place-items:center;border:5px solid #ffe7aa;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff0bb,#a55c19);color:#5c270d;font-weight:900;font-size:clamp(14px,4vw,20px);box-shadow:0 4px 12px #0008}
+.fair-main-btn{min-width:min(82vw,320px);min-height:54px;font-size:17px}
+.fair-pots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;max-width:390px;margin:18px auto}
+.fair-pot{min-height:145px;border:2px solid #ffffff50;border-radius:20px;background:linear-gradient(145deg,#ffffff20,#ffffff08);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:900;box-shadow:0 8px 18px #0003;transition:transform .2s,background .2s}
+.fair-pot:active,.fair-box:active,.fair-cup:active,.fair-number:active{transform:scale(.96)}
+.fair-pot-lid{display:grid;place-items:center;width:82px;height:72px;border-radius:48% 48% 38% 38%;background:linear-gradient(145deg,#f7e5bb,#a57a45);color:#a51f2e;font-size:35px;box-shadow:inset 0 -9px 0 #0002,0 8px 14px #0005}
+.fair-reveal .fair-pot-lid{transform:translateY(-15px);transition:transform .3s}
+.fair-cups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:420px;margin:15px auto}
+.fair-cup{min-width:0;min-height:125px;border:1px solid #ffffff35;border-radius:16px;background:#ffffff10;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-weight:800}
+.fair-cup span{font-size:48px;filter:drop-shadow(0 5px 4px #0005)}
+.fair-cup.cup-shuffle{animation:cupShuffle .65s ease-in-out 3}
+@keyframes cupShuffle{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(10px) rotate(4deg)}75%{transform:translateX(-10px) rotate(-4deg)}}
+.fair-cup.cup-reveal span{filter:drop-shadow(0 0 12px #ffe16b);transform:translateY(-8px)}
+.fair-boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:380px;margin:12px auto}
+.fair-box{min-height:90px;border:1px solid #ffe0a566;border-radius:15px;background:linear-gradient(145deg,#8b4e26,#4b2b20);color:#ffe5a8;font-size:35px;box-shadow:0 7px 14px #0004;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.fair-box small{font-size:10px;color:#fff}
+.fair-box.box-open{font-size:18px;background:linear-gradient(145deg,#b17a27,#704316)}
+.fair-dice-picks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;width:100%;max-width:400px}
+.fair-number{min-height:48px;border:1px solid #9ee8c777;border-radius:12px;background:#ffffff12;color:#fff;font-size:20px;font-weight:900}
+.fair-number.selected{background:#9df3c6;color:#073b2d;outline:3px solid #ffe08a}
+.fair-dice-face{display:grid;place-items:center;width:112px;height:112px;border-radius:22px;background:linear-gradient(145deg,#fff,#d7e5dc);color:#17352b;font-size:70px;box-shadow:0 12px 25px #0005}
+.fair-dice-face.rolling{animation:fairDiceRoll .13s linear infinite}
+@keyframes fairDiceRoll{50%{transform:rotate(9deg) scale(.96)}}
+.maya-fair-result{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 16px;border:1px solid #9ee8c755;border-radius:18px;background:#ffffff12;text-align:center}
+.maya-fair-result strong{font-size:18px;line-height:1.5}
+.maya-fair-result .fair-award{font:900 32px Manrope,sans-serif;color:#ffe18b}
+.maya-fair-result span{color:#d8ffeb;font-weight:700}
+@media(max-width:380px){.fair-wheel{width:250px}.fair-wheel-labels span{transform-origin:center 104px}.fair-pot{min-height:125px}.fair-cup{min-height:110px}.fair-cup span{font-size:40px}}
