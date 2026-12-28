@@ -238,7 +238,7 @@ function ludo(){
 
 function solguti(){
  const pts=[],edges=Array.from({length:37},()=>new Set()),add=(x,y)=>{pts.push({x,y});return pts.length-1},grid=[];
- for(let r=0;r<5;r++){grid[r]=[];for(let c=0;c<5;c++)grid[r][c]=add(72+c*54,132+r*50)}
+ for(let r=0;r<5;r++){grid[r]=[];for(let c=0;c<5;c++)grid[r][c]=add(72+c*54,150+r*50)}
  const top=[add(180,30),add(126,80),add(234,80),add(72,132),add(180,132),add(288,132)],bot=[add(72,368),add(180,368),add(288,368),add(126,420),add(234,420),add(180,470)];
  const edge=(a,b)=>{edges[a].add(b);edges[b].add(a)};
  for(let r=0;r<5;r++)for(let c=0;c<5;c++){if(c<4)edge(grid[r][c],grid[r][c+1]);if(r<4)edge(grid[r][c],grid[r+1][c]);if(r<4&&c<4){if((r+c)%2===0)edge(grid[r][c],grid[r+1][c+1]);else edge(grid[r][c+1],grid[r+1][c])}}
