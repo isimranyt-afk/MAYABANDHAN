@@ -587,13 +587,13 @@ async def game_duo_send_invite(request:Request):
     _insert_notification(c,target,'game_invite','Game Invitation',f"{(sender['name'] if sender else 'বন্ধু') or 'বন্ধু'} আপনাকে {game.upper()} খেলতে আমন্ত্রণ জানিয়েছেন।",f'game-invite:{invite_id}',now)
     c.commit();c.close();return {'ok':True,'invite_id':invite_id}
 
-@app.post('/api/games/duo/invites/{invite_id}/respond')
 def _game_duo_invite_accept_value(data):
     if not isinstance(data,dict) or not isinstance(data.get('accept'),bool):
         raise HTTPException(400,'accept must be true or false')
     return data['accept']
 
 
+@app.post('/api/games/duo/invites/{invite_id}/respond')
 async def game_duo_respond(invite_id:str,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
