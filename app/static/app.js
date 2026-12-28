@@ -2292,6 +2292,9 @@ async function bootAuth(){
    const content=document.createElement('div');content.className='notification-item-content';
    const title=document.createElement('b'),body=document.createElement('div'),time=document.createElement('small'),t=localized(item);
    title.textContent=t.title;body.textContent=t.body;time.textContent=new Date(Number(item.created)*1000).toLocaleString();content.append(title,body,time);
+   if(item.kind==='game_invite_accepted'&&item.room_id){
+    const open=document.createElement('button');open.type='button';open.className='notification-accept-friend';open.textContent=lang()==='bn'?'লবিতে যান':lang()==='hi'?'लॉबी खोलें':'Open Lobby';open.onclick=e=>{e.stopPropagation();window.mayaGames?.openRoom(item.room_id)};content.append(open);
+   }
    if(item.kind==='game_invite'&&item.invite_id){
     const actions=document.createElement('div');actions.className='notification-game-actions';
     const accept=document.createElement('button');accept.type='button';accept.textContent=lang()==='bn'?'খেলব':'Accept';
