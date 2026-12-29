@@ -100,6 +100,42 @@ def send_alive():
         "disable_web_page_preview": True,
     })
     return bool(result)
+
+_error_alert_last_sent = {}
+_ERROR_ALERT_DEDUPE_SECONDS = 300
+
+
+def send_error_alert(method, path, status_code, error_type):
+    """Send a concise, deduplicated server-failure alert to the configured admin chat."""
+    if not _token() or not _chat_id():
+        print("[TELEGRAM_ERROR_ALERT] missing bot credentials or chat ID")
+        return False
+    clean_path = str(path or "/").split("?", 1)[0][:180]
+    fingerprint = (str(method)[:12], clean_path, int(status_code), str(error_type)[:80])
+    now = time.time()
+    previous = _error_alert_last_sent.get(fingerprint, 0)
+    if now - previous < _ERROR_ALERT_DEDUPE_SECONDS:
+        return True
+    text = (
+        "🚨 MAYABANDHAN SERVER ERROR\\n"
+        f"Status: {int(status_code)}\\n"
+        f"Request: {str(method)[:12]} {clean_path}\\n"
+        f"Error: {str(error_type)[:120]}\\n"
+        "Action: Please inspect Render logs."
+    )
+    result = _api("sendMessage", {
+        "chat_id": _chat_id(),
+        "text": text,
+        "disable_web_page_preview": True,
+    })
+    if result:
+        _error_alert_last_sent[fingerprint] = now
+        print("[TELEGRAM_ERROR_ALERT] delivered")
+        return True
+    print("[TELEGRAM_ERROR_ALERT] delivery failed")
+    return False
+
+
 def send_payment_alert(upload_id, user_id, user_name, plan_id, amount, reason, screenshot, content_type):
     if not _token() or not _chat_id():
         return False
