@@ -170,27 +170,31 @@ function appendReferralIdentity(container,user,{official=false}={}) {
  if(!container||!user)return;
  if(official){const v=document.createElement('i');v.className='live-verified-badge';v.textContent='✓';v.setAttribute('aria-label','Verified official account');container.appendChild(v);return}
  const referral=!!user.referral_verified,quiz=!!user.quiz_verified,admin=!!user.admin_verified;
+ const tier=String(user.membership_tier||'').trim();
+ // Pro always overrides the previous verification appearance with the Official-style blue tick.
+ if(user.pro_active){
+  const v=document.createElement('i');
+  v.className='live-verified-badge maya-pro-verified-tick';
+  v.textContent='✓';v.setAttribute('aria-label','MAYABANDHAN Pro verified');container.appendChild(v);
+  return;
+ }
  const hasExistingTick=admin||referral||quiz;
  if(hasExistingTick){
   const v=document.createElement('i');
-  v.className='live-verified-badge '+(user.pro_active?'maya-pro-verified-tick':admin?'referral-tick admin-blue-tick':referral&&quiz?'combined-tick':referral?'referral-tick':'quiz-tick');
-  v.textContent='✓';v.setAttribute('aria-label',user.pro_active?'MAYABANDHAN Pro verified':admin?'Admin verified':referral&&quiz?'Referral and Quiz verified':referral?'Referral verified':'Quiz verified');container.appendChild(v);
+  v.className='live-verified-badge '+(admin?'referral-tick admin-blue-tick':referral&&quiz?'combined-tick':referral?'referral-tick':'quiz-tick');
+  v.textContent='✓';v.setAttribute('aria-label',admin?'Admin verified':referral&&quiz?'Referral and Quiz verified':referral?'Referral verified':'Quiz verified');container.appendChild(v);
   return;
- }
- const tier=String(user.membership_tier||'').trim();
- if(user.pro_active&&tier&&tier!=='Official'){
-  const tag=document.createElement('span');tag.className='maya-member-badge-inline maya-pro-vip-badge';tag.innerHTML='<span>♛</span><b>VIP</b>';tag.title='MAYABANDHAN Pro VIP';tag.setAttribute('aria-label','MAYABANDHAN Pro VIP badge');container.appendChild(tag);return;
  }
  if(tier&&tier!=='Official'){const tag=document.createElement('span');tag.className='maya-member-badge-inline';tag.innerHTML=referralTierIcon(tier);tag.title=localizedReferralTier(tier);tag.setAttribute('aria-label',localizedReferralTier(tier)+' badge');container.appendChild(tag)}
 }
 function appendReferralAvatarBadge(avatar,user,{official=false}={}) {
  if(!avatar||!user||official||avatar.querySelector('.maya-referral-avatar-badge'))return;
  const tier=String(user.membership_tier||'').trim();
- if(!tier||tier==='Official')return;
+ if(!user.pro_active&&(!tier||tier==='Official'))return;
  avatar.classList.add('maya-referral-avatar-wrap');
  const badge=document.createElement('span');
- badge.className='maya-referral-avatar-badge maya-tier-'+referralTierKey(tier);
- if(user.pro_active){badge.classList.add('maya-pro-avatar-vip');badge.innerHTML='<span>♛</span><b>VIP</b>';badge.title='MAYABANDHAN Pro VIP';badge.setAttribute('aria-label','MAYABANDHAN Pro VIP badge')}
+ badge.className='maya-referral-avatar-badge'+(user.pro_active?' maya-pro-avatar-vip':' maya-tier-'+referralTierKey(tier));
+ if(user.pro_active){badge.innerHTML='<span>♛</span><b>VIP</b>';badge.title='MAYABANDHAN Pro VIP';badge.setAttribute('aria-label','MAYABANDHAN Pro VIP badge')}
  else{badge.innerHTML=referralTierIcon(tier);badge.title=localizedReferralTier(tier);badge.setAttribute('aria-label',localizedReferralTier(tier)+' badge')}
  avatar.appendChild(badge);
 }
