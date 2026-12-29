@@ -7957,6 +7957,10 @@ def _quiz_lock_user_daily_answers(c,user_id,day_start):
 
 def _record_quiz_points(c,user_id,month_key,delta,now):
     """Store this IST season's score; all points turn gold if Pro overlaps this month."""
+    c.execute("""CREATE TABLE IF NOT EXISTS quiz_monthly_point_buckets(
+        user_id TEXT NOT NULL, month_key TEXT NOT NULL,
+        normal_points INTEGER NOT NULL DEFAULT 0, gold_points INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY(user_id,month_key))""")
     row=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",
                   (user_id,month_key)).fetchone()
     old=int(row['points'] or 0) if row else 0
