@@ -105,6 +105,11 @@ def _subscription_test_db(tmp_path):
             user_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at REAL NOT NULL,
             expires_at REAL NOT NULL, source TEXT NOT NULL
         );
+        CREATE TABLE pro_subscription_periods(
+            user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
+            starts_at REAL NOT NULL, ends_at REAL NOT NULL, revoked_at REAL,
+            PRIMARY KEY(user_id,source,source_id)
+        );
     """)
     return connection
 
@@ -137,4 +142,22 @@ def test_cancel_pro_does_not_restore_already_expired_normal_subscription(tmp_pat
 
     assert subscriptions._cancel_pro_subscription(c, "u1", now=200.0 + 86400 + 1) is True
     assert c.execute("SELECT 1 FROM subscriptions WHERE user_id='u1'").fetchone() is None
+    c.close()
+
+
+def test_pro_grant_and_cancel_keep_gold_for_month_with_actual_active_time(tmp_path, monkeypatch):
+    import app.subscriptions as subscriptions
+    from datetime import datetime, timezone, timedelta
+
+    c = _subscription_test_db(tmp_path)
+    ist = timezone(timedelta(hours=5, minutes=30))
+    pro_start = datetime(2026, 12, 31, 12, 0, tzinfo=ist).timestamp()
+    monkeypatch.setattr(subscriptions.time, "time", lambda: pro_start)
+    expiry = subscriptions._activate(c, "u1", "pro_monthly", 30, "admin", "pro-1")
+    assert expiry > pro_start
+
+    # Admin cancellation on the same day ends Pro, but December already had active Pro.
+    assert subscriptions._cancel_pro_subscription(c, "u1", now=pro_start + 3600) is True
+    assert subscriptions.pro_active_during_month(c, "u1", "2026-12") is True
+    assert subscriptions.pro_active_during_month(c, "u1", "2027-01") is False
     c.close()
