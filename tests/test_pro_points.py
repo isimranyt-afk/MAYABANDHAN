@@ -146,3 +146,68 @@ def test_cancelled_before_start_pro_period_does_not_gold_month(tmp_path):
               ("u1", "payment", "queued", jan_start, jan_start + 30*86400, jan_start - 1))
     assert pro_active_during_month(c, "u1", "2027-01") is False
     c.close()
+
+
+def _subscription_db(tmp_path):
+    c = sqlite3.connect(tmp_path / "subscription-periods.sqlite3")
+    c.row_factory = sqlite3.Row
+    c.executescript("""
+        CREATE TABLE subscriptions(
+            user_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at REAL NOT NULL,
+            expires_at REAL NOT NULL, source TEXT NOT NULL
+        );
+        CREATE TABLE subscription_grants(
+            user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
+            days INTEGER NOT NULL, created REAL NOT NULL,
+            PRIMARY KEY(user_id,source,source_id)
+        );
+        CREATE TABLE subscription_pro_backups(
+            user_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at REAL NOT NULL,
+            expires_at REAL NOT NULL, source TEXT NOT NULL
+        );
+        CREATE TABLE pro_subscription_periods(
+            user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
+            starts_at REAL NOT NULL, ends_at REAL NOT NULL, revoked_at REAL,
+            PRIMARY KEY(user_id,source,source_id)
+        );
+    """)
+    return c
+
+
+def test_pro_extension_preserves_current_tick_until_queued_period_starts(tmp_path, monkeypatch):
+    import app.subscriptions as subscriptions
+    from datetime import datetime, timezone, timedelta
+
+    c = _subscription_db(tmp_path)
+    ist = timezone(timedelta(hours=5, minutes=30))
+    now = datetime(2026, 12, 29, 12, 0, tzinfo=ist).timestamp()
+    monkeypatch.setattr(subscriptions.time, "time", lambda: now)
+
+    first_expiry = subscriptions._activate(c, "u1", "pro_monthly", 30, "admin", "first-pro")
+    second_expiry = subscriptions._activate(c, "u1", "pro_monthly", 30, "payment", "second-pro")
+    row = c.execute("SELECT started_at,expires_at FROM subscriptions WHERE user_id='u1'").fetchone()
+    assert row["started_at"] == now
+    assert row["expires_at"] == second_expiry
+    assert second_expiry == first_expiry + 30 * 86400
+    assert subscriptions.public_subscription_state(c, "u1", now=now + 1)["pro_active"] is True
+    periods = c.execute("SELECT starts_at,ends_at FROM pro_subscription_periods ORDER BY starts_at").fetchall()
+    assert len(periods) == 2
+    assert periods[0]["starts_at"] == now
+    assert periods[1]["starts_at"] == first_expiry
+    c.close()
+
+
+def test_cancelled_pro_keeps_its_month_gold_but_not_the_next_month(tmp_path, monkeypatch):
+    import app.subscriptions as subscriptions
+    from datetime import datetime, timezone, timedelta
+
+    c = _subscription_db(tmp_path)
+    ist = timezone(timedelta(hours=5, minutes=30))
+    start = datetime(2026, 12, 31, 12, 0, tzinfo=ist).timestamp()
+    monkeypatch.setattr(subscriptions.time, "time", lambda: start)
+    subscriptions._activate(c, "u1", "pro_monthly", 30, "admin", "short-pro")
+    assert subscriptions._cancel_pro_subscription(c, "u1", now=start + 3600) is True
+    assert subscriptions.pro_active_during_month(c, "u1", "2026-12", now=start + 3600) is True
+    assert subscriptions.pro_active_during_month(c, "u1", "2027-01", now=start + 3600) is False
+    assert subscriptions.public_subscription_state(c, "u1", now=start + 3600)["pro_active"] is False
+    c.close()
