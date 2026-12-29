@@ -177,5 +177,6 @@ window.addEventListener('maya:game-points-updated',()=>{
  if(busy||loading){reloadAfterAnswer=true;return}
  load();
 });
+window.addEventListener('maya:game-usage-updated',()=>{if(view==='games'&&!$('#quizModal')?.classList.contains('hidden'))loadGameUsage()});
 applyLang();
 })();
