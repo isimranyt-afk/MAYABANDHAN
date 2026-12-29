@@ -121,7 +121,7 @@ def test_pro_entitlement_marks_any_overlapped_ist_month_gold_and_survives_expiry
     # Pro active near the end of December still makes December's badge gold,
     # even when it is revoked before midnight.
     c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,?)",
-              ("u1", "admin", "late-dec", last_day, last_day + 3600, last_day + 1800))
+              ("u1", "admin", "late-dec", last_day, last_day + 3600, last_day + 30))
     assert pro_active_during_month(c, "u1", "2026-12", now=last_day + 3600) is True
     assert pro_active_during_month(c, "u1", "2027-01", now=last_day + 3600) is False
 
