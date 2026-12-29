@@ -211,3 +211,22 @@ def test_cancelled_pro_keeps_its_month_gold_but_not_the_next_month(tmp_path, mon
     assert subscriptions.pro_active_during_month(c, "u1", "2027-01", now=start + 3600) is False
     assert subscriptions.public_subscription_state(c, "u1", now=start + 3600)["pro_active"] is False
     c.close()
+
+
+def test_queued_pro_does_not_show_tick_or_gold_badge_before_normal_expiry(tmp_path, monkeypatch):
+    import app.subscriptions as subscriptions
+    from datetime import datetime, timezone, timedelta
+
+    c = _subscription_db(tmp_path)
+    ist = timezone(timedelta(hours=5, minutes=30))
+    now = datetime(2026, 12, 29, 12, 0, tzinfo=ist).timestamp()
+    monkeypatch.setattr(subscriptions.time, "time", lambda: now)
+    normal_expiry = subscriptions._activate(c, "u1", "monthly", 30, "payment", "normal-first")
+    subscriptions._activate(c, "u1", "pro_monthly", 30, "payment", "pro-queued")
+
+    assert subscriptions.public_subscription_state(c, "u1", now=now + 1)["pro_active"] is False
+    assert subscriptions.pro_active_during_month(c, "u1", "2026-12", now=now + 1) is False
+    assert subscriptions.public_subscription_state(c, "u1", now=normal_expiry)["pro_active"] is True
+    next_month = datetime.fromtimestamp(normal_expiry, ist).strftime("%Y-%m")
+    assert subscriptions.pro_active_during_month(c, "u1", next_month, now=normal_expiry) is True
+    c.close()
