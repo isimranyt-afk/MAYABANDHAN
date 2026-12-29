@@ -929,7 +929,7 @@ function renderQuizBadgeGallery(box,badges){
  }
  list.forEach(item=>{
   const isGoldSeason=!!item.pro_season_gold;
-  const card=document.createElement('div');card.className='quiz-profile-badge-item'+(item.locked?' is-locked':'')+(isGoldSeason?' is-gold':'');
+  const card=document.createElement('div');card.className='quiz-profile-badge-item'+(item.locked?' is-locked':'');
   const top=document.createElement('div');top.className='quiz-profile-badge-top';
   const art=document.createElement('span');art.innerHTML=quizBadgeSvg(item.season_number);top.appendChild(art);
   const rank=document.createElement('span');const rankValue=Number(item.rank)||0;
