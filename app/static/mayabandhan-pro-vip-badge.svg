@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff6b2"/><stop offset=".22" stop-color="#ffd94e"/><stop offset=".52" stop-color="#b96b08"/><stop offset=".76" stop-color="#fff0a0"/><stop offset="1" stop-color="#9b5200"/></linearGradient>
+ <linearGradient id="gold2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff8c8"/><stop offset=".42" stop-color="#f8bd22"/><stop offset="1" stop-color="#9c4d00"/></linearGradient>
+ <linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff6a4f"/><stop offset=".42" stop-color="#a60012"/><stop offset="1" stop-color="#42000b"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9ffff"/><stop offset=".45" stop-color="#168fff"/><stop offset="1" stop-color="#062b8a"/></linearGradient>
+ <radialGradient id="dark"><stop stop-color="#1d2b49"/><stop offset=".72" stop-color="#080d1d"/><stop offset="1" stop-color="#02040b"/></radialGradient>
+ <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g filter="url(#shadow)" stroke-linejoin="round">
+ <!-- symmetrical wings -->
+ <g fill="url(#gold)" stroke="#7a3a00" stroke-width="5">
+  <path d="M150 195C92 163 48 132 24 78c49 21 85 47 119 86-25-47-35-84-31-120 39 41 62 82 71 131z"/>
+  <path d="M140 235C83 220 39 190 10 143c52 12 96 31 135 64-31-37-49-70-55-106 45 29 76 63 96 105z"/>
+  <path d="M138 276C82 275 37 253 3 215c52 1 98 11 142 34-39-28-63-56-77-90 51 19 88 45 116 80z"/>
+  <path d="M362 195c58-32 102-63 126-117-49 21-85 47-119 86 25-47 35-84 31-120-39 41-62 82-71 131z"/>
+  <path d="M372 235c57-15 101-45 130-92-52 12-96 31-135 64 31-37 49-70 55-106-45 29-76 63-96 105z"/>
+  <path d="M374 276c56-1 101-23 135-61-52 1-98 11-142 34 39-28 63-56 77-90-51 19-88 45-116 80z"/>
+ </g>
+ <!-- outer medallion -->
+ <path d="M256 52C337 52 420 92 447 160l27 89-27 111-76 81-115 30-115-30-76-81-27-111 27-89C92 92 175 52 256 52Z" fill="url(#gold)" stroke="#713900" stroke-width="8"/>
+ <path d="M256 69C330 69 404 104 429 166l22 83-22 103-70 73-103 26-103-26-70-73-22-103 22-83C108 104 182 69 256 69Z" fill="url(#dark)" stroke="#fff0a0" stroke-width="5"/>
+ <path d="M256 83C326 83 393 116 416 171l18 78-18 96-65 67-95 24-95-24-65-67-18-96 18-78C119 116 186 83 256 83Z" fill="none" stroke="#c47c14" stroke-width="3"/>
+ <!-- crown -->
+ <path d="M160 139l-17-70 48 38 65-77 65 77 48-38-17 70-32 26H192Z" fill="url(#gold2)" stroke="#7d4100" stroke-width="7"/>
+ <path d="M160 139h192l-17 30H177Z" fill="url(#gold)" stroke="#fff1a3" stroke-width="4"/>
+ <g fill="url(#blue)" stroke="#e9fbff" stroke-width="3"><path d="M256 46l18 21-18 22-18-22z"/><path d="M190 100l12 13-12 13-12-13z"/><path d="M322 100l12 13-12 13-12-13z"/></g>
+ <g fill="#fff3ad"><circle cx="143" cy="68" r="7"/><circle cx="369" cy="68" r="7"/><circle cx="256" cy="38" r="7"/></g>
+ <!-- VIP letters -->
+ <text x="256" y="306" text-anchor="middle" font-family="Georgia,serif" font-size="156" font-weight="900" letter-spacing="-8" fill="url(#gold2)" stroke="#713500" stroke-width="7" paint-order="stroke">VIP</text>
+ <text x="256" y="297" text-anchor="middle" font-family="Georgia,serif" font-size="156" font-weight="900" letter-spacing="-8" fill="url(#gold2)">VIP</text>
+ <path d="M135 329H377" stroke="#f7cf58" stroke-width="4"/>
+ <!-- ribbon -->
+ <path d="M50 344l65 13 15-20h252l15 20 65-13-25 61 25 58-78-16-20 28H148l-20-28-78 16 25-58z" fill="url(#red)" stroke="#e8a42d" stroke-width="8"/>
+ <path d="M126 356h260v89H126z" fill="url(#red)" stroke="#ffd66b" stroke-width="4"/>
+ <text x="256" y="412" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="900" letter-spacing="1.2" fill="#fff0ad" stroke="#4a0900" stroke-width="2" paint-order="stroke">MAYABANDHAN</text>
+ <!-- lower jewel and stars -->
+ <path d="M256 454l19 20-19 25-19-25z" fill="url(#blue)" stroke="#fff1a4" stroke-width="4"/>
+ <g fill="url(#gold2)" stroke="#754000" stroke-width="2"><path d="M91 275l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z"/><path d="M421 275l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z"/></g>
+</g></svg>
