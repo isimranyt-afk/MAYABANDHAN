@@ -155,16 +155,23 @@ async function loadPlans(){
  `;host.appendChild(style);
  const normal=plans.filter(p=>p.tier!=="pro"),pro=plans.filter(p=>p.tier==="pro");
  const columns=document.createElement("div");columns.className="maya-sub-columns";
- const benefitCopy=LANG()==="bn"?{
-  normal:["সব ধরনের Chat ও Character Chat","Live Chat-এ মেসেজ আদান-প্রদান","Voice, Video ও অন্যান্য Call","সব Game, Quiz ও Fair Game","Story ও Status ব্যবহার","Friend, Profile ও Community-এর সব সাধারণ সুবিধা"],
-  extra:["নামের পাশে Blue Verification Tick","প্রোফাইল ছবিতে VIP Badge (♛ VIP)","Pro সক্রিয় থাকা মাসে অর্জিত Points Gold রঙে স্থায়ীভাবে থাকবে"]
- }:LANG()==="hi"?{
-  normal:["सभी Chat और Character Chat","Live Chat में मैसेज","Voice, Video और अन्य Calls","सभी Games, Quiz और Fair Games","Story और Status","Friend, Profile और Community की सभी सामान्य सुविधाएँ"],
-  extra:["नाम के साथ Blue Verification Tick","प्रोफ़ाइल फोटो पर VIP Badge (♛ VIP)","Pro सक्रिय रहने वाले महीने के Points हमेशा Gold रहेंगे"]
- }:{
-  normal:["All chats and Character Chat","Live Chat messaging","Voice, video and other calls","All games, quizzes and fair games","Stories and status","All standard Friend, Profile and Community features"],
-  extra:["Blue verification tick beside your name","VIP badge on your profile photo (♛ VIP)","Points earned during active Pro months stay gold permanently"]
- };
+ const benefitCopy={
+  bn:{
+   normal:["সব ধরনের চ্যাট ও Character Chat","Live Chat-এ মেসেজ আদান-প্রদান","Voice, Video ও অন্যান্য Call","সব Game, Quiz ও Fair Game","Story ও Status ব্যবহার","Friend, Profile ও Community-এর সব সাধারণ সুবিধা"],
+   extra:["নামের পাশে Blue Verification Tick","প্রোফাইল ছবিতে VIP Badge (♛ VIP)","Pro সক্রিয় থাকা মাসে অর্জিত পয়েন্ট স্থায়ীভাবে Gold রঙে থাকবে"],
+   normalTitle:"নরমাল সাবস্ক্রিপশন",benefitsTitle:"যা যা পাবেন",extraTitle:"Pro-তে অতিরিক্ত সুবিধা",season:"🏅 সিজন এলিট · র‍্যাঙ্ক #08",points:"✦ 1,250 গোল্ডেন পয়েন্ট"
+  },
+  hi:{
+   normal:["सभी चैट और Character Chat","Live Chat में मैसेज का आदान-प्रदान","Voice, Video और अन्य Call","सभी Game, Quiz और Fair Game","Story और Status का उपयोग","Friend, Profile और Community की सभी सामान्य सुविधाएँ"],
+   extra:["नाम के साथ Blue Verification Tick","प्रोफ़ाइल फोटो पर VIP Badge (♛ VIP)","Pro सक्रिय रहने वाले महीने में कमाए गए Points हमेशा Gold रंग में रहेंगे"],
+   normalTitle:"नॉर्मल सब्सक्रिप्शन",benefitsTitle:"आपको क्या मिलेगा",extraTitle:"Pro के अतिरिक्त लाभ",season:"🏅 सीज़न एलीट · रैंक #08",points:"✦ 1,250 गोल्डन पॉइंट"
+  },
+  en:{
+   normal:["All chats and Character Chat","Live Chat messaging","Voice, video and other calls","All games, quizzes and fair games","Stories and status","All standard Friend, Profile and Community features"],
+   extra:["Blue verification tick beside your name","VIP badge on your profile photo (♛ VIP)","Points earned during active Pro months stay gold permanently"],
+   normalTitle:"Normal Subscription",benefitsTitle:"Included benefits",extraTitle:"Extra with Pro",season:"🏅 Season Elite · Rank #08",points:"✦ 1,250 GOLDEN POINTS"
+  }
+ }[LANG()];
  const makeBenefits=(items)=>{
   const ul=document.createElement("ul");ul.className="maya-benefit-list";
   items.forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.appendChild(li);});
@@ -180,10 +187,10 @@ async function loadPlans(){
    const meta=document.createElement("small");meta.textContent=p.days+" "+T("days");
    b.append(label,price,meta);b.onclick=()=>selectPlan(p);col.appendChild(b);
   });
-  const bh=document.createElement("div");bh.className="maya-benefit-heading";bh.textContent=LANG()==="bn"?"যা যা পাবেন":LANG()==="hi"?"आपको क्या मिलेगा":"Included benefits";col.appendChild(bh);
+  const bh=document.createElement("div");bh.className="maya-benefit-heading";bh.textContent=benefitCopy.benefitsTitle;col.appendChild(bh);
   col.appendChild(makeBenefits(benefitCopy.normal));
   if(isPro){
-   const extraHead=document.createElement("div");extraHead.className="maya-benefit-heading";extraHead.textContent=LANG()==="bn"?"Pro-তে অতিরিক্ত সুবিধা":LANG()==="hi"?"Pro के अतिरिक्त लाभ":"Extra with Pro";col.appendChild(extraHead);
+   const extraHead=document.createElement("div");extraHead.className="maya-benefit-heading";extraHead.textContent=benefitCopy.extraTitle;col.appendChild(extraHead);
    col.appendChild(makeBenefits(benefitCopy.extra));
    const demo=document.createElement("div");demo.className="maya-pro-example";
    const photoWrap=document.createElement("div");photoWrap.className="maya-pro-photo-wrap";
@@ -192,13 +199,13 @@ async function loadPlans(){
    photoWrap.append(photo,vip);
    const name=document.createElement("div");name.className="maya-pro-name";name.append(document.createTextNode("Imran"));
    const tick=document.createElement("span");tick.className="maya-blue-tick";tick.textContent="✓";name.appendChild(tick);
-   const season=document.createElement("div");season.className="maya-season";season.textContent="🏅 Season Elite · Rank #08";
-   const points=document.createElement("div");points.className="maya-points";points.textContent="✦ 1,250 GOLDEN POINTS";
+   const season=document.createElement("div");season.className="maya-season";season.textContent=benefitCopy.season;
+   const points=document.createElement("div");points.className="maya-points";points.textContent=benefitCopy.points;
    demo.append(photoWrap,name,season,points);col.appendChild(demo);
   }
   return col;
  };
- columns.append(makeColumn(LANG()==="bn"?"নরমাল সাবস্ক্রিপশন":LANG()==="hi"?"नॉर्मल सब्सक्रिप्शन":"Normal Subscription",normal,false));
+ columns.append(makeColumn(benefitCopy.normalTitle,normal,false));
  const divider=document.createElement("div");divider.className="maya-sub-divider";divider.setAttribute("aria-hidden","true");columns.appendChild(divider);
  columns.append(makeColumn("MAYA PRO",pro,true));host.appendChild(columns);
 }
@@ -495,6 +502,12 @@ window.mayaRequireActiveSubscription=async function(){
  return false;
 };
 window.openMayaSubscription=open;
+window.addEventListener("maya-language-changed",()=>{
+ applyPaymentLanguage();
+ if(selectedPlanId){const selected=plans.find(p=>p.id===selectedPlanId);if(selected&&$("#mayaSubSelected"))$("#mayaSubSelected").textContent=planName(selected);}
+ loadPlans().catch(e=>{const host=$("#mayaSubPlans");if(host)host.textContent=localError(e.message)||T("plansFailed");});
+ refreshSubscriptionCountdown();
+});
 const nativeFetch=window.fetch.bind(window);
 window.fetch=async(...args)=>{const response=await nativeFetch(...args);if(response.status===402){setTimeout(()=>open().catch(()=>{}),0)}return response};
 function setSubscriptionCountdown(expiresAt){
