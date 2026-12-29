@@ -138,3 +138,32 @@ def test_cancel_pro_does_not_restore_already_expired_normal_subscription(tmp_pat
     assert subscriptions._cancel_pro_subscription(c, "u1", now=200.0 + 86400 + 1) is True
     assert c.execute("SELECT 1 FROM subscriptions WHERE user_id='u1'").fetchone() is None
     c.close()
+
+
+def test_pro_extension_keeps_current_pro_active_while_new_period_is_queued(tmp_path, monkeypatch):
+    import app.subscriptions as subscriptions
+
+    c = _subscription_test_db(tmp_path)
+    monkeypatch.setattr(subscriptions.time, "time", lambda: 200.0)
+    first_expiry = subscriptions._activate(c, "u1", "pro_monthly", 30, "admin", "pro-first")
+    queued_expiry = subscriptions._activate(c, "u1", "pro_monthly", 30, "payment", "pro-second")
+    row = c.execute("SELECT started_at,expires_at FROM subscriptions WHERE user_id='u1'").fetchone()
+    assert row["started_at"] == 200.0
+    assert row["expires_at"] == queued_expiry
+    assert subscriptions.public_subscription_state(c, "u1", now=201.0)["pro_active"] is True
+    assert subscriptions.public_subscription_state(c, "u1", now=first_expiry + 1)["pro_active"] is True
+    c.close()
+
+
+def test_queued_pro_is_not_active_before_its_start(tmp_path, monkeypatch):
+    import app.subscriptions as subscriptions
+
+    c = _subscription_test_db(tmp_path)
+    monkeypatch.setattr(subscriptions.time, "time", lambda: 200.0)
+    normal_expiry = subscriptions._activate(c, "u1", "monthly", 30, "payment", "normal-first")
+    subscriptions._activate(c, "u1", "pro_monthly", 30, "payment", "pro-queued")
+    state = subscriptions.public_subscription_state(c, "u1", now=201.0)
+    assert state["pro_active"] is False
+    assert state["subscription_tier"] == "normal"
+    assert normal_expiry > 201.0
+    c.close()
