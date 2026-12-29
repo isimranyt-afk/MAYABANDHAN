@@ -534,6 +534,7 @@ async function refreshSubscriptionCountdown(){
  }catch(e){if(button.dataset.subscriptionActive!=="1")setSubscriptionCountdown(0)}
 }
 window.mayaRefreshSubscriptionCountdown=refreshSubscriptionCountdown;
+window.addEventListener("maya:open-subscription",open);
 document.addEventListener("DOMContentLoaded",()=>{
  ensureModal();
  const add=$("#userAddStatus");
