@@ -106,13 +106,14 @@ def test_pro_entitlement_overlap_sets_permanent_monthly_gold_badge(tmp_path):
     dec_end = datetime(2026, 12, 31, 23, 59, tzinfo=ist).timestamp()
     c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,?)",
               ("u1", "admin", "late-dec", dec_start, dec_end, dec_start + 1800))
-    assert pro_active_during_month(c, "u1", "2026-12") is True
-    # The next month remains normal until it has its own Pro overlap.
-    assert pro_active_during_month(c, "u1", "2027-01") is False
+    assert pro_active_during_month(c, "u1", "2026-12", now=dec_end) is True
+    # The next month remains normal until its own Pro entitlement actually starts.
+    assert pro_active_during_month(c, "u1", "2027-01", now=dec_end) is False
     jan_start = datetime(2027, 1, 1, 0, 0, tzinfo=ist).timestamp()
     c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,NULL)",
               ("u1", "payment", "jan", jan_start, jan_start + 86400))
-    assert pro_active_during_month(c, "u1", "2027-01") is True
+    assert pro_active_during_month(c, "u1", "2027-01", now=jan_start - 1) is False
+    assert pro_active_during_month(c, "u1", "2027-01", now=jan_start) is True
     c.close()
 
 
