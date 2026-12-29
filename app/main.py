@@ -59,6 +59,15 @@ async def _chat_message_cleanup_loop():
             print(f'[CHAT_RETENTION] cleanup failed: {exc}')
         await asyncio.sleep(300)
 
+async def _send_ready_notification_background():
+    try:
+        from app.telegram_payments import send_ready
+        ready_sent = await asyncio.to_thread(send_ready)
+        print(f"[TELEGRAM_READY] {'sent' if ready_sent else 'not_sent_check_token_chat_or_webhook'}")
+    except Exception as exc:
+        print(f"[TELEGRAM_READY] startup notification failed: {type(exc).__name__}: {exc}")
+
+
 @app.on_event('startup')
 async def configure_data_dir():
     global DB,_chat_cleanup_task,_subscription_cleanup_task
@@ -76,13 +85,8 @@ async def configure_data_dir():
     # Only expired rows in the two chat-message tables are pruned.
     _chat_cleanup_task=asyncio.create_task(_chat_message_cleanup_loop())
     _subscription_cleanup_task=asyncio.create_task(subscription_cleanup_loop(db))
-    # Send a one-time Telegram READY confirmation only after app/database startup succeeds.
-    try:
-        from app.telegram_payments import send_ready
-        ready_sent = await asyncio.to_thread(send_ready)
-        print(f"[TELEGRAM_READY] {'sent' if ready_sent else 'not_sent_check_token_chat_or_webhook'}")
-    except Exception as exc:
-        print(f"[TELEGRAM_READY] startup notification failed: {type(exc).__name__}: {exc}")
+    # Never block web-server startup on Telegram/network availability.
+    asyncio.create_task(_send_ready_notification_background())
 
 @app.on_event('shutdown')
 async def stop_chat_message_cleanup():
