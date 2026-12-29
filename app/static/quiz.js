@@ -146,7 +146,19 @@ function renderSeason(){
 }
 function open(){if(!uid())return;$('#quizModal').classList.remove('hidden');document.body.classList.add('modal-open');renderSeason();load();timers()}
 function close(){ $('#quizModal').classList.add('hidden');document.body.classList.remove('modal-open');clearInterval(refresh);clearInterval(clock);clearTimeout(advance)}
-function selectView(v){view=v;$('#quizPlayView').classList.toggle('hidden',v!=='play');$('#quizGamesView')?.classList.toggle('hidden',v!=='games');$('#quizLeaderboardView').classList.toggle('hidden',v!=='board');$('#quizPlayTab').classList.toggle('active',v==='play');$('#quizGamesTab')?.classList.toggle('active',v==='games');$('#quizBoardTab').classList.toggle('active',v==='board');$('#quizPlayTab').setAttribute('aria-selected',String(v==='play'));$('#quizGamesTab')?.setAttribute('aria-selected',String(v==='games'));$('#quizBoardTab').setAttribute('aria-selected',String(v==='board'));if(v==='board')leaderboard()}
+async function loadGameUsage(){
+ const box=$('#quizGameLimit');if(!box||!uid())return;
+ box.textContent=lang==='bn'?'গেমের সীমা দেখা হচ্ছে…':lang==='hi'?'गेम सीमा देखी जा रही है…':'Checking game limit…';
+ try{
+  const usage=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/usage',{cache:'no-store'});
+  if(usage.unlimited){box.textContent=lang==='bn'?'আপনার Subscription সক্রিয় · আনলিমিটেড গেম':lang==='hi'?'आपका Subscription सक्रिय है · अनलिमिटेड गेम':'Subscription active · Unlimited games';}
+  else{
+   const played=Number(usage.played_today||0),remaining=Number(usage.remaining||0);
+   box.textContent=lang==='bn'?'আজকের ফ্রি গেম: '+played+'/3 · বাকি '+remaining+' বার':lang==='hi'?'आज के मुफ़्त गेम: '+played+'/3 · '+remaining+' बाकी':'Free games today: '+played+'/3 · '+remaining+' left';
+  }
+ }catch(e){box.textContent='';}
+}
+function selectView(v){view=v;$('#quizPlayView').classList.toggle('hidden',v!=='play');$('#quizGamesView')?.classList.toggle('hidden',v!=='games');$('#quizLeaderboardView').classList.toggle('hidden',v!=='board');$('#quizPlayTab').classList.toggle('active',v==='play');$('#quizGamesTab')?.classList.toggle('active',v==='games');$('#quizBoardTab')?.classList.toggle('active',v==='board');$('#quizPlayTab').setAttribute('aria-selected',String(v==='play'));$('#quizGamesTab')?.setAttribute('aria-selected',String(v==='games'));$('#quizBoardTab').setAttribute('aria-selected',String(v==='board'));if(v==='board')leaderboard();if(v==='games')loadGameUsage();}
 function renderPointBreakdown(source){const el=$('#quizPointsBreakdown');if(!el)return;const normal=Number(source?.normal_points??source?.points??0),gold=Number(source?.gold_points||0);const normalLabel=lang==='bn'?'সাধারণ':lang==='hi'?'सामान्य':'Normal';el.textContent=normalLabel+' '+normal+(gold>0?'  +'+gold+' GOLD':'');}
 function render(){const t=tr(),qs=data.questions||[],i=data.next_index||0,q=qs[i];$('#quizPoints').textContent=data.points||0;renderPointBreakdown(data);$('#quizQuestionCount').textContent=t.q+' '+Math.min(i+1,5)+' / 5';if(!q){$('#quizQuestionText').textContent=data.bank_shortage?t.shortage:(i>=5?t.complete:t.empty);$('#quizOptions').replaceChildren();$('#quizFeedback').textContent='';return}$('#quizQuestionText').textContent=q.text;const box=$('#quizOptions');box.replaceChildren();q.options.forEach((label,n)=>{const b=document.createElement('button');b.className='quiz-option';b.type='button';b.textContent=label;b.disabled=!!q.answered;b.onclick=()=>submit(q.id,n,b);box.appendChild(b)});$('#quizFeedback').textContent=''}
 async function load(){if(!uid())return;if(busy){reloadAfterAnswer=true;return}if(loading)return;loading=true;const requestedLang=lang;try{if(!data)$('#quizQuestionText').textContent=tr().loading;const result=await api('/api/quiz/'+encodeURIComponent(uid())+'?language='+requestedLang,{cache:'no-store'});if(requestedLang!==lang){reloadAfterAnswer=true;return}data=result;reloadCycle=false;roundRetryAt=0;render();renderSeason();loadActivities();if(view==='board')leaderboard()}catch(e){reloadCycle=false;$('#quizQuestionText').textContent=e.message||tr().error;console.error(e)}finally{loading=false;if(reloadAfterAnswer&&!busy){reloadAfterAnswer=false;load()}}}
@@ -161,6 +173,7 @@ $('#language')?.addEventListener('change',()=>{applyLang();if(!$('#quizModal')?.
 window.addEventListener('maya:profile-avatar-updated',()=>{if(!$('#quizModal')?.classList.contains('hidden')&&view==='board')leaderboard()});
 window.addEventListener('maya:game-points-updated',()=>{
  if($('#quizModal')?.classList.contains('hidden'))return;
+ if(view==='games')loadGameUsage();
  if(busy||loading){reloadAfterAnswer=true;return}
  load();
 });
