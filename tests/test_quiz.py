@@ -195,3 +195,45 @@ def test_quiz_bank_shortage_response_includes_daily_free_usage(monkeypatch):
     assert payload["bank_shortage"] is True
     assert payload["daily_free_answers_used"] == 1
     assert payload["daily_free_answers_remaining"] == 1
+
+def test_quiz_leaderboard_api_returns_gold_buckets_without_duplicate_rank_scan(monkeypatch):
+    from fastapi.testclient import TestClient
+    import sqlite3
+    import app.main as main
+
+    conn = sqlite3.connect(":memory:", check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    rows = [{
+        "id": "pro-user", "name": "Pro User", "created": 1.0,
+        "points": 125, "has_status": 0, "admin_verified": 0,
+    }]
+    monkeypatch.setattr(main, "db", lambda: conn)
+    monkeypatch.setattr(main, "require_user", lambda request, user_id: user_id)
+    monkeypatch.setattr(main, "_ensure_quiz_schema", lambda connection: None)
+    monkeypatch.setattr(main, "_sync_quiz_season_badges", lambda connection: None)
+    monkeypatch.setattr(main, "_quiz_public_rankings", lambda connection: rows)
+    monkeypatch.setattr(main, "_user_avatar_map", lambda connection: {})
+    monkeypatch.setattr(main, "_profile_photo_versions", lambda connection: {"pro-user": 1.0})
+    monkeypatch.setattr(main, "_referral_public_badges", lambda connection: {})
+    monkeypatch.setattr(main, "_quiz_point_buckets", lambda connection, user_id: {
+        "normal_points": 0, "gold_points": 125
+    })
+    monkeypatch.setattr(main, "_default_user_avatar", lambda user_id: "👤")
+    monkeypatch.setattr(main, "_quiz_verified_map", lambda connection: (_ for _ in ()).throw(
+        AssertionError("The leaderboard must reuse its already-sorted ranking rows.")
+    ))
+
+    client = TestClient(main.app)
+    try:
+        response = client.get("/api/quiz/pro-user/leaderboard")
+    finally:
+        client.close()
+        conn.close()
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["me"]["rank"] == 1
+    assert payload["me"]["normal_points"] == 0
+    assert payload["me"]["gold_points"] == 125
+    assert payload["leaderboard"][0]["gold_points"] == 125
+    assert payload["leaderboard"][0]["pro_active"] is False
