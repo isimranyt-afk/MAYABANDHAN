@@ -12,6 +12,10 @@ def _db(tmp_path):
     c.execute("""CREATE TABLE quiz_monthly_scores(
         user_id TEXT NOT NULL, month_key TEXT NOT NULL, points INTEGER NOT NULL,
         updated REAL NOT NULL, PRIMARY KEY(user_id,month_key))""")
+    c.execute("""CREATE TABLE pro_subscription_periods(
+        user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
+        starts_at REAL NOT NULL, ends_at REAL NOT NULL, revoked_at REAL,
+        PRIMARY KEY(user_id,source,source_id))""")
     return c
 
 
@@ -19,17 +23,19 @@ def test_monthly_points_keep_pro_gold_separate_after_expiry(tmp_path):
     c = _db(tmp_path)
     c.execute("INSERT INTO subscriptions VALUES(?,?,?,?,?)",
               ("u1", "pro_monthly", 100, 300, "admin"))
+    c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,NULL)",
+              ("u1", "admin", "pro-dec", 100, 300))
     c.commit()
 
-    _record_quiz_points(c, "u1", "2026-12", 5, 200)
-    # Pro expires; later points in the same month must remain normal/black.
-    _record_quiz_points(c, "u1", "2026-12", 3, 301)
-    assert _quiz_point_buckets(c, "u1", "2026-12") == {
-        "normal_points": 3, "gold_points": 5
+    _record_quiz_points(c, "u1", "1970-01", 5, 200)
+    # Every point in the month becomes gold because Pro overlapped this month.
+    _record_quiz_points(c, "u1", "1970-01", 3, 301)
+    assert _quiz_point_buckets(c, "u1", "1970-01") == {
+        "normal_points": 0, "gold_points": 8
     }
     total = c.execute(
         "SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",
-        ("u1", "2026-12"),
+        ("u1", "1970-01"),
     ).fetchone()["points"]
     assert total == 8
     c.close()
@@ -39,10 +45,12 @@ def test_point_deductions_reduce_normal_before_gold(tmp_path):
     c = _db(tmp_path)
     c.execute("INSERT INTO subscriptions VALUES(?,?,?,?,?)",
               ("u1", "pro_monthly", 100, 300, "admin"))
-    _record_quiz_points(c, "u1", "2026-12", 5, 200)
-    _record_quiz_points(c, "u1", "2026-12", 4, 301)
-    _record_quiz_points(c, "u1", "2026-12", -6, 302)
-    assert _quiz_point_buckets(c, "u1", "2026-12") == {
+    c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,NULL)",
+              ("u1", "admin", "pro-jan", 100, 300))
+    _record_quiz_points(c, "u1", "1970-01", 5, 200)
+    _record_quiz_points(c, "u1", "1970-01", 4, 301)
+    _record_quiz_points(c, "u1", "1970-01", -6, 302)
+    assert _quiz_point_buckets(c, "u1", "1970-01") == {
         "normal_points": 0, "gold_points": 3
     }
     c.close()
@@ -94,13 +102,14 @@ def test_profile_badge_history_includes_each_month_point_color_bucket(tmp_path, 
     badges = main._quiz_profile_badges(c, "u1")
     assert badges[0]["month_key"] == "2026-12"
     assert badges[0]["points"] == 7
-    assert badges[0]["normal_points"] == 7
-    assert badges[0]["gold_points"] == 0
+    assert badges[0]["normal_points"] == 0
+    assert badges[0]["gold_points"] == 7
     assert badges[0]["pro_season_gold"] is True
     assert badges[1]["month_key"] == "2026-11"
     assert badges[1]["points"] == 12
-    assert badges[1]["normal_points"] == 0
-    assert badges[1]["gold_points"] == 12
+    assert badges[1]["normal_points"] == 12
+    assert badges[1]["gold_points"] == 0
+    assert badges[1]["pro_season_gold"] is False
     c.close()
 
 
@@ -273,4 +282,17 @@ def test_startup_does_not_activate_a_pro_period_queued_behind_normal(tmp_path):
     row = c.execute("SELECT started_at FROM subscriptions WHERE user_id='u1'").fetchone()
     assert row["started_at"] == future_start
     assert subscriptions.public_subscription_state(c, "u1", now=now)["pro_active"] is False
+    c.close()
+
+
+def test_new_season_starts_points_from_zero_and_keeps_previous_month_total(tmp_path):
+    c = _db(tmp_path)
+    _record_quiz_points(c, "u1", "2026-12", 14, 100)
+    _record_quiz_points(c, "u1", "2027-01", 0, 200)
+    assert c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id='u1' AND month_key='2027-01'").fetchone()["points"] == 0
+    _record_quiz_points(c, "u1", "2027-01", 3, 201)
+    assert c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id='u1' AND month_key='2027-01'").fetchone()["points"] == 3
+    assert c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id='u1' AND month_key='2026-12'").fetchone()["points"] == 14
+    assert _quiz_point_buckets(c, "u1", "2027-01") == {"normal_points": 3, "gold_points": 0}
+    assert _quiz_point_buckets(c, "u1", "2026-12") == {"normal_points": 14, "gold_points": 0}
     c.close()
