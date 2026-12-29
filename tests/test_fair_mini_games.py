@@ -9,7 +9,80 @@ from app.main import app
 def client(monkeypatch):
     import app.main as main
     monkeypatch.setattr(main, "require_user", lambda request, user_id: user_id)
+    monkeypatch.setattr(main, "_quiz_user_has_active_subscription", lambda c, user_id, now=None: True)
     return TestClient(app)
+
+
+def test_maya_elite_free_games_share_one_three_play_daily_limit(client, monkeypatch):
+    import app.main as main
+    monkeypatch.setattr(main, "_quiz_user_has_active_subscription", lambda c, user_id, now=None: False)
+    uid = "ci_game_daily_limit"
+    setup = client.post("/api/setup", json={
+        "user_id": uid, "name": "Daily Game Limit Test", "mode": "friend",
+        "character_id": 0, "adult": False,
+    })
+    assert setup.status_code == 200
+
+    games = ["ludo", "chess", "fairwheel"]
+    for index, game in enumerate(games, 1):
+        response = client.post(
+            f"/api/quiz/{uid}/game/start",
+            json={"match_id": f"ci-daily-game-{index}", "game": game},
+        )
+        assert response.status_code == 200
+        assert response.json()["games_played_today"] == index
+        assert response.json()["free_games_remaining"] == 3-index
+
+    fourth = client.post(
+        f"/api/quiz/{uid}/game/start",
+        json={"match_id": "ci-daily-game-4", "game": "fairnewflower"},
+    )
+    assert fourth.status_code == 402
+    assert "৩টি ফ্রি গেম" in fourth.json()["detail"]
+
+
+def test_maya_elite_subscribers_can_start_unlimited_games(client, monkeypatch):
+    import app.main as main
+    monkeypatch.setattr(main, "_quiz_user_has_active_subscription", lambda c, user_id, now=None: True)
+    uid = "ci_game_unlimited_subscription"
+    setup = client.post("/api/setup", json={
+        "user_id": uid, "name": "Unlimited Game Test", "mode": "friend",
+        "character_id": 0, "adult": False,
+    })
+    assert setup.status_code == 200
+
+    for index, game in enumerate(["ludo", "chess", "fairwheel", "fairnewflower", "carrom"], 1):
+        response = client.post(
+            f"/api/quiz/{uid}/game/start",
+            json={"match_id": f"ci-unlimited-game-{index}", "game": game},
+        )
+        assert response.status_code == 200
+        assert response.json()["unlimited_games"] is True
+
+
+def test_category_score_response_includes_normal_and_gold_buckets(client):
+    uid = "ci_category_gold_breakdown"
+    setup = client.post("/api/setup", json={
+        "user_id": uid, "name": "Category Points Test", "mode": "friend",
+        "character_id": 0, "adult": False,
+    })
+    assert setup.status_code == 200
+
+    opened = client.get(f"/api/quiz/{uid}/category/logic_lab?language=en")
+    assert opened.status_code == 200
+    payload = opened.json()
+    assert "normal_points" in payload and "gold_points" in payload
+    assert payload["normal_points"] + payload["gold_points"] == payload["points"]
+
+    question = payload["questions"][payload["next_index"]]
+    answered = client.post(
+        f"/api/quiz/{uid}/category/logic_lab/answer",
+        json={"question_id": question["id"], "choice": 0,
+              "cycle_id": payload["cycle_id"], "language": "en"},
+    )
+    assert answered.status_code == 200
+    result = answered.json()
+    assert result["normal_points"] + result["gold_points"] == result["points"]
 
 
 @pytest.mark.parametrize(

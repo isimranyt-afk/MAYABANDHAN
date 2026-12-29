@@ -2436,3 +2436,5 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 
 
 
+
+.maya-game-limit{margin:10px 0 14px;padding:10px 14px;border:1px solid rgba(225,184,85,.32);border-radius:12px;background:rgba(225,184,85,.09);color:var(--text,#fff);font-size:13px;font-weight:700;text-align:center}
