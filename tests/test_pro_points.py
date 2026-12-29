@@ -89,7 +89,7 @@ def test_profile_badge_history_includes_each_month_point_color_bucket(tmp_path, 
     dec_start = datetime(2026, 12, 20, 12, 0, tzinfo=ist).timestamp()
     jan_start = datetime(2027, 1, 1, 0, 0, tzinfo=ist).timestamp()
     c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,NULL)",
-              ("u1", "payment", "dec-pro", dec_start, jan_start, None))
+              ("u1", "payment", "dec-pro", dec_start, jan_start))
     c.commit()
 
     monkeypatch.setattr(main, "_sync_quiz_season_badges", lambda _c: None)
