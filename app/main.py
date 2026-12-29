@@ -7923,11 +7923,9 @@ def _quiz_profile_badges(c,user_id):
         buckets=_quiz_point_buckets(c,user_id,badge['month_key'])
         badge['normal_points']=buckets['normal_points']
         badge['gold_points']=buckets['gold_points']
-        # Gold is a permanent property of this monthly season badge if Pro overlapped
-        # even one moment of the month; it is not limited to points earned during Pro.
-        badge['pro_season_gold']=bool(
-            pro_active_during_month(c,user_id,badge['month_key']) or buckets['gold_points'] > 0
-        )
+        # Only the month with an actual Pro overlap is gold; every point below
+        # that month's badge follows the same color permanently.
+        badge['pro_season_gold']=bool(pro_active_during_month(c,user_id,badge['month_key']))
     return badges
 
 def _quiz_daily_free_answer_usage(c,user_id,now=None):
@@ -7958,36 +7956,22 @@ def _quiz_lock_user_daily_answers(c,user_id,day_start):
 
 
 def _record_quiz_points(c,user_id,month_key,delta,now):
-    """Keep monthly leaderboard totals plus persistent Pro-earned/non-Pro point buckets."""
-    c.execute("""CREATE TABLE IF NOT EXISTS quiz_monthly_point_buckets(
-        user_id TEXT NOT NULL, month_key TEXT NOT NULL,
-        normal_points INTEGER NOT NULL DEFAULT 0, gold_points INTEGER NOT NULL DEFAULT 0,
-        PRIMARY KEY(user_id,month_key))""")
-    # Pre-feature points remain normal/black; only points earned while Pro is active become gold.
-    c.execute("""INSERT INTO quiz_monthly_point_buckets(user_id,month_key,normal_points,gold_points)
-        SELECT user_id,month_key,points,0 FROM quiz_monthly_scores
-        WHERE user_id=? AND month_key=? ON CONFLICT(user_id,month_key) DO NOTHING""",(user_id,month_key))
-    row=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
+    """Store this IST season's score; all points turn gold if Pro overlaps this month."""
+    row=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",
+                  (user_id,month_key)).fetchone()
     old=int(row['points'] or 0) if row else 0
     new=max(0,old+int(delta or 0))
-    applied=new-old
-    bucket=c.execute("SELECT normal_points,gold_points FROM quiz_monthly_point_buckets WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
-    normal=int(bucket['normal_points'] or 0) if bucket else 0
-    gold=int(bucket['gold_points'] or 0) if bucket else 0
-    if applied>0:
-        if public_subscription_state(c,user_id,now).get('pro_active'): gold+=applied
-        else: normal+=applied
-    elif applied<0:
-        deduction=-applied
-        from_normal=min(normal,deduction);normal-=from_normal;deduction-=from_normal
-        gold=max(0,gold-deduction)
+    c.execute("""INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated)
+        VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET
+        points=excluded.points,updated=excluded.updated""",(user_id,month_key,new,now))
+    # Pro status belongs to the whole monthly season, not individual point events.
+    # If Pro overlaps any moment of this IST month, every point in that month's badge is gold.
+    is_gold=pro_active_during_month(c,user_id,month_key,now=now)
+    normal,gold=(0,new) if is_gold else (new,0)
     c.execute("""INSERT INTO quiz_monthly_point_buckets(user_id,month_key,normal_points,gold_points)
         VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET
         normal_points=excluded.normal_points,gold_points=excluded.gold_points""",
         (user_id,month_key,normal,gold))
-    c.execute("""INSERT INTO quiz_monthly_scores(user_id,month_key,points,updated)
-        VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET
-        points=excluded.points,updated=excluded.updated""",(user_id,month_key,new,now))
     return new,normal,gold
 
 
@@ -7997,12 +7981,18 @@ def _quiz_point_buckets(c,user_id,month_key=None):
         user_id TEXT NOT NULL, month_key TEXT NOT NULL,
         normal_points INTEGER NOT NULL DEFAULT 0, gold_points INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY(user_id,month_key))""")
+    score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",
+                    (user_id,key)).fetchone()
+    total=max(0,int(score['points'] or 0)) if score else 0
+    # Recalculate from the saved Pro-period ledger so points from before Pro
+    # activation in this month also turn gold, and expiry cannot recolor the month.
+    is_gold=pro_active_during_month(c,user_id,key)
+    normal,gold=(0,total) if is_gold else (total,0)
     c.execute("""INSERT INTO quiz_monthly_point_buckets(user_id,month_key,normal_points,gold_points)
-        SELECT user_id,month_key,points,0 FROM quiz_monthly_scores
-        WHERE user_id=? AND month_key=? ON CONFLICT(user_id,month_key) DO NOTHING""",(user_id,key))
-    row=c.execute("SELECT normal_points,gold_points FROM quiz_monthly_point_buckets WHERE user_id=? AND month_key=?",(user_id,key)).fetchone()
-    return {'normal_points':int(row['normal_points'] or 0) if row else 0,
-            'gold_points':int(row['gold_points'] or 0) if row else 0}
+        VALUES(?,?,?,?) ON CONFLICT(user_id,month_key) DO UPDATE SET
+        normal_points=excluded.normal_points,gold_points=excluded.gold_points""",
+        (user_id,key,normal,gold))
+    return {'normal_points':normal,'gold_points':gold}
 
 
 def _quiz_public_rankings(c):
