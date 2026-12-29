@@ -59,6 +59,11 @@ def test_profile_badge_history_includes_each_month_point_color_bucket(tmp_path, 
             normal_points INTEGER NOT NULL DEFAULT 0, gold_points INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY(user_id,month_key)
         );
+        CREATE TABLE pro_subscription_periods(
+            user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
+            starts_at REAL NOT NULL, ends_at REAL NOT NULL, revoked_at REAL,
+            PRIMARY KEY(user_id,source,source_id)
+        );
         CREATE TABLE users(id TEXT PRIMARY KEY, name TEXT, created REAL);
         CREATE TABLE auth_accounts(user_id TEXT PRIMARY KEY);
         CREATE TABLE quiz_season_badges(
@@ -72,6 +77,14 @@ def test_profile_badge_history_includes_each_month_point_color_bucket(tmp_path, 
     c.execute("INSERT INTO quiz_monthly_point_buckets VALUES('u1','2026-11',0,12)")
     c.execute("INSERT INTO quiz_monthly_scores VALUES('u1','2026-12',7,2)")
     c.execute("INSERT INTO quiz_monthly_point_buckets VALUES('u1','2026-12',7,0)")
+    # Pro was active earlier in December; the full December badge is gold
+    # even though all seven points are in the normal bucket.
+    from datetime import datetime, timezone, timedelta
+    ist = timezone(timedelta(hours=5, minutes=30))
+    dec_start = datetime(2026, 12, 20, 12, 0, tzinfo=ist).timestamp()
+    dec_end = datetime(2026, 12, 21, 12, 0, tzinfo=ist).timestamp()
+    c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,NULL)",
+              ("u1", "payment", "dec-pro", dec_start, dec_end))
     c.commit()
 
     monkeypatch.setattr(main, "_sync_quiz_season_badges", lambda _c: None)
@@ -83,6 +96,7 @@ def test_profile_badge_history_includes_each_month_point_color_bucket(tmp_path, 
     assert badges[0]["points"] == 7
     assert badges[0]["normal_points"] == 7
     assert badges[0]["gold_points"] == 0
+    assert badges[0]["pro_season_gold"] is True
     assert badges[1]["month_key"] == "2026-11"
     assert badges[1]["points"] == 12
     assert badges[1]["normal_points"] == 0
@@ -106,13 +120,13 @@ def test_pro_entitlement_overlap_sets_permanent_monthly_gold_badge(tmp_path):
     dec_end = datetime(2026, 12, 31, 23, 59, tzinfo=ist).timestamp()
     c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,?)",
               ("u1", "admin", "late-dec", dec_start, dec_end, dec_start + 1800))
-    assert pro_active_during_month(c, "u1", "2026-12") is True
+    assert pro_active_during_month(c, "u1", "2026-12", now=dec_start + 3600) is True
     # The next month remains normal until it has its own Pro overlap.
-    assert pro_active_during_month(c, "u1", "2027-01") is False
+    assert pro_active_during_month(c, "u1", "2027-01", now=dec_start + 3600) is False
     jan_start = datetime(2027, 1, 1, 0, 0, tzinfo=ist).timestamp()
     c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,NULL)",
               ("u1", "payment", "jan", jan_start, jan_start + 86400))
-    assert pro_active_during_month(c, "u1", "2027-01") is True
+    assert pro_active_during_month(c, "u1", "2027-01", now=jan_start) is True
     c.close()
 
 
