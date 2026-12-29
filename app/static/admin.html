@@ -169,7 +169,7 @@ body.admin-open #panel{min-height:100svh}
     <h2>ফ্রিতে সাবস্ক্রিপশন দিন</h2>
     <p class="qa-muted">যে সদস্যকে ফ্রি সাবস্ক্রিপশন দিতে চান, তার UID লিখুন। এটি আলাদা ম্যানেজমেন্ট অপশন।</p>
     <label for="subGrantUid">সদস্যের UID</label>
-    <div class="qa-actions"><input id="subGrantUid" type="text" maxlength="64" placeholder="User UID"><button id="subGrantSearchButton" type="button">নাম খুঁজুন</button><button id="subGrantButton" type="button">১ মাস ফ্রি দিন</button></div>
+    <div class="qa-actions"><input id="subGrantUid" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="৬ সংখ্যার UID"><button id="subGrantSearchButton" type="button">নাম খুঁজুন</button><button id="subGrantButton" type="button">১ মাস ফ্রি দিন</button></div>
     <div class="qa-actions"><label for="subProPlan">Pro Plan</label><select id="subProPlan"><option value="pro_monthly">Pro · ১ মাস · ₹198</option><option value="pro_two_months">Pro · ২ মাস · ₹358</option><option value="pro_three_months">Pro · ৩ মাস · ₹498</option><option value="pro_six_months">Pro · ৬ মাস · ₹798</option><option value="pro_yearly">Pro · ১ বছর · ₹998</option></select><button id="subProGrantButton" type="button">Pro Subscription দিন</button></div>
     <p class="qa-muted" id="subGrantUser" aria-live="polite"></p>
     <p class="qa-status" id="subGrantStatus" aria-live="polite"></p>
@@ -178,7 +178,7 @@ body.admin-open #panel{min-height:100svh}
     <h2>সাবস্ক্রিপশন বাতিল করুন</h2>
     <p class="qa-muted">এখানে UID দিয়ে আলাদাভাবে কোনো সদস্যের Active Subscription বাতিল করতে পারবেন।</p>
     <label for="subCancelUid">সদস্যের UID</label>
-    <div class="qa-actions"><input id="subCancelUid" type="text" maxlength="64" placeholder="User UID"><button id="subCancelSearchButton" type="button">নাম খুঁজুন</button><button id="subCancelButton" type="button">সাবস্ক্রিপশন বাতিল</button><button id="subCancelProButton" type="button">শুধু Pro Cancel</button></div>
+    <div class="qa-actions"><input id="subCancelUid" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="৬ সংখ্যার UID"><button id="subCancelSearchButton" type="button">নাম খুঁজুন</button><button id="subCancelButton" type="button">সাবস্ক্রিপশন বাতিল</button><button id="subCancelProButton" type="button">শুধু Pro Cancel</button></div>
     <p class="qa-muted" id="subCancelUser" aria-live="polite"></p>
     <p class="qa-status" id="subCancelStatus" aria-live="polite"></p>
   </section>
@@ -192,13 +192,21 @@ let selectedBlueTickUser=null;
 async function req(url,opts={}){const r=await fetch(url,{...opts,credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{})}});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.detail||'অনুরোধ সফল হয়নি');return j}
 async function lookupSubscriptionUser(uid, targetId, button){
  const target=$(targetId);target.textContent='';
- if(!uid){target.textContent='আগে UID লিখুন।';return}
+ if(!uid){target.textContent='৬ সংখ্যার UID লিখুন।';return}
+ if(!/^\\d{6}$/.test(uid)){target.textContent='সঠিক ৬ সংখ্যার UID লিখুন।';return}
  button.disabled=true;target.textContent='সদস্য খোঁজা হচ্ছে…';
  try{
   const data=await req('/api/admin/subscriptions/user/'+encodeURIComponent(uid));
   const user=data.user||{};
   const sub=data.subscription;
-  target.textContent='নাম: '+(user.name||'নাম নেই')+' · UID: '+user.id+(sub?' · Subscription: '+(data.active?'Active':'Expired'):' · এখনো Subscription নেই');
+  if(!sub){
+   target.textContent='নাম: '+(user.name||'নাম নেই')+' · UID: '+uid+' · কোনো Active Subscription নেই।';
+   return;
+  }
+  const isPro=String(sub.plan_id||'').startsWith('pro_');
+  const planNames={monthly:'Normal · ১ মাস',two_months:'Normal · ২ মাস',three_months:'Normal · ৩ মাস',six_months:'Normal · ৬ মাস',yearly:'Normal · ১ বছর',pro_monthly:'Pro · ১ মাস',pro_two_months:'Pro · ২ মাস',pro_three_months:'Pro · ৩ মাস',pro_six_months:'Pro · ৬ মাস',pro_yearly:'Pro · ১ বছর'};
+  const expiry=Number(sub.expires_at)>0?new Date(Number(sub.expires_at)*1000).toLocaleString():'—';
+  target.textContent='নাম: '+(user.name||'নাম নেই')+' · UID: '+uid+' · '+(isPro?'Pro Subscription: ':'Normal Subscription: ')+(data.active?'চালু আছে':'মেয়াদ শেষ')+' · প্ল্যান: '+(planNames[sub.plan_id]||sub.plan_id)+' · শেষ হবে: '+expiry;
  }catch(e){target.textContent=e.message}
  finally{button.disabled=false}
 }
