@@ -88,3 +88,49 @@ def test_profile_badge_history_includes_each_month_point_color_bucket(tmp_path, 
     assert badges[1]["normal_points"] == 0
     assert badges[1]["gold_points"] == 12
     c.close()
+
+
+def test_pro_entitlement_marks_any_overlapped_ist_month_gold_and_survives_expiry(tmp_path):
+    from app.subscriptions import pro_active_during_month
+    from datetime import datetime, timezone, timedelta
+
+    c = sqlite3.connect(tmp_path / "pro-months.sqlite3")
+    c.row_factory = sqlite3.Row
+    c.execute("""CREATE TABLE pro_subscription_periods(
+        user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
+        starts_at REAL NOT NULL, ends_at REAL NOT NULL, revoked_at REAL,
+        PRIMARY KEY(user_id,source,source_id))""")
+    ist = timezone(timedelta(hours=5, minutes=30))
+    last_day = datetime(2026, 12, 31, 23, 59, tzinfo=ist).timestamp()
+    jan_first = datetime(2027, 1, 1, 0, 0, tzinfo=ist).timestamp()
+
+    # Pro active near the end of December still makes December's badge gold,
+    # even when it is revoked before midnight.
+    c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,?)",
+              ("u1", "admin", "late-dec", last_day, last_day + 3600, last_day + 1800))
+    assert pro_active_during_month(c, "u1", "2026-12") is True
+    assert pro_active_during_month(c, "u1", "2027-01") is False
+
+    # The next season becomes gold only when Pro actually overlaps that month.
+    c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,NULL)",
+              ("u1", "payment", "jan", jan_first, jan_first + 86400, None))
+    assert pro_active_during_month(c, "u1", "2027-01") is True
+    c.close()
+
+
+def test_cancelled_future_pro_period_does_not_gold_a_month(tmp_path):
+    from app.subscriptions import pro_active_during_month
+    from datetime import datetime, timezone, timedelta
+
+    c = sqlite3.connect(tmp_path / "pro-cancel.sqlite3")
+    c.row_factory = sqlite3.Row
+    c.execute("""CREATE TABLE pro_subscription_periods(
+        user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
+        starts_at REAL NOT NULL, ends_at REAL NOT NULL, revoked_at REAL,
+        PRIMARY KEY(user_id,source,source_id))""")
+    ist = timezone(timedelta(hours=5, minutes=30))
+    future_start = datetime(2027, 1, 1, 0, 0, tzinfo=ist).timestamp()
+    c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,?)",
+              ("u1", "payment", "queued", future_start, future_start + 30*86400, future_start - 10))
+    assert pro_active_during_month(c, "u1", "2027-01") is False
+    c.close()
