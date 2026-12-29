@@ -197,12 +197,6 @@ def _activate(c, uid, plan_id, days, source, source_id):
         c.execute("""INSERT INTO pro_subscription_periods(user_id,source,source_id,starts_at,ends_at,revoked_at)
             VALUES(?,?,?,?,?,NULL) ON CONFLICT(user_id,source,source_id) DO NOTHING""",
             (uid, source, str(source_id), start, expiry))
-    elif old_active and str(old["plan_id"] or "").startswith("pro_"):
-        # A Normal grant replacing Pro ends the remaining Pro entitlement now,
-        # but already-earned monthly gold season history remains in the ledger.
-        _ensure_pro_period_schema(c)
-        c.execute("UPDATE pro_subscription_periods SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
-                  (now, uid))
     return expiry
 
 
