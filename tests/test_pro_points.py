@@ -111,7 +111,7 @@ def test_pro_entitlement_overlap_sets_permanent_monthly_gold_badge(tmp_path):
     assert pro_active_during_month(c, "u1", "2027-01") is False
     jan_start = datetime(2027, 1, 1, 0, 0, tzinfo=ist).timestamp()
     c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,NULL)",
-              ("u1", "payment", "jan", jan_start, jan_start + 86400, None))
+              ("u1", "payment", "jan", jan_start, jan_start + 86400))
     assert pro_active_during_month(c, "u1", "2027-01") is True
     c.close()
 
