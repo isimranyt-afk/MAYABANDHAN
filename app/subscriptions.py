@@ -214,8 +214,9 @@ def public_subscription_state(c, user_id, now=None):
 
 
 
-def pro_active_during_month(c, user_id, month_key):
-    """Return whether any part of an IST calendar month overlapped an actual Pro entitlement."""
+def pro_active_during_month(c, user_id, month_key, now=None):
+    """Return whether any part of an IST calendar month has actually overlapped Pro so far."""
+    stamp = time.time() if now is None else float(now)
     try:
         year, month = (int(part) for part in str(month_key).split("-", 1))
         if month < 1 or month > 12:
@@ -227,10 +228,10 @@ def pro_active_during_month(c, user_id, month_key):
     next_year, next_month = (year + 1, 1) if month == 12 else (year, month + 1)
     end = datetime(next_year, next_month, 1, tzinfo=ist).timestamp()
     row = c.execute("""SELECT 1 FROM pro_subscription_periods
-        WHERE user_id=? AND starts_at<? AND ends_at>?
+        WHERE user_id=? AND starts_at<? AND starts_at<=? AND ends_at>?
           AND (revoked_at IS NULL OR revoked_at>?)
           AND (revoked_at IS NULL OR starts_at<revoked_at)
-        LIMIT 1""", (str(user_id), end, start, start)).fetchone()
+        LIMIT 1""", (str(user_id), end, stamp, start, start)).fetchone()
     return bool(row)
 
 def grant_referral_rewards(c, referrer_id, paid_count=None, now=None):
