@@ -8787,7 +8787,7 @@ async def finish_maya_game(user_id:str,request:Request):
 def get_quiz_leaderboard(user_id:str,request:Request):
     require_user(request,user_id)
     c=db();_ensure_quiz_schema(c);_sync_quiz_season_badges(c);rows=_quiz_public_rankings(c);avatars=_user_avatar_map(c);photos=_profile_photo_versions(c)
-    verified=_quiz_verified_map(c);ref_badges=_referral_public_badges(c);rank=next((i+1 for i,r in enumerate(rows) if str(r['id'])==user_id),None)
+    ref_badges=_referral_public_badges(c);verified={uid:bool(item.get('quiz_verified',False)) for uid,item in ref_badges.items()};rank=next((i+1 for i,r in enumerate(rows) if str(r['id'])==user_id),None)
     def avatar_url(uid):
         version=photos.get(str(uid))
         if version is not None:return f"/api/public/profile/{uid}/avatar?v={int(version*1000000)}"
