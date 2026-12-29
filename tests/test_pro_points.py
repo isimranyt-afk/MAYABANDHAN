@@ -69,6 +69,11 @@ def test_profile_badge_history_includes_each_month_point_color_bucket(tmp_path, 
         CREATE TABLE quiz_season_badges(
             user_id TEXT, month_key TEXT, season_number INTEGER, rank INTEGER, points INTEGER
         );
+        CREATE TABLE pro_subscription_periods(
+            user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
+            starts_at REAL NOT NULL, ends_at REAL NOT NULL, revoked_at REAL,
+            PRIMARY KEY(user_id,source,source_id)
+        );
     """)
     c.execute("INSERT INTO users VALUES('u1','Member',1)")
     c.execute("INSERT INTO auth_accounts VALUES('u1')")
