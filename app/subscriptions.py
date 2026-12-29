@@ -167,15 +167,24 @@ def _activate(c, uid, plan_id, days, source, source_id):
             c.execute("DELETE FROM subscription_pro_backups WHERE user_id=?", (uid,))
     start = max(now, float(old["expires_at"])) if old_active else now
     expiry = start + int(days) * 86400
+    # Keep an already-active Pro entitlement visible while a new Pro period is queued.
+    row_start = (float(old["started_at"]) if old_active
+                 and str(old["plan_id"] or "").startswith("pro_")
+                 and str(plan_id).startswith("pro_") else start)
     c.execute("""INSERT INTO subscriptions(user_id,plan_id,started_at,expires_at,source)
         VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
         plan_id=excluded.plan_id,started_at=excluded.started_at,expires_at=excluded.expires_at,source=excluded.source""",
-        (uid, plan_id, start, expiry, source))
+        (uid, plan_id, row_start, expiry, source))
     if str(plan_id).startswith("pro_"):
         _ensure_pro_period_schema(c)
         c.execute("""INSERT INTO pro_subscription_periods(user_id,source,source_id,starts_at,ends_at,revoked_at)
             VALUES(?,?,?,?,?,NULL) ON CONFLICT(user_id,source,source_id) DO NOTHING""",
             (uid, source, str(source_id), start, expiry))
+    elif old_active and str(old["plan_id"] or "").startswith("pro_"):
+        # A non-Pro grant replacing Pro ends all remaining Pro time at this instant.
+        _ensure_pro_period_schema(c)
+        c.execute("UPDATE pro_subscription_periods SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
+                  (now, uid))
     return expiry
 
 
@@ -217,8 +226,9 @@ def public_subscription_state(c, user_id, now=None):
 
 
 
-def pro_active_during_month(c, user_id, month_key):
-    """Whether Pro entitlement overlapped any part of an IST calendar month."""
+def pro_active_during_month(c, user_id, month_key, now=None):
+    """Whether Pro has actually overlapped any part of an IST calendar month so far."""
+    stamp = time.time() if now is None else float(now)
     try:
         year, month = (int(part) for part in str(month_key).split("-", 1))
         if month < 1 or month > 12:
@@ -231,10 +241,10 @@ def pro_active_during_month(c, user_id, month_key):
     month_end = datetime(next_year, next_month, 1, tzinfo=ist).timestamp()
     _ensure_pro_period_schema(c)
     row = c.execute("""SELECT 1 FROM pro_subscription_periods
-        WHERE user_id=? AND starts_at<? AND ends_at>?
+        WHERE user_id=? AND starts_at<? AND starts_at<=? AND ends_at>?
           AND (revoked_at IS NULL OR revoked_at>?)
           AND (revoked_at IS NULL OR starts_at<revoked_at)
-        LIMIT 1""", (str(user_id), month_end, month_start, month_start)).fetchone()
+        LIMIT 1""", (str(user_id), month_end, stamp, month_start, month_start)).fetchone()
     return bool(row)
 
 def grant_referral_rewards(c, referrer_id, paid_count=None, now=None):
@@ -405,9 +415,11 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
         c = db()
         row = c.execute("SELECT plan_id,started_at,expires_at,source FROM subscriptions WHERE user_id=?", (user_id,)).fetchone()
         c.close()
-        active = bool(row and float(row["expires_at"] or 0) > time.time())
+        now = time.time()
+        active = bool(row and float(row["expires_at"] or 0) > now)
         plan_id = str(row["plan_id"] or "") if row else ""
-        pro_active = bool(active and plan_id.startswith("pro_"))
+        pro_active = bool(active and plan_id.startswith("pro_")
+                          and float(row["started_at"] or 0) <= now)
         return {"ok": True, "active": active, "subscription": dict(row) if row else None,
                 "pro_active": pro_active,
                 "tier": "pro" if pro_active else ("normal" if active else "free"),
