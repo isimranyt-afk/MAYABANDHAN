@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException, Header, Request, Response, WebSocket
 from fastapi.responses import FileResponse, RedirectResponse
 from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from app.database import connect as database_connect, init_postgres, postgres_enabled, create_backup_file
@@ -24,6 +25,9 @@ CHARS=PROFILES.get('characters',[])
 ALL_CHARS=CHARS
 
 app=FastAPI(title='মায়া বন্ধন', version='1.0.0')
+
+# Compress larger HTTP responses (HTML, JSON, JavaScript, and CSS) to reduce transfer time.
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
 
 # Report only server-side failures to the existing private Telegram admin chat.
 @app.middleware('http')
