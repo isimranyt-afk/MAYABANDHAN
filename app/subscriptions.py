@@ -284,7 +284,7 @@ def init_schema(db):
     # by future grants from this point onward and existing saved point colors.
     c.execute("""INSERT INTO pro_subscription_periods(user_id,source,source_id,starts_at,ends_at,revoked_at)
         SELECT user_id,source,'legacy-current',started_at,expires_at,NULL
-        FROM subscriptions WHERE plan_id LIKE 'pro_%'
+        FROM subscriptions WHERE substr(plan_id,1,4)='pro_'
         ON CONFLICT(user_id,source,source_id) DO NOTHING""")
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_payments (
         id TEXT PRIMARY KEY, user_id TEXT NOT NULL, utr TEXT NOT NULL UNIQUE,
