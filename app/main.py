@@ -5151,6 +5151,7 @@ def _referral_public_badges(c):
         SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count,
         EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified,
         (SELECT s.plan_id FROM subscriptions s WHERE s.user_id=u.id) AS active_plan_id,
+        (SELECT s.started_at FROM subscriptions s WHERE s.user_id=u.id) AS subscription_started_at,
         (SELECT s.expires_at FROM subscriptions s WHERE s.user_id=u.id) AS subscription_expires_at
         FROM users u JOIN auth_accounts a ON a.user_id=u.id
         LEFT JOIN referrals r ON r.referrer_id=u.id GROUP BY u.id,u.created""").fetchall()
@@ -5159,7 +5160,9 @@ def _referral_public_badges(c):
     for rank,row in enumerate(ranked,1):
         count=int(row['signup_count'] or 0)
         admin_verified=bool(row['admin_verified'])
-        pro_active=bool(str(row['active_plan_id'] or '').startswith('pro_') and float(row['subscription_expires_at'] or 0)>time.time())
+        pro_active=bool(str(row['active_plan_id'] or '').startswith('pro_')
+                          and float(row['subscription_started_at'] or 0)<=time.time()
+                          and float(row['subscription_expires_at'] or 0)>time.time())
         result[str(row['id'])]={'membership_tier':_referral_tier(count),
             'referral_rank':rank,
             'referral_verified':bool(count>0 and rank<=10),
