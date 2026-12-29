@@ -289,8 +289,10 @@ def init_schema(db):
     # Backfill the currently active Pro entitlement; historical grants remain represented
     # by future grants from this point onward and existing saved point colors.
     c.execute("""INSERT INTO pro_subscription_periods(user_id,source,source_id,starts_at,ends_at,revoked_at)
-        SELECT user_id,source,'legacy-current',started_at,expires_at,NULL
-        FROM subscriptions WHERE plan_id LIKE 'pro_%'
+        SELECT s.user_id,s.source,'legacy-current',s.started_at,s.expires_at,NULL
+        FROM subscriptions s
+        WHERE s.plan_id LIKE 'pro_%'
+          AND NOT EXISTS (SELECT 1 FROM pro_subscription_periods p WHERE p.user_id=s.user_id)
         ON CONFLICT(user_id,source,source_id) DO NOTHING""")
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_payments (
         id TEXT PRIMARY KEY, user_id TEXT NOT NULL, utr TEXT NOT NULL UNIQUE,
