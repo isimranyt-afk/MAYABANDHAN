@@ -9,6 +9,7 @@ from app.main import app
 def client(monkeypatch):
     import app.main as main
     monkeypatch.setattr(main, "require_user", lambda request, user_id: user_id)
+    monkeypatch.setattr(main, "_quiz_user_has_active_subscription", lambda c, user_id, now=None: True)
     return TestClient(app)
 
 
