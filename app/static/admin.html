@@ -144,8 +144,13 @@ body.admin-open #panel{min-height:100svh}
     <label for="categoryQaAnswer">উত্তর</label><textarea id="categoryQaAnswer" maxlength="4000" placeholder="চরিত্রের উত্তর লিখুন"></textarea>
     <div class="qa-actions"><button id="categoryQaSave" type="button">একটি প্রশ্ন–উত্তর সংরক্ষণ</button></div>
     <p class="qa-muted">একসাথে অনেক যোগ করতে প্রতিটি লাইনে প্রশ্ন||উত্তর লিখুন।</p>
-    <label for="categoryQaBulk">একসাথে অনেক প্রশ্ন–উত্তর</label><textarea id="categoryQaBulk" style="min-height:180px" placeholder="তোমার নাম কী? || আমার নাম মায়া।&#10;তুমি কেমন আছো? || আমি ভালো আছি।"></textarea>
-    <div class="qa-actions"><button id="categoryQaBulkSave" type="button">সবগুলো সংরক্ষণ</button><button id="categoryQaRefresh" type="button">সংখ্যা রিফ্রেশ</button></div>
+    <label for="categoryQaFile">TXT ফাইল বেছে নিন (সর্বোচ্চ ১৫ MB)</label>
+    <input id="categoryQaFile" type="file" accept=".txt,.csv,.tsv,text/plain,text/csv" style="display:block;width:100%;margin:8px 0 12px;color:#fff">
+    <p class="qa-muted" id="categoryQaFileName" aria-live="polite">এখনও কোনো ফাইল বাছা হয়নি।</p>
+    <div class="qa-actions"><button id="categoryQaFileProcess" type="button" disabled>নির্বাচিত ফাইল প্রসেস করে সংরক্ষণ</button></div>
+    <p class="qa-muted">ফাইলের প্রতিটি লাইনে একটি প্রশ্ন ও উত্তর থাকতে হবে: প্রশ্ন || উত্তর। ফাইল বাছার পর আলাদা করে প্রসেস বাটন চাপুন।</p>
+    <label for="categoryQaBulk">অথবা এখানে ডেটা লিখুন / পেস্ট করুন</label><textarea id="categoryQaBulk" style="min-height:180px" placeholder="তোমার নাম কী? || আমার নাম মায়া।&#10;তুমি কেমন আছো? || আমি ভালো আছি।"></textarea>
+    <div class="qa-actions"><button id="categoryQaBulkSave" type="button">লেখা সংরক্ষণ</button><button id="categoryQaRefresh" type="button">সংখ্যা রিফ্রেশ</button></div>
     <p class="qa-status" id="categoryQaStatus" aria-live="polite"></p>
   </section>
   <section class="qa-card" id="subscriptionAdminCard">
@@ -306,6 +311,45 @@ document.querySelectorAll('[data-category-language]').forEach(b=>b.addEventListe
 $('categoryQaSave').onclick=async()=>{const status=$('categoryQaStatus');if(selectedCategoryQa<0){status.textContent='আগে চরিত্রের বিভাগ বেছে নিন।';return}const question=$('categoryQaQuestion').value.trim(),answer=$('categoryQaAnswer').value.trim();if(!question||!answer){status.textContent='প্রশ্ন ও উত্তর দুটোই লিখুন।';return}$('categoryQaSave').disabled=true;status.textContent='সংরক্ষণ হচ্ছে…';try{const r=await req('/api/admin/category-qa',{method:'POST',body:JSON.stringify({category_id:selectedCategoryQa,language:selectedCategoryQaLanguage,question,answer})});status.textContent='সংরক্ষিত হয়েছে। নির্বাচিত ভাষায় মোট: '+r.total;$('categoryQaQuestion').value='';$('categoryQaAnswer').value='';await refreshCategoryQa()}catch(e){status.textContent=e.message}finally{$('categoryQaSave').disabled=false}};
 $('categoryQaBulkSave').onclick=async()=>{const status=$('categoryQaStatus'),raw=$('categoryQaBulk').value.trim();if(selectedCategoryQa<0){status.textContent='আগে চরিত্রের বিভাগ বেছে নিন।';return}if(!raw){status.textContent='প্রশ্ন||উত্তরের তালিকা লিখুন।';return}$('categoryQaBulkSave').disabled=true;status.textContent='সবগুলো যাচাই করে সংরক্ষণ হচ্ছে…';try{const r=await req('/api/admin/category-qa/bulk',{method:'POST',body:JSON.stringify({category_id:selectedCategoryQa,language:selectedCategoryQaLanguage,text:raw})});status.textContent='সম্পন্ন। শনাক্ত: '+r.parsed+' | সংরক্ষিত: '+r.saved+' | মোট: '+r.total;$('categoryQaBulk').value='';await refreshCategoryQa()}catch(e){status.textContent=e.message}finally{$('categoryQaBulkSave').disabled=false}};
 $('categoryQaRefresh').onclick=async()=>{try{await refreshCategoryQa();$('categoryQaStatus').textContent='সংখ্যা রিফ্রেশ হয়েছে।'}catch(e){$('categoryQaStatus').textContent=e.message}};
+let categoryQaSelectedFile=null;
+const categoryQaFileInput=$('categoryQaFile'),categoryQaFileProcess=$('categoryQaFileProcess');
+categoryQaFileInput.addEventListener('change',()=>{
+ categoryQaSelectedFile=categoryQaFileInput.files&&categoryQaFileInput.files[0]||null;
+ const label=$('categoryQaFileName');
+ if(!categoryQaSelectedFile){label.textContent='এখনও কোনো ফাইল বাছা হয়নি।';categoryQaFileProcess.disabled=true;return}
+ const mb=(categoryQaSelectedFile.size/1048576).toFixed(2);
+ if(categoryQaSelectedFile.size>15*1024*1024){label.textContent='ফাইলটি '+mb+' MB — সর্বোচ্চ ১৫ MB ফাইল বাছুন।';categoryQaFileProcess.disabled=true;return}
+ label.textContent='নির্বাচিত: '+categoryQaSelectedFile.name+' ('+mb+' MB)। এখন প্রসেস বাটন চাপুন।';
+ categoryQaFileProcess.disabled=false;
+});
+categoryQaFileProcess.onclick=async()=>{
+ const status=$('categoryQaStatus'),file=categoryQaSelectedFile;
+ if(selectedCategoryQa<0){status.textContent='আগে চরিত্রের বিভাগ বেছে নিন।';return}
+ if(!file){status.textContent='আগে একটি TXT ফাইল বেছে নিন।';return}
+ if(file.size>15*1024*1024){status.textContent='ফাইল ১৫ MB-এর বেশি। ছোট ফাইল বেছে নিন।';return}
+ categoryQaFileProcess.disabled=true;categoryQaFileInput.disabled=true;$('categoryQaBulkSave').disabled=true;
+ try{
+  status.textContent='ফাইল পড়া হচ্ছে…';
+  const raw=await file.text();
+  const lines=raw.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+  if(!lines.length)throw Error('ফাইলটি খালি।');
+  const invalid=lines.findIndex(line=>!line.includes('||'));
+  if(invalid!==-1)throw Error('লাইন '+(invalid+1)+'-এ প্রশ্ন || উত্তর ফরম্যাট নেই। ফাইলটি ঠিক করে আবার দিন।');
+  const batchSize=100,totalBatches=Math.ceil(lines.length/batchSize);
+  let saved=0,parsed=0;
+  for(let i=0;i<totalBatches;i++){
+   const part=lines.slice(i*batchSize,(i+1)*batchSize).join('\\n');
+   status.textContent='প্রসেসিং চলছে… ব্যাচ '+(i+1)+'/'+totalBatches+' · '+Math.round((i/totalBatches)*100)+'% · এখন পর্যন্ত '+saved+'টি সংরক্ষিত';
+   const result=await req('/api/admin/category-qa/bulk',{method:'POST',body:JSON.stringify({category_id:selectedCategoryQa,language:selectedCategoryQaLanguage,text:part})});
+   parsed+=Number(result.parsed||0);saved+=Number(result.saved||0);
+   status.textContent='প্রসেসিং চলছে… ব্যাচ '+(i+1)+'/'+totalBatches+' সম্পন্ন · '+Math.round(((i+1)/totalBatches)*100)+'%';
+  }
+  await refreshCategoryQa();
+  status.textContent='ফাইল প্রসেস সম্পন্ন! মোট লাইন: '+lines.length+' · শনাক্ত: '+parsed+' · নতুন সংরক্ষিত: '+saved+'।';
+  categoryQaFileInput.value='';categoryQaSelectedFile=null;$('categoryQaFileName').textContent='ফাইল প্রসেস সম্পন্ন। নতুন ফাইল বাছতে পারবেন।';
+ }catch(e){status.textContent='প্রসেস থেমেছে: '+e.message+'; ইতিমধ্যে সম্পন্ন ব্যাচগুলো সংরক্ষিত থাকতে পারে।'}
+ finally{categoryQaFileProcess.disabled=!categoryQaSelectedFile;categoryQaFileInput.disabled=false;$('categoryQaBulkSave').disabled=false}
+};
 
 $('singleQaForm').addEventListener('submit',async e=>{
   e.preventDefault();const status=$('singleStatus');status.textContent='সেভ হচ্ছে…';
