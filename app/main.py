@@ -3841,7 +3841,7 @@ def admin_category_qa_entries(category_id: int, language: str, request: Request)
         raise HTTPException(400, 'চরিত্রের বিভাগ সঠিক নয়।')
     c = db()
     rows = c.execute('''SELECT question,answer,created FROM ai_category_custom_qa
-        WHERE category_id=? AND language=? ORDER BY created DESC, question COLLATE NOCASE''',
+        WHERE category_id=? AND language=? ORDER BY created DESC, lower(question)''',
         (category_id, language)).fetchall()
     c.close()
     return {'ok': True, 'entries': [{'question': row['question'], 'answer': row['answer'], 'created': row['created']} for row in rows]}
