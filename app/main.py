@@ -7949,6 +7949,17 @@ def _quiz_user_has_active_subscription(c,user_id,now=None):
     return bool(row and float(row["expires_at"] or 0)>now)
 
 
+def _require_quiz_game_subscription(user_id):
+    """Require an active subscription for every MAYA ELITE game API."""
+    c=db()
+    try:
+        active=_quiz_user_has_active_subscription(c,user_id)
+    finally:
+        c.close()
+    if not active:
+        raise HTTPException(402,"An active Subscription is required to play MAYA ELITE games.")
+
+
 def _quiz_lock_user_daily_answers(c,user_id,day_start):
     if postgres_enabled():
         lock_id=2026122700+(sum((i+1)*ord(ch) for i,ch in enumerate(str(user_id)))%100000000)
@@ -8178,9 +8189,11 @@ def get_quiz_category_questions(user_id:str,category:str,request:Request):
         for r in ordered]
     next_index=next((i for i,q in enumerate(questions) if not q['answered']),len(questions))
     score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
+    point_buckets=_quiz_point_buckets(c,user_id)
     c.commit();c.close()
-    return {'questions':questions,'points':int(score['points'] or 0) if score else 0,'cycle_id':cycle,
-        'seconds_remaining':remaining,'next_index':next_index,'category':category,'bank_shortage':False,
+    return {'questions':questions,'points':int(score['points'] or 0) if score else 0,
+        'normal_points':point_buckets['normal_points'],'gold_points':point_buckets['gold_points'],
+        'cycle_id':cycle,'seconds_remaining':remaining,'next_index':next_index,'category':category,'bank_shortage':False,
         'daily_free_answers_used':daily_free['used'],'daily_free_answers_remaining':daily_free['remaining']}
 
 @app.post('/api/quiz/{user_id}/category/{category}/answer')
@@ -8268,6 +8281,7 @@ async def claim_quiz_activity(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/game/start')
 async def start_maya_game(user_id:str,request:Request):
     require_user(request,user_id)
+    _require_quiz_game_subscription(user_id)
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game session')
     match_id=str(x.get('match_id',''))[:80];game=str(x.get('game',''))
@@ -8320,6 +8334,7 @@ async def start_maya_game(user_id:str,request:Request):
 async def play_quick_fair_game(user_id:str,request:Request):
     """One-shot three-choice fair games. Outcome and score are server-authoritative."""
     require_user(request,user_id)
+    _require_quiz_game_subscription(user_id)
     try:
         data=await request.json()
     except Exception:
@@ -8423,6 +8438,7 @@ async def play_quick_fair_game(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/game/fair/play')
 async def play_fair_mini_game(user_id:str,request:Request):
     require_user(request,user_id)
+    _require_quiz_game_subscription(user_id)
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game choice')
     match_id=str(x.get('match_id',''))[:80]
@@ -8549,6 +8565,7 @@ async def play_fair_mini_game(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/game/redblack/round')
 async def redblack_game_round(user_id:str,request:Request):
     require_user(request,user_id)
+    _require_quiz_game_subscription(user_id)
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid round')
     match_id=str(x.get('match_id',''))[:80]
@@ -8582,6 +8599,7 @@ async def redblack_game_round(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/game/redblack/finish')
 async def finish_redblack_game(user_id:str,request:Request):
     require_user(request,user_id)
+    _require_quiz_game_subscription(user_id)
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game result')
     match_id=str(x.get('match_id',''))[:80]
@@ -8625,6 +8643,7 @@ async def finish_redblack_game(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/game/ringtoss/round')
 async def ringtoss_game_round(user_id:str,request:Request):
     require_user(request,user_id)
+    _require_quiz_game_subscription(user_id)
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid ring toss result')
     match_id=str(x.get('match_id',''))[:80];round_no=x.get('round');hit_value=x.get('hit_value',0)
@@ -8649,6 +8668,7 @@ async def ringtoss_game_round(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/game/ringtoss/finish')
 async def finish_ringtoss_game(user_id:str,request:Request):
     require_user(request,user_id)
+    _require_quiz_game_subscription(user_id)
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid ring toss result')
     match_id=str(x.get('match_id',''))[:80]
@@ -8682,6 +8702,7 @@ async def finish_ringtoss_game(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/game/finish')
 async def finish_maya_game(user_id:str,request:Request):
     require_user(request,user_id)
+    _require_quiz_game_subscription(user_id)
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game result')
     match_id=str(x.get('match_id',''))[:80];result=str(x.get('result',''))
