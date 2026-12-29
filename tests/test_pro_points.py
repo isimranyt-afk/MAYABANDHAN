@@ -102,9 +102,10 @@ def test_pro_entitlement_overlap_sets_permanent_monthly_gold_badge(tmp_path):
         PRIMARY KEY(user_id,source,source_id))""")
     ist = timezone(timedelta(hours=5, minutes=30))
     # A short Pro period on the last day still goldens December permanently.
+    dec_start = datetime(2026, 12, 31, 23, 0, tzinfo=ist).timestamp()
     dec_end = datetime(2026, 12, 31, 23, 59, tzinfo=ist).timestamp()
     c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,?)",
-              ("u1", "admin", "late-dec", dec_end, dec_end + 3600, dec_end + 1800))
+              ("u1", "admin", "late-dec", dec_start, dec_end, dec_start + 1800))
     assert pro_active_during_month(c, "u1", "2026-12") is True
     # The next month remains normal until it has its own Pro overlap.
     assert pro_active_during_month(c, "u1", "2027-01") is False
