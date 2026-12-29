@@ -39,14 +39,14 @@ function applyPaymentLanguage(){
  const paymentNotice=$("#mayaSubPaymentNotice");if(paymentNotice){paymentNotice.textContent=T("paymentNotice");paymentNotice.style.whiteSpace="pre-line";}
  const amountLabel=$("#mayaSubAmountLabel");if(amountLabel)amountLabel.textContent=T("payExact");
  const hint=modal.querySelector(".maya-sub-qr-hint");if(hint)hint.textContent=T("swipe");
- const caption=$("#mayaSubQrCaption");if(caption){const n=(caption.textContent.split(" ")[1]||"1").replace(/[^0-9]/g,"");caption.textContent=T("qrLabel")+" "+numberText(n)+" / "+numberText(QR_DATA.length);}
+ const caption=$("#mayaSubQrCaption");if(caption)caption.textContent=T("qrLabel")+" "+numberText(qrIndex+1)+" / "+numberText(QR_DATA.length);
  $("#mayaSubQrDownload").textContent=T("download");
  const upload=$("#mayaSubPickerActions");if(upload){const setPickerLabel=(id,icon,label)=>{const el=upload.querySelector(id);if(el&&el.firstChild)el.firstChild.nodeValue=icon+" "+label;};setPickerLabel("#mayaSubCameraLabel","📷",T("camera"));setPickerLabel("#mayaSubGalleryLabel","🖼️",T("gallery"));setPickerLabel("#mayaSubFilesLabel","📁",T("files"));}
  $("#mayaSubBack").textContent=T("back");
   const previewTitle=$("#mayaSubPreviewTitle");if(previewTitle)previewTitle.textContent=T("preview");
   const confirmUpload=$("#mayaSubConfirmUpload");if(confirmUpload)confirmUpload.textContent=T("confirmUpload");
  $("#mayaSubClose").setAttribute("aria-label",T("back"));
- $("#mayaSubQrSlider").setAttribute("aria-label",T("qrLabel"));
+ $("#mayaSubQrSlider").setAttribute("aria-label",T("qrLabel"));const dots=$("#mayaSubQrDots");if(dots){dots.setAttribute("aria-label",T("qrLabel"));dots.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-label",T("qrLabel")+" "+numberText(i+1)));}
  $("#mayaSubQrImage").setAttribute("alt",T("qrLabel"));
  $("#mayaSubQrPrev").setAttribute("aria-label",T("back"));
  $("#mayaSubQrNext").setAttribute("aria-label",T("download"));
@@ -111,7 +111,7 @@ function ensureModal(){
  const showQr=(index)=>{
   qrIndex=(index+QR_DATA.length)%QR_DATA.length;
   const current=qrIndex,image=$("#mayaSubQrImage"),download=$("#mayaSubQrDownload");
-  $("#mayaSubQrCaption").textContent=T("qrLabel")+" "+(current+1)+" / "+QR_DATA.length;
+  $("#mayaSubQrCaption").textContent=T("qrLabel")+" "+numberText(current+1)+" / "+numberText(QR_DATA.length);
   download.download="MAYABANDHAN-Payment-QR-"+(current+1)+".png";
   $("#mayaSubQrDots").querySelectorAll("button").forEach((b,i)=>{b.classList.toggle("active",i===current);b.setAttribute("aria-current",i===current?"true":"false")});
   getBrandedQr(current).then(src=>{if(qrIndex!==current)return;image.src=src;download.href=src;}).catch(()=>{
