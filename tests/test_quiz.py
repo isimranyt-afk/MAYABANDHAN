@@ -214,9 +214,9 @@ def test_quiz_leaderboard_api_returns_gold_buckets_without_duplicate_rank_scan(m
     monkeypatch.setattr(main, "_quiz_public_rankings", lambda connection: rows)
     monkeypatch.setattr(main, "_user_avatar_map", lambda connection: {})
     monkeypatch.setattr(main, "_profile_photo_versions", lambda connection: {"pro-user": 1.0})
-    monkeypatch.setattr(main, "_referral_public_badges", lambda connection: {})
-    monkeypatch.setattr(main, "_quiz_point_buckets", lambda connection, user_id: {
-        "normal_points": 0, "gold_points": 125
+    monkeypatch.setattr(main, "_referral_public_badges", lambda connection, include_quiz=True: {})
+    monkeypatch.setattr(main, "_quiz_point_bucket_map", lambda connection, user_ids, month_key=None: {
+        str(user_id): {"normal_points": 0, "gold_points": 125} for user_id in user_ids
     })
     monkeypatch.setattr(main, "_default_user_avatar", lambda user_id: "👤")
     monkeypatch.setattr(main, "_quiz_verified_map", lambda connection: (_ for _ in ()).throw(
