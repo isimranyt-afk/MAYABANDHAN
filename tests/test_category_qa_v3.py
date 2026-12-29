@@ -243,6 +243,42 @@ def test_admin_custom_q_and_a_is_never_shared_as_an_answer_with_another_category
         "How do you plan a romantic date", "en", exclude_category=0, index=index
     ) is None
 
+def test_admin_custom_qa_smart_matching_handles_word_order_extra_words_and_roman_typos():
+    from app.main import _build_custom_category_qa_index, _find_custom_category_qa_match
+    samples = (
+        ("bn", 0, "তুমি কি আমাকে ভালোবাসো", "আমিও তোমাকে খুব যত্ন করি।",
+         "আমাকে কি তুমি সত্যিই ভালোবাসো"),
+        ("bn", 1, "তুমি কেমন আছো বন্ধু", "আমি ভালো আছি।",
+         "Tumi kemon acho bondhu"),
+        ("hi", 2, "क्या तुम मुझे याद करते हो", "हाँ, तुम्हारी याद आती है।",
+         "kya tum mujhe yaad krte ho"),
+        ("en", 3, "Do you really care about me", "I care about your feelings.",
+         "Do you honestly really care about me"),
+    )
+    for language, category_id, question, answer, variant in samples:
+        index = _build_custom_category_qa_index([
+            {"category_id": category_id, "question": question, "answer": answer}
+        ])
+        match = _find_custom_category_qa_match(
+            variant, language, preferred_category=category_id, index=index
+        )
+        assert match and match[0] == category_id and match[1] == answer
+
+
+def test_admin_custom_qa_typo_matching_is_available_for_all_specialized_categories():
+    from app.main import _build_custom_category_qa_index, _find_custom_category_qa_match
+    for category_id in range(10):
+        question = f"Tell me about category topic number {category_id}"
+        answer = f"Answer for category {category_id}"
+        index = _build_custom_category_qa_index([
+            {"category_id": category_id, "question": question, "answer": answer}
+        ])
+        match = _find_custom_category_qa_match(
+            f"Tell me about catagory topic number {category_id}",
+            "en", preferred_category=category_id, index=index
+        )
+        assert match and match[0] == category_id and match[1] == answer
+
 def test_full_category_qa_bank_routes_questions_to_the_matching_other_category():
     # Sample categories across the bank. Each full category load materializes
     # 124,200 generated records; exhaustive iteration here duplicated the
