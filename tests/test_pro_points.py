@@ -67,11 +67,6 @@ def test_profile_badge_history_includes_each_month_point_color_bucket(tmp_path, 
             normal_points INTEGER NOT NULL DEFAULT 0, gold_points INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY(user_id,month_key)
         );
-        CREATE TABLE pro_subscription_periods(
-            user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
-            starts_at REAL NOT NULL, ends_at REAL NOT NULL, revoked_at REAL,
-            PRIMARY KEY(user_id,source,source_id)
-        );
         CREATE TABLE users(id TEXT PRIMARY KEY, name TEXT, created REAL);
         CREATE TABLE auth_accounts(user_id TEXT PRIMARY KEY);
         CREATE TABLE quiz_season_badges(
