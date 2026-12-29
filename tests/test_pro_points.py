@@ -231,3 +231,46 @@ def test_queued_pro_does_not_show_tick_or_gold_badge_before_normal_expiry(tmp_pa
     next_month = datetime.fromtimestamp(normal_expiry, ist).strftime("%Y-%m")
     assert subscriptions.pro_active_during_month(c, "u1", next_month, now=normal_expiry) is True
     c.close()
+
+
+def test_startup_repairs_legacy_pro_renewal_without_activating_future_pro(tmp_path):
+    import app.subscriptions as subscriptions
+    from datetime import datetime, timezone, timedelta
+
+    c = _subscription_db(tmp_path)
+    ist = timezone(timedelta(hours=5, minutes=30))
+    now = datetime(2026, 12, 29, 12, 0, tzinfo=ist).timestamp()
+    active_start = now - 10 * 86400
+    active_end = now + 20 * 86400
+    queued_end = active_end + 30 * 86400
+    # Old renewal code overwrote the subscription row's started_at with queued start.
+    c.execute("INSERT INTO subscriptions VALUES(?,?,?,?,?)",
+              ("u1", "pro_monthly", active_end, queued_end, "payment"))
+    c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,NULL)",
+              ("u1", "admin", "active-period", active_start, active_end))
+    c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,NULL)",
+              ("u1", "payment", "queued-period", active_end, queued_end))
+    subscriptions._restore_current_pro_start(c, now=now)
+    row = c.execute("SELECT started_at FROM subscriptions WHERE user_id='u1'").fetchone()
+    assert row["started_at"] == active_start
+    assert subscriptions.public_subscription_state(c, "u1", now=now)["pro_active"] is True
+    c.close()
+
+
+def test_startup_does_not_activate_a_pro_period_queued_behind_normal(tmp_path):
+    import app.subscriptions as subscriptions
+    from datetime import datetime, timezone, timedelta
+
+    c = _subscription_db(tmp_path)
+    ist = timezone(timedelta(hours=5, minutes=30))
+    now = datetime(2026, 12, 29, 12, 0, tzinfo=ist).timestamp()
+    future_start = now + 30 * 86400
+    c.execute("INSERT INTO subscriptions VALUES(?,?,?,?,?)",
+              ("u1", "pro_monthly", future_start, future_start + 30*86400, "payment"))
+    c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,NULL)",
+              ("u1", "payment", "queued-period", future_start, future_start + 30*86400))
+    subscriptions._restore_current_pro_start(c, now=now)
+    row = c.execute("SELECT started_at FROM subscriptions WHERE user_id='u1'").fetchone()
+    assert row["started_at"] == future_start
+    assert subscriptions.public_subscription_state(c, "u1", now=now)["pro_active"] is False
+    c.close()
