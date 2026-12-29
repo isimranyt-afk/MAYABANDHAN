@@ -52,16 +52,6 @@ async def telegram_server_error_monitor(request: Request, call_next):
         raise
 
 
-# TEMPORARY one-shot Telegram error-alert verification endpoint; remove after test.
-_telegram_alert_test_used = False
-@app.get('/tg-alert-check-dd3oltxfge3e5i6xr7m73pln', include_in_schema=False)
-def _temporary_telegram_alert_test():
-    global _telegram_alert_test_used
-    if _telegram_alert_test_used:
-        raise HTTPException(404, 'Not found')
-    _telegram_alert_test_used = True
-    raise HTTPException(500, 'Telegram alert verification test')
-
 app.mount('/static',StaticFiles(directory=str(BASE/'static')),name='static')
 
 # Backward-compatible root path for older installed PWAs that registered /sw.js.
