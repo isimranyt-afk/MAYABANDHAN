@@ -145,6 +145,22 @@ def _ensure_pro_period_schema(c):
         starts_at REAL NOT NULL, ends_at REAL NOT NULL, revoked_at REAL,
         PRIMARY KEY(user_id,source,source_id))""")
 
+
+def _restore_current_pro_start(c, now=None):
+    """Repair legacy Pro rows whose start was overwritten by a queued renewal."""
+    stamp = time.time() if now is None else float(now)
+    c.execute("""UPDATE subscriptions SET started_at=(
+            SELECT MIN(p.starts_at) FROM pro_subscription_periods p
+            WHERE p.user_id=subscriptions.user_id AND p.starts_at<=? AND p.ends_at>?
+              AND (p.revoked_at IS NULL OR p.revoked_at>?)
+        )
+        WHERE substr(plan_id,1,4)='pro_' AND started_at>?
+          AND EXISTS (SELECT 1 FROM pro_subscription_periods p
+              WHERE p.user_id=subscriptions.user_id AND p.starts_at<=? AND p.ends_at>?
+                AND (p.revoked_at IS NULL OR p.revoked_at>?))""",
+        (stamp, stamp, stamp, stamp, stamp, stamp, stamp))
+
+
 def _activate(c, uid, plan_id, days, source, source_id):
     now = time.time()
     # Claim the grant first so duplicate or concurrent processing cannot extend twice.
@@ -294,19 +310,8 @@ def init_schema(db):
         WHERE substr(s.plan_id,1,4)='pro_'
           AND NOT EXISTS (SELECT 1 FROM pro_subscription_periods p WHERE p.user_id=s.user_id)
         ON CONFLICT(user_id,source,source_id) DO NOTHING""")
-    # Repair rows written by the previous renewal behavior: if an earlier Pro
-    # interval is active now, a later queued start must not hide the current tick.
-    stamp = time.time()
-    c.execute("""UPDATE subscriptions SET started_at=(
-            SELECT MIN(p.starts_at) FROM pro_subscription_periods p
-            WHERE p.user_id=subscriptions.user_id AND p.starts_at<=? AND p.ends_at>?
-              AND (p.revoked_at IS NULL OR p.revoked_at>?)
-        )
-        WHERE substr(plan_id,1,4)='pro_' AND started_at>?
-          AND EXISTS (SELECT 1 FROM pro_subscription_periods p
-              WHERE p.user_id=subscriptions.user_id AND p.starts_at<=? AND p.ends_at>?
-                AND (p.revoked_at IS NULL OR p.revoked_at>?))""",
-        (stamp, stamp, stamp, stamp, stamp, stamp, stamp))
+    # Repair legacy Pro rows whose start was overwritten by a queued renewal.
+    _restore_current_pro_start(c)
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_payments (
         id TEXT PRIMARY KEY, user_id TEXT NOT NULL, utr TEXT NOT NULL UNIQUE,
         amount INTEGER NOT NULL, recipient TEXT NOT NULL, status TEXT NOT NULL, screenshot_hash TEXT,
