@@ -177,8 +177,8 @@ def _cancel_pro_subscription(c, uid, now=None):
     current = c.execute("SELECT plan_id FROM subscriptions WHERE user_id=?", (uid,)).fetchone()
     if not current or not str(current["plan_id"] or "").startswith("pro_"):
         return False
-    c.execute("UPDATE pro_subscription_periods SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL AND starts_at<?",
-              (stamp, uid, stamp))
+    c.execute("UPDATE pro_subscription_periods SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
+              (stamp, uid))
     backup = c.execute("""SELECT plan_id,started_at,expires_at,source
         FROM subscription_pro_backups WHERE user_id=?""", (uid,)).fetchone()
     if backup and float(backup["expires_at"] or 0) > stamp:
