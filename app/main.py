@@ -8034,9 +8034,11 @@ def get_quiz_questions(user_id:str,request:Request):
               ON u.question_id=q.id AND u.month_key=?
             WHERE q.active=1 AND u.question_id IS NULL""",(month_key,)).fetchone()['n']
         score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
+        point_buckets=_quiz_point_buckets(c,user_id)
         c.close()
         season_number,season_ends_at=_quiz_season_info()
-        return {'questions':[],'points':int(score['points'] or 0) if score else 0,'cycle_id':cycle,
+        return {'questions':[],'points':int(score['points'] or 0) if score else 0,
+            'normal_points':point_buckets['normal_points'],'gold_points':point_buckets['gold_points'],'cycle_id':cycle,
             'seconds_remaining':remaining,'next_index':0,'bank_shortage':True,'available_question_count':int(available or 0),
             'season_number':season_number,'season_ends_at':season_ends_at,
         'daily_free_answers_used':daily_free['used'],'daily_free_answers_remaining':daily_free['remaining']}
@@ -8045,6 +8047,7 @@ def get_quiz_questions(user_id:str,request:Request):
     row_map={str(x['id']):x for x in rows}
     ordered=[row_map[qid] for qid in chosen_ids if qid in row_map]
     score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
+    point_buckets=_quiz_point_buckets(c,user_id)
     answers=c.execute('SELECT question_id,choice,correct FROM quiz_answers WHERE user_id=? AND cycle_id=?',(user_id,cycle)).fetchall()
     answer_map={x['question_id']:x for x in answers}
     langcol={'bn':('text_bn','options_bn'),'hi':('text_hi','options_hi'),'en':('text_en','options_en')}[lang]
@@ -8056,7 +8059,8 @@ def get_quiz_questions(user_id:str,request:Request):
     next_index=next((i for i,q in enumerate(questions) if not q['answered']),len(questions))
     c.close()
     season_number,season_ends_at=_quiz_season_info()
-    return {'questions':questions,'points':int(score['points'] or 0) if score else 0,'cycle_id':cycle,
+    return {'questions':questions,'points':int(score['points'] or 0) if score else 0,
+        'normal_points':point_buckets['normal_points'],'gold_points':point_buckets['gold_points'],'cycle_id':cycle,
         'seconds_remaining':remaining,'next_index':next_index,'bank_shortage':False,
         'season_number':season_number,'season_ends_at':season_ends_at}
 
@@ -8103,9 +8107,11 @@ async def submit_quiz_answer(user_id:str,request:Request):
         raise HTTPException(409,'You have already answered this question.')
     _record_quiz_points(c,user_id,_quiz_month_key(now),5 if correct else 0,now)
     c.commit();score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,_quiz_month_key())).fetchone()
+    point_buckets=_quiz_point_buckets(c,user_id)
     correct_answer=options[int(row['correct_index'])]
     c.close()
-    return {'ok':True,'correct':correct,'correct_index':int(row['correct_index']),'correct_answer':correct_answer,'points':int(score['points'] or 0),'seconds_remaining':remaining}
+    return {'ok':True,'correct':correct,'correct_index':int(row['correct_index']),'correct_answer':correct_answer,'points':int(score['points'] or 0),
+        'normal_points':point_buckets['normal_points'],'gold_points':point_buckets['gold_points'],'seconds_remaining':remaining}
 
 @app.get('/api/quiz/{user_id}/category/{category}')
 def get_quiz_category_questions(user_id:str,category:str,request:Request):
