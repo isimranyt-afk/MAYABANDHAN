@@ -197,7 +197,7 @@ function appendReferralAvatarBadge(avatar,user,{official=false}={}) {
  avatar.classList.add('maya-referral-avatar-wrap');
  const badge=document.createElement('span');
  badge.className='maya-referral-avatar-badge'+(user.pro_active?' maya-pro-avatar-vip':' maya-tier-'+referralTierKey(tier));
- if(user.pro_active){badge.innerHTML='<span>♛</span><b>VIP</b>';badge.title='MAYABANDHAN Pro VIP';badge.setAttribute('aria-label','MAYABANDHAN Pro VIP badge')}
+ if(user.pro_active){badge.innerHTML='<img class="maya-pro-vip-badge-image" src="/static/mayabandhan-pro-vip-badge.webp?v=1" alt="VIP">';badge.title='MAYABANDHAN Pro VIP';badge.setAttribute('aria-label','MAYABANDHAN Pro VIP badge')}
  else{badge.innerHTML=referralTierIcon(tier);badge.title=localizedReferralTier(tier);badge.setAttribute('aria-label',localizedReferralTier(tier)+' badge')}
  avatar.appendChild(badge);
 }
