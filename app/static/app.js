@@ -928,13 +928,14 @@ function renderQuizBadgeGallery(box,badges){
   grid.appendChild(empty);
  }
  list.forEach(item=>{
-  const card=document.createElement('div');card.className='quiz-profile-badge-item'+(item.locked?' is-locked':'');
+  const isGoldSeason=!!item.pro_season_gold||Number(item.gold_points||0)>0;
+  const card=document.createElement('div');card.className='quiz-profile-badge-item'+(item.locked?' is-locked':'')+(isGoldSeason?' is-gold':'');
   const top=document.createElement('div');top.className='quiz-profile-badge-top';
   const art=document.createElement('span');art.innerHTML=quizBadgeSvg(item.season_number);top.appendChild(art);
   const rank=document.createElement('span');const rankValue=Number(item.rank)||0;
   rank.className='quiz-profile-badge-rank'+(rankValue<=3?' is-podium':rankValue<=10?' is-top-ten':'');
   rank.textContent='#'+rankValue;top.appendChild(rank);card.appendChild(top);
-  const points=document.createElement('span');points.className='quiz-profile-badge-points'+(Number(item.gold_points||0)>0?' is-gold':'');
+  const points=document.createElement('span');points.className='quiz-profile-badge-points'+(isGoldSeason?' is-gold':'');
   points.textContent=String(Math.max(0,Number(item.points)||0));
   card.appendChild(points);
   card.title='Season '+Number(item.season_number)+' · Rank #'+rankValue+' · '+points.textContent;
