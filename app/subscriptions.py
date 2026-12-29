@@ -472,9 +472,7 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
         try:
             now = time.time()
             _cleanup(c, None)
-            session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
-            if not session or now - float(session["last_activity"] or 0) > WINDOW:
-                raise HTTPException(422, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
+            # Payment verification is based only on MAYABANDHAN recipient name and exact selected-plan amount.
             used = c.execute("SELECT 1 FROM subscription_payments WHERE screenshot_hash=? LIMIT 1", (digest,)).fetchone()
             pending = c.execute("SELECT id,status,user_id FROM subscription_uploads WHERE screenshot_hash=?", (digest,)).fetchone()
             if used:
@@ -601,12 +599,7 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
             if upload["status"] != "pending": raise HTTPException(409, "এই স্ক্রিনশটের যাচাই ইতিমধ্যে সম্পন্ন হয়েছে")
             plan = next((p for p in PLANS if p["id"] == plan_id), None)
             if not plan: raise HTTPException(400, "নির্বাচিত Subscription Plan পাওয়া যায়নি")
-            # Require a recent subscription-page visit before accepting this receipt.
-            session = c.execute("SELECT last_activity FROM subscription_sessions WHERE user_id=?", (user_id,)).fetchone()
-            if not session or now - float(session["last_activity"] or 0) > WINDOW:
-                c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=?", ("Subscription page 2-hour window expired", upload_id))
-                c.commit()
-                raise HTTPException(422, "Subscription পেজের ২ ঘণ্টার সময় শেষ হয়েছে")
+            # Payment verification is based only on MAYABANDHAN recipient name and exact selected-plan amount.
 
             # OCR runs on the server from the stored original image; client text is ignored.
             text, ocr_engine = await asyncio.to_thread(_ocr_screenshot, upload["screenshot_data"])
