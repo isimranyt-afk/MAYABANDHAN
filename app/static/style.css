@@ -1801,6 +1801,9 @@ html>#liveUsersModal:has(#liveChatPane:not(.hidden)) .live-directory-search{disp
 .quiz-profile-badges-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;color:#f5d88e;font-weight:900;letter-spacing:.6px}
 .quiz-profile-badges-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .quiz-profile-badge-item{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;min-width:0;padding:5px 3px 4px;border-radius:12px;background:linear-gradient(145deg,#ffffff0c,#ffffff04);border:1px solid #ffffff12}
+.quiz-profile-badge-item.is-gold{background:linear-gradient(145deg,#fff0a8 0%,#e9b83f 48%,#8f5c12 100%);border:1px solid #ffe58a;box-shadow:0 0 10px #e7b43f66,inset 0 1px 4px #fff8c8;color:#3d2605}
+.quiz-profile-badge-item.is-gold .quiz-profile-badge-rank{color:#4b2d05;text-shadow:0 1px 0 #fff0a8}
+.quiz-profile-badge-item.is-gold .quiz-profile-badge-points{background:#fff5c7;color:#805000;font-weight:950}
 .quiz-profile-badge-top{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0}
 .quiz-profile-badge-points{display:block;min-width:30px;margin:0;padding:2px 8px;border-radius:8px;background:#f6f1e5;color:#171717;font:900 12px/1.15 Manrope,Arial,sans-serif;text-align:center;letter-spacing:.1px}
 .quiz-profile-badge-points.is-gold{color:#b8860b;font-weight:950;text-shadow:0 0 5px #f5c84b55}
