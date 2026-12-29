@@ -2460,3 +2460,8 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .live-friend-cluster-avatar .maya-referral-avatar-badge.maya-pro-avatar-vip{width:12px!important;min-width:12px!important;height:12px!important}
 .ref-leader-avatar-wrap .maya-referral-avatar-badge.maya-pro-avatar-vip{width:22px!important;min-width:22px!important;height:22px!important}
 #refLeaderboard .ref-leader-avatar-button .maya-referral-avatar-badge.maya-pro-avatar-vip,#refOwnRank .ref-leader-avatar-button .maya-referral-avatar-badge.maya-pro-avatar-vip{width:11px!important;min-width:11px!important;height:11px!important}
+
+/* One shared transparent MAYABANDHAN Pro VIP artwork in all existing badge slots. */
+.maya-member-badge-inline.maya-pro-vip-badge{overflow:visible!important;border-radius:50%!important}
+.maya-pro-vip-inline-image{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;border:0!important;border-radius:50%!important;background:transparent!important}
+.maya-referral-avatar-badge.maya-pro-avatar-vip .maya-pro-vip-badge-image{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;border:0!important;border-radius:50%!important;background:transparent!important}
