@@ -29,6 +29,21 @@ app=FastAPI(title='মায়া বন্ধন', version='1.0.0')
 # Compress larger HTTP responses (HTML, JSON, JavaScript, and CSS) to reduce transfer time.
 app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
 
+# Cache versioned static assets briefly in the browser; keep unversioned files
+# on a short cache so manifests and service-worker assets can refresh safely.
+@app.middleware('http')
+async def static_asset_cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith('/static/'):
+        if request.query_params.get('v'):
+            response.headers['Cache-Control'] = 'public, max-age=86400'
+        elif request.url.path.endswith('/sw.js'):
+            response.headers['Cache-Control'] = 'no-cache'
+        else:
+            response.headers['Cache-Control'] = 'public, max-age=300'
+    return response
+
+
 # Report only server-side failures to the existing private Telegram admin chat.
 @app.middleware('http')
 async def telegram_server_error_monitor(request: Request, call_next):
