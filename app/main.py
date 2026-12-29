@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from app.database import connect as database_connect, init_postgres, postgres_enabled, create_backup_file
-from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router, subscription_cleanup_loop, grant_referral_rewards, public_subscription_state
+from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router, subscription_cleanup_loop, grant_referral_rewards, public_subscription_state, pro_active_during_month
 
 BASE=Path(__file__).resolve().parent
 load_dotenv(BASE.parent/'.env')
@@ -7919,6 +7919,11 @@ def _quiz_profile_badges(c,user_id):
         buckets=_quiz_point_buckets(c,user_id,badge['month_key'])
         badge['normal_points']=buckets['normal_points']
         badge['gold_points']=buckets['gold_points']
+        # A Pro-active month turns that entire monthly season badge gold permanently.
+        # Legacy months with previously recorded Pro-gold points remain gold as well.
+        badge['pro_season_gold']=bool(
+            pro_active_during_month(c,user_id,badge['month_key']) or buckets['gold_points'] > 0
+        )
     return badges
 
 def _quiz_daily_free_answer_usage(c,user_id,now=None):
