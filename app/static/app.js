@@ -928,7 +928,7 @@ function renderQuizBadgeGallery(box,badges){
   grid.appendChild(empty);
  }
  list.forEach(item=>{
-  const isGoldSeason=!!item.pro_season_gold||Number(item.gold_points||0)>0;
+  const isGoldSeason=!!item.pro_season_gold;
   const card=document.createElement('div');card.className='quiz-profile-badge-item'+(item.locked?' is-locked':'')+(isGoldSeason?' is-gold':'');
   const top=document.createElement('div');top.className='quiz-profile-badge-top';
   const art=document.createElement('span');art.innerHTML=quizBadgeSvg(item.season_number);top.appendChild(art);
