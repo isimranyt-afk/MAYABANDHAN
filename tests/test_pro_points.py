@@ -77,6 +77,14 @@ def test_profile_badge_history_includes_each_month_point_color_bucket(tmp_path, 
     c.execute("INSERT INTO quiz_monthly_point_buckets VALUES('u1','2026-11',0,12)")
     c.execute("INSERT INTO quiz_monthly_scores VALUES('u1','2026-12',7,2)")
     c.execute("INSERT INTO quiz_monthly_point_buckets VALUES('u1','2026-12',7,0)")
+    # Pro overlaps December, so the entire December season badge is permanently gold,
+    # even though its points were recorded in the normal bucket.
+    from datetime import datetime, timezone, timedelta
+    ist = timezone(timedelta(hours=5, minutes=30))
+    dec_start = datetime(2026, 12, 20, 12, 0, tzinfo=ist).timestamp()
+    jan_start = datetime(2027, 1, 1, 0, 0, tzinfo=ist).timestamp()
+    c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,NULL)",
+              ("u1", "payment", "dec-pro", dec_start, jan_start, None))
     c.commit()
 
     monkeypatch.setattr(main, "_sync_quiz_season_badges", lambda _c: None)
@@ -88,6 +96,7 @@ def test_profile_badge_history_includes_each_month_point_color_bucket(tmp_path, 
     assert badges[0]["points"] == 7
     assert badges[0]["normal_points"] == 7
     assert badges[0]["gold_points"] == 0
+    assert badges[0]["pro_season_gold"] is True
     assert badges[1]["month_key"] == "2026-11"
     assert badges[1]["points"] == 12
     assert badges[1]["normal_points"] == 0
