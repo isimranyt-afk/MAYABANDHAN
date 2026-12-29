@@ -105,6 +105,7 @@ def test_profile_badge_history_includes_each_month_point_color_bucket(tmp_path, 
 
 
 def test_pro_entitlement_marks_any_overlapped_ist_month_gold_and_survives_expiry(tmp_path):
+    # Pro entitlement is evaluated against IST month boundaries and actual elapsed time.
     from app.subscriptions import pro_active_during_month
     from datetime import datetime, timezone, timedelta
 
