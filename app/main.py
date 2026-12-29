@@ -5149,7 +5149,7 @@ _REFERRAL_TIERS=((20,'Super Ultra'),(18,'Premium Ultra'),(15,'Ultra'),(12,'Diamo
 def _referral_tier(count):
     return next(label for threshold,label in _REFERRAL_TIERS if count>=threshold)
 
-def _referral_public_badges(c):
+def _referral_public_badges(c,include_quiz=True):
     """Return referral-count tier and rolling Top-10 verification for public profiles."""
     rows=c.execute("""SELECT u.id,u.created,COUNT(DISTINCT r.referred_id) AS signup_count,
         SUM(CASE WHEN r.status='paid' AND r.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_count,
@@ -5173,15 +5173,16 @@ def _referral_public_badges(c):
             'referral_verified':bool(count>0 and rank<=10),
             'admin_verified':admin_verified,'pro_active':pro_active,
             'referral_count':count,'paid_referrals':int(row['paid_count'] or 0)}
-    _ensure_quiz_schema(c,seed_bank=False)
-    quiz_rows=c.execute("""SELECT u.id,COALESCE(s.points,0) AS points
-        FROM users u JOIN auth_accounts a ON a.user_id=u.id
-        LEFT JOIN quiz_monthly_scores s ON s.user_id=u.id AND s.month_key=?""",(_quiz_month_key(),)).fetchall()
-    quiz_ranked=sorted(quiz_rows,key=lambda x:(-int(x['points'] or 0),str(x['id'])))
-    quiz_flags={str(row['id']):bool(int(row['points'] or 0)>=5 and rank<=10)
-        for rank,row in enumerate(quiz_ranked,1)}
-    for uid,item in result.items():
-        item['quiz_verified']=quiz_flags.get(uid,False)
+    if include_quiz:
+        _ensure_quiz_schema(c,seed_bank=False)
+        quiz_rows=c.execute("""SELECT u.id,COALESCE(s.points,0) AS points
+            FROM users u JOIN auth_accounts a ON a.user_id=u.id
+            LEFT JOIN quiz_monthly_scores s ON s.user_id=u.id AND s.month_key=?""",(_quiz_month_key(),)).fetchall()
+        quiz_ranked=sorted(quiz_rows,key=lambda x:(-int(x['points'] or 0),str(x['id'])))
+        quiz_flags={str(row['id']):bool(int(row['points'] or 0)>=5 and rank<=10)
+            for rank,row in enumerate(quiz_ranked,1)}
+        for uid,item in result.items():
+            item['quiz_verified']=quiz_flags.get(uid,False)
     return result
 
 def _ensure_referral_profile(c,user_id):
@@ -8006,6 +8007,7 @@ def _record_quiz_points(c,user_id,month_key,delta,now):
     return new,normal,gold
 
 
+
 def _quiz_point_buckets(c,user_id,month_key=None):
     key=month_key or _quiz_month_key()
     c.execute("""CREATE TABLE IF NOT EXISTS quiz_monthly_point_buckets(
@@ -8015,8 +8017,6 @@ def _quiz_point_buckets(c,user_id,month_key=None):
     score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",
                     (user_id,key)).fetchone()
     total=max(0,int(score['points'] or 0)) if score else 0
-    # Recalculate from the saved Pro-period ledger so points from before Pro
-    # activation in this month also turn gold, and expiry cannot recolor the month.
     is_gold=pro_active_during_month(c,user_id,key)
     normal,gold=(0,total) if is_gold else (total,0)
     c.execute("""INSERT INTO quiz_monthly_point_buckets(user_id,month_key,normal_points,gold_points)
@@ -8026,14 +8026,46 @@ def _quiz_point_buckets(c,user_id,month_key=None):
     return {'normal_points':normal,'gold_points':gold}
 
 
+def _quiz_point_bucket_map(c,user_ids,month_key=None):
+    """Resolve all leaderboard point buckets in two indexed queries, not one query per row."""
+    ids=list(dict.fromkeys(str(uid) for uid in user_ids if uid))
+    result={uid:{'normal_points':0,'gold_points':0} for uid in ids}
+    if not ids:
+        return result
+    key=month_key or _quiz_month_key()
+    pro_active_during_month(c,ids[0],key)  # ensures the Pro-period ledger exists
+    year,month=(int(part) for part in key.split('-',1))
+    ist=timezone(timedelta(hours=5,minutes=30))
+    month_start=datetime(year,month,1,tzinfo=ist).timestamp()
+    next_year,next_month=(year+1,1) if month==12 else (year,month+1)
+    month_end=datetime(next_year,next_month,1,tzinfo=ist).timestamp()
+    marks=','.join('?' for _ in ids)
+    scores=c.execute('SELECT user_id,points FROM quiz_monthly_scores WHERE month_key=? AND user_id IN ('+marks+')',
+                     [key,*ids]).fetchall()
+    totals={str(row['user_id']):max(0,int(row['points'] or 0)) for row in scores}
+    pro_rows=c.execute("""SELECT DISTINCT user_id FROM pro_subscription_periods
+        WHERE user_id IN ("""+marks+""") AND starts_at<? AND starts_at<=? AND ends_at>?
+          AND (revoked_at IS NULL OR revoked_at>?)
+          AND (revoked_at IS NULL OR starts_at<revoked_at)""",
+        [*ids,month_end,time.time(),month_start,month_start]).fetchall()
+    gold_ids={str(row['user_id']) for row in pro_rows}
+    for uid in ids:
+        total=totals.get(uid,0)
+        result[uid]={'normal_points':0 if uid in gold_ids else total,
+                     'gold_points':total if uid in gold_ids else 0}
+    return result
+
+
+
 def _quiz_public_rankings(c):
-    rows=c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
+    return c.execute("""SELECT u.id,u.name,u.created,COALESCE(s.points,0) AS points,
       EXISTS(SELECT 1 FROM user_statuses st WHERE st.user_id=u.id AND st.expires>?) AS has_status,
       EXISTS(SELECT 1 FROM admin_blue_ticks b WHERE b.user_id=u.id AND b.active) AS admin_verified
       FROM users u JOIN auth_accounts a ON a.user_id=u.id
-      LEFT JOIN quiz_monthly_scores s ON s.user_id=u.id AND s.month_key=?""",(time.time(),_quiz_month_key())).fetchall()
-    rows=sorted(rows,key=lambda x:(-int(x['points'] or 0),float(x['created'] or 0),str(x['id'])))
-    return rows
+      LEFT JOIN quiz_monthly_scores s ON s.user_id=u.id AND s.month_key=?
+      ORDER BY COALESCE(s.points,0) DESC,u.created ASC,u.id ASC""",
+      (time.time(),_quiz_month_key())).fetchall()
+
 def _quiz_current_rank(c,user_id):
     rows=_quiz_public_rankings(c)
     for index,row in enumerate(rows,1):
@@ -8786,8 +8818,18 @@ async def finish_maya_game(user_id:str,request:Request):
 @app.get('/api/quiz/{user_id}/leaderboard')
 def get_quiz_leaderboard(user_id:str,request:Request):
     require_user(request,user_id)
-    c=db();_ensure_quiz_schema(c);_sync_quiz_season_badges(c);rows=_quiz_public_rankings(c);avatars=_user_avatar_map(c);photos=_profile_photo_versions(c)
-    verified={str(row['id']):bool(int(row['points'] or 0)>=5 and position<=10) for position,row in enumerate(rows,1)};ref_badges=_referral_public_badges(c);rank=next((i+1 for i,r in enumerate(rows) if str(r['id'])==user_id),None)
+    c=db();_ensure_quiz_schema(c);_sync_quiz_season_badges(c)
+    rows=_quiz_public_rankings(c)
+    avatars=_user_avatar_map(c);photos=_profile_photo_versions(c)
+    verified={str(row['id']):bool(int(row['points'] or 0)>=5 and position<=10)
+              for position,row in enumerate(rows,1)}
+    # Quiz rank is already calculated above; skip the referral helper's duplicate quiz scan.
+    ref_badges=_referral_public_badges(c,include_quiz=False)
+    rank=next((i+1 for i,r in enumerate(rows) if str(r['id'])==user_id),None)
+    visible_rows=rows[:200]
+    bucket_ids=[str(r['id']) for r in visible_rows]
+    if user_id not in bucket_ids:bucket_ids.append(user_id)
+    buckets_by_user=_quiz_point_bucket_map(c,bucket_ids)
     def avatar_url(uid):
         version=photos.get(str(uid))
         if version is not None:return f"/api/public/profile/{uid}/avatar?v={int(version*1000000)}"
@@ -8797,21 +8839,23 @@ def get_quiz_leaderboard(user_id:str,request:Request):
             if p.is_file():return f"/api/public/profile/{uid}/avatar?v={p.stat().st_mtime_ns}"
         return ''
     board=[]
-    for i,r in enumerate(rows[:200]):
-        buckets=_quiz_point_buckets(c,r['id'])
+    for i,r in enumerate(visible_rows):
+        uid=str(r['id']);buckets=buckets_by_user.get(uid,{'normal_points':0,'gold_points':0})
+        badge=ref_badges.get(uid,{})
         board.append({'user_id':r['id'],'rank':i+1,'name':r['name'] or 'বন্ধু','points':int(r['points'] or 0),
             'normal_points':buckets['normal_points'],'gold_points':buckets['gold_points'],'has_status':bool(r['has_status']),
-            'admin_verified':ref_badges.get(str(r['id']),{}).get('admin_verified',False),
-            'quiz_verified':verified.get(str(r['id']),False),'referral_verified':ref_badges.get(str(r['id']),{}).get('referral_verified',False),
-            'membership_tier':ref_badges.get(str(r['id']),{}).get('membership_tier','Starter Member'),
-            'pro_active':bool(ref_badges.get(str(r['id']),{}).get('pro_active',False)),
-            'avatar':avatars.get(str(r['id'])) or _default_user_avatar(r['id']),'avatar_url':avatar_url(r['id'])})
+            'admin_verified':badge.get('admin_verified',False),
+            'quiz_verified':verified.get(uid,False),'referral_verified':badge.get('referral_verified',False),
+            'membership_tier':badge.get('membership_tier','Starter Member'),
+            'pro_active':bool(badge.get('pro_active',False)),
+            'avatar':avatars.get(uid) or _default_user_avatar(r['id']),'avatar_url':avatar_url(uid)})
     own=next((r for r in rows if str(r['id'])==user_id),None)
-    own_buckets=_quiz_point_buckets(c,user_id)
+    own_buckets=buckets_by_user.get(user_id,{'normal_points':0,'gold_points':0})
+    own_badge=ref_badges.get(user_id,{})
     me={'rank':rank,'points':int(own['points'] or 0) if own else 0,
         'normal_points':own_buckets['normal_points'],'gold_points':own_buckets['gold_points'],
-        'admin_verified':ref_badges.get(user_id,{}).get('admin_verified',False),
-        'quiz_verified':verified.get(user_id,False),'referral_verified':ref_badges.get(user_id,{}).get('referral_verified',False)}
+        'admin_verified':own_badge.get('admin_verified',False),
+        'quiz_verified':verified.get(user_id,False),'referral_verified':own_badge.get('referral_verified',False)}
     c.close();return {'ok':True,'me':me,'leaderboard':board}
 
 _seen_route_keys = set()
