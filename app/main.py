@@ -24,6 +24,33 @@ CHARS=PROFILES.get('characters',[])
 ALL_CHARS=CHARS
 
 app=FastAPI(title='মায়া বন্ধন', version='1.0.0')
+
+# Report only server-side failures to the existing private Telegram admin chat.
+@app.middleware('http')
+async def telegram_server_error_monitor(request: Request, call_next):
+    try:
+        response = await call_next(request)
+        if response.status_code >= 500:
+            try:
+                from app.telegram_payments import send_error_alert
+                await asyncio.to_thread(
+                    send_error_alert, request.method, request.url.path,
+                    response.status_code, 'HTTP server error'
+                )
+            except Exception as alert_exc:
+                print(f'[TELEGRAM_ERROR_ALERT] notifier failed: {type(alert_exc).__name__}')
+        return response
+    except Exception as request_exc:
+        try:
+            from app.telegram_payments import send_error_alert
+            await asyncio.to_thread(
+                send_error_alert, request.method, request.url.path,
+                500, type(request_exc).__name__
+            )
+        except Exception as alert_exc:
+            print(f'[TELEGRAM_ERROR_ALERT] notifier failed: {type(alert_exc).__name__}')
+        raise
+
 app.mount('/static',StaticFiles(directory=str(BASE/'static')),name='static')
 
 # Backward-compatible root path for older installed PWAs that registered /sw.js.
