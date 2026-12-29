@@ -4,6 +4,7 @@ This module performs heuristic OCR-text matching for user-uploaded payment recei
 It is intentionally explicit that receipt text matching is not bank-side settlement proof.
 """
 import os, re, time, secrets, asyncio, hashlib, subprocess, hmac
+from datetime import datetime, timezone, timedelta
 import threading
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
@@ -163,6 +164,10 @@ def _activate(c, uid, plan_id, days, source, source_id):
         VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
         plan_id=excluded.plan_id,started_at=excluded.started_at,expires_at=excluded.expires_at,source=excluded.source""",
         (uid, plan_id, start, expiry, source))
+    if str(plan_id).startswith("pro_"):
+        c.execute("""INSERT INTO pro_subscription_periods(user_id,source,source_id,starts_at,ends_at,revoked_at)
+            VALUES(?,?,?,?,?,NULL) ON CONFLICT(user_id,source,source_id) DO NOTHING""",
+            (uid, source, str(source_id), start, expiry))
     return expiry
 
 
@@ -172,6 +177,9 @@ def _cancel_pro_subscription(c, uid, now=None):
     current = c.execute("SELECT plan_id FROM subscriptions WHERE user_id=?", (uid,)).fetchone()
     if not current or not str(current["plan_id"] or "").startswith("pro_"):
         return False
+    # Revoke all queued/current Pro periods at this instant. Past overlap remains historical.
+    c.execute("UPDATE pro_subscription_periods SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
+              (stamp, uid))
     backup = c.execute("""SELECT plan_id,started_at,expires_at,source
         FROM subscription_pro_backups WHERE user_id=?""", (uid,)).fetchone()
     if backup and float(backup["expires_at"] or 0) > stamp:
@@ -195,6 +203,26 @@ def public_subscription_state(c, user_id, now=None):
     return {"pro_active": is_pro, "pro_expires_at": float(row["expires_at"]) if is_pro else None,
             "subscription_tier": "pro" if is_pro else "normal"}
 
+
+
+def pro_active_during_month(c, user_id, month_key):
+    """Whether Pro entitlement overlapped any part of an IST calendar month."""
+    try:
+        year, month = (int(part) for part in str(month_key).split("-", 1))
+        if month < 1 or month > 12:
+            return False
+    except (TypeError, ValueError):
+        return False
+    ist = timezone(timedelta(hours=5, minutes=30))
+    month_start = datetime(year, month, 1, tzinfo=ist).timestamp()
+    next_year, next_month = (year + 1, 1) if month == 12 else (year, month + 1)
+    month_end = datetime(next_year, next_month, 1, tzinfo=ist).timestamp()
+    row = c.execute("""SELECT 1 FROM pro_subscription_periods
+        WHERE user_id=? AND starts_at<? AND ends_at>?
+          AND (revoked_at IS NULL OR revoked_at>?)
+          AND (revoked_at IS NULL OR starts_at<revoked_at)
+        LIMIT 1""", (str(user_id), month_end, month_start, month_start)).fetchone()
+    return bool(row)
 
 def grant_referral_rewards(c, referrer_id, paid_count=None, now=None):
     """Grant one free 30-day extension for every three verified paid referrals."""
@@ -235,6 +263,16 @@ def init_schema(db):
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_pro_backups (
         user_id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, started_at REAL NOT NULL,
         expires_at REAL NOT NULL, source TEXT NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS pro_subscription_periods (
+        user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
+        starts_at REAL NOT NULL, ends_at REAL NOT NULL, revoked_at REAL,
+        PRIMARY KEY(user_id,source,source_id))""")
+    # Backfill the currently active Pro entitlement; historical grants remain represented
+    # by future grants from this point onward and existing saved point colors.
+    c.execute("""INSERT INTO pro_subscription_periods(user_id,source,source_id,starts_at,ends_at,revoked_at)
+        SELECT user_id,source,'legacy-current',started_at,expires_at,NULL
+        FROM subscriptions WHERE plan_id LIKE 'pro_%'
+        ON CONFLICT(user_id,source,source_id) DO NOTHING""")
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_payments (
         id TEXT PRIMARY KEY, user_id TEXT NOT NULL, utr TEXT NOT NULL UNIQUE,
         amount INTEGER NOT NULL, recipient TEXT NOT NULL, status TEXT NOT NULL, screenshot_hash TEXT,
