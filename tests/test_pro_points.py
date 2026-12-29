@@ -114,7 +114,8 @@ def test_pro_entitlement_marks_any_overlapped_ist_month_gold_and_survives_expiry
     # The next season becomes gold only when Pro actually overlaps that month.
     c.execute("INSERT INTO pro_subscription_periods VALUES(?,?,?,?,?,NULL)",
               ("u1", "payment", "jan", jan_first, jan_first + 86400, None))
-    assert pro_active_during_month(c, "u1", "2027-01") is True
+    assert pro_active_during_month(c, "u1", "2027-01", now=jan_first - 1) is False
+    assert pro_active_during_month(c, "u1", "2027-01", now=jan_first) is True
     c.close()
 
 
