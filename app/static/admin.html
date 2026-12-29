@@ -193,7 +193,7 @@ async function req(url,opts={}){const r=await fetch(url,{...opts,credentials:'sa
 async function lookupSubscriptionUser(uid, targetId, button){
  const target=$(targetId);target.textContent='';
  if(!uid){target.textContent='৬ সংখ্যার UID লিখুন।';return}
- if(!/^\\d{6}$/.test(uid)){target.textContent='সঠিক ৬ সংখ্যার UID লিখুন।';return}
+ if(!/^\d{6}$/.test(uid)){target.textContent='সঠিক ৬ সংখ্যার UID লিখুন।';return}
  button.disabled=true;target.textContent='সদস্য খোঁজা হচ্ছে…';
  try{
   const data=await req('/api/admin/subscriptions/user/'+encodeURIComponent(uid));
