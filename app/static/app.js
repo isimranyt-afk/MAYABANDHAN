@@ -188,7 +188,10 @@ function appendReferralIdentity(container,user,{official=false}={}) {
  if(tier&&tier!=='Official'){const tag=document.createElement('span');tag.className='maya-member-badge-inline';tag.innerHTML=referralTierIcon(tier);tag.title=localizedReferralTier(tier);tag.setAttribute('aria-label',localizedReferralTier(tier)+' badge');container.appendChild(tag)}
 }
 function appendReferralAvatarBadge(avatar,user,{official=false}={}) {
- if(!avatar||!user||official||avatar.querySelector('.maya-referral-avatar-badge'))return;
+ if(!avatar||!user)return;
+ // Rebuild the one existing badge slot from current server entitlement on every render.
+ avatar.querySelectorAll('.maya-referral-avatar-badge').forEach(node=>node.remove());
+ if(official)return;
  const tier=String(user.membership_tier||'').trim();
  if(!user.pro_active&&(!tier||tier==='Official'))return;
  avatar.classList.add('maya-referral-avatar-wrap');
