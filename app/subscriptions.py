@@ -145,6 +145,22 @@ def _ensure_pro_period_schema(c):
         starts_at REAL NOT NULL, ends_at REAL NOT NULL, revoked_at REAL,
         PRIMARY KEY(user_id,source,source_id))""")
 
+
+def _restore_current_pro_start(c, now=None):
+    """Repair legacy Pro rows whose start was overwritten by a queued renewal."""
+    stamp = time.time() if now is None else float(now)
+    c.execute("""UPDATE subscriptions SET started_at=(
+            SELECT MIN(p.starts_at) FROM pro_subscription_periods p
+            WHERE p.user_id=subscriptions.user_id AND p.starts_at<=? AND p.ends_at>?
+              AND (p.revoked_at IS NULL OR p.revoked_at>?)
+        )
+        WHERE substr(plan_id,1,4)='pro_' AND started_at>?
+          AND EXISTS (SELECT 1 FROM pro_subscription_periods p
+              WHERE p.user_id=subscriptions.user_id AND p.starts_at<=? AND p.ends_at>?
+                AND (p.revoked_at IS NULL OR p.revoked_at>?))""",
+        (stamp, stamp, stamp, stamp, stamp, stamp, stamp))
+
+
 def _activate(c, uid, plan_id, days, source, source_id):
     now = time.time()
     # Claim the grant first so duplicate or concurrent processing cannot extend twice.
@@ -167,10 +183,15 @@ def _activate(c, uid, plan_id, days, source, source_id):
             c.execute("DELETE FROM subscription_pro_backups WHERE user_id=?", (uid,))
     start = max(now, float(old["expires_at"])) if old_active else now
     expiry = start + int(days) * 86400
+    # When an active Pro plan is extended, keep its original start timestamp so
+    # current Pro identity remains active while the new interval is queued.
+    row_start = (float(old["started_at"]) if old_active
+                 and str(old["plan_id"] or "").startswith("pro_")
+                 and str(plan_id).startswith("pro_") else start)
     c.execute("""INSERT INTO subscriptions(user_id,plan_id,started_at,expires_at,source)
         VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
         plan_id=excluded.plan_id,started_at=excluded.started_at,expires_at=excluded.expires_at,source=excluded.source""",
-        (uid, plan_id, start, expiry, source))
+        (uid, plan_id, row_start, expiry, source))
     if str(plan_id).startswith("pro_"):
         _ensure_pro_period_schema(c)
         c.execute("""INSERT INTO pro_subscription_periods(user_id,source,source_id,starts_at,ends_at,revoked_at)
@@ -217,8 +238,9 @@ def public_subscription_state(c, user_id, now=None):
 
 
 
-def pro_active_during_month(c, user_id, month_key):
-    """Whether Pro entitlement overlapped any part of an IST calendar month."""
+def pro_active_during_month(c, user_id, month_key, now=None):
+    """Whether Pro was actually active at any moment in an IST calendar month."""
+    stamp = time.time() if now is None else float(now)
     try:
         year, month = (int(part) for part in str(month_key).split("-", 1))
         if month < 1 or month > 12:
@@ -231,10 +253,10 @@ def pro_active_during_month(c, user_id, month_key):
     month_end = datetime(next_year, next_month, 1, tzinfo=ist).timestamp()
     _ensure_pro_period_schema(c)
     row = c.execute("""SELECT 1 FROM pro_subscription_periods
-        WHERE user_id=? AND starts_at<? AND ends_at>?
+        WHERE user_id=? AND starts_at<? AND starts_at<=? AND ends_at>?
           AND (revoked_at IS NULL OR revoked_at>?)
           AND (revoked_at IS NULL OR starts_at<revoked_at)
-        LIMIT 1""", (str(user_id), month_end, month_start, month_start)).fetchone()
+        LIMIT 1""", (str(user_id), month_end, stamp, month_start, month_start)).fetchone()
     return bool(row)
 
 def grant_referral_rewards(c, referrer_id, paid_count=None, now=None):
@@ -283,9 +305,13 @@ def init_schema(db):
     # Backfill the currently active Pro entitlement; historical grants remain represented
     # by future grants from this point onward and existing saved point colors.
     c.execute("""INSERT INTO pro_subscription_periods(user_id,source,source_id,starts_at,ends_at,revoked_at)
-        SELECT user_id,source,'legacy-current',started_at,expires_at,NULL
-        FROM subscriptions WHERE substr(plan_id,1,4)='pro_'
+        SELECT s.user_id,s.source,'legacy-current',s.started_at,s.expires_at,NULL
+        FROM subscriptions s
+        WHERE substr(s.plan_id,1,4)='pro_'
+          AND NOT EXISTS (SELECT 1 FROM pro_subscription_periods p WHERE p.user_id=s.user_id)
         ON CONFLICT(user_id,source,source_id) DO NOTHING""")
+    # Repair legacy Pro rows whose start was overwritten by a queued renewal.
+    _restore_current_pro_start(c)
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_payments (
         id TEXT PRIMARY KEY, user_id TEXT NOT NULL, utr TEXT NOT NULL UNIQUE,
         amount INTEGER NOT NULL, recipient TEXT NOT NULL, status TEXT NOT NULL, screenshot_hash TEXT,
@@ -405,9 +431,11 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
         c = db()
         row = c.execute("SELECT plan_id,started_at,expires_at,source FROM subscriptions WHERE user_id=?", (user_id,)).fetchone()
         c.close()
-        active = bool(row and float(row["expires_at"] or 0) > time.time())
+        now = time.time()
+        active = bool(row and float(row["expires_at"] or 0) > now)
         plan_id = str(row["plan_id"] or "") if row else ""
-        pro_active = bool(active and plan_id.startswith("pro_"))
+        pro_active = bool(active and plan_id.startswith("pro_")
+                          and float(row["started_at"] or 0) <= now)
         return {"ok": True, "active": active, "subscription": dict(row) if row else None,
                 "pro_active": pro_active,
                 "tier": "pro" if pro_active else ("normal" if active else "free"),
