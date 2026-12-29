@@ -8226,10 +8226,12 @@ async def submit_quiz_category_answer(user_id:str,category:str,request:Request):
     correct=choice==int(row['correct_index']); now=time.time(); month_key=_quiz_month_key(now)
     _record_quiz_points(c,user_id,month_key,5 if correct else 0,now)
     score=c.execute('SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?',(user_id,month_key)).fetchone()
+    point_buckets=_quiz_point_buckets(c,user_id,month_key)
     options=json.loads(row[{'bn':'options_bn','hi':'options_hi','en':'options_en'}.get(payload.get('language','en'),'options_en')])
     c.commit();c.close()
     return {'ok':True,'correct':correct,'correct_index':int(row['correct_index']),'correct_answer':options[int(row['correct_index'])],
-        'points':int(score['points'] or 0),'seconds_remaining':remaining}
+        'points':int(score['points'] or 0),'normal_points':point_buckets['normal_points'],
+        'gold_points':point_buckets['gold_points'],'seconds_remaining':remaining}
 
 @app.get('/api/quiz/{user_id}/activities')
 def get_quiz_activities(user_id:str,request:Request):
