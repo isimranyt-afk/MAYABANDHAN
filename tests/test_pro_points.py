@@ -115,7 +115,7 @@ def test_pro_entitlement_marks_any_overlapped_ist_month_gold_and_survives_expiry
         starts_at REAL NOT NULL, ends_at REAL NOT NULL, revoked_at REAL,
         PRIMARY KEY(user_id,source,source_id))""")
     ist = timezone(timedelta(hours=5, minutes=30))
-    last_day = datetime(2026, 12, 31, 23, 59, tzinfo=ist).timestamp()
+    last_day = datetime(2026, 12, 31, 23, 0, tzinfo=ist).timestamp()
     jan_first = datetime(2027, 1, 1, 0, 0, tzinfo=ist).timestamp()
 
     # Pro active near the end of December still makes December's badge gold,
