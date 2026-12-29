@@ -7949,15 +7949,27 @@ def _quiz_user_has_active_subscription(c,user_id,now=None):
     return bool(row and float(row["expires_at"] or 0)>now)
 
 
-def _require_quiz_game_subscription(user_id):
-    """Require an active subscription for every MAYA ELITE game API."""
-    c=db()
-    try:
-        active=_quiz_user_has_active_subscription(c,user_id)
-    finally:
-        c.close()
-    if not active:
-        raise HTTPException(402,"An active Subscription is required to play MAYA ELITE games.")
+def _quiz_game_daily_usage(c,user_id,now=None):
+    """Count every MAYA ELITE game started today in India time, across all game types."""
+    from datetime import datetime,timezone,timedelta
+    stamp=time.time() if now is None else float(now)
+    ist=timezone(timedelta(hours=5,minutes=30))
+    local=datetime.fromtimestamp(stamp,timezone.utc).astimezone(ist)
+    start=float(local.replace(hour=0,minute=0,second=0,microsecond=0).timestamp())
+    end=start+86400
+    active=_quiz_user_has_active_subscription(c,user_id,now=stamp)
+    row=c.execute("SELECT COUNT(*) AS n FROM maya_game_matches WHERE user_id=? AND started>=? AND started<?",
+                  (user_id,start,end)).fetchone()
+    played=int(row['n'] or 0) if row else 0
+    return {'is_subscribed':active,'played_today':played,
+            'free_limit':3,'remaining':None if active else max(0,3-played),
+            'unlimited':active,'day_start':start,'day_end':end}
+
+
+def _quiz_game_limit_message(usage):
+    if usage['is_subscribed']:
+        return None
+    return "আজকের ৩টি ফ্রি গেম খেলা শেষ। আনলিমিটেড গেম খেলতে Subscription নিন।"
 
 
 def _quiz_lock_user_daily_answers(c,user_id,day_start):
@@ -8280,10 +8292,21 @@ async def claim_quiz_activity(user_id:str,request:Request):
 
 
 
+@app.get('/api/quiz/{user_id}/game/usage')
+def get_maya_game_usage(user_id:str,request:Request):
+    require_user(request,user_id)
+    c=db();_ensure_quiz_schema(c,seed_bank=False)
+    c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
+      match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,status TEXT NOT NULL,
+      started REAL NOT NULL,finished REAL, result TEXT, points_delta INTEGER NOT NULL DEFAULT 0)""")
+    usage=_quiz_game_daily_usage(c,user_id)
+    c.close()
+    return {k:v for k,v in usage.items() if k not in ('day_start','day_end')}
+
+
 @app.post('/api/quiz/{user_id}/game/start')
 async def start_maya_game(user_id:str,request:Request):
     require_user(request,user_id)
-    _require_quiz_game_subscription(user_id)
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game session')
     match_id=str(x.get('match_id',''))[:80];game=str(x.get('game',''))
@@ -8293,10 +8316,27 @@ async def start_maya_game(user_id:str,request:Request):
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
       match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,status TEXT NOT NULL,
       started REAL NOT NULL,finished REAL, result TEXT, points_delta INTEGER NOT NULL DEFAULT 0)""")
-    c.execute("INSERT INTO maya_game_matches(match_id,user_id,game,status,started) VALUES(?,?,?,'active',?) ON CONFLICT(match_id) DO NOTHING",(match_id,user_id,game,time.time()))
+    now=time.time()
+    # Serialize per-user starts so simultaneous requests cannot exceed the three-game free cap.
+    if postgres_enabled():
+        lock_id=2226122900+(sum((i+1)*ord(ch) for i,ch in enumerate(str(user_id)))%100000000)
+        c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
+    else:
+        c.execute("BEGIN IMMEDIATE")
     row=c.execute("SELECT user_id,game,status FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
+    if row:
+        if str(row['user_id'])!=str(user_id) or str(row['game'])!=game:
+            c.rollback();c.close();raise HTTPException(409,'Game session conflict')
+    else:
+        usage=_quiz_game_daily_usage(c,user_id,now)
+        if not usage['is_subscribed'] and usage['played_today']>=3:
+            c.rollback();c.close()
+            raise HTTPException(402,_quiz_game_limit_message(usage))
+        c.execute("INSERT INTO maya_game_matches(match_id,user_id,game,status,started) VALUES(?,?,?,'active',?)",
+                  (match_id,user_id,game,now))
+        row=c.execute("SELECT user_id,game,status FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
     if not row or str(row['user_id'])!=str(user_id) or str(row['game'])!=game:
-        c.close();raise HTTPException(409,'Game session conflict')
+        c.rollback();c.close();raise HTTPException(409,'Game session conflict')
     # Prepare a hidden-object plan for the three-cage games before the user chooses.
     quick_keys={'fairnewcolor','fairnewhand','fairnewfruit','fairnewwhiteball','fairnewsmallbig','fairnewdoor','fairnewpond','fairnewnest','fairnewstop','fairnewsunrise','fairnewmoon','fairnewbird','fairnewletter','fairnewrooster','fairnewboat','fairnewrice','fairnewleaf','fairnewrain','fairnewclock','fairnewkey','fairnewshadow','fairnewrhythm','fairnewmoonlady','fairnewflower','fairnewdoll','fairnewshell','fairnewcloud','fairnewpath','fairnewpeak','fairnewcarpet'}
     if game in quick_keys:
@@ -8321,7 +8361,11 @@ async def start_maya_game(user_id:str,request:Request):
     month_key=_quiz_month_key(time.time())
     score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
     points=int(score['points'] or 0) if score else 0
-    response={'ok':True,'started':True,'points':points}
+    usage=_quiz_game_daily_usage(c,user_id,time.time())
+    response={'ok':True,'started':True,'points':points,
+        'games_played_today':usage['played_today'],
+        'free_games_remaining':usage['remaining'],
+        'daily_game_limit':usage['free_limit'],'unlimited_games':usage['unlimited']}
     if game in quick_keys:
         plan_row=c.execute("SELECT result_json FROM maya_fair_game_state WHERE match_id=? AND user_id=?",(match_id,user_id)).fetchone()
         if plan_row:
@@ -8336,7 +8380,6 @@ async def start_maya_game(user_id:str,request:Request):
 async def play_quick_fair_game(user_id:str,request:Request):
     """One-shot three-choice fair games. Outcome and score are server-authoritative."""
     require_user(request,user_id)
-    _require_quiz_game_subscription(user_id)
     try:
         data=await request.json()
     except Exception:
@@ -8440,7 +8483,6 @@ async def play_quick_fair_game(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/game/fair/play')
 async def play_fair_mini_game(user_id:str,request:Request):
     require_user(request,user_id)
-    _require_quiz_game_subscription(user_id)
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game choice')
     match_id=str(x.get('match_id',''))[:80]
@@ -8567,7 +8609,6 @@ async def play_fair_mini_game(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/game/redblack/round')
 async def redblack_game_round(user_id:str,request:Request):
     require_user(request,user_id)
-    _require_quiz_game_subscription(user_id)
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid round')
     match_id=str(x.get('match_id',''))[:80]
@@ -8601,7 +8642,6 @@ async def redblack_game_round(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/game/redblack/finish')
 async def finish_redblack_game(user_id:str,request:Request):
     require_user(request,user_id)
-    _require_quiz_game_subscription(user_id)
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game result')
     match_id=str(x.get('match_id',''))[:80]
@@ -8645,7 +8685,6 @@ async def finish_redblack_game(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/game/ringtoss/round')
 async def ringtoss_game_round(user_id:str,request:Request):
     require_user(request,user_id)
-    _require_quiz_game_subscription(user_id)
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid ring toss result')
     match_id=str(x.get('match_id',''))[:80];round_no=x.get('round');hit_value=x.get('hit_value',0)
@@ -8670,7 +8709,6 @@ async def ringtoss_game_round(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/game/ringtoss/finish')
 async def finish_ringtoss_game(user_id:str,request:Request):
     require_user(request,user_id)
-    _require_quiz_game_subscription(user_id)
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid ring toss result')
     match_id=str(x.get('match_id',''))[:80]
@@ -8704,7 +8742,6 @@ async def finish_ringtoss_game(user_id:str,request:Request):
 @app.post('/api/quiz/{user_id}/game/finish')
 async def finish_maya_game(user_id:str,request:Request):
     require_user(request,user_id)
-    _require_quiz_game_subscription(user_id)
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game result')
     match_id=str(x.get('match_id',''))[:80];result=str(x.get('result',''))
