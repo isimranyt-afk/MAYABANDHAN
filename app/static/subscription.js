@@ -503,6 +503,7 @@ window.mayaRequireActiveSubscription=async function(){
 };
 window.openMayaSubscription=open;
 window.addEventListener("maya-language-changed",()=>{
+ if(!$("#mayaSubscriptionModal"))return;
  applyPaymentLanguage();
  if(selectedPlanId){const selected=plans.find(p=>p.id===selectedPlanId);if(selected&&$("#mayaSubSelected"))$("#mayaSubSelected").textContent=planName(selected);}
  loadPlans().catch(e=>{const host=$("#mayaSubPlans");if(host)host.textContent=localError(e.message)||T("plansFailed");});
