@@ -324,10 +324,13 @@ categoryQaFileInput.addEventListener('change',()=>{
 });
 categoryQaFileProcess.onclick=async()=>{
  const status=$('categoryQaStatus'),file=categoryQaSelectedFile;
- if(selectedCategoryQa<0){status.textContent='আগে চরিত্রের বিভাগ বেছে নিন।';return}
+ const targetCategory=selectedCategoryQa,targetLanguage=selectedCategoryQaLanguage;
+ if(targetCategory<0){status.textContent='আগে চরিত্রের বিভাগ বেছে নিন।';return}
  if(!file){status.textContent='আগে একটি TXT ফাইল বেছে নিন।';return}
  if(file.size>15*1024*1024){status.textContent='ফাইল ১৫ MB-এর বেশি। ছোট ফাইল বেছে নিন।';return}
  categoryQaFileProcess.disabled=true;categoryQaFileInput.disabled=true;$('categoryQaBulkSave').disabled=true;
+ $('categoryQaCategoryButtons').querySelectorAll('button').forEach(b=>b.disabled=true);
+ document.querySelectorAll('[data-category-language]').forEach(b=>b.disabled=true);
  try{
   status.textContent='ফাইল পড়া হচ্ছে…';
   const raw=await file.text();
@@ -335,20 +338,35 @@ categoryQaFileProcess.onclick=async()=>{
   if(!lines.length)throw Error('ফাইলটি খালি।');
   const invalid=lines.findIndex(line=>!line.includes('||'));
   if(invalid!==-1)throw Error('লাইন '+(invalid+1)+'-এ প্রশ্ন || উত্তর ফরম্যাট নেই। ফাইলটি ঠিক করে আবার দিন।');
-  const batchSize=100,totalBatches=Math.ceil(lines.length/batchSize);
+  const maxBatchChars=1500000,batchSize=100,batches=[];
+  let current=[],currentChars=0;
+  for(let i=0;i<lines.length;i++){
+   const line=lines[i],lineChars=line.length+1;
+   if(line.length>maxBatchChars)throw Error('লাইন '+(i+1)+' অনেক বড়। প্রশ্ন ও উত্তর ছোট করে আবার দিন।');
+   if(current.length&&(current.length>=batchSize||currentChars+lineChars>maxBatchChars)){
+    batches.push(current.join('\n'));current=[];currentChars=0;
+   }
+   current.push(line);currentChars+=lineChars;
+  }
+  if(current.length)batches.push(current.join('\n'));
   let saved=0,parsed=0;
-  for(let i=0;i<totalBatches;i++){
-   const part=lines.slice(i*batchSize,(i+1)*batchSize).join('\n');
-   status.textContent='প্রসেসিং চলছে… ব্যাচ '+(i+1)+'/'+totalBatches+' · '+Math.round((i/totalBatches)*100)+'% · এখন পর্যন্ত '+saved+'টি সংরক্ষিত';
-   const result=await req('/api/admin/category-qa/bulk',{method:'POST',body:JSON.stringify({category_id:selectedCategoryQa,language:selectedCategoryQaLanguage,text:part})});
+  for(let i=0;i<batches.length;i++){
+   status.textContent='প্রসেসিং চলছে… ব্যাচ '+(i+1)+'/'+batches.length+' · '+Math.round((i/batches.length)*100)+'% · এখন পর্যন্ত '+saved+'টি সংরক্ষিত';
+   const result=await req('/api/admin/category-qa/bulk',{method:'POST',body:JSON.stringify({category_id:targetCategory,language:targetLanguage,text:batches[i]})});
    parsed+=Number(result.parsed||0);saved+=Number(result.saved||0);
-   status.textContent='প্রসেসিং চলছে… ব্যাচ '+(i+1)+'/'+totalBatches+' সম্পন্ন · '+Math.round(((i+1)/totalBatches)*100)+'%';
+   status.textContent='প্রসেসিং চলছে… ব্যাচ '+(i+1)+'/'+batches.length+' সম্পন্ন · '+Math.round(((i+1)/batches.length)*100)+'%';
   }
   await refreshCategoryQa();
-  status.textContent='ফাইল প্রসেস সম্পন্ন! মোট লাইন: '+lines.length+' · শনাক্ত: '+parsed+' · নতুন সংরক্ষিত: '+saved+'।';
+  const categoryName=categoryQaData?.category_names?.[targetCategory]?.bn||('ক্যাটাগরি '+(targetCategory+1));
+  const languageName={bn:'বাংলা',hi:'হিন্দি',en:'ইংরেজি'}[targetLanguage]||targetLanguage;
+  status.textContent='ফাইল প্রসেস সম্পন্ন! '+categoryName+' · '+languageName+' · মোট লাইন: '+lines.length+' · শনাক্ত: '+parsed+' · সংরক্ষিত/আপডেট: '+saved+'।';
   categoryQaFileInput.value='';categoryQaSelectedFile=null;$('categoryQaFileName').textContent='ফাইল প্রসেস সম্পন্ন। নতুন ফাইল বাছতে পারবেন।';
  }catch(e){status.textContent='প্রসেস থেমেছে: '+e.message+'; ইতিমধ্যে সম্পন্ন ব্যাচগুলো সংরক্ষিত থাকতে পারে।'}
- finally{categoryQaFileProcess.disabled=!categoryQaSelectedFile;categoryQaFileInput.disabled=false;$('categoryQaBulkSave').disabled=false}
+ finally{
+  categoryQaFileProcess.disabled=!categoryQaSelectedFile;categoryQaFileInput.disabled=false;$('categoryQaBulkSave').disabled=false;
+  $('categoryQaCategoryButtons').querySelectorAll('button').forEach(b=>b.disabled=false);
+  document.querySelectorAll('[data-category-language]').forEach(b=>b.disabled=false);
+ }
 };
 
 $('singleQaForm').addEventListener('submit',async e=>{
