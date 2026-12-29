@@ -160,14 +160,23 @@ def _activate(c, uid, plan_id, days, source, source_id):
             c.execute("DELETE FROM subscription_pro_backups WHERE user_id=?", (uid,))
     start = max(now, float(old["expires_at"])) if old_active else now
     expiry = start + int(days) * 86400
+    # Extending an already-active Pro plan must not hide its current entitlement
+    # while the newly purchased Pro period is queued behind the existing expiry.
+    row_start = (float(old["started_at"]) if old_active
+                 and str(old["plan_id"] or "").startswith("pro_")
+                 and str(plan_id).startswith("pro_") else start)
     c.execute("""INSERT INTO subscriptions(user_id,plan_id,started_at,expires_at,source)
         VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
         plan_id=excluded.plan_id,started_at=excluded.started_at,expires_at=excluded.expires_at,source=excluded.source""",
-        (uid, plan_id, start, expiry, source))
+        (uid, plan_id, row_start, expiry, source))
     if str(plan_id).startswith("pro_"):
         c.execute("""INSERT INTO pro_subscription_periods(user_id,source,source_id,starts_at,ends_at,revoked_at)
             VALUES(?,?,?,?,?,NULL) ON CONFLICT(user_id,source,source_id) DO NOTHING""",
             (uid, source, str(source_id), start, expiry))
+    elif old_active and str(old["plan_id"] or "").startswith("pro_"):
+        # Replacing Pro with a non-Pro grant ends all remaining Pro entitlement now.
+        c.execute("UPDATE pro_subscription_periods SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
+                  (now, uid))
     return expiry
 
 
@@ -199,8 +208,9 @@ def public_subscription_state(c, user_id, now=None):
         return {"pro_active": False, "pro_expires_at": None, "subscription_tier": "normal"}
     plan_id = str(row["plan_id"] or "")
     is_pro = plan_id.startswith("pro_")
-    return {"pro_active": is_pro, "pro_expires_at": float(row["expires_at"]) if is_pro else None,
-            "subscription_tier": "pro" if is_pro else "normal"}
+    pro_active = bool(is_pro and float(row["started_at"] or 0) <= stamp)
+    return {"pro_active": pro_active, "pro_expires_at": float(row["expires_at"]) if pro_active else None,
+            "subscription_tier": "pro" if pro_active else "normal"}
 
 
 
