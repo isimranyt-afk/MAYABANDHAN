@@ -3516,8 +3516,20 @@ def _find_custom_category_qa_match(text, language, exclude_category=None, prefer
         return None
     scores = {}
     postings = index.get('postings', {})
+    vocabulary = postings.keys()
     for token in tokens:
-        for idx in postings.get(token, ()):
+        matched_words = [token]
+        # Recover common typos in Romanized Bangla/Hindi and English. The
+        # candidate verifier below still checks the full phrase before using
+        # an answer, so a loose token hit alone can never select a reply.
+        if token not in postings and len(token) >= 4:
+            matched_words.extend(difflib.get_close_matches(
+                token, vocabulary, n=5, cutoff=0.74
+            ))
+        candidate_ids = set()
+        for word in matched_words:
+            candidate_ids.update(postings.get(word, ()))
+        for idx in candidate_ids:
             if entries[idx][0] != exclude_category:
                 scores[idx] = scores.get(idx, 0) + 1
     minimum = 2 if len(tokens) >= 2 else 1
