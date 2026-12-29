@@ -13,6 +13,48 @@ def client(monkeypatch):
     return TestClient(app)
 
 
+def test_maya_elite_game_start_requires_active_subscription(client, monkeypatch):
+    import app.main as main
+    monkeypatch.setattr(main, "_quiz_user_has_active_subscription", lambda c, user_id, now=None: False)
+    uid = "ci_game_subscription_required"
+    setup = client.post("/api/setup", json={
+        "user_id": uid, "name": "Subscription Gate Test", "mode": "friend",
+        "character_id": 0, "adult": False,
+    })
+    assert setup.status_code == 200
+
+    response = client.post(
+        f"/api/quiz/{uid}/game/start",
+        json={"match_id": "ci-premium-game-gate", "game": "fairnewflower"},
+    )
+    assert response.status_code == 402
+
+
+def test_category_score_response_includes_normal_and_gold_buckets(client):
+    uid = "ci_category_gold_breakdown"
+    setup = client.post("/api/setup", json={
+        "user_id": uid, "name": "Category Points Test", "mode": "friend",
+        "character_id": 0, "adult": False,
+    })
+    assert setup.status_code == 200
+
+    opened = client.get(f"/api/quiz/{uid}/category/logic_lab?language=en")
+    assert opened.status_code == 200
+    payload = opened.json()
+    assert "normal_points" in payload and "gold_points" in payload
+    assert payload["normal_points"] + payload["gold_points"] == payload["points"]
+
+    question = payload["questions"][payload["next_index"]]
+    answered = client.post(
+        f"/api/quiz/{uid}/category/logic_lab/answer",
+        json={"question_id": question["id"], "choice": 0,
+              "cycle_id": payload["cycle_id"], "language": "en"},
+    )
+    assert answered.status_code == 200
+    result = answered.json()
+    assert result["normal_points"] + result["gold_points"] == result["points"]
+
+
 @pytest.mark.parametrize(
     "game,choice,required_key",
     [
