@@ -308,3 +308,44 @@
 
 .maya-game-history-head{border:1px solid #ffffff50;border-radius:10px;padding:6px 10px;background:#ffffff18;color:inherit;font:inherit;font-size:11px;font-weight:800;white-space:nowrap}
 .maya-game-history-head:active{transform:scale(.96)}
+
+
+/* Distinct fair-game worlds: each title has its own stage art and answer-card treatment. */
+.fair-game-world{position:relative;z-index:2;margin:8px auto 0;padding:14px;max-width:620px;border-radius:20px;background:linear-gradient(145deg,#fff8e9,#f0e5ff);box-shadow:0 12px 28px #21143a25}
+.fair-world-art{display:grid;gap:8px;place-items:center;min-height:106px;padding:12px;border-radius:16px;background:radial-gradient(circle at 50% 25%,#fff 0 8%,#f8d9a2 9% 38%,#e6b77d 100%);border:2px solid #fff;box-shadow:inset 0 -8px 20px #5c3b2420}
+.fair-world-art>span{font-size:38px;line-height:1.1;filter:drop-shadow(0 5px 4px #3c294533)}
+.fair-world-art>strong{font-size:clamp(17px,4vw,25px);letter-spacing:2px;color:#38254b;text-align:center;line-height:1.4}
+.fair-answer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.fair-answer-card{min-width:0;min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 5px;border:2px solid #d8c6ed;border-radius:16px;background:linear-gradient(160deg,#fff,#f3eaff);color:#342345;box-shadow:0 5px 12px #39264a18;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.fair-answer-card:disabled{opacity:.55;cursor:wait}
+.fair-answer-card:not(:disabled):active{transform:translateY(3px) scale(.97)}
+.fair-answer-symbol{font-size:30px;line-height:1.15}
+.fair-answer-card>b{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#5b3a80;color:#fff;font-size:11px}
+.fair-answer-card>small{font-size:clamp(10px,2.7vw,13px);font-weight:800;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+.fair-human-stage.fair-human-ready .fair-answer-card{animation:fairAnswerRise .38s both}
+.fair-human-stage.fair-human-ready .fair-answer-card:nth-child(2){animation-delay:.08s}
+.fair-human-stage.fair-human-ready .fair-answer-card:nth-child(3){animation-delay:.16s}
+.fair-answer-card.quick-choice-picked{border-color:#e1a72d;box-shadow:0 0 0 4px #f5ce684c,0 8px 18px #39264a24;transform:translateY(-3px)}
+.fair-answer-card.fair-answer-correct{border-color:#1eaa70;background:linear-gradient(145deg,#e2ffed,#a9edc8);box-shadow:0 0 0 4px #32b87b35,0 10px 20px #176a4530}
+.fair-answer-card.fair-answer-correct .fair-answer-symbol{animation:fairCorrectPop .55s ease}
+.fair-human-stage.fair-demo-active .fair-world-art{box-shadow:0 0 0 5px #f4c85d66,inset 0 -8px 20px #5c3b2420}
+.fair-human-stage.fair-human-intro .fair-answer-card{opacity:.45;transform:translateY(8px)}
+.fair-human-stage.fair-board-color-palette .fair-world-art{background:linear-gradient(120deg,#ffd7df,#d9e8ff,#fff0bd)}
+.fair-human-stage.fair-board-hand-signals .fair-world-art{background:linear-gradient(145deg,#d7f8ff,#d7e3ff)}
+.fair-human-stage.fair-board-fruit-basket .fair-world-art{background:linear-gradient(145deg,#fff0cb,#d8efc5)}
+.fair-human-stage.fair-board-ball-arena .fair-world-art,.fair-human-stage.fair-board-river-boats .fair-world-art{background:linear-gradient(180deg,#c9efff,#8bc4e2)}
+.fair-human-stage.fair-board-number-scale .fair-world-art,.fair-human-stage.fair-board-clock-workshop .fair-world-art,.fair-human-stage.fair-board-timer-dials .fair-world-art{background:linear-gradient(145deg,#e5e4ff,#c5c8f0)}
+.fair-human-stage.fair-board-door-arches .fair-world-art,.fair-human-stage.fair-board-lock-workbench .fair-world-art{background:linear-gradient(145deg,#f1dfc8,#c8b39d)}
+.fair-human-stage.fair-board-pond-ripples .fair-world-art,.fair-human-stage.fair-board-pearl-shore .fair-world-art{background:linear-gradient(180deg,#bceff1,#5caebd)}
+.fair-human-stage.fair-board-nest-branches .fair-world-art,.fair-human-stage.fair-board-bird-perches .fair-world-art,.fair-human-stage.fair-board-rooster-yard .fair-world-art{background:linear-gradient(145deg,#dff4d3,#a8d49a)}
+.fair-human-stage.fair-board-moon-phases .fair-world-art,.fair-human-stage.fair-board-shadow-theatre .fair-world-art,.fair-human-stage.fair-board-star-sky .fair-world-art{background:linear-gradient(145deg,#414b82,#171d43)}
+.fair-human-stage.fair-board-moon-phases .fair-world-art>strong,.fair-human-stage.fair-board-shadow-theatre .fair-world-art>strong,.fair-human-stage.fair-board-star-sky .fair-world-art>strong{color:#fff}
+.fair-human-stage.fair-board-rhythm-stage .fair-world-art{background:linear-gradient(145deg,#f8d5d4,#d7b9e9)}
+.fair-human-stage.fair-board-flower-garden .fair-world-art,.fair-human-stage.fair-board-toy-workshop .fair-world-art{background:linear-gradient(145deg,#ffe1ef,#f5d7b5)}
+.fair-human-stage.fair-board-cloud-gallery .fair-world-art,.fair-human-stage.fair-board-sunrise-horizon .fair-world-art{background:linear-gradient(145deg,#d8e9ff,#ffcf9e)}
+.fair-human-stage.fair-board-route-map .fair-world-art,.fair-human-stage.fair-board-mountain-ridge .fair-world-art{background:linear-gradient(145deg,#d9e9d0,#b4d0bd)}
+.fair-human-stage.fair-board-magic-carpet .fair-world-art{background:linear-gradient(145deg,#f8d6aa,#d9b3ef)}
+@keyframes fairAnswerRise{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes fairCorrectPop{0%,100%{transform:scale(1)}45%{transform:scale(1.35) rotate(-8deg)}}
+@media(max-width:390px){.fair-game-world{padding:9px}.fair-answer-grid{gap:6px}.fair-answer-card{min-height:92px;padding:7px 3px}.fair-world-art{min-height:90px}}
+@media(prefers-reduced-motion:reduce){.fair-answer-card,.fair-world-art{animation:none!important;transition:none!important}}
