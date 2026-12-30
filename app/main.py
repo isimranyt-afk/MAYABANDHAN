@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Optional
 import httpx
 from fastapi import FastAPI, HTTPException, Header, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, JSONResponse
 from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
@@ -24,7 +24,35 @@ REL_DIALOGUES=json.loads((BASE/'relationship_dialogues.json').read_text(encoding
 CHARS=PROFILES.get('characters',[])
 ALL_CHARS=CHARS
 
-app=FastAPI(title='মায়া বন্ধন', version='1.0.0')
+app=FastAPI(title='MAYABANDHAN', version='1.0.0')
+
+
+@app.middleware('http')
+async def require_ai_setup_before_app_access(request: Request, call_next):
+    path=request.url.path
+    allowed=(
+        path.startswith('/static/') or path in ('/','/sw.js','/api/auth/session','/api/auth/login',
+        '/api/auth/register/request-otp','/api/auth/register/verify-otp','/api/auth/logout',
+        '/api/ai-setup/status','/api/ai-setup/complete')
+        or path.startswith('/api/admin/')
+    )
+    if path.startswith('/api/') and not allowed:
+        try:
+            uid=_auth_session(request)
+            if uid and not uid.startswith('guest_'):
+                c=db()
+                row=c.execute('SELECT setup_complete FROM user_ai_credentials WHERE user_id=?',(uid,)).fetchone()
+                c.close()
+                if not row or not bool(row['setup_complete']):
+                    return JSONResponse({'detail':'প্রথমে Setup সম্পূর্ণ করুন।','setup_required':True},status_code=423)
+        except HTTPException:
+            pass
+        except Exception as exc:
+            print('[AI_SETUP_GATE]',type(exc).__name__)
+            return JSONResponse({'detail':'Setup যাচাই করা যাচ্ছে না। আবার চেষ্টা করুন।'},status_code=503)
+    return await call_next(request)
+
+
 
 # Compress larger HTTP responses (HTML, JSON, JavaScript, and CSS) to reduce transfer time.
 app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
@@ -185,6 +213,7 @@ def init_db():
     user_cols=[r[1] for r in con.execute('PRAGMA table_info(users)').fetchall()]
     if 'about' not in user_cols: con.execute("ALTER TABLE users ADD COLUMN about TEXT NOT NULL DEFAULT ''")
     con.execute('CREATE TABLE IF NOT EXISTS auth_accounts (user_id TEXT PRIMARY KEY, email TEXT UNIQUE, phone TEXT UNIQUE, password_hash TEXT NOT NULL, created REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS user_ai_credentials (user_id TEXT PRIMARY KEY, encrypted_key TEXT NOT NULL, setup_complete INTEGER NOT NULL DEFAULT 0, updated REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS referral_profiles (user_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, created REAL NOT NULL)')
     con.execute("CREATE TABLE IF NOT EXISTS referrals (referrer_id TEXT NOT NULL, referred_id TEXT PRIMARY KEY, created REAL NOT NULL, status TEXT NOT NULL DEFAULT 'registered', paid_at REAL)")
     con.execute('CREATE INDEX IF NOT EXISTS idx_referrals_referrer_status ON referrals(referrer_id,status)')
@@ -1501,6 +1530,55 @@ def auth_session(request:Request,response:Response):
     if remember_token: result['remember_token']=remember_token
     if recovery_device_token: result['recovery_device_token']=recovery_device_token
     return result
+
+
+def _user_ai_fernet():
+    from cryptography.fernet import Fernet
+    material=hashlib.sha256(_auth_secret()+b':MAYABANDHAN:USER_AI_KEY:v1').digest()
+    return Fernet(base64.urlsafe_b64encode(material))
+
+async def _validate_gemini_key(api_key):
+    url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+    payload={'contents':[{'parts':[{'text':'Reply with OK.'}]}],'generationConfig':{'maxOutputTokens':8}}
+    try:
+        async with httpx.AsyncClient(timeout=18) as client:
+            response=await client.post(url,params={'key':api_key},json=payload)
+        if response.status_code==200:
+            return True,None
+        if response.status_code in (400,401,403):
+            return False,'এই Key কাজ করছে না। Google AI Studio থেকে Key যাচাই করে আবার চেষ্টা করুন।'
+        if response.status_code==429:
+            return False,'এই Key-এর quota এখন পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।'
+        return False,'Google-এর সঙ্গে সংযোগ করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।'
+    except Exception:
+        return False,'ইন্টারনেট সংযোগ পাওয়া যায়নি। আবার চেষ্টা করুন।'
+
+@app.get('/api/ai-setup/status')
+def ai_setup_status(request:Request):
+    uid=_auth_session(request)
+    if not uid or uid.startswith('guest_'):
+        raise HTTPException(401,'লগইন করুন')
+    c=db()
+    row=c.execute('SELECT setup_complete FROM user_ai_credentials WHERE user_id=?',(uid,)).fetchone()
+    c.close()
+    return {'required':not bool(row and row['setup_complete']),'complete':bool(row and row['setup_complete'])}
+
+@app.post('/api/ai-setup/complete')
+async def ai_setup_complete(x:UserAISetup,request:Request):
+    uid=_auth_session(request)
+    if not uid or uid.startswith('guest_'):
+        raise HTTPException(401,'লগইন করুন')
+    api_key=x.api_key.strip()
+    if not re.fullmatch(r'AIza[0-9A-Za-z_-]{30,}',api_key):
+        raise HTTPException(400,'সঠিক Key লিখুন।')
+    valid,error=await _validate_gemini_key(api_key)
+    if not valid:
+        raise HTTPException(400,error)
+    encrypted=_user_ai_fernet().encrypt(api_key.encode()).decode()
+    c=db()
+    c.execute('INSERT INTO user_ai_credentials(user_id,encrypted_key,setup_complete,updated) VALUES(?,?,1,?) ON CONFLICT(user_id) DO UPDATE SET encrypted_key=excluded.encrypted_key,setup_complete=1,updated=excluded.updated',(uid,encrypted,time.time()))
+    c.commit();c.close()
+    return {'ok':True,'complete':True}
 
 @app.post('/api/auth/guest')
 def auth_guest(response:Response):
@@ -4242,6 +4320,9 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
     # MAYABANDHAN is configured for local saved Q&A and offline romantic fallback only.
     # External AI providers and API-key based generation are intentionally disabled.
     return None, None
+
+class UserAISetup(BaseModel):
+    api_key:str=Field(min_length=20,max_length=256)
 
 class Setup(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
