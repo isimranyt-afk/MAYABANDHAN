@@ -245,3 +245,26 @@
 .fair-action-target{position:relative;z-index:2;outline:3px solid #f8df6c!important;outline-offset:2px;filter:drop-shadow(0 5px 7px #4c381f55)}
 @media(max-width:420px){.fair-actor-stage{min-height:205px;padding-left:7px;padding-right:7px}.fair-actor-person{height:160px;margin-top:30px}.fair-actor-prop{min-height:92px}.fair-actor-caption{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.fair-actor-stage *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* Tin Can Alley: dedicated carnival midway scene */
+.tin-alley-stage{position:relative;isolation:isolate;overflow:hidden;min-height:285px;margin:14px auto 18px;padding:18px 14px 22px;border:2px solid #d99b45;border-radius:22px;background:radial-gradient(ellipse at 50% 0%,#ffe9a8 0%,#f7c878 42%,#a85c37 100%);box-shadow:inset 0 0 0 5px #fff4d6,0 12px 28px #4023132b}
+.tin-alley-banner{position:relative;z-index:2;width:max-content;max-width:100%;margin:0 auto 26px;padding:7px 17px;border:2px solid #fff0b7;border-radius:999px;background:#a52e32;color:#fff;font-weight:1000;letter-spacing:1.4px;text-shadow:0 2px 2px #4c1720;box-shadow:0 4px 0 #6f2027}
+.tin-alley-cans{position:relative;z-index:2;display:flex;justify-content:center;align-items:flex-end;gap:clamp(14px,6vw,42px);min-height:104px;padding:4px 8px 0}
+.tin-can{position:relative;display:grid;place-items:center;width:clamp(58px,17vw,82px);height:92px;padding:0;border:3px solid #5d6872;border-radius:12px 12px 17px 17px;background:linear-gradient(90deg,#697985 0%,#e4edf0 23%,#8b9da5 48%,#f4f7f5 70%,#647782 100%);box-shadow:0 7px 0 #46545d,0 12px 13px #40231345;transform-origin:50% 100%;transition:filter .2s,box-shadow .2s}
+.tin-can-rim{position:absolute;top:-7px;left:-3px;right:-3px;height:13px;border:3px solid #4c5962;border-radius:50%;background:linear-gradient(#f8fbfa,#87969e)}
+.tin-can-number{position:relative;z-index:2;display:grid;place-items:center;width:34px;height:34px;border:2px solid #fff;border-radius:50%;background:#bd343b;color:white;font-size:19px;font-weight:1000;text-shadow:0 1px 2px #642027}
+.tin-can-shine{position:absolute;top:12px;left:10px;width:5px;height:56px;border-radius:8px;background:#fff9;filter:blur(1px)}
+.tin-can-predicted{outline:4px solid #ffe36a;outline-offset:5px;box-shadow:0 0 0 8px #ffe36a35,0 7px 0 #46545d,0 12px 18px #40231355}
+.tin-can-hit{filter:brightness(1.25);z-index:4}
+.tin-can-miss-highlight{filter:saturate(.65);opacity:.72}
+.tin-alley-throw-line{position:relative;height:38px;margin:4px 4px 0}
+.tin-alley-ball{position:absolute;z-index:5;left:8%;top:2px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;font-size:27px;filter:drop-shadow(0 4px 3px #40231355)}
+.tin-alley-target-line{position:absolute;left:14%;right:14%;top:18px;border-top:2px dashed #fff9}
+.tin-alley-ground{height:15px;margin:0 3%;border-radius:50%;background:linear-gradient(#74432d,#3c2a26);box-shadow:0 5px 0 #2e211e}
+.tin-alley-caption{position:relative;z-index:2;margin:17px 0 0;color:#fff9e8;text-align:center;font-size:13px;font-weight:800;text-shadow:0 2px 3px #522a1e}
+.tin-alley-windup .tin-alley-ball{animation:tinBallWindup .42s ease-in-out both}
+.tin-alley-impact .tin-alley-ground{animation:tinGroundHit .35s ease-out}
+@keyframes tinBallWindup{0%{transform:translateX(0) rotate(0)}55%{transform:translateX(-10px) translateY(-8px) rotate(-90deg)}100%{transform:translateX(0) rotate(-180deg)}}
+@keyframes tinGroundHit{0%,100%{transform:scaleX(1)}45%{transform:scaleX(.94) translateY(2px)}}
+@media(prefers-reduced-motion:reduce){.tin-alley-windup .tin-alley-ball,.tin-alley-impact .tin-alley-ground{animation:none}}
