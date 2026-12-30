@@ -4936,6 +4936,7 @@ def add_official_live_friend(request:Request):
 def toggle_live_favorite(x:FavoriteUserToggle,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
+    raise HTTPException(410,'Live Users has been retired')
     if x.other_user_id==me: raise HTTPException(400,'নিজেকে স্টার করা যাবে না')
     if x.other_user_id==OFFICIAL_LIVE_ID: raise HTTPException(403,'MAYABANDHAN অফিসিয়াল অ্যাকাউন্টে ফেভারিট অপশন নেই')
     c=db();target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.other_user_id,)).fetchone()
@@ -4948,6 +4949,7 @@ def toggle_live_favorite(x:FavoriteUserToggle,request:Request):
 def get_live_profile(user_id:str,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
+    raise HTTPException(410,'Live Users has been retired')
     if user_id==me: raise HTTPException(400,'নিজের প্রোফাইল আলাদা করে খুলতে হবে')
     c=db()
     if user_id==OFFICIAL_LIVE_ID:
@@ -4973,6 +4975,7 @@ def get_live_profile(user_id:str,request:Request):
 def live_users(request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
+    raise HTTPException(410,'Live Users has been retired')
     now=time.time()
     c=db()
     # The official account is excluded from friend/favorite UI; housekeeping runs on the
