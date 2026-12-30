@@ -4761,7 +4761,7 @@ class ProfileAvatarUpload(BaseModel):
 class UserAvatarChoice(BaseModel):
     avatar:str=Field(min_length=1,max_length=16)
 
-USER_AVATAR_CHOICES=['🦊','🐼','🐯','🦁','🐸','🐵','🐨','🐻','🐰','🐱','🐶','🐺','🦄','🐙','🦋','🐬','🐧','🦉','🐝','🐢','🐳','🦚','🐥','🐹','🐮','🐷','🐲','🌻','🌸','🌈','⭐','💜','💙','💚','🧡','❤️','🌙','🍀','🍓','🍒','🍉','🍇','⚡','🔥','🎧','🎨','🚀','👑']
+USER_AVATAR_CHOICES=["👨🏻","👨🏼","👨🏽","👨🏾","👨🏿","👨🏻‍🦱","👨🏼‍🦰","👨🏽‍🦳","👨🏾‍🦲","👨🏻‍🎓","👨🏼‍💻","👨🏽‍🚀","👨🏾‍🎤","👨🏿‍🍳","👨🏻‍🏫","👨🏼‍⚕️","👨🏽‍🎨","👨🏾‍✈️","👨🏻‍💼","👨🏽‍🔧","👩🏻","👩🏼","👩🏽","👩🏾","👩🏿","👩🏻‍🦱","👩🏼‍🦰","👩🏽‍🦳","👩🏾‍🦲","👩🏻‍🎓","👩🏼‍💻","👩🏽‍🚀","👩🏾‍🎤","👩🏿‍🍳","👩🏻‍🏫","👩🏼‍⚕️","👩🏽‍🎨","👩🏾‍✈️","👩🏻‍💼","👩🏽‍🔧","🦊","🐼","🐯","🦁","🐸","🐵","🐨","🐻","🐰","🐱","🐶","🐺","🦄","🐙","🦋","🐬","🐧","🦉","🐝","🐢","🐳","🦚","🐥","🐹","🐮","🐷","🐲","🌻","🌸","🌈","⭐","💜","💙","💚","🧡","❤️","🌙","🍀","🍓","🍒","🍉","🍇","⚡","🔥","🎧","🎨","🚀","👑"]
 
 def _ensure_user_avatar_table(c):
     c.execute('''CREATE TABLE IF NOT EXISTS user_avatar_choices(
@@ -4795,16 +4795,8 @@ def _profile_photo_versions(c):
     return {str(row['user_id']):float(row['updated']) for row in c.execute('SELECT user_id,updated FROM profile_photos').fetchall()}
 
 def _public_profile_avatar_url(user_id):
-    c=db()
-    _ensure_profile_photo_table(c)
-    row=c.execute('SELECT updated FROM profile_photos WHERE user_id=?',(str(user_id),)).fetchone()
-    c.close()
-    if row:
-        return f"/api/public/profile/{user_id}/avatar?v={int(float(row['updated'])*1000000)}"
-    folder,key=_profile_avatar_path(str(user_id))
-    photo=next((p for p in (folder/(key+'.jpg'),folder/(key+'.png'),folder/(key+'.webp')) if p.is_file()),None)
-    return f"/api/public/profile/{user_id}/avatar?v={photo.stat().st_mtime_ns}" if photo else ''
-
+    # MAYABANDHAN now uses lightweight selectable avatars; never serve profile-photo URLs.
+    return ''
 
 class LiveMessageCreate(BaseModel):
     receiver_id:str=Field(min_length=8,max_length=100)
@@ -5398,30 +5390,9 @@ def get_profile_avatar(user_id:str,request:Request):
     raise HTTPException(404,'Profile photo not found')
 
 @app.post('/api/profile/{user_id}/avatar')
-def upload_profile_avatar(user_id:str,x:ProfileAvatarUpload,request:Request):
+def upload_profile_avatar(user_id:str,request:Request):
     require_user(request,user_id)
-    try:
-        header,payload=x.data_url.split(',',1)
-        raw=base64.b64decode(payload,validate=True)
-    except Exception:
-        raise HTTPException(400,'সঠিক ছবি আপলোড করুন')
-    if len(raw)>2_500_000:
-        raise HTTPException(413,'ছবির সাইজ ২.৫ MB-এর মধ্যে রাখুন')
-    if header!='data:image/jpeg;base64' or not raw.startswith(b'\xff\xd8\xff'):
-        raise HTTPException(400,'ছবিটি JPEG ফরম্যাটে পাঠানো যায়নি')
-    now=time.time()
-    c=db(); _ensure_profile_photo_table(c)
-    c.execute("""INSERT INTO profile_photos(user_id,image_data,content_type,updated)
-        VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
-        image_data=excluded.image_data,content_type=excluded.content_type,updated=excluded.updated""",
-        (str(user_id),raw,'image/jpeg',now))
-    c.commit(); c.close()
-    # Keep the legacy file copy when possible; the database copy is authoritative and persistent.
-    folder,key=_profile_avatar_path(user_id)
-    target=folder/(key+'.jpg')
-    try: target.write_bytes(raw)
-    except OSError: pass
-    return {'ok':True,'avatar_url':f'/api/profile/{user_id}/avatar?v={int(now*1000000)}'}
+    raise HTTPException(410,'প্রোফাইল ছবি আপলোড বন্ধ। অ্যাভাটার বেছে নিন।')
 
 @app.put('/api/profile/{user_id}')
 def update_profile(user_id:str,x:ProfileUpdate,request:Request):
