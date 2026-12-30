@@ -291,3 +291,17 @@
 .fair-human-stage.fair-human-action-fairnewpeak .fair-human-table{background:linear-gradient(160deg,#e8f6ff,#92b4d1 60%,#526e8a)}
 .fair-human-stage.fair-human-action-fairnewflower .fair-human-table{background:linear-gradient(180deg,#ffe5ef,#c77f9e 70%,#85506d)}
 @media(prefers-reduced-motion:reduce){.fair-quick-action-fx{display:none}.fair-human-stage .fair-human-person,.fair-human-stage .fair-game-prop{will-change:auto}}
+
+/* Per-game round history: compact, readable on mobile, and isolated by game key. */
+.maya-game-history{width:min(100%,560px);margin:12px auto;padding:16px;border:1px solid #ffffff2b;border-radius:18px;background:linear-gradient(145deg,#241735,#3a2450);color:#fff;box-shadow:0 12px 32px #160d2733}
+.maya-game-history h3{margin:0 0 12px;text-align:center;font-size:18px}
+.maya-game-history-list{display:grid;gap:8px;max-height:54vh;overflow:auto}
+.maya-game-history-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff0c;font-size:12px}
+.maya-game-history-row time{color:#e5d9ef;min-width:0}
+.maya-game-history-row strong{color:#ffd56a}
+.maya-game-history-row strong.is-win{color:#8df0b0}
+.maya-game-history-row strong.is-loss{color:#ff9b9b}
+.maya-game-history-row span{font-weight:800;white-space:nowrap}
+.maya-game-history-empty{padding:18px;text-align:center;color:#e5d9ef}
+.maya-game-history .maya-game-action{margin-top:14px;width:100%}
+@media(max-width:420px){.maya-game-history-row{grid-template-columns:1fr auto;gap:5px}.maya-game-history-row time{grid-column:1/-1}}
