@@ -4168,13 +4168,17 @@ def _choose_varied_fallback(candidates, history, recent_turns=8):
         return None
     recent=[]
     for row in (history or []):
-        if isinstance(row,dict) and row.get('role')=='assistant' and row.get('content'):
-            recent.append(str(row['content']).strip())
+        try:
+            role=row['role']; content=row['content']
+        except (KeyError, TypeError, IndexError):
+            continue
+        if role=='assistant' and content:
+            recent.append(str(content).strip())
     recent=recent[-recent_turns:]
     if not recent:
         return random.choice(pool)
     def tokens(value):
-        return set(re.findall(r'[a-z0-9\\u0980-\\u09ff\\u0900-\\u097f]+',value.lower()))
+        return set(re.findall(r'[a-z0-9\u0980-\u09ff\u0900-\u097f]+',value.lower()))
     old=[tokens(value) for value in recent]
     scored=[]
     for value in pool:
