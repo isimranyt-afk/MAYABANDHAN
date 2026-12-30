@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from app.main import app
+from app.main import app, db
 
 
 @pytest.fixture
@@ -159,6 +159,20 @@ def test_fair_mini_game_frontend_has_touch_buttons_and_loading_spinner():
 
 
 
+def _stored_quick_winner(user_id, match_id):
+    import json
+    connection = db()
+    try:
+        row = connection.execute(
+            "SELECT result_json FROM maya_fair_game_state WHERE match_id=? AND user_id=?",
+            (match_id, user_id),
+        ).fetchone()
+        assert row is not None
+        return int(json.loads(row["result_json"])["winning_choice"])
+    finally:
+        connection.close()
+
+
 QUICK_FAIR_GAMES = [
     "fairnewcolor", "fairnewhand", "fairnewfruit", "fairnewwhiteball",
     "fairnewsmallbig", "fairnewdoor", "fairnewpond", "fairnewnest",
@@ -190,11 +204,10 @@ def test_three_cage_fair_game_hides_server_plan_and_settles_correct_choice_once(
     assert data["started"] is True
     assert "winning_choice" not in data
     scene = data["fair_scene"]
-    initial = scene["initial_cage"]
-    order = scene["final_order"]
-    assert initial in (0, 1, 2)
-    assert sorted(order) == [0, 1, 2]
-    correct_choice = order.index(initial)
+    assert scene["prompt"]
+    assert len(scene["options"]) == 3
+    assert "winning_choice" not in scene
+    correct_choice = _stored_quick_winner(uid, match_id)
 
     played = client.post(
         f"/api/quiz/{uid}/game/fair/quick-play",
@@ -230,7 +243,8 @@ def test_three_cage_fair_game_wrong_choice_awards_zero(client):
     )
     assert started.status_code == 200
     scene = started.json()["fair_scene"]
-    correct_choice = scene["final_order"].index(scene["initial_cage"])
+    assert len(scene["options"]) == 3
+    correct_choice = _stored_quick_winner(uid, match_id)
     wrong_choice = (correct_choice + 1) % 3
 
     result = client.post(
