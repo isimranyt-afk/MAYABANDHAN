@@ -4333,6 +4333,9 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
     try:
         api_key=_user_ai_fernet().decrypt(row['encrypted_key'].encode()).decode()
     except Exception:
+        c=db()
+        c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,))
+        c.commit();c.close()
         return None,None
     contents=[]
     for item in (messages or [])[-16:]:
@@ -4604,6 +4607,12 @@ async def chat(x:Chat,request:Request):
         provider='Safety'
     else:
         uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}.get(x.language,'friend')).strip(); answer=None; provider=None
+        # First response attempt is always the signed-in user's Gemini account.
+        translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
+        ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
+        if ai_reply:
+            answer=ai_reply
+            provider=ai_provider or 'Gemini'
         local=None
         category_suggestion=None
         # The full category Q&A index contains tens of thousands of generated
@@ -4622,7 +4631,7 @@ async def chat(x:Chat,request:Request):
         else:
             source_category = None
             custom_qa_match = None
-        if 20 <= cid < 260 and (category_knowledge_intent or custom_qa_match):
+        if not answer and 20 <= cid < 260 and (category_knowledge_intent or custom_qa_match):
             qa_result = ai_category_qa_answer(source_category, text, x.language, character_id=cid, include_metadata=True)
             answer = qa_result.get('reply') if isinstance(qa_result, dict) else qa_result
             category_suggestion = qa_result.get('category_suggestion') if isinstance(qa_result, dict) else None
