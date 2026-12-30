@@ -1567,6 +1567,9 @@ def _shared_qa_allowed(question, answer):
     private_patterns=(r'\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b',r'(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)',r'\b(?:otp|one.time.password|password|passcode|upi pin|bank account|account number)\b',r'(?:আমার নাম|আমার ফোন|আমার নম্বর|আমার ঠিকানা|আমার পাসওয়ার্ড|আমার পাসওয়ার্ড|আমার ওটিপি|আমার ইউপিআই)',r'(?:my name is|my phone number|my address is|my password is|my otp is|my account number)',r'(?:मेरा नाम|मेरा फोन नंबर|मेरा पता|मेरा पासवर्ड|मेरा ओटीपी)')
     return not any(re.search(pattern,combined,re.I) for pattern in private_patterns)
 
+class UserAISetup(BaseModel):
+    api_key:str=Field(min_length=20,max_length=256)
+
 @app.get('/api/ai-setup/status')
 def ai_setup_status(request:Request):
     uid=_auth_session(request)
@@ -4466,9 +4469,6 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
         return None,None
     except Exception:
         return None,None
-
-class UserAISetup(BaseModel):
-    api_key:str=Field(min_length=20,max_length=256)
 
 class Setup(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
