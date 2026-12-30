@@ -631,6 +631,25 @@ function fairMiniGame(){
   stage.classList.remove('tin-alley-windup');stage.classList.add('tin-alley-impact');
   await wait(450);
  }
+
+ const QUICK_CHALLENGE_MOTION={
+ fairnewcolor:['🎨','translate(20px,-8px) rotate(-8deg)','scale(1.18) rotate(-8deg)'],fairnewhand:['✨','translate(8px,-12px) rotate(9deg)','scale(.8) rotate(18deg)'],fairnewfruit:['🧺','translate(26px,0) rotate(-5deg)','translateY(-18px) scale(1.15)'],fairnewwhiteball:['💫','translate(34px,-12px) rotate(-14deg)','translate(20px,10px) rotate(130deg)'],fairnewsmallbig:['📏','translate(15px,-4px) rotate(3deg)','scale(1.22)'],fairnewdoor:['🔓','translate(24px,0) rotate(-8deg)','rotateY(78deg) scale(.94)'],fairnewpond:['💦','translate(24px,12px) rotate(12deg)','translateY(12px) scale(1.1)'],fairnewnest:['🐣','translate(12px,-12px) rotate(-8deg)','translateY(-14px) scale(1.12)'],fairnewstop:['⏱️','translate(18px,0)','scale(1.25)'],fairnewsunrise:['🌞','translate(12px,-18px) rotate(-5deg)','translateY(-15px) scale(1.2)'],fairnewmoon:['🌙','translate(22px,-10px) rotate(8deg)','rotateY(180deg)'],fairnewbird:['🪽','translate(18px,-18px) rotate(-8deg)','translate(22px,-28px) rotate(20deg)'],fairnewletter:['📨','translate(28px,0) rotate(4deg)','translateY(-18px) rotate(12deg)'],fairnewrooster:['🐓','translate(12px,-5px) rotate(5deg)','translateY(-12px) rotate(-10deg)'],fairnewboat:['🌊','translate(18px,6px) rotate(-6deg)','translateX(22px) rotate(5deg)'],fairnewrice:['🌾','translate(20px,0) rotate(-8deg)','rotate(18deg) scale(1.12)'],fairnewleaf:['🍃','translate(12px,-8px) rotate(8deg)','translate(25px,-18px) rotate(140deg)'],fairnewrain:['🌧️','translate(15px,0) rotate(-8deg)','translateY(15px) scale(1.1)'],fairnewclock:['🕰️','translate(15px,-4px) rotate(12deg)','rotate(45deg) scale(1.12)'],fairnewkey:['🔑','translate(20px,0) rotate(-10deg)','rotate(65deg)'],fairnewshadow:['🌘','translate(12px,-8px) rotate(12deg)','scale(1.25) skewX(-12deg)'],fairnewrhythm:['🎵','translateY(-12px) rotate(5deg)','scale(1.15) rotate(-12deg)'],fairnewmoonlady:['🌟','translate(15px,-18px) rotate(-12deg)','scale(1.3) rotate(24deg)'],fairnewflower:['🌺','translate(20px,-5px) rotate(8deg)','scale(1.18) rotate(-12deg)'],fairnewdoll:['🧸','translate(18px,0) rotate(-10deg)','rotate(24deg) scale(1.14)'],fairnewshell:['🫧','translate(18px,12px) rotate(8deg)','translateY(-18px) scale(1.2)'],fairnewcloud:['☁️','translate(18px,-8px) rotate(-6deg)','scale(1.28)'],fairnewpath:['🧭','translate(22px,0) rotate(12deg)','translateX(12px) rotate(18deg)'],fairnewpeak:['🏔️','translate(18px,-20px) rotate(-8deg)','translateY(-12px) scale(1.12)'],fairnewcarpet:['🪄','translate(26px,-24px) rotate(-10deg)','translateY(-18px) rotate(-8deg)']
+ };
+ async function animateQuickChallenge(d,pick,lang){
+  const m=QUICK_CHALLENGE_MOTION[gameKey];if(!m){await animateFairGameAction(d,pick,lang);return;}
+  const stage=$('#fairCharacterStage');if(!stage)return;
+  const actor=stage.querySelector('.fair-human-person'),arm=stage.querySelector('.human-arm-right'),tool=stage.querySelector('.fair-human-held-item'),buttons=$all('#mayaGameBody .fair-human-cage');
+  const winner=Math.max(0,Math.min(buttons.length-1,Number(d?.winning_choice??d?.winner??pick)||0)),target=buttons[winner];
+  stage.classList.add('fair-human-action-'+gameKey,'fair-actor-performing');
+  const fx=document.createElement('span');fx.className='fair-quick-action-fx';fx.textContent=m[0];stage.appendChild(fx);
+  actor?.animate([{transform:'translate(0,0) rotate(0) scale(1)'},{transform:'translate(8px,-7px) rotate(-5deg) scale(1.02)',offset:.22},{transform:m[1],offset:.58},{transform:'translate(8px,-3px) rotate(3deg)',offset:.78},{transform:'translate(0,0) rotate(0) scale(1)'}],{duration:1900,easing:'cubic-bezier(.2,.72,.24,1)'});
+  arm?.animate([{transform:'rotate(0)'},{transform:'rotate(-25deg)',offset:.25},{transform:'rotate(-95deg)',offset:.58},{transform:'rotate(-35deg)',offset:.78},{transform:'rotate(0)'}],{duration:1750,easing:'ease-in-out'});
+  tool?.animate([{transform:'none'},{transform:'translate(-8px,-8px) rotate(-18deg)',offset:.25},{transform:'translate(12px,-15px) rotate(28deg)',offset:.6},{transform:'none'}],{duration:1700,easing:'ease-in-out'});
+  fx.animate([{transform:'translate(-50%,-50%) scale(.2) rotate(-25deg)',opacity:0},{transform:'translate(-50%,-50%) scale(1.1) rotate(12deg)',opacity:1,offset:.42},{transform:'translate(-50%,-80%) scale(1.35) rotate(25deg)',opacity:0}],{duration:1450,easing:'ease-out'});
+  target?.animate([{transform:'none'},{transform:m[2],offset:.55},{transform:'none'}],{duration:1500,easing:'cubic-bezier(.2,.7,.2,1)'});
+  await wait(1950);buttons[Number(pick)]?.classList.add('quick-choice-picked');target?.classList.add('quick-choice-reveal','fair-cage-open');
+  stage.classList.remove('fair-human-action-'+gameKey,'fair-actor-performing');fx.remove();
+ }
  async function play(pick){
   if(busy||settled||!active)return;
   choice=pick;setBusy(true);statusBox.textContent=characterDialogue(gameKey,lang);
@@ -639,6 +658,7 @@ function fairMiniGame(){
    const d=await api(FAIR_API_BASE+encodeURIComponent(uid())+(quick?'/game/fair/quick-play':'/game/fair/play'),{match_id:matchId,game:gameKey,choice:pick});
    if(gameKey==='fairpot')await animatePotBreak(d,pick,lang);
    else if(gameKey==='faircups')await animateTinCanAlley(d,pick,lang);
+   else if(QUICK_GAME_DEFS[gameKey])await animateQuickChallenge(d,pick,lang);
    else await animateFairGameAction(d,pick,lang);
    const scene=$('#mayaGameBody');scene.classList.add('fair-playing-'+gameKey);
    if(gameKey==='fairring'){const icon=$('#mayaGameBody .fair-hero-icon');if(icon){icon.classList.add('ring-throwing');icon.textContent='🪃';await wait(850);icon.textContent=d.caught?'🎯':'💨';icon.classList.add(d.caught?'scene-success':'scene-miss')}}
