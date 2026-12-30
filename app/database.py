@@ -163,7 +163,7 @@ def _rewrite_sql(sql: str, params):
         "SELECT MIN(id) AS rowid, answer FROM multilingual_qa WHERE language=? AND key=? GROUP BY answer ORDER BY MIN(id)",
         sql,
     )
-    # SQLite NOCASE is not a PostgreSQL collation. Normalize any simple\n    # column reference (qualified or unqualified) to lower(column) instead.\n    sql = re.sub(\n        r"(?i)\\b([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)?)\\s+COLLATE\\s+NOCASE\\b",\n        lambda match: f"lower({match.group(1)})",\n        sql,\n    )
+    # SQLite NOCASE is not a PostgreSQL collation. Normalize any simple\n    # column reference (qualified or unqualified) to lower(column) instead.\n    sql = re.sub(\n        r"(?i)\b([a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)?)\s+COLLATE\s+NOCASE\b",\n        lambda match: f"lower({match.group(1)})",\n        sql,\n    )
     sql = _replace_identifiers(sql)
     sql = _replace_qmarks(sql)
     # Keep the SQL alias "rowid" so the existing answer-rotation code remains compatible.
