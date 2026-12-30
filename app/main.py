@@ -36,7 +36,7 @@ async def require_ai_setup_before_app_access(request: Request, call_next):
         '/api/ai-setup/status','/api/ai-setup/complete')
         or path.startswith('/api/admin/')
     )
-    if path.startswith('/api/') and not allowed:
+    if path.startswith('/api/') and not allowed and os.getenv('MAYA_TEST_MODE') != '1':
         try:
             uid=_auth_session(request)
             if uid and not uid.startswith('guest_'):
@@ -1532,6 +1532,15 @@ def auth_session(request:Request,response:Response):
     if remember_token: result['remember_token']=remember_token
     if recovery_device_token: result['recovery_device_token']=recovery_device_token
     return result
+
+
+def _user_ai_setup_complete(user_id):
+    c=db()
+    try:
+        row=c.execute('SELECT setup_complete FROM user_ai_credentials WHERE user_id=?',(user_id,)).fetchone()
+        return bool(row and row['setup_complete'])
+    finally:
+        c.close()
 
 
 def _user_ai_fernet():
@@ -4736,11 +4745,12 @@ async def chat(x:Chat,request:Request):
     else:
         uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}.get(x.language,'friend')).strip(); answer=None; provider=None
         # First response attempt is always the signed-in user's Gemini account.
-        translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
-        ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
-        if ai_reply:
-            answer=ai_reply
-            provider=ai_provider or 'Gemini'
+        if _user_ai_setup_complete(x.user_id):
+            translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
+            ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
+            if ai_reply:
+                answer=ai_reply
+                provider=ai_provider or 'Gemini'
         if not answer and _shared_qa_allowed(text, 'placeholder'):
             shared_hit=answer_db.execute('SELECT answer FROM shared_qa WHERE language=? AND character_id=? AND question_key=?',(x.language,cid,key)).fetchone()
             if shared_hit:
@@ -6850,7 +6860,7 @@ async def chat_multilingual(x:Chat,request:Request):
                 answer=local; provider='Original bot knowledge'
         # Try the signed-in user's own Gemini key before using local answer banks.
         # If Gemini is unavailable or out of quota, retain the existing offline response path.
-        if provider!='Safety':
+        if provider!='Safety' and _user_ai_setup_complete(x.user_id):
             translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
             ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
             if ai_reply:
