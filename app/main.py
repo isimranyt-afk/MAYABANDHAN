@@ -8475,7 +8475,7 @@ async def play_fair_mini_game(user_id:str,request:Request):
         pot_state=json.loads(saved['result_json']) if saved else {'pot_index':secrets.randbelow(3)}
         winning=int(pot_state.get('pot_index',secrets.randbelow(3)))
         correct=choice==winning
-        awarded=50 if correct else 0
+        awarded=secrets.choice([10,20,50]) if correct else 0
         result={'pot':winning,'choice':choice,'value':awarded,'correct':correct,'broken':True}
     elif game=='faircowrie':
         side=secrets.randbelow(2);awarded=20 if choice==side else 0
