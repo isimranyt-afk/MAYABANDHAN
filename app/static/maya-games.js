@@ -425,26 +425,53 @@ async function animateFairGameAction(d,pick,lang){
  if(!stage)return;
  const actor=stage.querySelector(quick?'.fair-human-person':'.fair-actor-person');
  const arm=stage.querySelector(quick?'.human-arm-right':'.fair-actor-arm-right');
+ const leftArm=stage.querySelector(quick?'.human-arm-left':'.fair-actor-arm-left');
  const tool=stage.querySelector(quick?'.fair-human-held-item':'.fair-actor-tool');
  const prop=stage.querySelector(quick?'.fair-human-scenery-icon':'.fair-actor-prop');
  const target=fairActionTarget(gameKey,d,pick);
- const idx=Number(d?.winning_choice??d?.pot_index??d?.ball_index??d?.winner??pick);
+ const winner=Number(d?.winning_choice??d?.pot_index??d?.ball_index??d?.winner??pick);
  const status=quick?null:stage.querySelector('.fair-actor-action-text');
  if(status)status.textContent=lang==='en'?a.verb:lang==='hi'?'किरदार खेल की क्रिया कर रहा है…':'চরিত্রটি গেমের কাজটি করছে…';
  stage.classList.add('fair-actor-performing');
+ if(quick)stage.classList.add('fair-human-action-'+gameKey);
  const travel=quick&&target&&actor?(()=>{const x=actor.getBoundingClientRect(),y=target.getBoundingClientRect();return {x:y.left+y.width/2-x.left-x.width/2,y:y.top+y.height/2-x.top-y.height*.65}})():{x:0,y:0};
- if(actor)await actor.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+travel.x+'px,'+(travel.y-12)+'px) scale(.9)'},{transform:'translate('+travel.x+'px,'+travel.y+'px) scale(.94)'}],{duration:1050,easing:'cubic-bezier(.2,.75,.25,1)',fill:'forwards'}).finished;
- if(arm)arm.animate([{transform:'rotate(0deg)'},{transform:'rotate('+a.arm+')'}],{duration:500,easing:'ease-in-out',fill:'forwards'});
- if(tool)tool.animate([{transform:'none'},{transform:a.toolPose}],{duration:780,easing:'cubic-bezier(.2,.7,.2,1)',fill:'forwards'});
- if(prop)prop.animate([{transform:'scale(1) rotate(0deg)'},{transform:'scale(1.45) rotate(20deg)'},{transform:'scale(1.05) rotate(-12deg)'}],{duration:760,easing:'ease-out'});
- if(target){target.classList.add('fair-action-target');target.animate([{transform:'scale(1)'},{transform:'scale(1.13) rotate(-5deg)'},{transform:'scale(.96) rotate(4deg)'},{transform:'scale(1.06)'}],{duration:950,easing:'ease-in-out'});}
+ // Four-beat choreography: notice the object, approach, perform this game's own action, then react.
+ const actionPose=a.pose||'translate(24px,-8px) rotate(-10deg)';
+ const actorFrames=[
+  {transform:'translate(0,0) rotate(0deg) scale(1)'},
+  {transform:'translate('+(-travel.x*.12)+'px,-5px) rotate(-4deg) scale(1.02)',offset:.18},
+  {transform:'translate('+travel.x+'px,'+(travel.y-12)+'px) scale(.94)',offset:.48},
+  {transform:actionPose,offset:.72},
+  {transform:'translate('+travel.x+'px,'+(travel.y-5)+'px) scale(.96)',offset:.88},
+  {transform:'translate(0,0) rotate(0deg) scale(1)'}
+ ];
+ const actorAnimation=actor?.animate(actorFrames,{duration:2350,easing:'cubic-bezier(.2,.72,.24,1)',fill:'both'});
+ const armAnimation=arm?.animate([
+  {transform:'rotate(0deg)'},{transform:'rotate(-18deg)',offset:.2},
+  {transform:'rotate('+a.arm+')',offset:.58},
+  {transform:'rotate('+(Number.parseFloat(a.arm)||-80)*.45+'deg)',offset:.78},
+  {transform:'rotate(0deg)'}
+ ],{duration:2100,easing:'ease-in-out',fill:'both'});
+ leftArm?.animate([{transform:'rotate(0deg)'},{transform:'rotate(18deg)',offset:.25},{transform:'rotate(-12deg)',offset:.62},{transform:'rotate(0deg)'}],{duration:1900,easing:'ease-in-out'});
+ tool?.animate([{transform:'none'},{transform:'translate(-8px,-5px) rotate(-18deg)',offset:.22},{transform:a.toolPose,offset:.62},{transform:'translate(8px,-4px) rotate(12deg)',offset:.8},{transform:'none'}],{duration:2050,easing:'cubic-bezier(.2,.7,.2,1)',fill:'both'});
+ prop?.animate([{transform:'scale(.82) rotate(-8deg)',opacity:.7},{transform:'scale(1.08) rotate(8deg)',opacity:1,offset:.4},{transform:'scale(1.28) rotate(-14deg)',opacity:1,offset:.68},{transform:'scale(1) rotate(0deg)',opacity:1}],{duration:1900,easing:'ease-out'});
+ if(target){
+  target.classList.add('fair-action-target');
+  target.animate([{transform:'scale(1)'},{transform:'scale(1.06) rotate(-3deg)',offset:.25},{transform:'scale(.9) rotate(4deg)',offset:.58},{transform:'scale(1.13) rotate(-3deg)',offset:.76},{transform:'scale(1)'}],{duration:2050,easing:'ease-in-out'});
+ }
  const fx=stage.querySelector('.fair-actor-effect')||stage.querySelector('.fair-human-scenery-icon');
- if(fx){fx.textContent=a.effect;fx.animate([{transform:'scale(.2) rotate(-20deg)',opacity:0},{transform:'scale(1.35) rotate(15deg)',opacity:1},{transform:'scale(1) rotate(0)',opacity:1}],{duration:850,easing:'ease-out'});}
- await wait(1100);
- if(quick){const buttons=$all('#mayaGameBody .fair-human-cage'),winner=Number(d.winning_choice);buttons[Number(pick)]?.classList.add('quick-choice-picked');buttons[winner]?.classList.add('quick-choice-reveal','fair-cage-open');buttons[winner]?.querySelector('.fair-hidden-object')?.classList.add('fair-object-reveal');}
+ if(fx){fx.textContent=a.effect;fx.animate([{transform:'scale(.1) rotate(-35deg)',opacity:0},{transform:'scale(.75) rotate(10deg)',opacity:.8,offset:.3},{transform:'scale(1.4) rotate(18deg)',opacity:1,offset:.65},{transform:'scale(.9) rotate(0)',opacity:0}],{duration:1850,easing:'ease-out'});}
+ await wait(2350);
+ if(quick){
+  const buttons=$all('#mayaGameBody .fair-human-cage');
+  buttons[Number(pick)]?.classList.add('quick-choice-picked');
+  buttons[winner]?.classList.add('quick-choice-reveal','fair-cage-open');
+  buttons[winner]?.querySelector('.fair-hidden-object')?.classList.add('fair-object-reveal');
+  stage.classList.remove('fair-human-action-'+gameKey);
+ }
  stage.classList.remove('fair-actor-performing');
+ [actorAnimation,armAnimation].filter(Boolean).forEach(animation=>{try{animation.cancel()}catch{}});
 }
-
 function fairMiniGame(){
  const FAIR_API_BASE='/api/quiz/';
  const lang=(()=>{const v=localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(v)?v:'bn'})();
