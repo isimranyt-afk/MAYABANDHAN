@@ -52,8 +52,20 @@ def test_register_login_session_and_logout(identifier,monkeypatch):
         blocked=client.get(f"/api/profile/{user_id}")
         assert blocked.status_code==423,blocked.text
         assert blocked.json().get("setup_required") is True
-        # This test exercises account/session behavior, not live Gemini validation.
-        _mark_ai_setup_complete(user_id)
+        # Exercise the real setup endpoint without contacting Google's live API.
+        async def accept_test_key(_api_key):
+            return True,None
+        monkeypatch.setattr(main,'_validate_gemini_key',accept_test_key)
+        test_key='AIza'+'x'*32
+        completed=client.post('/api/ai-setup/complete',json={'api_key':test_key})
+        assert completed.status_code==200,completed.text
+        assert client.get('/api/ai-setup/status').json()['required'] is False
+        credential=main.db()
+        saved=credential.execute('SELECT encrypted_key,setup_complete FROM user_ai_credentials WHERE user_id=?',(user_id,)).fetchone()
+        credential.close()
+        assert saved and saved['setup_complete']
+        assert saved['encrypted_key']!=test_key
+        assert main._user_ai_fernet().decrypt(saved['encrypted_key'].encode()).decode()==test_key
         assert client.get(f"/api/profile/{user_id}").status_code==200
 
         setup=client.post("/api/setup",json={
