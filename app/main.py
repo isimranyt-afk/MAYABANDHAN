@@ -8714,15 +8714,27 @@ async def get_maya_game_history(user_id:str,request:Request):
         ORDER BY COALESCE(finished,started) DESC LIMIT 100""",(user_id,game)).fetchall()
     history=[]
     for row in rows:
-        outcome=str(row['result'] or '')
+        raw_result=str(row['result'] or '')
+        points=int(row['points_delta'] or 0)
+        outcome=raw_result
         try:
-            decoded=json.loads(outcome)
+            decoded=json.loads(raw_result)
             if isinstance(decoded,dict):
-                outcome=str(decoded.get('result') or decoded.get('outcome') or outcome)
+                explicit=decoded.get('result') or decoded.get('outcome')
+                if explicit:
+                    outcome=str(explicit)
+                else:
+                    # Older fair-game settlements stored the reveal payload rather
+                    # than a win/loss label. Derive a consistent history status
+                    # from the server-authoritative outcome and awarded points.
+                    successful=(decoded.get('correct') is True or
+                                decoded.get('caught') is True or
+                                decoded.get('fish') is True or points>0)
+                    outcome='win' if successful else 'loss'
         except Exception:
             pass
         history.append({'match_id':str(row['match_id']),'game':str(row['game']),
-            'result':outcome,'points':int(row['points_delta'] or 0),
+            'result':outcome,'points':points,
             'started':float(row['started'] or 0),'finished':float(row['finished'] or row['started'] or 0)})
     c.close()
     return {'ok':True,'game':game,'history':history}
