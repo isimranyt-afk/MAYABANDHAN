@@ -467,7 +467,40 @@ async function animateFairGameAction(d,pick,lang){
  const travel=quick&&target&&actor?(()=>{const x=actor.getBoundingClientRect(),y=target.getBoundingClientRect();return {x:y.left+y.width/2-x.left-x.width/2,y:y.top+y.height/2-x.top-y.height*.65}})():{x:0,y:0};
  // Four-beat choreography: notice the object, approach, perform this game's own action, then react.
  const actionPose=a.pose||'translate(24px,-8px) rotate(-10deg)';
- const actorFrames=[
+ const actorChoreography={
+  fairnewcolor:[['translate(0,0) rotate(0)','translate(-8px,-5px) rotate(-8deg)','translate(10px,0) rotate(18deg)','translate(18px,-4px) rotate(-16deg)','translate(26px,0) rotate(12deg)','translate(0,0) rotate(0)'],[0,.16,.34,.58,.78,1]],
+  fairnewhand:[['translate(0,0) scale(1)','translateY(-12px) scale(1.05)','translate(8px,-24px) rotate(12deg)','translate(-8px,-18px) rotate(-14deg)','translateY(-8px) scale(1.08)','translate(0,0)'],[0,.18,.38,.6,.8,1]],
+  fairnewfruit:[['translate(0,0)','translate(0,-8px) rotate(-5deg)','translate(12px,-38px) rotate(10deg)','translate(28px,-52px) rotate(18deg)','translate(22px,-15px) rotate(-8deg)','translate(0,0)'],[0,.16,.42,.62,.82,1]],
+  fairnewwhiteball:[['translate(0,0)','translate(-12px,0) rotate(-8deg)','translate(-22px,8px) rotate(-18deg)','translate(20px,-8px) rotate(20deg)','translate(34px,0) rotate(8deg)','translate(0,0)'],[0,.18,.38,.58,.78,1]],
+  fairnewsmallbig:[['translate(0,0)','translateY(-5px) scaleY(1.04)','translate(12px,0) scaleX(1.12)','translate(22px,0) scaleX(1.2)','translate(8px,0)','translate(0,0)'],[0,.2,.42,.64,.82,1]],
+  fairnewdoor:[['translate(0,0)','translateX(12px)','translate(25px,0) rotate(8deg)','translate(28px,0) rotate(-8deg)','translate(16px,0)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewpond:[['translate(0,0)','translate(-8px,8px) rotate(-10deg)','translate(12px,18px) rotate(12deg)','translate(28px,-12px) rotate(-8deg)','translate(20px,-20px)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewnest:[['translate(0,0)','translateY(-18px) rotate(-5deg)','translate(8px,-38px) rotate(8deg)','translate(18px,-58px) rotate(-4deg)','translate(12px,-28px)','translate(0,0)'],[0,.18,.4,.64,.82,1]],
+  fairnewstop:[['translate(0,0)','translateX(-18px) rotate(-8deg)','translateX(38px) rotate(8deg)','translateX(48px) scale(.88)','translateX(42px) scale(.82)','translate(0,0)'],[0,.18,.46,.58,.78,1]],
+  fairnewsunrise:[['translateY(12px) scale(.92)','translateY(0) scale(1)','translateY(-14px) scale(1.04)','translateY(-24px) scale(1.08)','translateY(-12px)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewmoon:[['translate(0,0)','translateY(-8px)','translate(12px,-22px) rotate(-8deg)','translate(22px,-32px) rotate(8deg)','translate(14px,-18px)','translate(0,0)'],[0,.18,.42,.62,.82,1]],
+  fairnewbird:[['translate(0,0)','translateY(-8px) rotate(-5deg)','translate(10px,-24px) rotate(8deg)','translate(32px,-48px) rotate(14deg)','translate(40px,-56px) rotate(18deg)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewletter:[['translate(0,0)','translateX(12px)','translateX(30px) rotate(5deg)','translate(48px,-5px) rotate(10deg)','translate(58px,0)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewrooster:[['translate(0,0)','translateY(8px) rotate(-8deg)','translate(12px,20px) rotate(12deg)','translate(24px,12px) rotate(5deg)','translate(16px,0)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewboat:[['translate(0,0) rotate(0)','translate(-8px,4px) rotate(-8deg)','translate(10px,-2px) rotate(8deg)','translate(-8px,4px) rotate(-8deg)','translate(12px,-2px) rotate(8deg)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewrice:[['translate(0,0)','translateY(8px) rotate(-5deg)','translate(12px,24px) rotate(14deg)','translate(24px,30px) rotate(20deg)','translate(12px,10px)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewleaf:[['translate(0,0)','translateX(-8px) rotate(-8deg)','translate(10px,-8px) rotate(12deg)','translate(28px,-18px) rotate(-12deg)','translate(40px,-24px) rotate(18deg)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewrain:[['translate(0,0)','translateY(-8px) rotate(-5deg)','translate(10px,12px) rotate(8deg)','translate(22px,20px) rotate(18deg)','translate(12px,8px)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewclock:[['translate(0,0)','translate(8px,0) rotate(8deg)','translate(8px,0) rotate(28deg)','translate(8px,0) rotate(55deg)','translate(0,0) rotate(-8deg)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewkey:[['translate(0,0)','translateX(12px)','translate(22px,0) rotate(18deg)','translate(22px,0) rotate(-18deg)','translate(14px,0) rotate(5deg)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewshadow:[['translate(0,0)','translateX(-12px) skewX(-8deg)','translateX(18px) skewX(12deg)','translateX(34px) skewX(-14deg)','translateX(12px)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewrhythm:[['translate(0,0)','translateY(-12px) rotate(-8deg)','translateY(8px) rotate(10deg)','translateY(-12px) rotate(-10deg)','translateY(8px) rotate(8deg)','translate(0,0)'],[0,.18,.38,.58,.78,1]],
+  fairnewmoonlady:[['translate(0,0)','translateY(-10px) rotate(-8deg)','translate(12px,-28px) rotate(12deg)','translate(22px,-38px) rotate(-12deg)','translate(10px,-20px)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewflower:[['translate(0,0)','translateY(8px)','translate(12px,20px) rotate(8deg)','translate(22px,24px) rotate(-8deg)','translate(12px,10px)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewdoll:[['translate(0,0)','translateY(8px) scale(.98)','translate(12px,12px) rotate(8deg)','translate(12px,12px) rotate(-8deg)','translateY(4px) scale(1.02)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewshell:[['translate(0,0)','translateY(10px) rotate(-8deg)','translate(12px,18px) rotate(8deg)','translate(24px,8px) rotate(16deg)','translate(18px,-4px)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewcloud:[['translate(0,0)','translateY(-8px)','translate(12px,-18px) scale(1.02)','translate(26px,-22px) scale(1.04)','translate(18px,-12px)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewpath:[['translate(0,0)','translateX(12px) rotate(5deg)','translateX(28px) rotate(-5deg)','translateX(42px) rotate(5deg)','translateX(52px)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewpeak:[['translate(0,0)','translateY(-10px) rotate(-8deg)','translate(12px,-24px) rotate(8deg)','translate(24px,-42px) rotate(-8deg)','translate(32px,-56px)','translate(0,0)'],[0,.18,.4,.62,.82,1]],
+  fairnewcarpet:[['translate(0,0)','translateY(-8px) rotate(-5deg)','translate(10px,-22px) rotate(5deg)','translate(24px,-42px) rotate(-8deg)','translate(38px,-58px) rotate(5deg)','translate(0,0)'],[0,.18,.4,.62,.82,1]]
+ };
+ const choreography=actorChoreography[gameKey];
+ const actorFrames=choreography?choreography[0].map((transform,i)=>({transform,offset:choreography[1][i]})):[
   {transform:'translate(0,0) rotate(0deg) scale(1)'},
   {transform:'translate('+(-travel.x*.12)+'px,-5px) rotate(-4deg) scale(1.02)',offset:.18},
   {transform:'translate('+travel.x+'px,'+(travel.y-12)+'px) scale(.94)',offset:.48},
