@@ -8266,7 +8266,7 @@ async def start_maya_game(user_id:str,request:Request):
     try: x=await request.json()
     except Exception: raise HTTPException(400,'Invalid game session')
     match_id=str(x.get('match_id',''))[:80];game=str(x.get('game',''))
-    if not match_id or game not in ('ludo','solguti','chess','snakes','carrom','redblack','ringtoss','fairwheel','fairpaan','faircups','fairbox','fairdice','fairlucky7','fairring','fairbamboo','fairchicken','fairpot','faircowrie','fairhand','fairhorse','fairfishing','faircard','fairlottery','fairnewcolor','fairnewhand','fairnewfruit','fairnewwhiteball','fairnewsmallbig','fairnewdoor','fairnewpond','fairnewnest','fairnewstop','fairnewsunrise','fairnewmoon','fairnewbird','fairnewletter','fairnewrooster','fairnewboat','fairnewrice','fairnewleaf','fairnewrain','fairnewclock','fairnewkey','fairnewshadow','fairnewrhythm','fairnewmoonlady','fairnewflower','fairnewdoll','fairnewshell','fairnewcloud','fairnewpath','fairnewpeak','fairnewcarpet'):
+    if not match_id or game not in ('ludo','solguti','chess','snakes','carrom','redblack','ringtoss','fairwheel','fairpaan','faircups','fairbox','fairdice','fairlucky7','fairring','fairbamboo','fairchicken','fairpot','faircowrie','fairhand','fairhorse','fairfishing','faircard','fairlottery','fairnewcolor','fairnewhand','fairnewfruit','fairnewwhiteball','fairnewsmallbig','fairnewdoor','fairnewpond','fairnewnest','fairnewstop','fairnewsunrise','fairnewmoon','fairnewbird','fairnewletter','fairnewrooster','fairnewboat','fairnewrice','fairnewleaf','fairnewrain','fairnewclock','fairnewkey','fairnewshadow','fairnewrhythm','fairnewmoonlady','fairnewflower','fairnewdoll','fairnewshell','fairnewcloud','fairnewpath', 'fairnewpeak','fairnewcarpet','arcaderunner','arcadecatch','arcadeshooter','arcadefishing','arcademaze','arcadememory','arcadearchery','arcadeplatform'):
         raise HTTPException(400,'Invalid game')
     c=db();_ensure_quiz_schema(c,seed_bank=False)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
@@ -8717,13 +8717,15 @@ async def finish_maya_game(user_id:str,request:Request):
     except Exception: raise HTTPException(400,'Invalid game result')
     match_id=str(x.get('match_id',''))[:80];result=str(x.get('result',''))
     if not match_id or result not in ('win','loss','draw','abandon'): raise HTTPException(400,'Invalid game result')
-    requested_delta={'win':50,'loss':-50,'draw':0,'abandon':-50}[result];now=time.time();month_key=_quiz_month_key(now)
+    now=time.time();month_key=_quiz_month_key(now)
     c=db();_ensure_quiz_schema(c)
     c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
       match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,status TEXT NOT NULL,
       started REAL NOT NULL,finished REAL,result TEXT,points_delta INTEGER NOT NULL DEFAULT 0)""")
     row=c.execute("SELECT user_id,game,status,started,points_delta,result FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
     if not row or str(row['user_id'])!=str(user_id): c.close();raise HTTPException(404,'Game session not found')
+    arcade_games={'arcaderunner','arcadecatch','arcadeshooter','arcadefishing','arcademaze','arcadememory','arcadearchery','arcadeplatform'}
+    requested_delta=({'win':50,'loss':0,'draw':0,'abandon':0} if str(row['game']) in arcade_games else {'win':50,'loss':-50,'draw':0,'abandon':-50})[result]
     if str(row['game'])=='redblack' and result!='abandon': c.close();raise HTTPException(400,'Use the five-round Lucky 7 settlement')
     if str(row['status'])=='finished':
         score=c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?",(user_id,month_key)).fetchone()
