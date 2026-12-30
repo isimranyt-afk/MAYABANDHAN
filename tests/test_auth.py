@@ -147,6 +147,16 @@ def test_shared_qa_filter_keeps_general_questions_and_rejects_personal_data():
         'How do I reset my password?',
         'Use the password reset page.'
     )
+    # Even a general question must not be shared if the generated answer
+    # unexpectedly incorporates personal chat history.
+    assert not main._shared_qa_allowed(
+        'What is photosynthesis?',
+        'Since you told me your home address, I will explain it using your location.'
+    )
+    assert not main._shared_qa_allowed(
+        'What is photosynthesis?',
+        'I remember that you shared a private detail earlier.'
+    )
 
 
 
