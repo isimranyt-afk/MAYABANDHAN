@@ -32,6 +32,21 @@ function renderGame(){
  const renderer=renderers[gameKey];
  if(!renderer){body('<div class="maya-game-status">এই গেমটি এখন পাওয়া যাচ্ছে না।</div><button class="maya-game-action" type="button" onclick="window.mayaGames.exit()">গেমের তালিকায় ফিরুন</button>');return;}
  renderer();
+ if(['ludo','solguti','chess','snakes','carrom'].includes(gameKey)){
+  const lang=['bn','hi','en'].includes(localStorage.getItem('maya_language'))?localStorage.getItem('maya_language'):'bn';
+  const titles={ludo:{bn:'লুডু',hi:'लूडो',en:'Ludo'},solguti:{bn:'ষোলো গুটি',hi:'शोलो गुटी',en:'Sholo Guti'},chess:{bn:'দাবা',hi:'शतरंज',en:'Chess'},snakes:{bn:'সাপ-লুডু',hi:'साँप-सीढ़ी',en:'Snakes & Ladders'},carrom:{bn:'ক্যারম',hi:'कैरम',en:'Carrom'}};
+  const holder=document.createElement('div');holder.innerHTML=fairActorStageMarkup(gameKey,lang,titles[gameKey][lang]);
+  $('#mayaGameBody').prepend(holder.firstElementChild);
+  let actionBusy=false,lastAction=0;
+  const trigger=()=>{const now=Date.now();if(actionBusy||now-lastAction<500)return;lastAction=now;actionBusy=true;animateFairGameAction({},0,lang).finally(()=>{actionBusy=false})};
+  const bodyEl=$('#mayaGameBody');
+  bodyEl.addEventListener('click',e=>{
+   const target=e.target;
+   const selector=gameKey==='ludo'?'#ludoRoll, #ludoSvg':gameKey==='solguti'?'#solSvg':gameKey==='chess'?'#chessBoard':gameKey==='snakes'?'#snakesRoll':'';
+   if(selector&&target.closest(selector))trigger();
+  });
+  if(gameKey==='carrom')$('#carromCanvas')?.addEventListener('pointerup',trigger);
+ }
 }
 function status(t){const e=$('#mayaGameStatus');if(e)e.textContent=t}
 function ludo(){
@@ -386,7 +401,12 @@ const FAIR_CHARACTER_ACTIONS={
  fairhorse:{verb:'Wave the flag and start the horse race',tool:'🏁',effect:'🐎',pose:'translateX(25px) rotate(-8deg)',arm:'-145deg',toolPose:'translate(35px,-40px) rotate(25deg)'},
  fairfishing:{verb:'Cast the fishing rod and reel in the line',tool:'🎣',effect:'🐟',pose:'translate(40px,5px) rotate(-12deg)',arm:'-125deg',toolPose:'translate(55px,22px) rotate(50deg)'},
  faircard:{verb:'Pick up and flip the playing card',tool:'🃏',effect:'🂡',pose:'translate(20px,-5px) rotate(9deg)',arm:'-95deg',toolPose:'translate(35px,-28px) rotateY(180deg)'},
- fairlottery:{verb:'Pull the numbered lottery ticket from the drum',tool:'🎱',effect:'🎟️',pose:'translate(30px,0) rotate(-6deg)',arm:'-100deg',toolPose:'translate(30px,-42px) rotate(35deg)'}
+ fairlottery:{verb:'Pull the numbered lottery ticket from the drum',tool:'🎱',effect:'🎟️',pose:'translate(30px,0) rotate(-6deg)',arm:'-100deg',toolPose:'translate(30px,-42px) rotate(35deg)'},
+ ludo:{verb:'Roll the dice and move a Ludo token around the board',tool:'🎲',effect:'🔴',pose:'translate(34px,0) rotate(8deg)',arm:'-92deg',toolPose:'translate(45px,-20px) rotate(160deg)'},
+ solguti:{verb:'Flick a Sholo Guti piece along the board lines',tool:'🔴',effect:'⚫',pose:'translate(25px,12px) rotate(13deg)',arm:'-42deg',toolPose:'translate(42px,18px) rotate(85deg)'},
+ chess:{verb:'Lift and move a chess piece to its square',tool:'♟️',effect:'♛',pose:'translate(24px,-8px) rotate(-7deg)',arm:'-105deg',toolPose:'translate(28px,-34px) rotate(18deg)'},
+ snakes:{verb:'Roll the dice and guide the token up a ladder or past a snake',tool:'🎲',effect:'🐍',pose:'translate(36px,0) rotate(-9deg)',arm:'-90deg',toolPose:'translate(48px,-20px) rotate(190deg)'},
+ carrom:{verb:'Aim and flick the carrom striker across the board',tool:'🟡',effect:'🎯',pose:'translate(30px,12px) rotate(16deg)',arm:'-38deg',toolPose:'translate(55px,20px) rotate(95deg)'}
 };
 function fairActorStageMarkup(key,lang,title){
  const a=FAIR_CHARACTER_ACTIONS[key]||FAIR_CHARACTER_ACTIONS.fairwheel;
