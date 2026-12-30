@@ -59,5 +59,6 @@ function start(key,lang,finish){
  $('#arcadeStart').onclick=()=>{if(key==='arcadefishing'){begin();hint.textContent='Round 1/3';}else begin()};
  cleanup=()=>{stop();cleanup=null;cards.style.display='none'};
 }
-function localizeTiles(){const lang=['bn','hi','en'].includes(localStorage.getItem('maya_language'))?localStorage.getItem('maya_language'):'bn',L=TXT[lang];KEYS.forEach((key,i)=>{const label=document.querySelector('[data-maya-game="'+key+'"] b');if(label)label.textContent=L.names[i]})}\nlocalizeTiles();document.addEventListener('change',e=>{if(e.target&&e.target.id==='language')setTimeout(localizeTiles,0)});\nwindow.mayaArcade={has,start,stop:()=>{if(cleanup)cleanup()},keys:KEYS,title:(key,lang)=>{const L=TXT[lang]||TXT.bn;return L.names[KEYS.indexOf(key)]||''}};
+function localizeTiles(){const lang=['bn','hi','en'].includes(localStorage.getItem('maya_language'))?localStorage.getItem('maya_language'):'bn',L=TXT[lang];KEYS.forEach((key,i)=>{const label=document.querySelector('[data-maya-game="'+key+'"] b');if(label)label.textContent=L.names[i]})}
+localizeTiles();document.addEventListener('change',e=>{if(e.target&&e.target.id==='language')setTimeout(localizeTiles,0)});\nwindow.mayaArcade={has,start,stop:()=>{if(cleanup)cleanup()},keys:KEYS,title:(key,lang)=>{const L=TXT[lang]||TXT.bn;return L.names[KEYS.indexOf(key)]||''}};
 })();
