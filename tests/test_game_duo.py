@@ -361,6 +361,12 @@ def test_duo_invitation_and_two_player_snakes_turns_end_to_end(monkeypatch):
         "INSERT INTO live_presence(user_id,last_seen) VALUES(?,?)",
         (receiver, now),
     )
+    encrypted = main._user_ai_fernet().encrypt(b'AIza' + b'x' * 32).decode()
+    for user_id in (sender, receiver):
+        connection.execute(
+            "INSERT INTO user_ai_credentials(user_id,encrypted_key,setup_complete,updated) VALUES(?,?,1,?)",
+            (user_id, encrypted, now),
+        )
     connection.commit()
     connection.close()
 

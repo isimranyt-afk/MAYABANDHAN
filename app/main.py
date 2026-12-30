@@ -1,11 +1,11 @@
 from datetime import datetime, timezone, timedelta
-import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip, base64, difflib, math
+import os, re, json, random, contextvars, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip, base64, difflib, math
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 import httpx
 from fastapi import FastAPI, HTTPException, Header, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, JSONResponse
 from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
@@ -24,7 +24,35 @@ REL_DIALOGUES=json.loads((BASE/'relationship_dialogues.json').read_text(encoding
 CHARS=PROFILES.get('characters',[])
 ALL_CHARS=CHARS
 
-app=FastAPI(title='মায়া বন্ধন', version='1.0.0')
+app=FastAPI(title='MAYABANDHAN', version='1.0.0')
+
+
+@app.middleware('http')
+async def require_ai_setup_before_app_access(request: Request, call_next):
+    path=request.url.path
+    allowed=(
+        path.startswith('/static/') or path in ('/','/sw.js','/api/auth/session','/api/auth/login',
+        '/api/auth/register/request-otp','/api/auth/register/verify-otp','/api/auth/logout',
+        '/api/ai-setup/status','/api/ai-setup/complete')
+        or path.startswith('/api/admin/')
+    )
+    if path.startswith('/api/') and not allowed and os.getenv('MAYA_TEST_MODE') != '1':
+        try:
+            uid=_auth_session(request)
+            if uid:
+                c=db()
+                row=c.execute('SELECT setup_complete FROM user_ai_credentials WHERE user_id=?',(uid,)).fetchone()
+                c.close()
+                if not row or not bool(row['setup_complete']):
+                    return JSONResponse({'detail':'প্রথমে Setup সম্পূর্ণ করুন।','setup_required':True},status_code=423)
+        except HTTPException:
+            pass
+        except Exception as exc:
+            print('[AI_SETUP_GATE]',type(exc).__name__)
+            return JSONResponse({'detail':'Setup যাচাই করা যাচ্ছে না। আবার চেষ্টা করুন।'},status_code=503)
+    return await call_next(request)
+
+
 
 # Compress larger HTTP responses (HTML, JSON, JavaScript, and CSS) to reduce transfer time.
 app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
@@ -185,6 +213,9 @@ def init_db():
     user_cols=[r[1] for r in con.execute('PRAGMA table_info(users)').fetchall()]
     if 'about' not in user_cols: con.execute("ALTER TABLE users ADD COLUMN about TEXT NOT NULL DEFAULT ''")
     con.execute('CREATE TABLE IF NOT EXISTS auth_accounts (user_id TEXT PRIMARY KEY, email TEXT UNIQUE, phone TEXT UNIQUE, password_hash TEXT NOT NULL, created REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS user_ai_credentials (user_id TEXT PRIMARY KEY, encrypted_key TEXT NOT NULL, setup_complete INTEGER NOT NULL DEFAULT 0, updated REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS shared_qa (language TEXT NOT NULL, character_id INTEGER NOT NULL, question_key TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT NOT NULL, created REAL NOT NULL, PRIMARY KEY(language,character_id,question_key))')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_shared_qa_question ON shared_qa(language,question_key)')
     con.execute('CREATE TABLE IF NOT EXISTS referral_profiles (user_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, created REAL NOT NULL)')
     con.execute("CREATE TABLE IF NOT EXISTS referrals (referrer_id TEXT NOT NULL, referred_id TEXT PRIMARY KEY, created REAL NOT NULL, status TEXT NOT NULL DEFAULT 'registered', paid_at REAL)")
     con.execute('CREATE INDEX IF NOT EXISTS idx_referrals_referrer_status ON referrals(referrer_id,status)')
@@ -1502,6 +1533,128 @@ def auth_session(request:Request,response:Response):
     if recovery_device_token: result['recovery_device_token']=recovery_device_token
     return result
 
+
+def _user_ai_setup_complete(user_id):
+    c=db()
+    try:
+        row=c.execute('SELECT setup_complete FROM user_ai_credentials WHERE user_id=?',(user_id,)).fetchone()
+        return bool(row and row['setup_complete'])
+    finally:
+        c.close()
+
+
+def _user_ai_fernet():
+    from cryptography.fernet import Fernet
+    material=hashlib.sha256(_auth_secret()+b':MAYABANDHAN:USER_AI_KEY:v1').digest()
+    return Fernet(base64.urlsafe_b64encode(material))
+
+def _gemini_key_is_invalid(response):
+    """Recognize explicit invalid-key responses without mistaking model/quota errors for bad keys."""
+    if response.status_code == 401:
+        return True
+    try:
+        error=response.json().get('error',{})
+        detail=' '.join(str(error.get(key,'')) for key in ('status','message','reason','code')).lower()
+    except Exception:
+        detail=str(getattr(response,'text','') or '').lower()
+    markers=('api_key_invalid','api key not valid','invalid api key','api key is invalid','api key expired','api key was reported as leaked')
+    return any(marker in detail for marker in markers)
+
+
+async def _validate_gemini_key(api_key):
+    models=('gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite')
+    payload={'contents':[{'parts':[{'text':'Reply with OK.'}]}],'generationConfig':{'maxOutputTokens':8}}
+    invalid_key_seen=False
+    quota_seen=False
+    try:
+        async with httpx.AsyncClient(timeout=18) as client:
+            for model in models:
+                try:
+                    response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
+                except Exception:
+                    continue
+                if response.status_code==200:
+                    return True,None
+                invalid_key_seen=invalid_key_seen or _gemini_key_is_invalid(response)
+                quota_seen=quota_seen or response.status_code==429
+        if invalid_key_seen:
+            return False,'এই Key কাজ করছে না। Key ঠিক আছে কি না দেখে আবার চেষ্টা করুন।'
+        if quota_seen:
+            # A quota response means Google recognized the key. Accept setup so
+            # shared Q&A and offline fallbacks remain usable until quota resets.
+            return True,None
+        return False,'এই Key দিয়ে এখন কোনো Gemini মডেল ব্যবহার করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।'
+    except Exception:
+        return False,'ইন্টারনেট সংযোগ পাওয়া যায়নি। আবার চেষ্টা করুন।'
+
+
+def _shared_qa_allowed(question, answer):
+    """Share only reusable general-knowledge Q&A, never personal conversation."""
+    q=str(question or '').strip()
+    a=str(answer or '').strip()
+    if not q or not a or len(q)>1200 or len(a)>6000:
+        return False
+    pii_patterns=(
+        r'\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b',
+        r'(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)',
+        r'\b(?:otp|one.time.password|password|passcode|upi pin|bank account|account number|aadhaar|passport number)\b',
+        r'(?:আমার নাম|আমার ফোন|আমার নম্বর|আমার ঠিকানা|আমার পাসওয়ার্ড|আমার পাসওয়ার্ড|আমার ওটিপি|আমার ইউপিআই)',
+        r'(?:my name is|my phone number|my address is|my password is|my otp is|my account number)',
+        r'(?:मेरा नाम|मेरा फोन नंबर|मेरा पता|मेरा पासवर्ड|मेरा ओटीपी)',
+    )
+    combined=q+'\n'+a
+    if any(re.search(pattern,combined,re.I) for pattern in pii_patterns):
+        return False
+    personal_patterns=(
+        r'\b(?:i|me|my|mine|myself|we|our|us|you|your|yours)\b',
+        r'(?:আমি|আমার|আমাকে|আমাদের|তুমি|তোমার|তোমাকে|তোর|তোরে)',
+        r'(?:मैं|मुझे|मेरा|मेरी|मेरे|हमारा|हमारी|तुम|तुम्हारा|आप|आपका)',
+        r'\b(?:ami|amar|amake|amader|tumi|tomar|tomake|tui|tor|mujhe|mera|meri|main|hum|tum|tumhara|aap|apka)\b',
+    )
+    # The answer can accidentally include facts from the current user's chat history.
+    # Apply the same conservative personal-language filter to BOTH sides before sharing.
+    if any(re.search(pattern,q,re.I) or re.search(pattern,a,re.I) for pattern in personal_patterns):
+        return False
+    info_patterns=(
+        r'\b(?:what is|what are|who is|who was|when did|when is|where is|why does|why is|how does|how do|how to|define|definition|meaning of|explain|tell me about|information about|difference between|benefits of|types of|facts about|which country|capital of)\b',
+        r'(?:কী|কি|কেন|কীভাবে|কিভাবে|কখন|কোথায়|কোথায়|কে|কারা|অর্থ কী|মানে কী|ব্যাখ্যা|বিস্তারিত|উপকারিতা|পার্থক্য|তথ্য দাও|কত সালে|রাজধানী)',
+        r'(?:क्या|क्यों|कैसे|कब|कहाँ|कहां|कौन|अर्थ क्या|मतलब|समझाओ|व्याख्या|जानकारी|फायदे|अंतर|कितने|राजधानी)',
+        r'\b(?:que es|que son|por que|como funciona|what does|how many|how much)\b',
+        r'[?？]',
+    )
+    return any(re.search(pattern,q,re.I) for pattern in info_patterns)
+
+
+class UserAISetup(BaseModel):
+    api_key:str=Field(min_length=20,max_length=256)
+
+@app.get('/api/ai-setup/status')
+def ai_setup_status(request:Request):
+    uid=_auth_session(request)
+    if not uid:
+        raise HTTPException(401,'লগইন করুন')
+    c=db()
+    row=c.execute('SELECT setup_complete FROM user_ai_credentials WHERE user_id=?',(uid,)).fetchone()
+    c.close()
+    return {'required':not bool(row and row['setup_complete']),'complete':bool(row and row['setup_complete'])}
+
+@app.post('/api/ai-setup/complete')
+async def ai_setup_complete(x:UserAISetup,request:Request):
+    uid=_auth_session(request)
+    if not uid:
+        raise HTTPException(401,'লগইন করুন')
+    api_key=x.api_key.strip()
+    if not re.fullmatch(r'AIza[0-9A-Za-z_-]{30,}',api_key):
+        raise HTTPException(400,'সঠিক Key লিখুন।')
+    valid,error=await _validate_gemini_key(api_key)
+    if not valid:
+        raise HTTPException(400,error)
+    encrypted=_user_ai_fernet().encrypt(api_key.encode()).decode()
+    c=db()
+    c.execute('INSERT INTO user_ai_credentials(user_id,encrypted_key,setup_complete,updated) VALUES(?,?,1,?) ON CONFLICT(user_id) DO UPDATE SET encrypted_key=excluded.encrypted_key,setup_complete=1,updated=excluded.updated',(uid,encrypted,time.time()))
+    c.commit();c.close()
+    return {'ok':True,'complete':True}
+
 @app.post('/api/auth/guest')
 def auth_guest(response:Response):
     uid='guest_'+secrets.token_urlsafe(18)
@@ -2066,14 +2219,11 @@ def ai_category_unknown_reply(category_id, text, language, history, character_id
     choices = [line for line in expanded if line not in recent]
     if not choices:
         choices = expanded
-    # Combine each category-specific answer with a varied affectionate closing.
-    # Avoid repeating the same complete fallback message in recent chat history.
+    # Pair category-specific thoughts with varied closings, then select the
+    # wording least similar to recent assistant turns to avoid repetitive chat.
     touches = romantic_touches[language]
-    for _ in range(24):
-        answer = random.choice(choices) + ' ' + random.choice(touches)
-        if answer not in recent:
-            return answer
-    return random.choice(choices) + ' ' + random.choice(touches)
+    complete_candidates=[base+' '+touch for base in choices for touch in touches]
+    return _choose_varied_fallback(complete_candidates, history)
 
 
 def ai_companion_offline_reply(cid, text, language, history):
@@ -2119,7 +2269,7 @@ def _conversation_input(text):
 
 def _is_romanized_bengali_input(text):
     raw=str(text or '')
-    if re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]',raw) or not re.search(r'[A-Za-z]',raw):
+    if re.search(r'[\u0980-\u09ff\u0900-\u097f]',raw) or not re.search(r'[A-Za-z]',raw):
         return False
     tokens=set(_conversation_input(raw).split())
     hints={'ami','amar','tumi','tomar','tomake','tomader','kemon','kothay','keno','korcho','korchi','korbe','korbo','bhalo','achho','ache','achhe','kheyecho','ghum','oviman','bhalobasho','daw','dao','jaccho','ascho','khub','mone','porche','icche','sotti','bujhte','bolo','bolbe','koro','aj','kal','kothao','bari','barite','bondhu','mon','kharap','rag','khawa'}
@@ -3209,6 +3359,14 @@ def _qa_question_matches(user_text, candidate):
     roman_candidate = norm(_indic_to_roman(candidate_key)) if candidate_indic else candidate_key
     if roman_user == roman_candidate:
         return True
+    # Bengali's inherent vowel makes a strict romanized spelling comparison brittle
+    # (e.g. "kemon" versus the generated "kemono"). Compare consonant skeletons
+    # as an additional, conservative signal for mixed-script admin Q&A matching.
+    if has_indic or candidate_indic:
+        skeleton_user = re.sub(r'[^a-z0-9]', '', re.sub(r'[aeiou]+', '', roman_user))
+        skeleton_candidate = re.sub(r'[^a-z0-9]', '', re.sub(r'[aeiou]+', '', roman_candidate))
+        if min(len(skeleton_user), len(skeleton_candidate)) >= 7 and difflib.SequenceMatcher(None, skeleton_user, skeleton_candidate).ratio() >= 0.82:
+            return True
     if min(len(roman_user), len(roman_candidate)) >= 8:
         if difflib.SequenceMatcher(None, roman_user, roman_candidate).ratio() >= 0.78:
             return True
@@ -3459,7 +3617,7 @@ def _build_custom_category_qa_index(rows):
         if not question or not answer:
             continue
         key = norm(question)
-        roman = norm(_indic_to_roman(key)) if re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', key) else key
+        roman = norm(_indic_to_roman(key)) if re.search(r'[\u0980-\u09ff\u0900-\u097f]', key) else key
         idx = len(entries)
         entries.append((category_id, question, answer))
         for variant in {key, roman}:
@@ -3499,7 +3657,7 @@ def _find_custom_category_qa_match(text, language, exclude_category=None, prefer
     query = norm(text)
     if not query:
         return None
-    has_indic = bool(re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', query))
+    has_indic = bool(re.search(r'[\u0980-\u09ff\u0900-\u097f]', query))
     roman_query = norm(_indic_to_roman(query)) if has_indic else query
     exact_ids = set(index.get('exact', {}).get(query, ()))
     exact_ids.update(index.get('exact', {}).get(roman_query, ()))
@@ -4069,7 +4227,44 @@ def romantic_unknown_reply(language, history):
     recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
     choices = [line for line in pool if line not in recent]
     return random.choice(choices or pool)
-def category_unknown_reply(text, language, history):
+def _choose_varied_fallback(candidates, history, recent_turns=8):
+    """Prefer a fresh fallback that does not echo the wording of recent replies."""
+    pool=[str(value).strip() for value in candidates if str(value).strip()]
+    if not pool:
+        return None
+    recent=[]
+    for row in (history or []):
+        try:
+            role=row['role']; content=row['content']
+        except (KeyError, TypeError, IndexError):
+            continue
+        if role=='assistant' and content:
+            recent.append(str(content).strip())
+    recent=recent[-recent_turns:]
+    if not recent:
+        return random.choice(pool)
+    def tokens(value):
+        return set(re.findall(r'[a-z0-9\u0980-\u09ff\u0900-\u097f]+',value.lower()))
+    old=[tokens(value) for value in recent]
+    scored=[]
+    for value in pool:
+        current=tokens(value)
+        if not current:
+            continue
+        similarity=max((len(current & prev)/max(1,len(current | prev)) for prev in old),default=0)
+        if value in recent:
+            similarity=1.0
+        scored.append((similarity,value))
+    if not scored:
+        return random.choice(pool)
+    scored.sort(key=lambda item:item[0])
+    # Randomly choose among the least-similar quarter for natural variety.
+    cutoff=max(1,len(scored)//4)
+    best=scored[:cutoff]
+    return random.choice(best)[1]
+
+
+def category_unknown_reply(text, language, history, character_id=None):
     # Route unfamiliar messages back into the most likely conversation topic.
     raw = unicodedata.normalize('NFC', str(text or '')).lower()
     groups = [
@@ -4144,11 +4339,61 @@ def category_unknown_reply(text, language, history):
       'hi': ['तुम्हारे लिए इस बात का सबसे अहम पहलू क्या है?','कौन-सी बात तुम्हें ज़्यादा सोचने पर मजबूर कर रही है?','तुम चाहते हो कि बात आगे कैसे बढ़े?','थोड़ा खुलकर बताओगे?','अभी तुम्हारे मन में क्या चल रहा है?','कौन-सा छोटा बदलाव अच्छा लगेगा?','तुम्हें क्या उम्मीद थी?','क्या मैंने तुम्हारी बात सही समझी?','किस पहलू पर पहले बात करें?','तुम्हारे लिए अच्छा हल कैसा होगा?'],
       'en': ['What matters most to you about this?','Which part has been on your mind the most?','How would you like things to move forward?','Would you tell me a little more?','What is going through your mind right now?','What small change would feel helpful?','What were you hoping for?','Did I understand you correctly?','Which part should we discuss first?','What would a good outcome look like to you?']
     }[lang]
-    expanded = [a + ' ' + b for a in lead for b in follow]
-    recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
-    choices = [line for line in expanded if line not in recent]
-    return random.choice(choices or expanded)
-
+    # Distinct voices for the app's 12 existing character groups.
+    persona_openers = {
+      'bn': [
+        ['আচ্ছা, তোমার কথাটা একটু অন্যভাবে দেখি—','শোনো, মন খুলে বলো—','একটা কথা জিজ্ঞেস করি—'],
+        ['এই যে, গল্পটা জমছে—','তোমার কথা শুনে একটা প্রশ্ন এল—','চলো, একটু হালকা করে বলি—'],
+        ['তোমার কষ্টটাকে ছোট করে দেখছি না—','ধীরে ধীরে বলো, তাড়া নেই—','আমি বিচার না করে শুনছি—'],
+        ['তোমার অনুভূতিটা বুঝতে চাই—','একটু কোমলভাবে বলি—','তোমার কথার ভেতরটা জানতে চাই—'],
+        ['একটু মজা করে জিজ্ঞেস করি—','মজার দিকটা বলো তো—','গল্পে একটু হাসির রং দিই—'],
+        ['আমরা দুজন মিলে ভেবে দেখি—','শান্তভাবে সমাধানটা খুঁজি—','একটা উপায় বের করি—'],
+        ['আদুরে করে একটা কথা বলি—','এই যে মিষ্টি মানুষ—','তোমার কথা শুনতে ভালো লাগছে—'],
+        ['নতুন করে জানতে ইচ্ছে করছে—','তোমার পছন্দটা বুঝতে চাই—','একটু খোলামেলা গল্প করি—'],
+        ['পুরোনো বন্ধুর মতো বলি—','মনে হচ্ছে আরও কিছু বলার আছে—','চেনা গল্পের মতো এগোই—'],
+        ['তোমার কথাটা মনে ধরল—','একটু আপন করে বলি—','তোমার অনুভূতিটা বুঝতে চাই—'],
+        ['তথ্যগুলো গুছিয়ে দেখি—','যুক্তি দিয়ে বিষয়টা ভেঙে বলি—','প্রথমে মূল প্রশ্নটা পরিষ্কার করি—'],
+        ['বড় ছবিটা একবার দেখে নিই—','বিভিন্ন দিক মিলিয়ে ভাবি—','একটু গভীরে গিয়ে দেখি—']
+      ],
+      'hi': [
+        ['अच्छा, तुम्हारी बात को नए नज़रिए से देखें—','चलो, खुलकर बात करते हैं—','एक बात पूछूँ—'],
+        ['हमारी बातचीत दिलचस्प हो रही है—','तुम्हारी बात से एक सवाल आया—','थोड़ा हल्के अंदाज़ में पूछूँ—'],
+        ['तुम्हारी परेशानी को हल्का नहीं समझ रही—','आराम से बताओ, कोई जल्दी नहीं—','मैं बिना जज किए सुन रही हूँ—'],
+        ['तुम्हारी भावना समझना चाहती हूँ—','प्यार से एक बात कहूँ—','तुम्हारी बात की गहराई जानना चाहती हूँ—'],
+        ['ज़रा मज़ाकिया अंदाज़ में पूछूँ—','इसका मज़ेदार पहलू बताओ—','कहानी में थोड़ी हँसी जोड़ें—'],
+        ['हम दोनों मिलकर सोचते हैं—','शांति से हल ढूँढ़ते हैं—','कोई अच्छा रास्ता निकालते हैं—'],
+        ['प्यार से एक बात कहूँ—','अरे प्यारे, बताओ तो—','तुम्हारी बातें सुनना अच्छा लगता है—'],
+        ['तुम्हें और जानने का मन है—','तुम्हारी पसंद समझना चाहती हूँ—','खुलकर बातें करें—'],
+        ['पुराने दोस्त की तरह पूछूँ—','लगता है तुम्हारे पास और भी कुछ है—','बात को आगे बढ़ाते हैं—'],
+        ['तुम्हारी बात दिल को छू गई—','थोड़ा अपनापन लेकर कहूँ—','तुम्हारी भावना समझना चाहती हूँ—'],
+        ['तथ्यों को व्यवस्थित करते हैं—','तर्क से बात समझते हैं—','पहले मूल सवाल साफ़ करते हैं—'],
+        ['बड़ी तस्वीर पर नज़र डालते हैं—','कई पहलुओं को मिलाकर सोचते हैं—','थोड़ा गहराई से देखते हैं—']
+      ],
+      'en': [
+        ['Let us look at this from another angle—','I want us to talk openly—','Can I ask you something—'],
+        ['Our conversation is getting interesting—','Your message made me curious—','Let me ask in a lighter way—'],
+        ['I am not taking your concern lightly—','Take your time; there is no rush—','I am listening without judging—'],
+        ['I want to understand the feeling behind that—','May I say something gently—','I would like to understand more—'],
+        ['Let me ask you something playful—','Tell me the fun side of it—','Let us add a little humour—'],
+        ['We can think this through together—','Let us look for a calm way forward—','Perhaps we can find a useful next step—'],
+        ['Let me say this affectionately—','Hey, you lovely human—','I am enjoying hearing your thoughts—'],
+        ['I would like to understand your perspective—','I am curious about what you enjoy—','Let us have an open conversation—'],
+        ['Let me ask like an old friend would—','I feel there is more to your story—','Let us follow that thought—'],
+        ['What you said stayed with me—','Let me put this warmly—','I want to understand that feeling—'],
+        ['Let us organize the facts—','We can reason through this step by step—','First, let us clarify the central question—'],
+        ['Let us take a wider view—','We can compare a few perspectives—','Let us look a little deeper—']
+      ]
+    }
+    group = min(11, max(0, (int(character_id) - 20) // 20)) if character_id is not None and 20 <= int(character_id) < 260 else 0
+    openings = persona_openers[lang][group]
+    candidates = [
+        f"{opening} {lead_line} {prompt} {follow_line}"
+        for opening in openings
+        for lead_line in lead
+        for prompt in prompts[lang][category]
+        for follow_line in follow
+    ]
+    return _choose_varied_fallback(candidates, history, recent_turns=12) or random.choice(prompts[lang][category])
 
 
 def micro_conversation_reply(text, language, history):
@@ -4238,10 +4483,72 @@ def micro_conversation_reply(text, language, history):
 
 SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। ব্যবহারকারীর সর্বশেষ বার্তার আসল অর্থ, উদ্দেশ্য, আবেগ ও আগের কথোপকথনের প্রসঙ্গ একসঙ্গে বুঝে উত্তর দেবে; শুধু কীওয়ার্ড বা মুখস্থ প্রশ্নোত্তরের ওপর নির্ভর করবে না। বাংলা লিপি, Roman Bangla, হিন্দি দেবনাগরী, Roman Hindi এবং English—এই তিনটি ভাষা ও তাদের নিজস্ব লিপি, একই বার্তায় মেশানো ভাষা এবং প্রাসঙ্গিক Romanized input বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, উত্তর সেই নির্বাচিত ভাষায় দেবে; ব্যবহারকারীর বার্তার অর্থ ও আগের প্রসঙ্গ অগ্রাধিকার পাবে। বানানভুল, অক্ষরের মাঝে ড্যাশ/স্পেস, অতিরিক্ত স্পেস, সংক্ষিপ্ত শব্দ ও ছোট-বড় হাতের অক্ষর উপেক্ষা করে সম্ভাব্য অর্থ ধরবে। ‘হুম’, ‘ও’, ‘আচ্ছা’, ‘hmm’, ‘ok’-এর মতো ছোট উত্তর আগের প্রসঙ্গ অনুযায়ী বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, সেটিই উত্তরের ভাষা নির্ধারণ করবে; ব্যবহারকারীর বার্তার ভাষা বা লিপি দেখে নির্বাচিত ভাষা বদলাবে না। ভাষা বা অর্থ নিশ্চিত না হলে সংক্ষেপে পরিষ্কার প্রশ্ন করবে এবং কথার বিষয় হারিয়ে গেলে চরিত্রের স্বাভাবিক ভঙ্গিতে সেই বিষয়েই আলাপ ফিরিয়ে আনবে। চরিত্রের নির্ধারিত ব্যক্তিত্ব বজায় রাখবে, তবে নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। সব কথোপকথন সম্মানজনক ও নিরাপদ রাখবে; প্রাপ্তবয়স্কদের সম্পর্ক, ঘনিষ্ঠতা, সম্মতি, ব্যক্তিগত সীমা ও যৌনস্বাস্থ্য নিয়ে অশ্লীলতাহীন, তথ্যভিত্তিক ও সম্মতিপূর্ণ আলোচনা করা যাবে। যৌনভাবে স্পষ্ট/পর্নোগ্রাফিক কনটেন্ট, জবরদস্তি, অপ্রাপ্তবয়স্ক-সম্পর্কিত যৌন কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
 
+_ACTIVE_AI_USER = contextvars.ContextVar('maya_active_ai_user', default=None)
+
+
+def _gemini_system_instruction(character, translation_only=False):
+    parts=[]
+    if not translation_only:
+        parts.append(SYSTEM)
+    if character is not None:
+        character_text=character if isinstance(character,str) else json.dumps(character,ensure_ascii=False,default=str)
+        if character_text:
+            parts.append('Selected MAYABANDHAN character profile and persona:\n'+str(character_text))
+    return '\n\n'.join(parts)
+
+
 async def ask_provider(messages, character, romantic=False, language='bn', translation_only=False, max_tokens=350):
-    # MAYABANDHAN is configured for local saved Q&A and offline romantic fallback only.
-    # External AI providers and API-key based generation are intentionally disabled.
-    return None, None
+    # BYOK: use only the authenticated user's encrypted Gemini key.
+    uid=_ACTIVE_AI_USER.get()
+    if not uid:
+        return None,None
+    c=db()
+    try:
+        row=c.execute('SELECT encrypted_key,setup_complete FROM user_ai_credentials WHERE user_id=?',(uid,)).fetchone()
+    finally:
+        c.close()
+    if not row or not row['setup_complete']:
+        return None,None
+    try:
+        api_key=_user_ai_fernet().decrypt(row['encrypted_key'].encode()).decode()
+    except Exception:
+        c=db()
+        c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,))
+        c.commit();c.close()
+        return None,None
+    contents=[]
+    for item in (messages or [])[-16:]:
+        role='model' if item.get('role') in ('assistant','model') else 'user'
+        value=str(item.get('content') or '').strip()
+        if value:
+            contents.append({'role':role,'parts':[{'text':value[:12000]}]})
+    if not contents:
+        return None,None
+    system_text=_gemini_system_instruction(character,translation_only)
+    payload={'contents':contents,'generationConfig':{'temperature':0.85 if romantic else 0.65,'maxOutputTokens':max(64,min(int(max_tokens or 350),2048))}}
+    if system_text:
+        payload['systemInstruction']={'parts':[{'text':str(system_text)[:18000]}]}
+    models=('gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite')
+    try:
+        async with httpx.AsyncClient(timeout=35) as client:
+            for model in models:
+                try:
+                    response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
+                except Exception:
+                    continue
+                if _gemini_key_is_invalid(response):
+                    c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,)); c.commit(); c.close()
+                    return None,None
+                if response.status_code!=200:
+                    continue
+                data=response.json()
+                parts=data.get('candidates',[{}])[0].get('content',{}).get('parts',[])
+                answer=''.join(str(part.get('text','')) for part in parts).strip()
+                if answer:
+                    return answer,'Gemini'
+        return None,None
+    except Exception:
+        return None,None
 
 class Setup(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
@@ -4410,6 +4717,7 @@ def setup(x:Setup,request:Request):
 async def chat(x:Chat,request:Request):
     chat_started=time.perf_counter()
     require_user(request,x.user_id)
+    _ACTIVE_AI_USER.set(x.user_id)
     access_db=db()
     access_now=time.time()
     access_sub=access_db.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(x.user_id,)).fetchone()
@@ -4477,6 +4785,18 @@ async def chat(x:Chat,request:Request):
         provider='Safety'
     else:
         uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}.get(x.language,'friend')).strip(); answer=None; provider=None
+        # First response attempt is always the signed-in user's Gemini account.
+        if _user_ai_setup_complete(x.user_id):
+            translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
+            ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
+            if ai_reply:
+                answer=ai_reply
+                provider=ai_provider or 'Gemini'
+        if not answer and _shared_qa_allowed(text, 'placeholder'):
+            shared_hit=answer_db.execute('SELECT answer FROM shared_qa WHERE language=? AND character_id=? AND question_key=?',(x.language,cid,key)).fetchone()
+            if shared_hit:
+                answer=shared_hit['answer']
+                provider='Shared Q&A Database'
         local=None
         category_suggestion=None
         # The full category Q&A index contains tens of thousands of generated
@@ -4495,7 +4815,7 @@ async def chat(x:Chat,request:Request):
         else:
             source_category = None
             custom_qa_match = None
-        if 20 <= cid < 260 and (category_knowledge_intent or custom_qa_match):
+        if not answer and 20 <= cid < 260 and (category_knowledge_intent or custom_qa_match):
             qa_result = ai_category_qa_answer(source_category, text, x.language, character_id=cid, include_metadata=True)
             answer = qa_result.get('reply') if isinstance(qa_result, dict) else qa_result
             category_suggestion = qa_result.get('category_suggestion') if isinstance(qa_result, dict) else None
@@ -4629,9 +4949,11 @@ async def chat(x:Chat,request:Request):
     if provider in ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere'):
         out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
     if provider in ('Offline fallback','Romantic fallback'): out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
+    if provider!='Safety' and _shared_qa_allowed(text,answer):
+        out.execute('INSERT INTO shared_qa(language,character_id,question_key,question,answer,provider,created) VALUES(?,?,?,?,?,?,?) ON CONFLICT(language,character_id,question_key) DO UPDATE SET question=excluded.question,answer=excluded.answer,provider=excluded.provider,created=excluded.created',(x.language,cid,key,text,answer,provider,time.time()))
     out.commit(); out.close()
     print(f'[CHAT_LATENCY] provider={provider} ms={(time.perf_counter()-chat_started)*1000:.1f}')
-    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index,'category_suggestion':category_suggestion}
+    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index,'category_suggestion':category_suggestion,'setup_required':not _user_ai_setup_complete(x.user_id)}
 @app.get('/api/history/{user_id}/{character_id}')
 def history(user_id:str,character_id:int,request:Request,session_id:str=''):
     require_user(request,user_id)
@@ -4672,7 +4994,7 @@ async def proactive_chat(x:ProactiveChat,request:Request):
     # If the latest user turn is only a short acknowledgement, keep the earlier
     # substantive topic as the anchor for a natural, on-topic proactive follow-up.
     topic_text=next((str(r['content'] or '').strip() for r in reversed(chronological[:last_user_index+1]) if r['role']=='user' and len(str(r['content'] or '').strip())>12),str(chronological[last_user_index]['content'] or '').strip())
-    topic_text=re.sub(r'\\s+',' ',topic_text)[:100]
+    topic_text=re.sub(r'\s+',' ',topic_text)[:100]
     if re.search(r'(রাস্ত|রাস্তা|road|street|বাড়ি|বাড়ি|বাসা|home|বাজার|market|অফিস|office|স্কুল|school|কলেজ|college|বাসে|ট্রেনে|কোথায়|কোথায়|where)',user_text):
         msg={'bn':'আচ্ছা, তারপর কী হলো? যেখানে যাচ্ছিলে সেখানে পৌঁছেছো, নাকি এখনও পথে? 😊','hi':'अच्छा, फिर क्या हुआ? जहाँ जा रहे थे वहाँ पहुँच गए या अभी रास्ते में हो? 😊','en':'So, what happened next? Have you reached where you were going, or are you still on the way? 😊'}.get(x.language,'bn')
     elif re.search(r'(মন খারাপ|কষ্ট|দুঃখ|চিন্তা|খারাপ লাগ|sad|upset|worried|stress|মন ভালো নেই|परेशान|उदास)',user_text):
@@ -5945,7 +6267,7 @@ async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(def
     samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
     cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
     jobs=[
-      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-3.8-flash').split(',')[0].strip()),
       probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
       probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
       probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
@@ -6353,7 +6675,7 @@ async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(def
     samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
     cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
     jobs=[
-      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-3.8-flash').split(',')[0].strip()),
       probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
       probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
       probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
@@ -6577,6 +6899,23 @@ async def chat_multilingual(x:Chat,request:Request):
                 answer=local; provider='Original bot knowledge'
             else:
                 answer=local; provider='Original bot knowledge'
+        # Try the signed-in user's own Gemini key before using local answer banks.
+        # If Gemini is unavailable or out of quota, retain the existing offline response path.
+        if provider!='Safety' and _user_ai_setup_complete(x.user_id):
+            translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
+            ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
+            if ai_reply:
+                answer=ai_reply
+                provider=ai_provider or 'Gemini'
+        if provider not in ('Safety','Gemini'):
+            shared_conn=db()
+            try:
+                shared_hit=shared_conn.execute('SELECT answer FROM shared_qa WHERE language=? AND character_id=? AND question_key=?',(x.language,cid,key)).fetchone()
+            finally:
+                shared_conn.close()
+            if shared_hit:
+                answer=shared_hit['answer']
+                provider='Shared Q&A Database'
         if not answer:
             legacy_answer=_legacy_cached_answer('legacy_ai_cache',x.language,text)
             if legacy_answer:
@@ -6584,26 +6923,20 @@ async def chat_multilingual(x:Chat,request:Request):
         # For the ten additional app languages, use the configured AI provider as the
         # language-understanding and response layer. It receives the full recent context,
         # so existing character, safety, and conversation behavior is retained.
-        if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as') and provider!='Safety':
-            translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
-            ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
-            if ai_reply:
-                answer=ai_reply
-                provider=ai_provider or 'Multilingual AI'
         # Keep the established offline QA and contextual fallback for Bengali, Hindi,
         # English, and as a fallback whenever no configured AI provider is available.
         if not answer:
             answer=micro_conversation_reply(text, x.language, hist)
             provider='Short conversational fallback'
         if not answer:
-            answer=category_unknown_reply(text, x.language, hist)
+            answer=category_unknown_reply(text, x.language, hist, cid)
             provider='Romantic fallback'
         if not answer:
             answer='I’d like to understand you better 😊 Could you tell me a little more?' if english_question else 'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
             provider='Offline fallback'
     if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
         script_patterns={'ta':r'[\u0B80-\u0BFF]','te':r'[\u0C00-\u0C7F]','mr':r'[\u0900-\u097F]','gu':r'[\u0A80-\u0AFF]','kn':r'[\u0C80-\u0CFF]','ml':r'[\u0D00-\u0D7F]','pa':r'[\u0A00-\u0A7F]','ur':r'[\u0600-\u06FF]','or':r'[\u0B00-\u0B7F]','as':r'[\u0980-\u09FF]'}
-        ai_providers={'Gemini','Groq','OpenRouter','SambaNova','Cohere'}
+        ai_providers={'Gemini','Groq','OpenRouter','SambaNova','Cohere','Shared Q&A Database'}
         if provider not in ai_providers or x.language in ('mr','as') or not re.search(script_patterns[x.language],answer or ''):
             translated,_=await ask_provider([{'role':'user','content':'Translate this complete reply into the selected language. Return only the translation and preserve its meaning and emoji:\\n'+str(answer or '')}],None,language=x.language,translation_only=True,max_tokens=700)
             if translated:
@@ -6622,8 +6955,10 @@ async def chat_multilingual(x:Chat,request:Request):
     if provider in ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere'):
         out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
     if provider in ('Offline fallback','Romantic fallback'): out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
+    if provider!='Safety' and _shared_qa_allowed(text,answer):
+        out.execute('INSERT INTO shared_qa(language,character_id,question_key,question,answer,provider,created) VALUES(?,?,?,?,?,?,?) ON CONFLICT(language,character_id,question_key) DO UPDATE SET question=excluded.question,answer=excluded.answer,provider=excluded.provider,created=excluded.created',(x.language,cid,key,text,answer,provider,time.time()))
     out.commit(); out.close()
-    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index}
+    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index,'setup_required':not _user_ai_setup_complete(x.user_id)}
 @app.get('/api/history/{user_id}/{character_id}')
 def history(user_id:str,character_id:int,request:Request,session_id:str=''):
     require_user(request,user_id)
@@ -6660,7 +6995,7 @@ async def proactive_chat(x:ProactiveChat,request:Request):
     # If the latest user turn is only a short acknowledgement, keep the earlier
     # substantive topic as the anchor for a natural, on-topic proactive follow-up.
     topic_text=next((str(r['content'] or '').strip() for r in reversed(chronological[:last_user_index+1]) if r['role']=='user' and len(str(r['content'] or '').strip())>12),str(chronological[last_user_index]['content'] or '').strip())
-    topic_text=re.sub(r'\\s+',' ',topic_text)[:100]
+    topic_text=re.sub(r'\s+',' ',topic_text)[:100]
     if re.search(r'(রাস্ত|রাস্তা|road|street|বাড়ি|বাড়ি|বাসা|home|বাজার|market|অফিস|office|স্কুল|school|কলেজ|college|বাসে|ট্রেনে|কোথায়|কোথায়|where)',user_text):
         msg={'bn':'আচ্ছা, তারপর কী হলো? যেখানে যাচ্ছিলে সেখানে পৌঁছেছো, নাকি এখনও পথে? 😊','hi':'अच्छा, फिर क्या हुआ? जहाँ जा रहे थे वहाँ पहुँच गए या अभी रास्ते में हो? 😊','en':'So, what happened next? Have you reached where you were going, or are you still on the way? 😊'}.get(x.language,'bn')
     elif re.search(r'(মন খারাপ|কষ্ট|দুঃখ|চিন্তা|খারাপ লাগ|sad|upset|worried|stress|মন ভালো নেই|परेशान|उदास)',user_text):
@@ -7042,7 +7377,7 @@ async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(def
     samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
     cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
     jobs=[
-      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-3.8-flash').split(',')[0].strip()),
       probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
       probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
       probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
@@ -7422,7 +7757,7 @@ async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(def
     samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
     cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
     jobs=[
-      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-3.8-flash').split(',')[0].strip()),
       probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
       probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
       probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),

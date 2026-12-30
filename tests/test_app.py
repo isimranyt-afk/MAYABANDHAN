@@ -206,9 +206,14 @@ def test_core_routes_are_registered_once():
 def test_disabled_external_ai_does_not_generate_or_share_personalized_replies(monkeypatch):
     import app.main as main
     calls = []
-    async def fake_provider(messages, character):
-        calls.append(1)
-        return f"personalized AI reply {len(calls)}", "Gemini"
+    original_provider = main.ask_provider
+    async def fake_provider(*args, **kwargs):
+        # Delegate to the real BYOK guard; without a stored key it must not
+        # make an outbound request or produce a personalized Gemini reply.
+        result = await original_provider(*args, **kwargs)
+        if result[0]:
+            calls.append(result)
+        return result
     monkeypatch.setattr(main, "qa_answer", lambda text, *args, **kwargs: None)
     monkeypatch.setattr(main, "profile_reply", lambda *args, **kwargs: None)
     monkeypatch.setattr(main, "ask_provider", fake_provider)
@@ -455,3 +460,79 @@ def test_redblack_lucky7_round_order_and_server_authoritative_results():
     score = c.execute("SELECT points FROM quiz_monthly_scores WHERE user_id=? AND month_key=?", (uid, month)).fetchone()["points"]
     c.close()
     assert score in (50, 150)
+
+
+def test_shared_qa_filter_rejects_personal_conversation():
+    import app.main as main
+    assert main._shared_qa_allowed("What is photosynthesis?", "Photosynthesis is how plants convert light into chemical energy.")
+    assert not main._shared_qa_allowed("What is my phone number?", "I do not know your number.")
+    assert not main._shared_qa_allowed("I feel lonely, can you help?", "You can talk to someone you trust.")
+
+
+def test_shared_qa_answer_is_available_to_another_user_after_gemini_fails(monkeypatch):
+    import app.main as main
+    question = "বাংলাদেশের রাজধানী কী?"
+    answer = "বাংলাদেশের রাজধানী ঢাকা।"
+    user_id = "ci_shared_qa_reader"
+    client.post("/api/setup", json={"user_id": user_id, "name": "Test", "character_id": 0})
+    conn = main.db()
+    conn.execute(
+        "INSERT INTO user_ai_credentials(user_id,encrypted_key,setup_complete,updated) VALUES(?,?,1,?) "
+        "ON CONFLICT(user_id) DO UPDATE SET encrypted_key=excluded.encrypted_key,setup_complete=1,updated=excluded.updated",
+        (user_id, "test-only-invalid-ciphertext", 1.0),
+    )
+    conn.execute(
+        "INSERT INTO shared_qa(language,character_id,question_key,question,answer,provider,created) VALUES(?,?,?,?,?,?,?) "
+        "ON CONFLICT(language,character_id,question_key) DO UPDATE SET answer=excluded.answer",
+        ("bn", 0, main.norm(question), question, answer, "Gemini", 1.0),
+    )
+    conn.commit()
+    conn.close()
+
+    async def gemini_unavailable(*args, **kwargs):
+        return None, None
+
+    monkeypatch.setattr(main, "ask_provider", gemini_unavailable)
+    response = client.post(
+        "/api/chat",
+        json={"user_id": user_id, "character_id": 0, "language": "bn", "text": question},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["reply"] == answer
+    assert response.json()["provider"] == "Shared Q&A Database"
+
+
+def test_gemini_question_and_answer_are_saved_to_shared_database(monkeypatch):
+    import app.main as main
+    question = "What is photosynthesis?"
+    answer = "Photosynthesis is the process by which plants convert light into chemical energy."
+    user_id = "ci_shared_qa_writer"
+    client.post("/api/setup", json={"user_id": user_id, "name": "Test", "character_id": 0})
+    conn = main.db()
+    conn.execute(
+        "INSERT INTO user_ai_credentials(user_id,encrypted_key,setup_complete,updated) VALUES(?,?,1,?) "
+        "ON CONFLICT(user_id) DO UPDATE SET encrypted_key=excluded.encrypted_key,setup_complete=1,updated=excluded.updated",
+        (user_id, "test-only-invalid-ciphertext", 1.0),
+    )
+    conn.commit()
+    conn.close()
+
+    async def gemini_reply(*args, **kwargs):
+        return answer, "Gemini"
+
+    monkeypatch.setattr(main, "ask_provider", gemini_reply)
+    response = client.post(
+        "/api/chat",
+        json={"user_id": user_id, "character_id": 0, "language": "en", "text": question},
+    )
+    assert response.status_code == 200, response.text
+    conn = main.db()
+    saved = conn.execute(
+        "SELECT question,answer,provider FROM shared_qa WHERE language=? AND character_id=? AND question_key=?",
+        ("en", 0, main.norm(question)),
+    ).fetchone()
+    conn.close()
+    assert saved is not None
+    assert saved["question"] == question
+    assert saved["answer"] == answer
+    assert saved["provider"] == "Gemini"
