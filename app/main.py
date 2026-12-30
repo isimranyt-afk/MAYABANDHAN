@@ -3336,6 +3336,14 @@ def _qa_question_matches(user_text, candidate):
     roman_candidate = norm(_indic_to_roman(candidate_key)) if candidate_indic else candidate_key
     if roman_user == roman_candidate:
         return True
+    # Bengali's inherent vowel makes a strict romanized spelling comparison brittle
+    # (e.g. "kemon" versus the generated "kemono"). Compare consonant skeletons
+    # as an additional, conservative signal for mixed-script admin Q&A matching.
+    if has_indic or candidate_indic:
+        skeleton_user = re.sub(r'[^a-z0-9]', '', re.sub(r'[aeiou]+', '', roman_user))
+        skeleton_candidate = re.sub(r'[^a-z0-9]', '', re.sub(r'[aeiou]+', '', roman_candidate))
+        if min(len(skeleton_user), len(skeleton_candidate)) >= 7 and difflib.SequenceMatcher(None, skeleton_user, skeleton_candidate).ratio() >= 0.82:
+            return True
     if min(len(roman_user), len(roman_candidate)) >= 8:
         if difflib.SequenceMatcher(None, roman_user, roman_candidate).ratio() >= 0.78:
             return True
