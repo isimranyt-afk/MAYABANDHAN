@@ -241,3 +241,36 @@ def test_gemini_validation_tries_all_models_before_failing(monkeypatch):
     assert valid is False
     assert 'Key কাজ করছে না' not in error
     assert attempted==['gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite']
+
+
+
+def test_shared_qa_is_global_but_isolated_by_language_and_character():
+    question_key='test-shared-global-'+uuid.uuid4().hex
+    question='What is photosynthesis?'
+    answer='Photosynthesis converts light energy into chemical energy.'
+    connection=main.db()
+    try:
+        # Simulate user A writing a safe answer to the shared table.
+        connection.execute(
+            'INSERT INTO shared_qa(language,character_id,question_key,question,answer,provider,created) VALUES(?,?,?,?,?,?,?)',
+            ('en',7,question_key,question,answer,'Gemini',time.time()),
+        )
+        connection.commit()
+        # User B has no user_id filter: the exact same language/character key is reusable.
+        from_other_user=connection.execute(
+            'SELECT answer FROM shared_qa WHERE language=? AND character_id=? AND question_key=?',
+            ('en',7,question_key),
+        ).fetchone()
+        assert from_other_user and from_other_user['answer']==answer
+        assert connection.execute(
+            'SELECT 1 FROM shared_qa WHERE language=? AND character_id=? AND question_key=?',
+            ('bn',7,question_key),
+        ).fetchone() is None
+        assert connection.execute(
+            'SELECT 1 FROM shared_qa WHERE language=? AND character_id=? AND question_key=?',
+            ('en',8,question_key),
+        ).fetchone() is None
+    finally:
+        connection.execute('DELETE FROM shared_qa WHERE question_key=?',(question_key,))
+        connection.commit()
+        connection.close()
