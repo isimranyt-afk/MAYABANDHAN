@@ -226,3 +226,22 @@
 @keyframes pot-dust{from{opacity:0;transform:translateX(-50%) scale(.2)}to{opacity:1;transform:translateX(-50%) scale(1.2)}}
 @media(max-width:420px){.pot-break-stage{min-height:405px}.pot-break-host{width:105px;height:165px;top:65px}.pot-break-pot{min-height:132px}.pot-break-intact{height:94px}}
 @media(prefers-reduced-motion:reduce){.pot-break-stage *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Full-body action stage used by every non-pot fair game. */
+.fair-actor-stage{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:224px;margin:12px 0 16px;padding:12px 12px 27px;overflow:hidden;border:1px solid #ffffff9c;border-radius:22px;background:linear-gradient(180deg,#d9f2ff 0%,#eaf2d6 66%,#b5c68c 67%,#8d754c 100%);box-shadow:inset 0 0 0 2px #ffffff45,0 8px 20px #243a2b18}
+.fair-actor-sky{position:absolute;inset:0 0 auto;height:64%;display:flex;justify-content:space-between;padding:8px 12px;font-size:30px;opacity:.72;pointer-events:none}
+.fair-actor-caption{position:absolute;z-index:2;top:7px;left:50%;transform:translateX(-50%);max-width:92%;padding:5px 12px;border-radius:20px;background:#fff9;color:#46344b;font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fair-actor-person{position:relative;z-index:3;flex:0 0 48%;width:48%;max-width:190px;height:178px;margin:28px 0 0;transform-origin:50% 85%;filter:drop-shadow(0 7px 5px #253b3d55)}
+.fair-actor-person svg{width:100%;height:100%;overflow:visible}
+.fair-actor-arm-right,.fair-actor-arm-left,.fair-actor-tool{transform-box:fill-box;transform-origin:80% 20%}
+.fair-actor-tool{stroke-linecap:round}
+.fair-actor-held{font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:2px}
+.fair-actor-name{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);width:max-content;max-width:100%;padding:3px 7px;border-radius:20px;background:#fff;color:#44324b;font-size:8px;font-weight:900;white-space:nowrap}
+.fair-actor-prop{position:relative;z-index:3;flex:0 0 38%;display:grid;place-items:center;min-height:105px;border:2px solid #ffffffb5;border-radius:20px;background:linear-gradient(145deg,#ffffffd9,#ffffff6b);font-size:clamp(42px,13vw,66px);text-shadow:0 7px 8px #352a2b32;box-shadow:0 9px 18px #3d3a2922}
+.fair-actor-action-text{position:absolute;z-index:4;left:8px;right:8px;bottom:5px;min-height:16px;text-align:center;color:#fff;font-size:10px;font-weight:900;text-shadow:0 2px 4px #30231b}
+.fair-actor-effect{position:absolute;z-index:6;right:22%;top:40%;font-size:32px;opacity:0;pointer-events:none}
+.fair-actor-performing .fair-actor-person{filter:drop-shadow(0 9px 8px #253b3d66)}
+.fair-actor-performing .fair-actor-prop{box-shadow:0 0 0 5px #fff5,0 0 25px #fff9}
+.fair-action-target{position:relative;z-index:2;outline:3px solid #f8df6c!important;outline-offset:2px;filter:drop-shadow(0 5px 7px #4c381f55)}
+@media(max-width:420px){.fair-actor-stage{min-height:205px;padding-left:7px;padding-right:7px}.fair-actor-person{height:160px;margin-top:30px}.fair-actor-prop{min-height:92px}.fair-actor-caption{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.fair-actor-stage *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
