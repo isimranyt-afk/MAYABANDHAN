@@ -479,11 +479,75 @@ async function animateFairGameAction(d,pick,lang){
   {transform:'rotate(0deg)'}
  ],{duration:2100,easing:'ease-in-out',fill:'both'});
  leftArm?.animate([{transform:'rotate(0deg)'},{transform:'rotate(18deg)',offset:.25},{transform:'rotate(-12deg)',offset:.62},{transform:'rotate(0deg)'}],{duration:1900,easing:'ease-in-out'});
- tool?.animate([{transform:'none'},{transform:'translate(-8px,-5px) rotate(-18deg)',offset:.22},{transform:a.toolPose,offset:.62},{transform:'translate(8px,-4px) rotate(12deg)',offset:.8},{transform:'none'}],{duration:2050,easing:'cubic-bezier(.2,.7,.2,1)',fill:'both'});
- prop?.animate([{transform:'scale(.82) rotate(-8deg)',opacity:.7},{transform:'scale(1.08) rotate(8deg)',opacity:1,offset:.4},{transform:'scale(1.28) rotate(-14deg)',opacity:1,offset:.68},{transform:'scale(1) rotate(0deg)',opacity:1}],{duration:1900,easing:'ease-out'});
+ const motionByGame={
+  fairnewcolor:'paint',fairnewhand:'magic',fairnewfruit:'toss',fairnewwhiteball:'kick',fairnewsmallbig:'measure',
+  fairnewdoor:'unlock',fairnewpond:'fish',fairnewnest:'nest',fairnewstop:'stop',fairnewsunrise:'sunrise',
+  fairnewmoon:'lantern',fairnewbird:'release',fairnewletter:'deliver',fairnewrooster:'feed',fairnewboat:'row',
+  fairnewrice:'sow',fairnewleaf:'blow',fairnewrain:'pour',fairnewclock:'wind',fairnewkey:'unlock',
+  fairnewshadow:'sweep',fairnewrhythm:'drum',fairnewmoonlady:'wave',fairnewflower:'water',fairnewdoll:'wrap',
+  fairnewshell:'search',fairnewcloud:'fan',fairnewpath:'point',fairnewpeak:'climb',fairnewcarpet:'fly'
+ };
+ const motion=motionByGame[gameKey]||'gesture';
+ const toolSequences={
+  paint:[{transform:'rotate(-48deg) translate(-10px,4px)'},{transform:'translateX(34px) rotate(28deg)',offset:.35},{transform:'translateX(-24px) rotate(-24deg)',offset:.7},{transform:'none'}],
+  magic:[{transform:'scale(.65) rotate(-70deg)'},{transform:'scale(1.55) rotate(110deg)',offset:.45},{transform:'scale(.8) rotate(260deg)',offset:.75},{transform:'none'}],
+  toss:[{transform:'translate(-18px,8px) rotate(-35deg)'},{transform:'translate(22px,-38px) rotate(45deg)',offset:.38},{transform:'translate(78px,-72px) rotate(170deg)',offset:.72},{transform:'translate(95px,-60px) rotate(220deg)'}],
+  kick:[{transform:'translate(-20px,8px) rotate(-20deg)'},{transform:'translate(8px,10px) rotate(10deg)',offset:.3},{transform:'translate(76px,-28px) rotate(250deg)',offset:.68},{transform:'translate(92px,-12px) rotate(360deg)'}],
+  measure:[{transform:'scaleX(.5) rotate(-8deg)'},{transform:'scaleX(1.7) rotate(0deg)',offset:.5},{transform:'scaleX(1.2) rotate(8deg)',offset:.78},{transform:'none'}],
+  unlock:[{transform:'translateX(-12px) rotate(-30deg)'},{transform:'translateX(16px) rotate(65deg)',offset:.45},{transform:'translateX(16px) rotate(150deg)',offset:.7},{transform:'none'}],
+  fish:[{transform:'translate(-18px,12px) rotate(-30deg)'},{transform:'translate(38px,28px) rotate(28deg)',offset:.42},{transform:'translate(62px,-30px) rotate(-18deg)',offset:.75},{transform:'none'}],
+  nest:[{transform:'translateY(12px) rotate(-15deg)'},{transform:'translate(22px,-42px) rotate(12deg)',offset:.5},{transform:'translate(34px,-28px) rotate(0deg)',offset:.76},{transform:'none'}],
+  stop:[{transform:'translateX(-25px) rotate(-10deg)'},{transform:'translateX(45px) rotate(8deg)',offset:.42},{transform:'translateX(45px) scale(.7)',offset:.58},{transform:'none'}],
+  sunrise:[{transform:'translateY(22px) scale(.8)'},{transform:'translateY(-45px) scale(1.3)',offset:.55},{transform:'translateY(-30px) scale(1.15)',offset:.8},{transform:'none'}],
+  lantern:[{transform:'translateY(15px) rotate(-12deg)'},{transform:'translate(18px,-45px) rotate(12deg)',offset:.55},{transform:'translate(22px,-32px) rotate(-5deg)',offset:.8},{transform:'none'}],
+  release:[{transform:'translate(-12px,4px) rotate(-25deg)'},{transform:'translate(22px,-32px) rotate(20deg)',offset:.4},{transform:'translate(75px,-70px) rotate(60deg)',offset:.75},{transform:'none'}],
+  deliver:[{transform:'translateX(-15px) rotate(-8deg)'},{transform:'translateX(28px) rotate(8deg)',offset:.48},{transform:'translate(55px,-10px) rotate(15deg)',offset:.75},{transform:'none'}],
+  feed:[{transform:'translateY(-12px) rotate(-25deg)'},{transform:'translate(20px,28px) rotate(35deg)',offset:.5},{transform:'translate(40px,22px) rotate(65deg)',offset:.75},{transform:'none'}],
+  row:[{transform:'rotate(-48deg) translateY(-10px)'},{transform:'rotate(55deg) translateY(12px)',offset:.35},{transform:'rotate(-48deg) translateY(-10px)',offset:.7},{transform:'none'}],
+  sow:[{transform:'translateY(-8px) rotate(-12deg)'},{transform:'translate(20px,38px) rotate(38deg)',offset:.55},{transform:'translate(32px,28px) rotate(15deg)',offset:.78},{transform:'none'}],
+  blow:[{transform:'translateX(-10px) rotate(-20deg)'},{transform:'translate(45px,-35px) rotate(80deg)',offset:.5},{transform:'translate(72px,-50px) rotate(150deg)',offset:.78},{transform:'none'}],
+  pour:[{transform:'rotate(-10deg)'},{transform:'translate(18px,20px) rotate(55deg)',offset:.48},{transform:'translate(30px,25px) rotate(72deg)',offset:.75},{transform:'none'}],
+  wind:[{transform:'rotate(-25deg)'},{transform:'rotate(120deg)',offset:.38},{transform:'rotate(260deg)',offset:.72},{transform:'none'}],
+  sweep:[{transform:'translateX(-20px) rotate(-25deg)'},{transform:'translateX(38px) rotate(30deg)',offset:.5},{transform:'translateX(65px) rotate(45deg)',offset:.78},{transform:'none'}],
+  drum:[{transform:'translateY(-15px) rotate(-30deg)'},{transform:'translate(12px,24px) rotate(45deg)',offset:.3},{transform:'translate(-12px,24px) rotate(-45deg)',offset:.58},{transform:'none'}],
+  wave:[{transform:'rotate(-30deg) translateY(10px)'},{transform:'rotate(55deg) translate(22px,-24px)',offset:.5},{transform:'rotate(-20deg) translate(42px,-38px)',offset:.78},{transform:'none'}],
+  water:[{transform:'translateY(-12px) rotate(-20deg)'},{transform:'translate(25px,25px) rotate(65deg)',offset:.5},{transform:'translate(42px,30px) rotate(82deg)',offset:.78},{transform:'none'}],
+  wrap:[{transform:'scale(.75) rotate(-20deg)'},{transform:'scale(1.2) rotate(30deg)',offset:.45},{transform:'scale(1.05) rotate(-8deg)',offset:.75},{transform:'none'}],
+  search:[{transform:'translateY(12px) rotate(-25deg)'},{transform:'translate(18px,34px) rotate(20deg)',offset:.48},{transform:'translate(32px,24px) scale(1.25)',offset:.78},{transform:'none'}],
+  fan:[{transform:'rotate(-35deg)'},{transform:'translateX(35px) rotate(30deg)',offset:.5},{transform:'translateX(60px) rotate(-25deg)',offset:.78},{transform:'none'}],
+  point:[{transform:'translateX(-10px) rotate(-10deg)'},{transform:'translateX(38px) rotate(15deg)',offset:.5},{transform:'translateX(58px) rotate(-8deg)',offset:.78},{transform:'none'}],
+  climb:[{transform:'translateY(14px) rotate(-20deg)'},{transform:'translate(20px,-28px) rotate(35deg)',offset:.45},{transform:'translate(38px,-50px) rotate(-18deg)',offset:.78},{transform:'none'}],
+  fly:[{transform:'translateY(12px) rotate(-15deg)'},{transform:'translate(20px,-45px) rotate(20deg)',offset:.45},{transform:'translate(58px,-58px) rotate(-10deg)',offset:.78},{transform:'none'}]
+ };
+ tool?.animate(toolSequences[motion]||[{transform:'none'},{transform:a.toolPose,offset:.5},{transform:'none'}],{duration:2050,easing:'cubic-bezier(.2,.7,.2,1)',fill:'both'});
+ const effectSequences={
+  paint:['scale(.5) rotate(-30deg)','scale(1.35) rotate(18deg)','scale(1) rotate(0deg)'],
+  toss:['translate(-18px,10px) scale(.7)','translate(52px,-35px) scale(1.25)','translate(70px,8px) scale(.8)'],
+  kick:['translate(-15px,8px) scale(.8)','translate(55px,-22px) scale(1.25)','translate(78px,12px) scale(.75)'],
+  unlock:['rotate(-45deg) scale(.7)','rotate(90deg) scale(1.3)','rotate(0deg) scale(1)'],
+  row:['translateX(-18px) rotate(-15deg)','translateX(30px) rotate(15deg)','translateX(0)'],
+  sow:['translateY(20px) scale(.7)','translateY(-12px) scale(1.2)','translateY(0)'],
+  pour:['rotate(-20deg) scale(.8)','rotate(35deg) scale(1.25)','rotate(0) scale(1)'],
+  drum:['scale(.75) rotate(-15deg)','scale(1.4) rotate(18deg)','scale(1) rotate(0)'],
+  climb:['translateY(20px) scale(.7)','translateY(-25px) scale(1.2)','translateY(0)'],
+  fly:['translateY(20px) rotate(-12deg)','translateY(-45px) rotate(12deg)','translateY(0) rotate(0)']
+ };
+ const fxFrames=effectSequences[motion]||['scale(.6) rotate(-12deg)','scale(1.35) rotate(14deg)','scale(1) rotate(0)'];
+ prop?.animate([{transform:fxFrames[0],opacity:.7},{transform:fxFrames[1],opacity:1,offset:.55},{transform:fxFrames[2],opacity:1}],{duration:1900,easing:'ease-out'});
  if(target){
   target.classList.add('fair-action-target');
-  target.animate([{transform:'scale(1)'},{transform:'scale(1.06) rotate(-3deg)',offset:.25},{transform:'scale(.9) rotate(4deg)',offset:.58},{transform:'scale(1.13) rotate(-3deg)',offset:.76},{transform:'scale(1)'}],{duration:2050,easing:'ease-in-out'});
+  const targetFrames={
+   paint:['scale(.85) rotate(-12deg)','scale(1.18) rotate(10deg)','scale(1)'],
+   toss:['translateY(0) rotate(0deg)','translate(18px,-18px) rotate(25deg)','translate(42px,28px) rotate(65deg)'],
+   kick:['translateX(0) rotate(0deg)','translate(26px,-12px) rotate(90deg)','translate(48px,18px) rotate(180deg)'],
+   unlock:['rotateY(0deg)','rotateY(75deg)','rotateY(0deg)'],
+   row:['translateX(-8px) rotate(-5deg)','translateX(8px) rotate(5deg)','translateX(0)'],
+   pour:['rotate(-8deg)','rotate(18deg)','rotate(0deg)'],
+   drum:['scale(1)','scale(1.12)','scale(.96)'],
+   climb:['translateY(0)','translateY(-16px)','translateY(0)'],
+   fly:['translateY(0) rotate(0deg)','translateY(-18px) rotate(5deg)','translateY(0) rotate(0deg)']
+  }[motion]||['scale(.9)','scale(1.12) rotate(5deg)','scale(1)'];
+  target.animate([{transform:targetFrames[0]},{transform:targetFrames[1],offset:.55},{transform:targetFrames[2]}],{duration:2050,easing:'ease-in-out'});
  }
  const fx=stage.querySelector('.fair-actor-effect')||stage.querySelector('.fair-human-scenery-icon');
  if(fx){fx.textContent=a.effect;fx.animate([{transform:'scale(.1) rotate(-35deg)',opacity:0},{transform:'scale(.75) rotate(10deg)',opacity:.8,offset:.3},{transform:'scale(1.4) rotate(18deg)',opacity:1,offset:.65},{transform:'scale(.9) rotate(0)',opacity:0}],{duration:1850,easing:'ease-out'});}
