@@ -287,7 +287,7 @@ function previousUserStory(){if(userStoryIndex>0){userStoryIndex--;renderUserSto
 async function deleteCurrentUserStory(){if(userStoryOwner?.id!==uid||!userStoryItems[userStoryIndex])return;const item=userStoryItems[userStoryIndex];if(!confirm(language==='bn'?'এই স্ট্যাটাসটি মুছে ফেলবে?':language==='hi'?'क्या यह स्टेटस हटाना है?':'Delete this story?'))return;try{await api('/api/live/status/item/'+item.id,{method:'DELETE'});userStoryItems.splice(userStoryIndex,1);if(!userStoryItems.length)closeUserStories();else{userStoryIndex=Math.min(userStoryIndex,userStoryItems.length-1);renderUserStory()}await refreshMyStories();refreshLiveUsers()}catch(e){toast(e.message)}}
 function closeUserStories(){clearUserStoryPlayback();clearTimeout(userStoryTapTimer);userStoryTapTimer=null;userStoryLastTap=0;if(userStoryViewer)userStoryViewer.classList.add('hidden');userStoryItems=[];userStoryOwner=null;userStoryIndex=0}
 function liveAvatarFor(id,selected){if(id==='maya_official_love_everything')return '/static/maya-logo.webp';if(selected&&USER_AVATARS.includes(selected))return selected;const saved=window.mayaUserAvatarMap?.[String(id)];if(saved&&USER_AVATARS.includes(saved))return saved;let hash=0;for(const ch of String(id))hash=(hash*31+ch.charCodeAt(0))>>>0;return USER_AVATARS[hash%USER_AVATARS.length]||'👤'}
-function setPublicProfileAvatar(node,user,{official=false}={}){if(!node)return;node.replaceChildren();node.classList.add('maya-public-avatar-host');const addImage=(src,alt)=>{const img=document.createElement('img');img.className='maya-public-avatar-image';img.src=src;img.alt=alt;img.loading='lazy';img.decoding='async';img.onerror=()=>{img.remove();if(!official)node.appendChild(document.createTextNode(liveAvatarFor(user?.id||'',user?.avatar)))};node.appendChild(img)};if(official){addImage('/static/maya-logo.webp','MAYABANDHAN');return}const fallback=liveAvatarFor(user?.id||'',user?.avatar);if(user?.avatar_url)addImage(user.avatar_url,user?.name||'Profile');else node.appendChild(document.createTextNode(fallback))}
+function setPublicProfileAvatar(node,user,{official=false}={}){if(!node)return;node.replaceChildren();node.classList.add('maya-public-avatar-host');if(official){const img=document.createElement('img');img.className='maya-public-avatar-image';img.src='/static/maya-logo.webp';img.alt='MAYABANDHAN';img.decoding='async';node.appendChild(img);return}node.appendChild(document.createTextNode(liveAvatarFor(user?.id||'',user?.avatar)));}
 async function refreshLiveUsers(){
  const box=$('#liveUsersList');if(!box||$('#liveUsersModal').classList.contains('hidden')||!$('#liveChatPane').classList.contains('hidden')||liveUsersFetchBusy)return;
  liveUsersFetchBusy=true;
@@ -860,12 +860,13 @@ async function init(){
   window.mountMayaAICompanions?.();
  }catch(e){toast('Server connection error: '+e.message)}
 }
-const USER_AVATARS=['🦊','🐼','🐯','🦁','🐸','🐵','🐨','🐻','🐰','🐱','🐶','🐺','🦄','🐙','🦋','🐬','🐧','🦉','🐝','🐢','🐳','🦚','🐥','🐹','🐮','🐷','🐲','🌻','🌸','🌈','⭐','💜','💙','💚','🧡','❤️','🌙','🍀','🍓','🍒','🍉','🍇','⚡','🔥','🎧','🎨','🚀','👑'];
+const USER_AVATAR_GROUPS=[{id:'boy',label:{bn:'ছেলে',hi:'लड़के',en:'Boys'},items:["👨🏻","👨🏼","👨🏽","👨🏾","👨🏿","👨🏻‍🦱","👨🏼‍🦰","👨🏽‍🦳","👨🏾‍🦲","👨🏻‍🎓","👨🏼‍💻","👨🏽‍🚀","👨🏾‍🎤","👨🏿‍🍳","👨🏻‍🏫","👨🏼‍⚕️","👨🏽‍🎨","👨🏾‍✈️","👨🏻‍💼","👨🏽‍🔧"]},{id:'girl',label:{bn:'মেয়ে',hi:'लड़कियाँ',en:'Girls'},items:["👩🏻","👩🏼","👩🏽","👩🏾","👩🏿","👩🏻‍🦱","👩🏼‍🦰","👩🏽‍🦳","👩🏾‍🦲","👩🏻‍🎓","👩🏼‍💻","👩🏽‍🚀","👩🏾‍🎤","👩🏿‍🍳","👩🏻‍🏫","👩🏼‍⚕️","👩🏽‍🎨","👩🏾‍✈️","👩🏻‍💼","👩🏽‍🔧"]},{id:'sticker',label:{bn:'স্টিকার',hi:'स्टिकर',en:'Stickers'},items:["🦊","🐼","🐯","🦁","🐸","🐵","🐨","🐻","🐰","🐱","🐶","🐺","🦄","🐙","🦋","🐬","🐧","🦉","🐝","🐢","🐳","🦚","🐥","🐹","🐮","🐷","🐲","🌻","🌸","🌈","⭐","💜","💙","💚","🧡","❤️","🌙","🍀","🍓","🍒","🍉","🍇","⚡","🔥","🎧","🎨","🚀","👑"]}];
+const USER_AVATARS=USER_AVATAR_GROUPS.flatMap(group=>group.items);
 window.mayaUserAvatarMap=window.mayaUserAvatarMap||{};
 let mayaAvatarMapFetchedAt=0,mayaAvatarMapFetchPromise=null;async function refreshMayaUserAvatars(force=false){const now=Date.now();if(!force&&window.mayaUserAvatarMap&&now-mayaAvatarMapFetchedAt<20000)return window.mayaUserAvatarMap;if(mayaAvatarMapFetchPromise)return mayaAvatarMapFetchPromise;mayaAvatarMapFetchPromise=(async()=>{try{const data=await api('/api/user-avatars');window.mayaUserAvatarMap=data.avatars||{};mayaAvatarMapFetchedAt=Date.now();const local=uid?localStorage.getItem('maya_profile_avatar_'+uid):'';if(uid&&local&&USER_AVATARS.includes(local)&&!window.mayaUserAvatarMap[uid]){await api('/api/profile/'+encodeURIComponent(uid)+'/avatar-choice',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({avatar:local})});window.mayaUserAvatarMap[uid]=local}if(uid&&window.mayaUserAvatarMap[uid])localStorage.setItem('maya_profile_avatar_'+uid,window.mayaUserAvatarMap[uid]);return window.mayaUserAvatarMap}catch(e){return window.mayaUserAvatarMap}finally{mayaAvatarMapFetchPromise=null}})();return mayaAvatarMapFetchPromise}
 function avatarStorageKey(){return 'maya_profile_avatar_'+uid}
 function avatarForUser(){let chosen=window.mayaUserAvatarMap?.[uid]||localStorage.getItem(avatarStorageKey());if(!chosen){let hash=0;for(const ch of String(uid))hash=(hash*31+ch.charCodeAt(0))>>>0;chosen=USER_AVATARS[hash%USER_AVATARS.length]}return USER_AVATARS.includes(chosen)?chosen:USER_AVATARS[0]}
-function renderUserAvatar(){const chosen=avatarForUser();const profile=window.mayaOwnReferralIdentity||{};['#userProfileAvatar','#userProfilePhotoPreview'].forEach(sel=>{const node=$(sel);if(node){setPublicProfileAvatar(node,{...profile,id:uid,avatar_url:profile.avatar_url||''});appendReferralAvatarBadge(node,profile)}})}
+function renderUserAvatar(){const chosen=avatarForUser();const profile=window.mayaOwnReferralIdentity||{};['#userProfileAvatar','#userProfilePhotoPreview'].forEach(sel=>{const node=$(sel);if(node){setPublicProfileAvatar(node,{...profile,id:uid,avatar:chosen,avatar_url:''});appendReferralAvatarBadge(node,profile)}})}
 
 async function copyUserProfileValue(value,label){
  const textValue=String(value||'').trim();
@@ -1706,91 +1707,31 @@ function confirmPermanentDelete(){
 }
 async function performPermanentAccountDeletion(button){if(!uid||!(await confirmPermanentDelete()))return;if(button)button.disabled=true;try{await api('/api/account/'+encodeURIComponent(uid),{method:'DELETE'});try{await api('/api/auth/logout',{method:'POST'})}catch(e){}['maya_uid','maya_remember_token','maya_recovery_device_token','maya_name','maya_login_records'].forEach(k=>localStorage.removeItem(k));localStorage.removeItem('maya_profile_avatar_'+uid);sessionStorage.clear();location.reload()}catch(e){if(button)button.disabled=false;toast(e.message||'Could not delete account')}}
 $('#cancelAccount')?.addEventListener('click',()=>performPermanentAccountDeletion($('#cancelAccount')));
-$('#deleteAccount')?.addEventListener('click',()=>performPermanentAccountDeletion($('#deleteAccount')));async function profilePhotoDataUrl(file){
- let source=null,objectUrl='';
- try{
-  if(typeof createImageBitmap==='function')source=await createImageBitmap(file);
- }catch(e){}
- if(!source){
-  objectUrl=URL.createObjectURL(file);
-  const img=new Image();img.src=objectUrl;
-  if(img.decode)await img.decode();else await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject});
-  source=img;
- }
- const baseW=source.width||source.naturalWidth||0,baseH=source.height||source.naturalHeight||0;
- if(!baseW||!baseH)throw new Error(language==='bn'?'ছবিটি পড়া যায়নি':language==='hi'?'तस्वीर पढ़ी नहीं जा सकी':'Could not read the image');
- const maxEdge=Math.min(1440,Math.max(baseW,baseH));
- const scale0=Math.min(1,1440/maxEdge);
- let blob=null;
- for(let attempt=0;attempt<9;attempt++){
-  const scale=scale0*[1,.92,.84,.76,.68,.60,.54,.48,.42][attempt];
-  const canvas=document.createElement('canvas');
-  canvas.width=Math.max(1,Math.round(baseW*scale));canvas.height=Math.max(1,Math.round(baseH*scale));
-  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('Image processing is unavailable');
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0,canvas.width,canvas.height);
-  const quality=[.88,.84,.80,.76,.72,.68,.64,.60,.56][attempt];
-  blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
-  if(blob&&blob.size<=2450000)break;
- }
- if(source.close)source.close();if(objectUrl)URL.revokeObjectURL(objectUrl);
- if(!blob||blob.size>2450000)throw new Error(language==='bn'?'ছবির সাইজ কমানো যায়নি। অন্য ছবি দিন।':language==='hi'?'तस्वीर का आकार कम नहीं हुआ। दूसरी तस्वीर चुनें।':'Could not compress this photo. Please choose another.');
- return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Could not prepare the photo'));reader.readAsDataURL(blob)});
-}
-function showAvatarChoices(){
+$('#deleteAccount')?.addEventListener('click',()=>performPermanentAccountDeletion($('#deleteAccount')));function showAvatarChoices(){
  const box=$('#userAvatarChoices'),panel=$('.user-profile-panel'),toggle=$('#userAvatarEdit'),modal=$('#userProfileModal');
  if(!box||!panel||!toggle)return;
  box.replaceChildren();
- const upload=document.createElement('section');upload.className='user-photo-upload';
- const heading=document.createElement('b');heading.className='user-photo-upload-title';heading.textContent=language==='bn'?'নিজের প্রোফাইল ছবি দিন':language==='hi'?'अपनी प्रोफ़ाइल फ़ोटो लगाएँ':'Upload your profile photo';
- const hint=document.createElement('small');hint.className='user-photo-upload-hint';hint.textContent=language==='bn'?'ক্যামেরা, গ্যালারি অথবা ফাইলস থেকে ছবি বেছে নিন':language==='hi'?'कैमरा, गैलरी या फ़ाइलों से तस्वीर चुनें':'Choose a photo from Camera, Gallery or Files';
- const pickers=document.createElement('div');pickers.className='user-photo-pickers';
- let selectedPhoto=null,previewUrl='';
- const preview=document.createElement('div');preview.className='user-photo-preview hidden';
- const previewImage=document.createElement('img');previewImage.alt='Selected profile photo';
- const fileName=document.createElement('small');fileName.className='user-photo-file-name';
- const uploadButton=document.createElement('button');uploadButton.type='button';uploadButton.className='user-photo-upload-confirm';uploadButton.textContent=language==='bn'?'ছবি আপলোড করুন':language==='hi'?'फ़ोटो अपलोड करें':'Upload Photo';
- const status=document.createElement('p');status.className='user-photo-upload-status';status.setAttribute('role','status');
- preview.append(previewImage,fileName,uploadButton,status);
- const labels=[['profilePhotoCamera','📷',language==='bn'?'ক্যামেরা':language==='hi'?'कैमरा':'Camera','environment'],['profilePhotoGallery','🖼️',language==='bn'?'গ্যালারি':language==='hi'?'गैलरी':'Gallery',''],['profilePhotoFiles','📁',language==='bn'?'ফাইলস':language==='hi'?'फ़ाइलें':'Files','']];
- labels.forEach(([id,icon,label,capture])=>{
-  const button=document.createElement('label');button.className='user-photo-pick-btn';button.append(document.createTextNode(icon+' '+label));
-  const input=document.createElement('input');input.type='file';input.id=id;input.accept=id==='profilePhotoFiles'?'*/*':'image/*';if(capture)input.setAttribute('capture',capture);
-  input.addEventListener('change',()=>{
-   const file=input.files?.[0];if(!file)return;
-   if(!file.type.startsWith('image/')){status.textContent=language==='bn'?'শুধু ছবির ফাইল বেছে নিন':language==='hi'?'केवल तस्वीर चुनें':'Please choose an image file';preview.classList.remove('hidden');return}
-   if(file.size>20*1024*1024){status.textContent=language==='bn'?'২০ MB-এর মধ্যে ছবি বেছে নিন':language==='hi'?'20 MB से छोटी तस्वीर चुनें':'Choose a photo under 20 MB';preview.classList.remove('hidden');return}
-   selectedPhoto=file;status.textContent='';fileName.textContent=file.name+' · '+(file.size/1024/1024).toFixed(2)+' MB';
-   if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(file);previewImage.src=previewUrl;preview.classList.remove('hidden');
-   labels.forEach(([otherId])=>{const other=$('#'+otherId);if(other&&other!==input)other.value=''});
+ const tabs=document.createElement('div');tabs.className='user-avatar-tabs';tabs.setAttribute('role','tablist');
+ const grid=document.createElement('div');grid.className='user-avatar-grid';
+ const current=avatarForUser();
+ let activeGroup=USER_AVATAR_GROUPS.find(g=>g.items.includes(current))?.id||'boy';
+ const renderGroup=()=>{
+  tabs.replaceChildren();grid.replaceChildren();
+  USER_AVATAR_GROUPS.forEach(group=>{
+   const tab=document.createElement('button');tab.type='button';tab.className='user-avatar-tab'+(group.id===activeGroup?' active':'');tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(group.id===activeGroup));tab.textContent=group.label[language]||group.label.en;tab.onclick=()=>{activeGroup=group.id;renderGroup()};tabs.appendChild(tab);
   });
-  button.appendChild(input);pickers.appendChild(button);
- });
- upload.append(heading,hint,pickers,preview);box.appendChild(upload);
- USER_AVATARS.forEach(emoji=>{
-  const btn=document.createElement('button');btn.type='button';btn.className='user-avatar-choice';btn.textContent=emoji;btn.setAttribute('aria-label','Choose '+emoji);
-  btn.onclick=async()=>{btn.disabled=true;try{await api('/api/profile/'+encodeURIComponent(uid)+'/avatar-choice',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({avatar:emoji})});localStorage.setItem(avatarStorageKey(),emoji);window.mayaUserAvatarMap=window.mayaUserAvatarMap||{};window.mayaUserAvatarMap[uid]=emoji;renderUserAvatar();if(userStoryOwner?.id===uid&&userStoryViewer&&!userStoryViewer.classList.contains('hidden'))renderUserStory();if(window.liveCachedUsers)renderLiveUsers(window.liveCachedUsers);closeAvatarChoices();toast(language==='bn'?'অ্যাভাটার বদলানো হয়েছে':language==='hi'?'अवतार बदल दिया गया':'Avatar updated')}catch(e){toast(e.message||'Avatar could not be updated')}finally{btn.disabled=false}};
-  box.appendChild(btn);
- });
- uploadButton.onclick=async()=>{
-  if(!selectedPhoto)return;
-  uploadButton.disabled=true;uploadButton.textContent=language==='bn'?'একটু অপেক্ষা করুন… আপলোড হচ্ছে':language==='hi'?'कृपया प्रतीक्षा करें… अपलोड हो रहा है':'Please wait… Uploading';status.textContent='';
-  try{
-   const dataUrl=await profilePhotoDataUrl(selectedPhoto);
-   const result=await api('/api/profile/'+encodeURIComponent(uid)+'/avatar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data_url:dataUrl})});
-   const avatarUrl=result.avatar_url||'';
-   window.mayaOwnReferralIdentity={...(window.mayaOwnReferralIdentity||{}),id:uid,avatar_url:avatarUrl};
-   renderUserAvatar();
-   if(userStoryOwner?.id===uid&&userStoryViewer&&!userStoryViewer.classList.contains('hidden')){userStoryOwner.avatar_url=avatarUrl;renderUserStory()}
-   if(window.mayaLiveCall?.user?.id===uid){window.mayaLiveCall.user.avatar_url=avatarUrl;window.mayaCallUpdateUI?.()}
-   window.dispatchEvent(new CustomEvent('maya:profile-avatar-updated',{detail:{user_id:uid,avatar_url:avatarUrl}}));
-   if(previewUrl)URL.revokeObjectURL(previewUrl);
-   closeAvatarChoices();
-   toast(language==='bn'?'প্রোফাইল ছবি আপলোড হয়েছে':language==='hi'?'प्रोफ़ाइल फ़ोटो अपलोड हो गई':'Profile photo uploaded');
-  }catch(e){status.textContent=e.message|| (language==='bn'?'ছবি আপলোড করা যায়নি':language==='hi'?'फ़ोटो अपलोड नहीं हुई':'Photo upload failed')}
-  finally{uploadButton.disabled=false;uploadButton.textContent=language==='bn'?'ছবি আপলোড করুন':language==='hi'?'फ़ोटो अपलोड करें':'Upload Photo'}
+  const group=USER_AVATAR_GROUPS.find(g=>g.id===activeGroup)||USER_AVATAR_GROUPS[0];
+  group.items.forEach(emoji=>{
+   const btn=document.createElement('button');btn.type='button';btn.className='user-avatar-choice'+(emoji===current?' selected':'');btn.textContent=emoji;btn.setAttribute('aria-label',(language==='bn'?'অ্যাভাটার বেছে নিন ':language==='hi'?'अवतार चुनें ':'Choose avatar ')+emoji);btn.setAttribute('aria-pressed',String(emoji===current));
+   btn.onclick=async()=>{btn.disabled=true;try{await api('/api/profile/'+encodeURIComponent(uid)+'/avatar-choice',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({avatar:emoji})});localStorage.setItem(avatarStorageKey(),emoji);window.mayaUserAvatarMap=window.mayaUserAvatarMap||{};window.mayaUserAvatarMap[uid]=emoji;mayaAvatarMapFetchedAt=Date.now();renderUserAvatar();if(userStoryOwner?.id===uid&&userStoryViewer&&!userStoryViewer.classList.contains('hidden'))renderUserStory();if(window.liveCachedUsers)renderLiveUsers(window.liveCachedUsers);window.dispatchEvent(new CustomEvent('maya:profile-avatar-updated',{detail:{user_id:uid,avatar:emoji}}));closeAvatarChoices();toast(language==='bn'?'অ্যাভাটার বদলানো হয়েছে':language==='hi'?'अवतार बदल दिया गया':'Avatar updated')}catch(e){toast(e.message||'Avatar could not be updated')}finally{btn.disabled=false}};
+   grid.appendChild(btn);
+  });
  };
+ const heading=document.createElement('div');heading.className='user-avatar-picker-heading';heading.textContent=language==='bn'?'তোমার পছন্দের অ্যাভাটার বেছে নাও':language==='hi'?'अपना पसंदीदा अवतार चुनें':'Choose your favourite avatar';
+ box.append(heading,tabs,grid);renderGroup();
  modal?.classList.add('avatar-open');panel.classList.add('avatar-mode');box.classList.remove('hidden');toggle.textContent='×';toggle.setAttribute('aria-label',language==='bn'?'প্রোফাইলে ফিরে যান':language==='hi'?'प्रोफ़ाइल पर वापस जाएँ':'Back to profile');
-}function closeAvatarChoices(){const panel=$('.user-profile-panel'),box=$('#userAvatarChoices'),toggle=$('#userAvatarEdit');panel?.classList.remove('avatar-mode');$('#userProfileModal')?.classList.remove('avatar-open');box?.classList.add('hidden');if(toggle){toggle.textContent='✎';toggle.setAttribute('aria-label',(authLocales[language]||authLocales.bn).changeAvatar||'Change avatar')}}
+}
+function closeAvatarChoices(){const panel=$('.user-profile-panel'),box=$('#userAvatarChoices'),toggle=$('#userAvatarEdit');panel?.classList.remove('avatar-mode');$('#userProfileModal')?.classList.remove('avatar-open');box?.classList.add('hidden');if(toggle){toggle.textContent='✎';toggle.setAttribute('aria-label',(authLocales[language]||authLocales.bn).changeAvatar||'Change avatar')}}
 function openUserProfile(){$('#userProfileModal').classList.remove('hidden');$('#userAvatarChoices').classList.add('hidden');loadUserProfile();refreshMyStories();clearInterval(window.mayaOwnQuizBadgeRefreshTimer);window.mayaOwnQuizBadgeRefreshTimer=setInterval(()=>{if($('#userProfileModal').classList.contains('hidden')){clearInterval(window.mayaOwnQuizBadgeRefreshTimer);return}loadUserProfile().catch(()=>{})},30000)}
 $('#userAboutEdit').onclick=()=>{$('#userProfileModal').classList.add('about-edit-open');$('#userAboutInput').classList.remove('hidden');$('#userAboutSave').classList.remove('hidden');$('#userAboutText').classList.add('hidden');$('#userAboutInput').focus()};
 $('#userAboutSave').onclick=async()=>{const about=$('#userAboutInput').value.trim();try{await api('/api/profile/'+encodeURIComponent(uid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:displayName,about})});$('#userAboutText').textContent=about||window.mayaProfileEmptyAbout||'No About information yet.';$('#userAboutText').classList.remove('hidden');$('#userAboutInput').classList.add('hidden');$('#userAboutSave').classList.add('hidden');$('#userProfileModal').classList.remove('about-edit-open');toast(language==='bn'?'About আপডেট হয়েছে':language==='hi'?'About अपडेट हो गया':'About updated')}catch(e){toast(e.message)}};
