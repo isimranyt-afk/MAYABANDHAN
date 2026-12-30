@@ -45,7 +45,8 @@ function closeOverlay(){clearInterval(interval);window.mayaArcade?.stop?.();ensu
 async function exit(){if(!active||settled||String(gameKey).startsWith('fair')){closeOverlay();return}if($('#mayaGameExitConfirm'))return;const box=document.createElement('div');box.id='mayaGameExitConfirm';box.className='maya-game-confirm-backdrop';box.innerHTML='<div class="maya-game-confirm" role="dialog" aria-modal="true" aria-labelledby="mayaGameConfirmTitle"><strong id="mayaGameConfirmTitle">গেম থেকে বের হবেন?</strong><p>এখন গেম থেকে বেরিয়ে গেলে আপনার ৫০ MAYA ELITE পয়েন্ট কেটে নেওয়া হবে।</p><div><button type="button" id="mayaGameCancelExit">বাতিল</button><button type="button" id="mayaGameOkayExit">OK</button></div></div>';ensure().append(box);$('#mayaGameCancelExit').onclick=()=>box.remove();$('#mayaGameOkayExit').onclick=async()=>{if(!active||settled){box.remove();return}$('#mayaGameOkayExit').disabled=true;await finish('abandon');closeOverlay();const n=$('#quizGameNotice');if(n)n.textContent='Game abandoned · −50 MAYA ELITE points'};$('#mayaGameCancelExit').focus()}
 function renderGame(){
  // Route all three-choice fair games through the shared fair-game renderer.
- if(window.mayaArcade?.has(gameKey)){const lang=['bn','hi','en'].includes(localStorage.getItem('maya_language'))?localStorage.getItem('maya_language'):'bn';window.mayaArcade.start(gameKey,lang,finish);return;}\n if(QUICK_GAME_DEFS[gameKey]){fairMiniGame();return;}
+ if(window.mayaArcade?.has(gameKey)){const lang=['bn','hi','en'].includes(localStorage.getItem('maya_language'))?localStorage.getItem('maya_language'):'bn';window.mayaArcade.start(gameKey,lang,finish);return;}
+ if(QUICK_GAME_DEFS[gameKey]){fairMiniGame();return;}
  const renderers={ludo,solguti,chess,snakes,carrom,redblack,ringtoss,
   fairwheel:fairMiniGame,fairpaan:fairMiniGame,faircups:fairMiniGame,fairbox:fairMiniGame,
   fairdice:fairMiniGame,fairlucky7:fairMiniGame,fairring:fairMiniGame,fairbamboo:fairMiniGame,
