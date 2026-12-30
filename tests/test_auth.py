@@ -22,6 +22,7 @@ def _mark_ai_setup_complete(user_id):
     lambda token: f"+9198{token[:8]}",
 ])
 def test_register_login_session_and_logout(identifier,monkeypatch):
+    monkeypatch.delenv('MAYA_TEST_MODE',raising=False)
     monkeypatch.setenv('AUTH_SECRET','ci-auth-secret-value-at-least-32-bytes-long')
     token=uuid.uuid4().hex[:8]
     identity=identifier(token) if "@" in identifier(token) else f"+9198{int(token,16):08d}"
@@ -150,6 +151,7 @@ def test_shared_qa_filter_keeps_general_questions_and_rejects_personal_data():
 
 
 def test_guest_account_requires_ai_setup(monkeypatch):
+    monkeypatch.delenv('MAYA_TEST_MODE',raising=False)
     monkeypatch.setenv('AUTH_SECRET','ci-auth-secret-value-at-least-32-bytes-long')
     client=TestClient(main.app,base_url="https://testserver")
     guest_id=None
