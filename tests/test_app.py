@@ -495,3 +495,39 @@ def test_shared_qa_answer_is_available_to_another_user_after_gemini_fails(monkey
     assert response.status_code == 200, response.text
     assert response.json()["reply"] == answer
     assert response.json()["provider"] == "Shared Q&A Database"
+
+
+def test_gemini_question_and_answer_are_saved_to_shared_database(monkeypatch):
+    import app.main as main
+    question = "What is photosynthesis?"
+    answer = "Photosynthesis is the process by which plants convert light into chemical energy."
+    user_id = "ci_shared_qa_writer"
+    client.post("/api/setup", json={"user_id": user_id, "name": "Test", "character_id": 0})
+    conn = main.db()
+    conn.execute(
+        "INSERT INTO user_ai_credentials(user_id,encrypted_key,setup_complete,updated) VALUES(?,?,1,?) "
+        "ON CONFLICT(user_id) DO UPDATE SET encrypted_key=excluded.encrypted_key,setup_complete=1,updated=excluded.updated",
+        (user_id, "test-only-invalid-ciphertext", 1.0),
+    )
+    conn.commit()
+    conn.close()
+
+    async def gemini_reply(*args, **kwargs):
+        return answer, "Gemini"
+
+    monkeypatch.setattr(main, "ask_provider", gemini_reply)
+    response = client.post(
+        "/api/chat",
+        json={"user_id": user_id, "character_id": 0, "language": "en", "text": question},
+    )
+    assert response.status_code == 200, response.text
+    conn = main.db()
+    saved = conn.execute(
+        "SELECT question,answer,provider FROM shared_qa WHERE language=? AND character_id=? AND question_key=?",
+        ("en", 0, main.norm(question)),
+    ).fetchone()
+    conn.close()
+    assert saved is not None
+    assert saved["question"] == question
+    assert saved["answer"] == answer
+    assert saved["provider"] == "Gemini"
