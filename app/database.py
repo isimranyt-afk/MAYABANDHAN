@@ -27,6 +27,7 @@ TABLES = {
     "users": "app_users",
     "auth_accounts": "app_auth_accounts",
     "user_ai_credentials": "app_user_ai_credentials",
+    "shared_qa": "app_shared_qa",
     "auth_remember_tokens": "app_auth_remember_tokens",
     "auth_recovery_devices": "app_auth_recovery_devices",
     "auth_password_resets": "app_auth_password_resets",
@@ -73,7 +74,7 @@ GENERATED_ID_TABLES = {
     "live_messages", "friend_requests", "user_statuses", "story_interactions",
     "messages", "unknown", "admin_drafts", "announcements", "notifications",
 }
-REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger','admin_blue_ticks','profile_photos','user_avatar_choices','subscription_sessions','subscriptions','subscription_payments','subscription_uploads','subscription_grants','notifications','ai_category_custom_qa','game_duo_invites','game_duo_rooms','game_duo_queue','user_ai_credentials'})
+REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger','admin_blue_ticks','profile_photos','user_avatar_choices','subscription_sessions','subscriptions','subscription_payments','subscription_uploads','subscription_grants','notifications','ai_category_custom_qa','game_duo_invites','game_duo_rooms','game_duo_queue','user_ai_credentials','shared_qa'})
 OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger','app_admin_blue_ticks','app_user_avatar_choices','app_subscription_sessions','app_subscriptions','app_subscription_payments','app_subscription_uploads','app_subscription_grants','app_notifications','app_ai_category_custom_qa')
 
 
@@ -301,6 +302,8 @@ def init_postgres():
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_created ON app_live_messages(created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_messages_created ON app_messages(created)")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_user_ai_credentials (user_id TEXT PRIMARY KEY, encrypted_key TEXT NOT NULL, setup_complete BOOLEAN NOT NULL DEFAULT FALSE, updated DOUBLE PRECISION NOT NULL)""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS app_shared_qa (language TEXT NOT NULL, character_id INTEGER NOT NULL, question_key TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT NOT NULL, created DOUBLE PRECISION NOT NULL, PRIMARY KEY(language,character_id,question_key))""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_shared_qa_question ON app_shared_qa(language,question_key)")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_notifications (id BIGSERIAL PRIMARY KEY, user_id TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', created DOUBLE PRECISION NOT NULL, read_at DOUBLE PRECISION, unique_key TEXT NOT NULL, UNIQUE(user_id,unique_key))""")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_notifications_user_created ON app_notifications(user_id,created DESC)")
         conn.execute("""CREATE TABLE IF NOT EXISTS app_ai_category_custom_qa (category_id INTEGER NOT NULL, language TEXT NOT NULL, question_key TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, created DOUBLE PRECISION NOT NULL, PRIMARY KEY(category_id,language,question_key))""")
