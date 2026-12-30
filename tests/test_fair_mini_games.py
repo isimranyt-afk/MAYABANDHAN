@@ -311,3 +311,74 @@ def test_three_cage_fair_game_rejects_game_mismatch_and_other_user(client):
     )
     assert owner_result.status_code == 200
     assert owner_result.json()["result"] == "win"
+
+
+def test_pot_break_game_rewards_only_the_server_selected_pot(client):
+    uid = "ci_pot_break_correct"
+    setup = client.post("/api/setup", json={
+        "user_id": uid, "name": "Pot Break Test", "mode": "friend",
+        "character_id": 0, "adult": False,
+    })
+    assert setup.status_code == 200
+    match_id = "ci-pot-break-correct"
+    started = client.post(
+        f"/api/quiz/{uid}/game/start",
+        json={"match_id": match_id, "game": "fairpot"},
+    )
+    assert started.status_code == 200
+    target = started.json()["fair_scene"]["pot_index"]
+    result = client.post(
+        f"/api/quiz/{uid}/game/fair/play",
+        json={"match_id": match_id, "game": "fairpot", "choice": target},
+    )
+    assert result.status_code == 200
+    assert result.json()["correct"] is True
+    assert result.json()["pot"] == target
+    assert result.json()["awarded_points"] == 50
+
+    uid2 = "ci_pot_break_wrong"
+    setup2 = client.post("/api/setup", json={
+        "user_id": uid2, "name": "Pot Break Wrong Test", "mode": "friend",
+        "character_id": 0, "adult": False,
+    })
+    assert setup2.status_code == 200
+    match2 = "ci-pot-break-wrong"
+    started2 = client.post(
+        f"/api/quiz/{uid2}/game/start",
+        json={"match_id": match2, "game": "fairpot"},
+    )
+    assert started2.status_code == 200
+    target2 = started2.json()["fair_scene"]["pot_index"]
+    wrong = (target2 + 1) % 3
+    result2 = client.post(
+        f"/api/quiz/{uid2}/game/fair/play",
+        json={"match_id": match2, "game": "fairpot", "choice": wrong},
+    )
+    assert result2.status_code == 200
+    assert result2.json()["correct"] is False
+    assert result2.json()["awarded_points"] == 0
+
+
+def test_pot_break_game_uses_full_body_runner_and_real_pot_shatter_animation():
+    root = Path(__file__).resolve().parents[1]
+    js = (root / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    css = (root / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
+    assert "potBreakSceneMarkup" in js
+    assert "animatePotBreak(d,pick,lang)" in js
+    assert "pot-break-host" in js and "pot-break-stick" in js
+    assert "pot-break-smashed" in css and "@keyframes pot-stick-swing" in css
+    assert "data-pot-index" in js
+
+
+def test_each_new_fair_game_triggers_its_own_host_action_animation():
+    root = Path(__file__).resolve().parents[1]
+    js = (root / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    css = (root / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
+    assert "fair-human-action-'+gameKey" in js
+    for key in (
+        "color", "hand", "fruit", "whiteball", "smallbig", "door", "pond", "nest",
+        "stop", "sunrise", "moon", "bird", "letter", "rooster", "boat", "rice",
+        "leaf", "rain", "clock", "key", "shadow", "rhythm", "moonlady", "flower",
+        "doll", "shell", "cloud", "path", "peak", "carpet",
+    ):
+        assert f"fair-human-action-fairnew{key}" in css
