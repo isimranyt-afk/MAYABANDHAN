@@ -222,7 +222,7 @@ def test_gemini_validation_fails_over_to_next_model(monkeypatch):
     assert attempted==['gemini-3.8-flash','gemini-3.5-flash']
 
 
-def test_gemini_validation_tries_all_models_before_failing(monkeypatch):
+def test_gemini_validation_accepts_recognized_key_when_all_models_are_quota_limited(monkeypatch):
     attempted=[]
     class FakeResponse:
         status_code=429
@@ -238,8 +238,8 @@ def test_gemini_validation_tries_all_models_before_failing(monkeypatch):
             return FakeResponse()
     monkeypatch.setattr(main.httpx,'AsyncClient',lambda **kwargs:FakeClient())
     valid,error=asyncio.run(main._validate_gemini_key('AIza'+'x'*32))
-    assert valid is False
-    assert 'Key কাজ করছে না' not in error
+    assert valid is True
+    assert error is None
     assert attempted==['gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite']
 
 
