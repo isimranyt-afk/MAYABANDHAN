@@ -4304,8 +4304,8 @@ def category_unknown_reply(text, language, history, character_id=None):
     const expanded = [opening + ' ' + a + ' ' + b for a in lead for b in follow];
     const recent = [str(row['content']).strip() for row in history if row['role'] == 'assistant']
       .filter(Boolean).slice(0, 12);
-    const recent_norm = {re.sub(r'\\s+', ' ', line).strip().casefold() for line in recent};
-    const choices = [line for line in expanded if re.sub(r'\\s+', ' ', line).strip().casefold() not in recent_norm]
+    const recent_norm = {re.sub(r'\s+', ' ', line).strip().casefold() for line in recent};
+    const choices = [line for line in expanded if re.sub(r'\s+', ' ', line).strip().casefold() not in recent_norm]
     return random.choice(choices or expanded)
 
 
@@ -4889,7 +4889,7 @@ async def proactive_chat(x:ProactiveChat,request:Request):
     # If the latest user turn is only a short acknowledgement, keep the earlier
     # substantive topic as the anchor for a natural, on-topic proactive follow-up.
     topic_text=next((str(r['content'] or '').strip() for r in reversed(chronological[:last_user_index+1]) if r['role']=='user' and len(str(r['content'] or '').strip())>12),str(chronological[last_user_index]['content'] or '').strip())
-    topic_text=re.sub(r'\\s+',' ',topic_text)[:100]
+    topic_text=re.sub(r'\s+',' ',topic_text)[:100]
     if re.search(r'(রাস্ত|রাস্তা|road|street|বাড়ি|বাড়ি|বাসা|home|বাজার|market|অফিস|office|স্কুল|school|কলেজ|college|বাসে|ট্রেনে|কোথায়|কোথায়|where)',user_text):
         msg={'bn':'আচ্ছা, তারপর কী হলো? যেখানে যাচ্ছিলে সেখানে পৌঁছেছো, নাকি এখনও পথে? 😊','hi':'अच्छा, फिर क्या हुआ? जहाँ जा रहे थे वहाँ पहुँच गए या अभी रास्ते में हो? 😊','en':'So, what happened next? Have you reached where you were going, or are you still on the way? 😊'}.get(x.language,'bn')
     elif re.search(r'(মন খারাপ|কষ্ট|দুঃখ|চিন্তা|খারাপ লাগ|sad|upset|worried|stress|মন ভালো নেই|परेशान|उदास)',user_text):
@@ -6885,7 +6885,7 @@ async def proactive_chat(x:ProactiveChat,request:Request):
     # If the latest user turn is only a short acknowledgement, keep the earlier
     # substantive topic as the anchor for a natural, on-topic proactive follow-up.
     topic_text=next((str(r['content'] or '').strip() for r in reversed(chronological[:last_user_index+1]) if r['role']=='user' and len(str(r['content'] or '').strip())>12),str(chronological[last_user_index]['content'] or '').strip())
-    topic_text=re.sub(r'\\s+',' ',topic_text)[:100]
+    topic_text=re.sub(r'\s+',' ',topic_text)[:100]
     if re.search(r'(রাস্ত|রাস্তা|road|street|বাড়ি|বাড়ি|বাসা|home|বাজার|market|অফিস|office|স্কুল|school|কলেজ|college|বাসে|ট্রেনে|কোথায়|কোথায়|where)',user_text):
         msg={'bn':'আচ্ছা, তারপর কী হলো? যেখানে যাচ্ছিলে সেখানে পৌঁছেছো, নাকি এখনও পথে? 😊','hi':'अच्छा, फिर क्या हुआ? जहाँ जा रहे थे वहाँ पहुँच गए या अभी रास्ते में हो? 😊','en':'So, what happened next? Have you reached where you were going, or are you still on the way? 😊'}.get(x.language,'bn')
     elif re.search(r'(মন খারাপ|কষ্ট|দুঃখ|চিন্তা|খারাপ লাগ|sad|upset|worried|stress|মন ভালো নেই|परेशान|उदास)',user_text):
