@@ -61,7 +61,7 @@ def test_quick_game_reveals_server_winner_after_one_choice_and_disables_inputs()
     assert "buttons[winner]?.classList.add('quick-choice-reveal','fair-cage-open')" in js
     assert "setBusy(true)" in js
     assert "game/fair/quick-play" in js
-    assert "fair-human-reveal" in js
+    assert "fair-actor-performing" in js
 
 
 def test_ten_additional_games_are_server_allowed_and_scored():
