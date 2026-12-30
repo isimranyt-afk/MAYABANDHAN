@@ -3807,7 +3807,7 @@ class AdminCategoryQA(BaseModel):
     answer: str = Field(min_length=1, max_length=4000)
 
 class AdminCategoryQABulk(BaseModel):
-    category_id: int = Field(ge=0, le=9)
+    category_id: int = Field(ge=0, le=11)
     language: str
     text: str = Field(min_length=1, max_length=2000000)
 
