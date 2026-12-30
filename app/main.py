@@ -6704,6 +6704,14 @@ async def chat_multilingual(x:Chat,request:Request):
                 answer=local; provider='Original bot knowledge'
             else:
                 answer=local; provider='Original bot knowledge'
+        # Try the signed-in user's own Gemini key before using local answer banks.
+        # If Gemini is unavailable or out of quota, retain the existing offline response path.
+        if provider!='Safety':
+            translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
+            ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
+            if ai_reply:
+                answer=ai_reply
+                provider=ai_provider or 'Gemini'
         if not answer:
             legacy_answer=_legacy_cached_answer('legacy_ai_cache',x.language,text)
             if legacy_answer:
@@ -6711,7 +6719,7 @@ async def chat_multilingual(x:Chat,request:Request):
         # For the ten additional app languages, use the configured AI provider as the
         # language-understanding and response layer. It receives the full recent context,
         # so existing character, safety, and conversation behavior is retained.
-        if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as') and provider!='Safety':
+        if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as') and provider not in ('Safety','Gemini'):
             translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
             ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
             if ai_reply:
