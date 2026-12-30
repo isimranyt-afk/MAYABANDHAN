@@ -2193,7 +2193,7 @@ async function bootAuth(){
   try{session=await api('/api/auth/session');sessionChecked=true;break}
   catch(e){if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1200*(attempt+1)))}
  }
- if(session?.authenticated&&session.user_id&&!String(session.user_id).startsWith('guest_')){
+ if(session?.authenticated&&session.user_id){
   uid=session.user_id;localStorage.maya_uid=uid;if(session.remember_token)localStorage.setItem('maya_remember_token',session.remember_token);if(session.recovery_device_token)localStorage.setItem('maya_recovery_device_token',session.recovery_device_token);displayName=session.name||displayName;
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
   splash?.classList.add('hidden');await ensureMayaAISetup();await init();return;
