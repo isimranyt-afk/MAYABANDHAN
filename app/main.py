@@ -8252,6 +8252,13 @@ async def start_maya_game(user_id:str,request:Request):
             if order==[0,1,2]: order=[1,0,2]
             plan={'initial_cage':initial,'final_order':order,'winning_choice':order.index(initial)}
             c.execute("INSERT INTO maya_fair_game_state(match_id,user_id,game,result_json,created) VALUES(?,?,?,?,?)",(match_id,user_id,game,json.dumps(plan,separators=(',',':')),time.time()))
+    # The pottery game selects the pot to smash before the user chooses.
+    if game=='fairpot':
+        c.execute("""CREATE TABLE IF NOT EXISTS maya_fair_game_state(
+          match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,
+          result_json TEXT NOT NULL,choice TEXT,points INTEGER NOT NULL DEFAULT 0,created REAL NOT NULL)""")
+        c.execute("INSERT INTO maya_fair_game_state(match_id,user_id,game,result_json,created) VALUES(?,?,?,?,?) ON CONFLICT(match_id) DO NOTHING",
+                  (match_id,user_id,game,json.dumps({'pot_index':secrets.randbelow(3)},separators=(',',':')),time.time()))
     # Cup location is selected on the server before the shuffle animation starts.
     if game=='faircups':
         c.execute("""CREATE TABLE IF NOT EXISTS maya_fair_game_state(
@@ -8272,6 +8279,10 @@ async def start_maya_game(user_id:str,request:Request):
         if plan_row:
             plan=json.loads(plan_row['result_json'])
             response['fair_scene']={'initial_cage':int(plan['initial_cage']),'final_order':plan['final_order']}
+    elif game=='fairpot':
+        pot_row=c.execute("SELECT result_json FROM maya_fair_game_state WHERE match_id=? AND user_id=?",(match_id,user_id)).fetchone()
+        if pot_row:
+            response['fair_scene']={'pot_index':int(json.loads(pot_row['result_json'])['pot_index'])}
     c.commit();c.close()
     return response
 
@@ -8461,8 +8472,11 @@ async def play_fair_mini_game(user_id:str,request:Request):
         winning=secrets.randbelow(4);awarded=30 if choice==winning else 0
         result={'chicken_cage':winning,'choice':choice,'correct':choice==winning}
     elif game=='fairpot':
-        awarded=secrets.choice([0,10,20,50])
-        result={'pot':choice,'value':awarded,'broken':True}
+        pot_state=json.loads(saved['result_json']) if saved else {'pot_index':secrets.randbelow(3)}
+        winning=int(pot_state.get('pot_index',secrets.randbelow(3)))
+        correct=choice==winning
+        awarded=50 if correct else 0
+        result={'pot':winning,'choice':choice,'value':awarded,'correct':correct,'broken':True}
     elif game=='faircowrie':
         side=secrets.randbelow(2);awarded=20 if choice==side else 0
         result={'side':side,'choice':choice,'correct':choice==side}
