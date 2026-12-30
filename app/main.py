@@ -4316,9 +4316,9 @@ def category_unknown_reply(text, language, history, character_id=None):
     candidates = [
         f"{opening} {lead_line} {prompt} {follow_line}"
         for opening in openings
-        for lead_line in lead[lang]
+        for lead_line in lead
         for prompt in prompts[lang][category]
-        for follow_line in follow[lang]
+        for follow_line in follow
     ]
     return _choose_varied_fallback(candidates, history, recent_turns=12) or random.choice(prompts[lang][category])
 
