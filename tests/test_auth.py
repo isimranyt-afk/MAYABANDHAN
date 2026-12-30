@@ -278,6 +278,7 @@ def test_shared_qa_is_global_but_isolated_by_language_and_character():
 
 
 def test_gemini_request_keeps_global_rules_and_selected_character_persona(monkeypatch):
+    monkeypatch.setenv('AUTH_SECRET','ci-auth-secret-value-at-least-32-bytes-long')
     uid='byok-prompt-test-'+uuid.uuid4().hex
     api_key='AIza'+'x'*32
     encrypted=main._user_ai_fernet().encrypt(api_key.encode()).decode()
