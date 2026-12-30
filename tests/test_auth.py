@@ -1,4 +1,5 @@
 import uuid
+import asyncio
 import time
 import pytest
 from fastapi.testclient import TestClient
@@ -175,8 +176,7 @@ def test_guest_account_requires_ai_setup(monkeypatch):
 
 
 
-@pytest.mark.asyncio
-async def test_gemini_validation_fails_over_to_next_model(monkeypatch):
+def test_gemini_validation_fails_over_to_next_model(monkeypatch):
     attempted=[]
     class FakeResponse:
         def __init__(self,status_code):
@@ -192,14 +192,13 @@ async def test_gemini_validation_fails_over_to_next_model(monkeypatch):
             attempted.append(url.rsplit('/models/',1)[1].split(':',1)[0])
             return FakeResponse(404 if len(attempted)==1 else 200)
     monkeypatch.setattr(main.httpx,'AsyncClient',lambda **kwargs:FakeClient())
-    valid,error=await main._validate_gemini_key('AIza'+'x'*32)
+    valid,error=asyncio.run(main._validate_gemini_key('AIza'+'x'*32))
     assert valid is True
     assert error is None
     assert attempted==['gemini-3.8-flash','gemini-3.5-flash']
 
 
-@pytest.mark.asyncio
-async def test_gemini_validation_tries_all_models_before_failing(monkeypatch):
+def test_gemini_validation_tries_all_models_before_failing(monkeypatch):
     attempted=[]
     class FakeResponse:
         status_code=429
