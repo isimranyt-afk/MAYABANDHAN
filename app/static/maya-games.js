@@ -320,6 +320,26 @@ function quickSceneMarkup(key,lang,title,options){
  '<div class="fair-human-cages">'+cages+'</div><div class="fair-human-table-front"></div></div></div>'+
  '<div class="fair-human-action-caption">'+(lang==='en'?'Watch the host hide the object, then choose a cage':lang==='hi'?'वस्तु छिपाते हुए देखें, फिर एक पिंजरा चुनें':'ক্যারেক্টারটি জিনিসটি লুকিয়ে রাখবে—তারপর একটি খাঁচা বেছে নাও')+'</div></section>';
 }
+
+function potBreakSceneMarkup(lang,title){
+ const copy=lang==='en'?{hint:'Choose pot 1, 2 or 3. The host will run in and smash one pot.',pot:'Pot',ready:'Choose a pot'}:lang==='hi'?{hint:'मटका १, २ या ३ चुनें। किरदार दौड़कर एक मटका तोड़ेगा।',pot:'मटका',ready:'एक मटका चुनें'}:{hint:'১, ২ অথবা ৩ নম্বর হাঁড়ি বেছে নাও। চরিত্রটি দৌড়ে এসে একটি হাঁড়ি ভাঙবে।',pot:'হাঁড়ি',ready:'একটি হাঁড়ি বেছে নাও'};
+ const pots=[0,1,2].map(i=>'<button type="button" class="pot-break-pot" data-fair-choice="'+i+'" data-pot-index="'+i+'" aria-label="'+copy.pot+' '+(i+1)+'"><span class="pot-break-intact"><svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="22" rx="34" ry="9" fill="#9b542f" stroke="#66351f" stroke-width="4"/><path d="M26 24 C25 43 15 52 21 78 C26 103 43 111 60 111 C77 111 94 103 99 78 C105 52 95 43 94 24 Q60 35 26 24Z" fill="url(#potClay'+i+')" stroke="#713b24" stroke-width="5"/><path d="M34 47 Q60 57 86 47 M29 72 Q60 85 91 72" fill="none" stroke="#e6a06b" stroke-width="4" opacity=".7"/></svg></span><span class="pot-break-shards" aria-hidden="true">◢　◣<br>　◥ ◤</span><b>'+(i+1)+'</b><small>'+copy.pot+' '+(i+1)+'</small></button>').join('');
+ return '<section id="potBreakStage" class="pot-break-stage"><svg class="pot-break-defs" width="0" height="0" aria-hidden="true"><defs><linearGradient id="potClay0" x1="0" x2="1"><stop stop-color="#8b4528"/><stop offset=".45" stop-color="#c87945"/><stop offset="1" stop-color="#8e482a"/></linearGradient><linearGradient id="potClay1" x1="0" x2="1"><stop stop-color="#98502d"/><stop offset=".5" stop-color="#d18a53"/><stop offset="1" stop-color="#91492b"/></linearGradient><linearGradient id="potClay2" x1="0" x2="1"><stop stop-color="#824126"/><stop offset=".5" stop-color="#bd7040"/><stop offset="1" stop-color="#87452a"/></linearGradient></defs></svg><div class="pot-break-sky"><span>🌳</span><span>☀️</span><span>🌳</span></div><div class="pot-break-title">'+title+'</div><div class="pot-break-host" id="potBreakHost" aria-label="Full body cartoon character holding a wooden stick"><svg viewBox="0 0 180 260" role="img" aria-label="Full body cartoon pot breaker"><ellipse cx="88" cy="250" rx="52" ry="8" fill="#38251a" opacity=".2"/><path class="pot-host-leg pot-host-leg-a" d="M65 153 L58 220 L43 242 Q41 252 58 252 L84 225 L91 166Z" fill="#29496d" stroke="#18283c" stroke-width="4"/><path class="pot-host-leg pot-host-leg-b" d="M94 158 L105 218 L124 240 Q139 248 143 237 L121 208 L124 153Z" fill="#29496d" stroke="#18283c" stroke-width="4"/><path d="M48 239 Q64 229 81 241 L81 252 L43 254 Q35 248 48 239 M119 235 Q136 228 145 239 L149 250 L116 252Z" fill="#4c2d28"/><path d="M54 73 Q87 58 119 75 L128 160 Q87 174 48 158Z" fill="#d94f38" stroke="#71372e" stroke-width="5"/><path d="M68 84 L87 112 L106 84 L111 151 L65 151Z" fill="#f3c76d"/><path d="M57 89 Q39 100 34 131 L23 153 Q18 165 29 169 Q39 172 47 157 L74 119 M116 88 Q138 95 142 122 L145 139" fill="#c98761" stroke="#71372e" stroke-width="5" stroke-linecap="round"/><circle cx="149" cy="140" r="10" fill="#c98761"/><path d="M55 62 Q48 22 84 14 Q121 10 128 53 L119 85 Q103 101 78 89 Q57 81 55 62Z" fill="#c98761" stroke="#71372e" stroke-width="4"/><path d="M54 58 Q48 15 85 8 Q125 7 132 46 L123 58 Q112 35 91 37 Q70 38 61 65Z" fill="#302323"/><ellipse cx="78" cy="59" rx="4" ry="5" fill="#241b1b"/><ellipse cx="105" cy="59" rx="4" ry="5" fill="#241b1b"/><path d="M83 76 Q93 84 104 74" fill="none" stroke="#793c39" stroke-width="4" stroke-linecap="round"/><path class="pot-break-stick" d="M143 136 L173 64" stroke="#74421f" stroke-width="9" stroke-linecap="round"/><path d="M168 65 L178 43" stroke="#b57b43" stroke-width="12" stroke-linecap="round"/></svg></div><div class="pot-break-ground"></div><div class="pot-break-pots">'+pots+'</div><div class="pot-break-hint">'+copy.hint+'</div><div class="pot-break-status" id="potBreakStatus">'+copy.ready+'</div></section>';
+}
+async function animatePotBreak(data,pick,lang){
+ const stage=$('#potBreakStage'),host=$('#potBreakHost'),pots=$all('.pot-break-pot');if(!stage||!host)return;
+ const target=Number(data.pot),targetPot=pots[target],picked=pots[Number(pick)],status=$('#potBreakStatus');
+ if(picked)picked.classList.add('pot-break-picked');
+ if(status)status.textContent=lang==='en'?'The character is running to a pot…':lang==='hi'?'किरदार मटके की ओर दौड़ रहा है…':'চরিত্রটি হাঁড়ির দিকে দৌড়ে যাচ্ছে…';
+ stage.classList.add('pot-break-running');
+ if(targetPot){const from=host.getBoundingClientRect(),to=targetPot.getBoundingClientRect(),dx=to.left+to.width/2-(from.left+from.width/2),dy=to.top+to.height/2-(from.top+from.height*.72);host.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+dx+'px,'+dy+'px) scale(.82)'}],{duration:1050,easing:'cubic-bezier(.2,.75,.25,1)',fill:'forwards'});}
+ await wait(1080);stage.classList.remove('pot-break-running');stage.classList.add('pot-break-swing');await wait(420);
+ if(targetPot){targetPot.classList.add('pot-break-smashed');targetPot.querySelector('.pot-break-shards')?.classList.add('pot-break-shards-show');}
+ stage.classList.remove('pot-break-swing');stage.classList.add('pot-break-dust');
+ if(status)status.textContent=data.correct?(lang==='en'?'You chose the pot that broke!':lang==='hi'?'आपने वही मटका चुना जो टूटा!':'তুমি যে হাঁড়িটি বেছেছিলে সেটাই ভেঙেছে!'):(lang==='en'?'Another pot was smashed. No points this time.':lang==='hi'?'दूसरा मटका टूटा। इस बार अंक नहीं मिले।':'অন্য হাঁড়িটি ভেঙেছে। এবার পয়েন্ট পাওনি।');
+ await wait(650);
+}
+
 function fairMiniGame(){
  const FAIR_API_BASE='/api/quiz/';
  const lang=(()=>{const v=localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(v)?v:'bn'})();
@@ -350,7 +370,7 @@ function fairMiniGame(){
  else if(gameKey==='fairring') markup+='<div class="fair-hero-icon">🎯</div>'+btn('fairRing',tr('ring'));
  else if(gameKey==='fairbamboo') markup+='<p class="maya-game-note">'+tr('bamboo')+'</p>'+picks(['🎋 1','🎋 2','🎋 3','🎋 4','🎋 5']);
  else if(gameKey==='fairchicken') markup+='<p class="maya-game-note">'+tr('chicken')+'</p>'+picks(['🐔 1','🐔 2','🐔 3','🐔 4']);
- else if(gameKey==='fairpot') markup+='<p class="maya-game-note">'+tr('pot')+'</p>'+picks(['🏺 1','🏺 2','🏺 3']);
+ else if(gameKey==='fairpot') markup+=potBreakSceneMarkup(lang,title);
  else if(gameKey==='faircowrie') markup+='<p class="maya-game-note">'+tr('cowrie')+'</p>'+picks(['🪙 '+tr('head'),'🪙 '+tr('tail')])+btn('fairCowriePlay',tr('play'));
  else if(gameKey==='fairhand') markup+='<div class="fair-hero-icon">✋ 📜</div>'+btn('fairHand',tr('hand'));
  else if(gameKey==='fairhorse') markup+='<p class="maya-game-note">'+tr('horse')+'</p><div class="fair-horse-race" id="fairHorseRace">'+[1,2,3,4].map((n,i)=>'<button type="button" class="fair-horse-lane fair-pick" data-fair-choice="'+i+'"><b>'+n+'</b><span class="fair-track-line"></span><span class="fair-horse-runner">🐎</span><small>'+((lang==='en')?'HORSE ':lang==='hi'?'घोड़ा ':'ঘোড়া ')+n+'</small></button>').join('')+'</div>'+btn('fairHorsePlay',tr('play'));
@@ -392,7 +412,7 @@ function fairMiniGame(){
   if(gameKey==='fairring')return d.caught?tr('ringYes'):tr('ringNo');
   if(gameKey==='fairbamboo')return '🎋 '+d.value+' '+(lang==='en'?'points':lang==='hi'?'अंक':'পয়েন্ট')+' · '+d.values.join(' / ');
   if(gameKey==='fairchicken')return d.correct?tr('chickenYes'):tr('chickenNo');
-  if(gameKey==='fairpot')return '🏺 '+d.value+' '+(lang==='en'?'points':lang==='hi'?'अंक':'পয়েন্ট');
+  if(gameKey==='fairpot')return d.correct?(lang==='en'?'🏺 You smashed the chosen pot!':lang==='hi'?'🏺 आपने सही मटका चुना!':'🏺 ঠিক হাঁড়িটাই ভেঙেছে!'):(lang==='en'?'The other pot broke.':lang==='hi'?'दूसरा मटका टूटा।':'অন্য হাঁড়িটি ভেঙেছে।');
   if(gameKey==='faircowrie')return (d.side===0?tr('head'):tr('tail'))+(d.correct?' · '+tr('correct'):' · '+tr('wrong'));
   if(gameKey==='fairhand')return '📜 '+d.ticket_points+' '+(lang==='en'?'points':lang==='hi'?'अंक':'পয়েন্ট');
   if(gameKey==='fairhorse')return d.correct?tr('horseWin'):tr('horseLose');
@@ -467,23 +487,23 @@ function fairMiniGame(){
     const stage=$('#fairCharacterStage'),buttons=$all('#mayaGameBody [data-fair-choice]');
     const picked=Number(pick),winner=Number(d.winning_choice);
     buttons[picked]?.classList.add('quick-choice-picked');
-    if(stage)stage.classList.add('fair-human-reveal');
+    if(stage){stage.classList.add('fair-human-action-'+gameKey);stage.classList.add('fair-human-reveal');}
     buttons[winner]?.classList.add('quick-choice-reveal','fair-cage-open');
     buttons[winner]?.querySelector('.fair-hidden-object')?.classList.add('fair-object-reveal');
-    await wait(1000);
+    await wait(850);
    }
    const scene=$('#mayaGameBody');scene.classList.add('fair-playing-'+gameKey);
    if(gameKey==='fairring'){const icon=$('#mayaGameBody .fair-hero-icon');if(icon){icon.classList.add('ring-throwing');icon.textContent='🪃';await wait(850);icon.textContent=d.caught?'🎯':'💨';icon.classList.add(d.caught?'scene-success':'scene-miss')}}
    if(gameKey==='fairbamboo'){const b=$all('.fair-pick')[Number(pick)];if(b){b.classList.add('bamboo-shake');await wait(850);b.classList.add('scene-reveal')}}
    if(gameKey==='fairchicken'){const b=$all('.fair-pick')[Number(pick)];if(b){b.classList.add('cage-opening');await wait(750);b.textContent=Number(pick)===Number(d.chicken_cage)?'🐔':'🪹';b.classList.add('scene-reveal')}}
-   if(gameKey==='fairpot'){const p=$all('.fair-pick')[Number(pick)];if(p){p.classList.add('pot-cracking');await wait(700);p.textContent='💥';p.classList.add('scene-reveal')}}
+   if(gameKey==='fairpot'){await animatePotBreak(d,pick,lang)}
    if(gameKey==='faircowrie'){const b=$all('.fair-pick')[Number(pick)];if(b){b.classList.add('coin-flipping');await wait(750);b.textContent=Number(d.side)===0?'🪙 '+tr('head'):'🪙 '+tr('tail')}}
    if(gameKey==='fairhand'){const icon=$('#mayaGameBody .fair-hero-icon');if(icon){icon.classList.add('hand-drawing');await wait(850);icon.textContent='📜 '+d.ticket_points+' ✨'}}
    if(gameKey==='fairfishing'){const icon=$('#mayaGameBody .fair-hero-icon');if(icon){icon.classList.add('fishing-cast');await wait(1100);icon.textContent=d.fish?'🐟 🎣':'💦 🎣'}}
    if(gameKey==='fairwheel'){const w=$('#fairWheel');w.style.transform='rotate('+(1440+(360-(Number(d.segment)*45+22.5)))+'deg)';await wait(1550)}
    if(gameKey==='fairlucky7'){const w=$('#fairLuckyWheel');w.style.transform='rotate('+(1440+(360-(Number(d.winning)*120+60)))+'deg)';await wait(1550)}
    if(gameKey==='faircups'){$all('.fair-cup').forEach((b,i)=>{if(i===Number(d.ball_index))b.classList.add('cup-reveal')});await wait(300)}
-   if(gameKey==='fairpot'){const p=$all('.fair-pick')[pick];p.classList.add('box-open');await wait(250)}
+   
    if(gameKey==='faircard'){$('#fairPlayingCard').textContent=d.color===0?'🟥':'⬛';$('#fairPlayingCard').classList.add('flipped');await wait(350)}
    if(gameKey==='fairhorse'){const race=$('#fairHorseRace');race.classList.add('race-running');$all('.fair-horse-lane').forEach((b,i)=>{b.classList.toggle('horse-selected',i===Number(pick));b.classList.toggle('horse-winner',i===Number(d.winner));b.classList.toggle('horse-loser',i!==Number(d.winner));const runner=b.querySelector('.fair-horse-runner');if(runner)runner.style.setProperty('--race-delay',(i*90)+'ms')});await wait(2350);race.classList.remove('race-running')}
    if(gameKey==='fairlottery'){const p=$all('.fair-pick')[pick-1];p.classList.add('lottery-open');await wait(300)}
