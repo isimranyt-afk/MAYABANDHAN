@@ -43,8 +43,16 @@ def test_register_login_session_and_logout(identifier,monkeypatch):
         assert created.status_code==200,created.text
         user_id=created.json()["user_id"]
         assert client.get("/api/auth/session").json()["authenticated"] is True
+        # Every newly registered account must complete the mandatory BYOK setup.
+        setup_status=client.get("/api/ai-setup/status")
+        assert setup_status.status_code==200
+        assert setup_status.json()["required"] is True
+        blocked=client.get(f"/api/profile/{user_id}")
+        assert blocked.status_code==423,blocked.text
+        assert blocked.json().get("setup_required") is True
         # This test exercises account/session behavior, not live Gemini validation.
         _mark_ai_setup_complete(user_id)
+        assert client.get(f"/api/profile/{user_id}").status_code==200
 
         setup=client.post("/api/setup",json={
             "user_id":user_id,"name":"Auth Test","character_id":0
@@ -137,3 +145,30 @@ def test_shared_qa_filter_keeps_general_questions_and_rejects_personal_data():
         'How do I reset my password?',
         'Use the password reset page.'
     )
+
+
+
+def test_guest_account_requires_ai_setup(monkeypatch):
+    monkeypatch.setenv('AUTH_SECRET','ci-auth-secret-value-at-least-32-bytes-long')
+    client=TestClient(main.app,base_url="https://testserver")
+    guest_id=None
+    try:
+        created=client.post('/api/auth/guest')
+        assert created.status_code==200,created.text
+        guest_id=created.json()['user_id']
+        assert guest_id.startswith('guest_')
+        status=client.get('/api/ai-setup/status')
+        assert status.status_code==200
+        assert status.json()['required'] is True
+        blocked=client.get(f'/api/profile/{guest_id}')
+        assert blocked.status_code==423,blocked.text
+        assert blocked.json().get('setup_required') is True
+    finally:
+        if guest_id:
+            c=main.db()
+            c.execute("DELETE FROM user_ai_credentials WHERE user_id=?",(guest_id,))
+            c.execute("DELETE FROM messages WHERE user_id=?",(guest_id,))
+            c.execute("DELETE FROM users WHERE id=?",(guest_id,))
+            c.commit()
+            c.close()
+        client.close()
