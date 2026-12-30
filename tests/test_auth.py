@@ -83,3 +83,24 @@ def test_register_login_session_and_logout(identifier,monkeypatch):
             c.commit()
             c.close()
         client.close()
+
+
+
+def test_gemini_invalid_key_detection_does_not_confuse_model_errors():
+    class FakeResponse:
+        def __init__(self, status_code, payload):
+            self.status_code = status_code
+            self._payload = payload
+        def json(self):
+            return self._payload
+
+    assert main._gemini_key_is_invalid(FakeResponse(400, {
+        "error": {"status": "INVALID_ARGUMENT", "message": "API key not valid. Please pass a valid API key."}
+    }))
+    assert main._gemini_key_is_invalid(FakeResponse(401, {"error": {"message": "Unauthorized"}}))
+    assert not main._gemini_key_is_invalid(FakeResponse(403, {
+        "error": {"status": "PERMISSION_DENIED", "message": "This model is not enabled for this project."}
+    }))
+    assert not main._gemini_key_is_invalid(FakeResponse(429, {
+        "error": {"status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded."}
+    }))
