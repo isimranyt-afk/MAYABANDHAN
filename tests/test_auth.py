@@ -278,17 +278,22 @@ def test_shared_qa_is_global_but_isolated_by_language_and_character():
 
 
 def test_gemini_request_keeps_global_rules_and_selected_character_persona(monkeypatch):
-    monkeypatch.setenv('AUTH_SECRET','ci-auth-secret-value-at-least-32-bytes-long')
     uid='byok-prompt-test-'+uuid.uuid4().hex
     api_key='AIza'+'x'*32
-    encrypted=main._user_ai_fernet().encrypt(api_key.encode()).decode()
-    connection=main.db()
-    connection.execute(
-        'INSERT INTO user_ai_credentials(user_id,encrypted_key,setup_complete,updated) VALUES(?,?,1,?)',
-        (uid,encrypted,time.time()),
-    )
-    connection.commit()
-    connection.close()
+    class FakeCursor:
+        def fetchone(self):
+            return {'encrypted_key':'test-encrypted-key','setup_complete':1}
+    class FakeDB:
+        def execute(self,*args,**kwargs):
+            return FakeCursor()
+        def close(self):
+            pass
+    class FakeFernet:
+        def decrypt(self,value):
+            assert value==b'test-encrypted-key'
+            return api_key.encode()
+    monkeypatch.setattr(main,'db',lambda:FakeDB())
+    monkeypatch.setattr(main,'_user_ai_fernet',lambda:FakeFernet())
     captured={}
     class FakeResponse:
         status_code=200
@@ -313,15 +318,9 @@ def test_gemini_request_keeps_global_rules_and_selected_character_persona(monkey
             )
         finally:
             main._ACTIVE_AI_USER.reset(token)
-    try:
-        answer,provider=asyncio.run(run_with_user_context())
-        assert answer=='Hello from the character.'
-        assert provider=='Gemini'
-        system_text=captured['systemInstruction']['parts'][0]['text']
-        assert 'MAYABANDHAN' in system_text
-        assert 'kind and cheerful' in system_text
-    finally:
-        cleanup=main.db()
-        cleanup.execute('DELETE FROM user_ai_credentials WHERE user_id=?',(uid,))
-        cleanup.commit()
-        cleanup.close()
+    answer,provider=asyncio.run(run_with_user_context())
+    assert answer=='Hello from the character.'
+    assert provider=='Gemini'
+    system_text=captured['systemInstruction']['parts'][0]['text']
+    assert 'MAYABANDHAN' in system_text
+    assert 'kind and cheerful' in system_text
