@@ -75,7 +75,7 @@ GENERATED_ID_TABLES = {
     "messages", "unknown", "admin_drafts", "announcements", "notifications",
 }
 REQUIRED_TABLES = tuple(value for key, value in TABLES.items() if key not in {'referral_profiles','referrals','referral_reward_ledger','admin_blue_ticks','profile_photos','user_avatar_choices','subscription_sessions','subscriptions','subscription_payments','subscription_uploads','subscription_grants','notifications','ai_category_custom_qa','game_duo_invites','game_duo_rooms','game_duo_queue','user_ai_credentials','shared_qa'})
-OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger','app_admin_blue_ticks','app_user_avatar_choices','app_subscription_sessions','app_subscriptions','app_subscription_payments','app_subscription_uploads','app_subscription_grants','app_notifications','app_ai_category_custom_qa')
+OPTIONAL_BACKUP_TABLES = ('app_referral_profiles','app_referrals','app_referral_reward_ledger','app_admin_blue_ticks','app_user_avatar_choices','app_subscription_sessions','app_subscriptions','app_subscription_payments','app_subscription_uploads','app_subscription_grants','app_notifications','app_ai_category_custom_qa','app_shared_qa')
 
 
 def postgres_enabled() -> bool:
