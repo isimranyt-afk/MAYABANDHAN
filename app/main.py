@@ -8205,6 +8205,47 @@ def get_maya_game_usage(user_id:str,request:Request):
     return {k:v for k,v in usage.items() if k not in ('day_start','day_end')}
 
 
+
+def _build_quick_game_challenge(game: str):
+    """Create a per-game skill prompt and shuffled answer choices; answer stays server-side."""
+    tasks = {
+      'fairnewcolor': ('Tap the red colour', ['🔴 Red','🔵 Blue','🟡 Yellow'], 0),
+      'fairnewhand': ('Choose the right-hand gesture', ['🤚 Right hand','✋ Left hand','👐 Both hands'], 0),
+      'fairnewfruit': ('Pick the tropical fruit', ['🥭 Mango','🍌 Banana','🍎 Apple'], 0),
+      'fairnewwhiteball': ('Find the white ball', ['⚪ White','⚫ Black','🟤 Brown'], 0),
+      'fairnewsmallbig': ('Choose the biggest number', ['8','3','5'], 0),
+      'fairnewdoor': ('Choose the door marked with a key', ['🗝️ Key door','🌙 Moon door','⭐ Star door'], 0),
+      'fairnewpond': ('Find the pond with three fish', ['🐟🐟🐟 Three fish','🐟 One fish','🐟🐟 Two fish'], 0),
+      'fairnewnest': ('Choose the nest with two eggs', ['🥚🥚 Two eggs','🥚 One egg','🥚🥚🥚 Three eggs'], 0),
+      'fairnewstop': ('Stop at exactly five seconds', ['⏱️ 5 seconds','⏱️ 3 seconds','⏱️ 7 seconds'], 0),
+      'fairnewsunrise': ('Choose the golden sunrise', ['🌅 Golden','🌄 Pink','🌇 Orange'], 0),
+      'fairnewmoon': ('Choose the full moon phase', ['🌕 Full moon','🌑 New moon','🌗 Half moon'], 0),
+      'fairnewbird': ('Find the bird that can fly', ['🕊️ Bird','🐟 Fish','🐢 Turtle'], 0),
+      'fairnewletter': ('Choose the envelope with a letter', ['✉️ Letter','📦 Parcel','📰 Newspaper'], 0),
+      'fairnewrooster': ('Choose the rooster sound pattern: cock-a-doodle-doo', ['🐓 Cock-a-doodle-doo','🐑 Baa','🐄 Moo'], 0),
+      'fairnewboat': ('Choose the boat facing downstream', ['⛵ Downstream','🛶 Upstream','🚣 On shore'], 0),
+      'fairnewrice': ('Choose the ripe rice stalk', ['🌾 Golden rice','🌱 New sprout','🍂 Dry leaf'], 0),
+      'fairnewleaf': ('Choose the green leaf', ['🍃 Green leaf','🍂 Dry leaf','🌸 Flower'], 0),
+      'fairnewrain': ('Choose the rainy cloud', ['🌧️ Rain cloud','☀️ Sunny sky','🌈 Rainbow'], 0),
+      'fairnewclock': ('Choose the clock showing three o’clock', ['🕒 3:00','🕕 6:00','🕘 9:00'], 0),
+      'fairnewkey': ('Choose the key that opens a gold lock', ['🗝️ Gold key','🪶 Feather','🪙 Coin'], 0),
+      'fairnewshadow': ('Choose the shadow matching a round ball', ['⚫ Round shadow','⬛ Square shadow','🔺 Triangle shadow'], 0),
+      'fairnewrhythm': ('Follow the beat: drum, drum, bell', ['🥁🥁🔔','🔔🥁🥁','🥁🔔🥁'], 0),
+      'fairnewmoonlady': ('Choose the sky with three stars', ['🌟🌟🌟 Three stars','🌟 One star','🌟🌟 Two stars'], 0),
+      'fairnewflower': ('Choose the flower with yellow petals', ['🌻 Sunflower','🌹 Rose','🌷 Tulip'], 0),
+      'fairnewdoll': ('Choose the largest nesting doll', ['🪆 Large doll','🪆 Small doll','🪆 Tiny doll'], 0),
+      'fairnewshell': ('Find the shell hiding a pearl', ['🐚💎 Pearl shell','🐚 Empty shell','🪨 Stone'], 0),
+      'fairnewcloud': ('Choose the cloud that brings rain', ['🌧️ Rain cloud','🌤️ Fair cloud','☀️ Clear sky'], 0),
+      'fairnewpath': ('Choose the route that reaches the bridge', ['🌉 Bridge route','🌳 Forest route','⛰️ Hill route'], 0),
+      'fairnewpeak': ('Choose the highest mountain peak', ['🏔️ Highest peak','⛰️ Low hill','🗻 Middle peak'], 0),
+      'fairnewcarpet': ('Choose the carpet with a star pattern', ['⭐ Star carpet','🌙 Moon carpet','🌸 Flower carpet'], 0),
+    }
+    prompt, options, answer = tasks[game]
+    order = list(range(len(options)))
+    secrets.SystemRandom().shuffle(order)
+    shuffled = [options[i] for i in order]
+    return {'prompt': prompt, 'options': shuffled, 'winning_choice': order.index(answer)}
+
 @app.post('/api/quiz/{user_id}/game/start')
 async def start_maya_game(user_id:str,request:Request):
     require_user(request,user_id)
@@ -8246,11 +8287,12 @@ async def start_maya_game(user_id:str,request:Request):
           result_json TEXT NOT NULL,choice TEXT,points INTEGER NOT NULL DEFAULT 0,created REAL NOT NULL)""")
         state=c.execute("SELECT result_json FROM maya_fair_game_state WHERE match_id=? AND user_id=?",(match_id,user_id)).fetchone()
         if not state:
+            challenge=_build_quick_game_challenge(game)
             initial=secrets.randbelow(3)
             order=[0,1,2]
             secrets.SystemRandom().shuffle(order)
             if order==[0,1,2]: order=[1,0,2]
-            plan={'initial_cage':initial,'final_order':order,'winning_choice':order.index(initial)}
+            plan={**challenge,'initial_cage':initial,'final_order':order}
             c.execute("INSERT INTO maya_fair_game_state(match_id,user_id,game,result_json,created) VALUES(?,?,?,?,?)",(match_id,user_id,game,json.dumps(plan,separators=(',',':')),time.time()))
     # The pottery game selects the pot to smash before the user chooses.
     if game=='fairpot':
@@ -8278,7 +8320,7 @@ async def start_maya_game(user_id:str,request:Request):
         plan_row=c.execute("SELECT result_json FROM maya_fair_game_state WHERE match_id=? AND user_id=?",(match_id,user_id)).fetchone()
         if plan_row:
             plan=json.loads(plan_row['result_json'])
-            response['fair_scene']={'initial_cage':int(plan['initial_cage']),'final_order':plan['final_order']}
+            response['fair_scene']={'initial_cage':int(plan['initial_cage']),'final_order':plan['final_order'],'prompt':plan.get('prompt',''),'options':plan.get('options',[])}
     elif game=='fairpot':
         pot_row=c.execute("SELECT result_json FROM maya_fair_game_state WHERE match_id=? AND user_id=?",(match_id,user_id)).fetchone()
         if pot_row:
