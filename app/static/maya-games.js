@@ -20,13 +20,20 @@ function historyStorageKey(key){return 'maya_game_history_v1:'+encodeURIComponen
 function recordGameHistory(key,record){
  try{const storageKey=historyStorageKey(key),old=JSON.parse(localStorage.getItem(storageKey)||'[]');old.unshift({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),...record});localStorage.setItem(storageKey,JSON.stringify(old.slice(0,100)))}catch(e){}
 }
-function openGameHistory(){
+async function openGameHistory(){
  const lang=['bn','hi','en'].includes(localStorage.getItem('maya_language'))?localStorage.getItem('maya_language'):'bn';
- const copy={bn:{title:'এই গেমের খেলার হিস্ট্রি',empty:'এখনও কোনো রাউন্ড খেলা হয়নি।',win:'জিতেছ',loss:'হেরেছ',draw:'ড্র',points:'পয়েন্ট',back:'ফিরে যাও'},hi:{title:'इस गेम का खेल इतिहास',empty:'अभी तक कोई राउंड नहीं खेला गया।',win:'जीत',loss:'हार',draw:'ड्रॉ',points:'अंक',back:'वापस'},en:{title:'This game history',empty:'No rounds played yet.',win:'Won',loss:'Lost',draw:'Draw',points:'points',back:'Back'}}[lang];
- let rows=[];try{rows=JSON.parse(localStorage.getItem(historyStorageKey(gameKey))||'[]')}catch(e){}
- const fmt=entry=>{const date=new Date(entry.at);return Number.isNaN(date.getTime())?'':date.toLocaleString(lang==='bn'?'bn-BD':lang==='hi'?'hi-IN':'en-IN',{dateStyle:'medium',timeStyle:'short'})};
- const status=r=>r.result==='win'?copy.win:r.result==='loss'?copy.loss:copy.draw;
- const html=rows.length?rows.map(r=>'<article class="maya-game-history-row"><time>'+esc(fmt(r))+'</time><strong class="'+(r.result==='win'?'is-win':r.result==='loss'?'is-loss':'')+'">'+esc(status(r))+'</strong><span>'+(Number(r.points)>0?'+':'')+Number(r.points||0)+' '+copy.points+'</span></article>').join(''):'<p class="maya-game-history-empty">'+copy.empty+'</p>';
+ const copy={bn:{title:'এই গেমের খেলার হিস্ট্রি',empty:'এখনও কোনো রাউন্ড খেলা হয়নি।',loading:'হিস্ট্রি লোড হচ্ছে…',win:'জিতেছ',loss:'হেরেছ',draw:'ড্র',points:'পয়েন্ট',back:'ফিরে যাও'},hi:{title:'इस गेम का खेल इतिहास',empty:'अभी तक कोई राउंड नहीं खेला गया।',loading:'इतिहास लोड हो रहा है…',win:'जीत',loss:'हार',draw:'ड्रॉ',points:'अंक',back:'वापस'},en:{title:'This game history',empty:'No rounds played yet.',loading:'Loading history…',win:'Won',loss:'Lost',draw:'Draw',points:'points',back:'Back'}}[lang];
+ $('#mayaGameBody').innerHTML='<section class="maya-game-history"><h3>'+copy.title+'</h3><p class="maya-game-history-empty">'+copy.loading+'</p></section>';
+ let rows=[];
+ try{
+  const data=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/history',{game:gameKey});
+  rows=Array.isArray(data.history)?data.history:[];
+ }catch(e){
+  try{rows=JSON.parse(localStorage.getItem(historyStorageKey(gameKey))||'[]')}catch{}
+ }
+ const fmt=entry=>{const raw=entry.finished||entry.at||entry.started||0;const date=typeof raw==='number'?new Date(raw>100000000000?raw:raw*1000):new Date(raw);return Number.isNaN(date.getTime())?'':date.toLocaleString(lang==='bn'?'bn-BD':lang==='hi'?'hi-IN':'en-IN',{dateStyle:'medium',timeStyle:'short'})};
+ const status=r=>{const value=String(r.result||'').toLowerCase();return value.includes('win')?copy.win:value.includes('loss')||value.includes('abandon')?copy.loss:copy.draw};
+ const html=rows.length?rows.map(r=>'<article class="maya-game-history-row"><time>'+esc(fmt(r))+'</time><strong class="'+(status(r)===copy.win?'is-win':status(r)===copy.loss?'is-loss':'')+'">'+esc(status(r))+'</strong><span>'+(Number(r.points)>0?'+':'')+Number(r.points||0)+' '+copy.points+'</span></article>').join(''):'<p class="maya-game-history-empty">'+copy.empty+'</p>';
  $('#mayaGameBody').innerHTML='<section class="maya-game-history"><h3>'+copy.title+'</h3><div class="maya-game-history-list">'+html+'</div><button type="button" class="maya-game-action" id="mayaGameHistoryBack">'+copy.back+'</button></section>';
  $('#mayaGameHistoryBack').onclick=closeOverlay;
 }
