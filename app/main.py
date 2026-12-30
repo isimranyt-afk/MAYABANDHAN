@@ -38,7 +38,7 @@ async def require_ai_setup_before_app_access(request: Request, call_next):
     if path.startswith('/api/') and not allowed and os.getenv('MAYA_TEST_MODE') != '1':
         try:
             uid=_auth_session(request)
-            if uid and not uid.startswith('guest_'):
+            if uid:
                 c=db()
                 row=c.execute('SELECT setup_complete FROM user_ai_credentials WHERE user_id=?',(uid,)).fetchone()
                 c.close()
@@ -1622,7 +1622,7 @@ class UserAISetup(BaseModel):
 @app.get('/api/ai-setup/status')
 def ai_setup_status(request:Request):
     uid=_auth_session(request)
-    if not uid or uid.startswith('guest_'):
+    if not uid:
         raise HTTPException(401,'লগইন করুন')
     c=db()
     row=c.execute('SELECT setup_complete FROM user_ai_credentials WHERE user_id=?',(uid,)).fetchone()
@@ -1632,7 +1632,7 @@ def ai_setup_status(request:Request):
 @app.post('/api/ai-setup/complete')
 async def ai_setup_complete(x:UserAISetup,request:Request):
     uid=_auth_session(request)
-    if not uid or uid.startswith('guest_'):
+    if not uid:
         raise HTTPException(401,'লগইন করুন')
     api_key=x.api_key.strip()
     if not re.fullmatch(r'AIza[0-9A-Za-z_-]{30,}',api_key):
