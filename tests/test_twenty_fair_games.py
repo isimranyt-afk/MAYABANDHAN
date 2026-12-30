@@ -137,3 +137,38 @@ def test_fair_cage_shuffle_visibly_moves_each_cage_between_slots():
     assert "node.animate([{transform:'translate('" in js
     assert "duration:900" in js
     assert "fair-human-shuffle .fair-human-cage{animation:none" in css
+
+
+def test_every_fair_game_has_its_own_full_body_character_action():
+    js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    css = (ROOT / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
+    keys = [
+        "fairnewcolor", "fairnewhand", "fairnewfruit", "fairnewwhiteball",
+        "fairnewsmallbig", "fairnewdoor", "fairnewpond", "fairnewnest",
+        "fairnewstop", "fairnewsunrise", "fairnewmoon", "fairnewbird",
+        "fairnewletter", "fairnewrooster", "fairnewboat", "fairnewrice",
+        "fairnewleaf", "fairnewrain", "fairnewclock", "fairnewkey",
+        "fairnewshadow", "fairnewrhythm", "fairnewmoonlady", "fairnewflower",
+        "fairnewdoll", "fairnewshell", "fairnewcloud", "fairnewpath",
+        "fairnewpeak", "fairnewcarpet", "fairwheel", "fairpaan", "faircups",
+        "fairbox", "fairdice", "fairlucky7", "fairring", "fairbamboo",
+        "fairchicken", "faircowrie", "fairhand", "fairhorse", "fairfishing",
+        "faircard", "fairlottery",
+    ]
+    for key in keys:
+        assert f"{key}:{{verb:" in js
+    assert "function animateFairGameAction(d,pick,lang)" in js
+    assert "fairActorStageMarkup(gameKey,lang,title)" in js
+    assert "await animateFairGameAction(d,pick,lang)" in js
+    assert "fair-actor-stage" in css
+    assert "fair-actor-person" in css
+    assert "fair-actor-prop" in css
+
+
+def test_pot_break_keeps_its_own_full_body_smash_animation():
+    js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    css = (ROOT / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
+    assert "async function animatePotBreak(data,pick,lang)" in js
+    assert "pot-break-running" in css
+    assert "pot-break-swing" in css
+    assert "pot-break-smashed" in css
