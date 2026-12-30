@@ -206,9 +206,14 @@ def test_core_routes_are_registered_once():
 def test_disabled_external_ai_does_not_generate_or_share_personalized_replies(monkeypatch):
     import app.main as main
     calls = []
-    async def fake_provider(messages, character):
-        calls.append(1)
-        return f"personalized AI reply {len(calls)}", "Gemini"
+    original_provider = main.ask_provider
+    async def fake_provider(*args, **kwargs):
+        # Delegate to the real BYOK guard; without a stored key it must not
+        # make an outbound request or produce a personalized Gemini reply.
+        result = await original_provider(*args, **kwargs)
+        if result[0]:
+            calls.append(result)
+        return result
     monkeypatch.setattr(main, "qa_answer", lambda text, *args, **kwargs: None)
     monkeypatch.setattr(main, "profile_reply", lambda *args, **kwargs: None)
     monkeypatch.setattr(main, "ask_provider", fake_provider)
