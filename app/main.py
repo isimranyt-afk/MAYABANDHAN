@@ -3539,6 +3539,20 @@ def _find_custom_category_qa_match(text, language, exclude_category=None, prefer
         category_id, question, answer = entries[idx]
         if _qa_question_matches(text, question):
             return category_id, answer, question
+
+    # The token index is an optimization, not a correctness boundary. Romanized
+    # Bengali/Hindi can produce different token spellings after transliteration,
+    # and word-order changes can therefore omit a valid row from the postings.
+    # Verify the remaining saved rows before declaring there is no match.
+    fallback_ids = sorted(
+        (idx for idx, row in enumerate(entries)
+         if row[0] != exclude_category and idx not in scores),
+        key=lambda idx: (entries[idx][0] != preferred_category, idx)
+    )
+    for idx in fallback_ids:
+        category_id, question, answer = entries[idx]
+        if _qa_question_matches(text, question):
+            return category_id, answer, question
     return None
 
 
