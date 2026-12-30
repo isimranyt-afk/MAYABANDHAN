@@ -1548,9 +1548,23 @@ def _user_ai_fernet():
     material=hashlib.sha256(_auth_secret()+b':MAYABANDHAN:USER_AI_KEY:v1').digest()
     return Fernet(base64.urlsafe_b64encode(material))
 
+def _gemini_key_is_invalid(response):
+    """Recognize explicit invalid-key responses without mistaking model/quota errors for bad keys."""
+    if response.status_code == 401:
+        return True
+    try:
+        error=response.json().get('error',{})
+        detail=' '.join(str(error.get(key,'')) for key in ('status','message','reason','code')).lower()
+    except Exception:
+        detail=str(getattr(response,'text','') or '').lower()
+    markers=('api_key_invalid','api key not valid','invalid api key','api key is invalid','api key expired','api key was reported as leaked')
+    return any(marker in detail for marker in markers)
+
+
 async def _validate_gemini_key(api_key):
     models=('gemini-3.8-flash','gemini-3.5-flash-lite')
     payload={'contents':[{'parts':[{'text':'Reply with OK.'}]}],'generationConfig':{'maxOutputTokens':8}}
+    invalid_key_seen=False
     try:
         async with httpx.AsyncClient(timeout=18) as client:
             for model in models:
@@ -1560,8 +1574,9 @@ async def _validate_gemini_key(api_key):
                     continue
                 if response.status_code==200:
                     return True,None
-                if response.status_code in (401,403):
-                    return False,'এই Key কাজ করছে না। Key ঠিক আছে কি না দেখে আবার চেষ্টা করুন।'
+                invalid_key_seen=invalid_key_seen or _gemini_key_is_invalid(response)
+        if invalid_key_seen:
+            return False,'এই Key কাজ করছে না। Key ঠিক আছে কি না দেখে আবার চেষ্টা করুন।'
         return False,'এই Key দিয়ে এখন কোনো Gemini মডেল ব্যবহার করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।'
     except Exception:
         return False,'ইন্টারনেট সংযোগ পাওয়া যায়নি। আবার চেষ্টা করুন।'
@@ -4503,7 +4518,7 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
                     response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
                 except Exception:
                     continue
-                if response.status_code in (401,403):
+                if _gemini_key_is_invalid(response):
                     c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,)); c.commit(); c.close()
                     return None,None
                 if response.status_code!=200:
