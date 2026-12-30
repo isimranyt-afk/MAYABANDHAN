@@ -4506,9 +4506,17 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
             contents.append({'role':role,'parts':[{'text':value[:12000]}]})
     if not contents:
         return None,None
-    system_text=''
+    system_parts=[]
+    # Keep the app-wide safety, language, and conversational rules in every
+    # character chat; the selected character profile is an additional instruction,
+    # not a replacement for the shared system guidance.
+    if not translation_only:
+        system_parts.append(SYSTEM)
     if character is not None:
-        system_text=character if isinstance(character,str) else json.dumps(character,ensure_ascii=False,default=str)
+        character_text=character if isinstance(character,str) else json.dumps(character,ensure_ascii=False,default=str)
+        if character_text:
+            system_parts.append('Selected MAYABANDHAN character profile and persona:\\n'+str(character_text))
+    system_text='\\n\\n'.join(system_parts)
     payload={'contents':contents,'generationConfig':{'temperature':0.85 if romantic else 0.65,'maxOutputTokens':max(64,min(int(max_tokens or 350),2048))}}
     if system_text:
         payload['systemInstruction']={'parts':[{'text':str(system_text)[:18000]}]}
