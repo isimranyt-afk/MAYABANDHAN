@@ -6872,7 +6872,7 @@ async def chat_multilingual(x:Chat,request:Request):
         # For the ten additional app languages, use the configured AI provider as the
         # language-understanding and response layer. It receives the full recent context,
         # so existing character, safety, and conversation behavior is retained.
-        if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as') and provider not in ('Safety','Gemini'):
+        if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as') and provider not in ('Safety','Gemini','Shared Q&A Database'):
             translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
             ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
             if ai_reply:
@@ -6891,7 +6891,7 @@ async def chat_multilingual(x:Chat,request:Request):
             provider='Offline fallback'
     if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as'):
         script_patterns={'ta':r'[\u0B80-\u0BFF]','te':r'[\u0C00-\u0C7F]','mr':r'[\u0900-\u097F]','gu':r'[\u0A80-\u0AFF]','kn':r'[\u0C80-\u0CFF]','ml':r'[\u0D00-\u0D7F]','pa':r'[\u0A00-\u0A7F]','ur':r'[\u0600-\u06FF]','or':r'[\u0B00-\u0B7F]','as':r'[\u0980-\u09FF]'}
-        ai_providers={'Gemini','Groq','OpenRouter','SambaNova','Cohere'}
+        ai_providers={'Gemini','Groq','OpenRouter','SambaNova','Cohere','Shared Q&A Database'}
         if provider not in ai_providers or x.language in ('mr','as') or not re.search(script_patterns[x.language],answer or ''):
             translated,_=await ask_provider([{'role':'user','content':'Translate this complete reply into the selected language. Return only the translation and preserve its meaning and emoji:\\n'+str(answer or '')}],None,language=x.language,translation_only=True,max_tokens=700)
             if translated:
