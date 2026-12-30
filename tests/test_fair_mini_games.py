@@ -374,7 +374,8 @@ def test_each_new_fair_game_triggers_its_own_host_action_animation():
     root = Path(__file__).resolve().parents[1]
     js = (root / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
     css = (root / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
-    assert "fair-human-action-'+gameKey" in js
+    assert "animateFairGameAction(d,pick,lang)" in js
+    assert "FAIR_CHARACTER_ACTIONS[gameKey]" in js
     for key in (
         "color", "hand", "fruit", "whiteball", "smallbig", "door", "pond", "nest",
         "stop", "sunrise", "moon", "bird", "letter", "rooster", "boat", "rice",
