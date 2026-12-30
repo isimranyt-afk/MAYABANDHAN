@@ -1605,7 +1605,9 @@ def _shared_qa_allowed(question, answer):
         r'(?:मैं|मुझे|मेरा|मेरी|मेरे|हमारा|हमारी|तुम|तुम्हारा|आप|आपका)',
         r'\b(?:ami|amar|amake|amader|tumi|tomar|tomake|tui|tor|mujhe|mera|meri|main|hum|tum|tumhara|aap|apka)\b',
     )
-    if any(re.search(pattern,q,re.I) for pattern in personal_patterns):
+    # The answer can accidentally include facts from the current user's chat history.
+    # Apply the same conservative personal-language filter to BOTH sides before sharing.
+    if any(re.search(pattern,q,re.I) or re.search(pattern,a,re.I) for pattern in personal_patterns):
         return False
     info_patterns=(
         r'\b(?:what is|what are|who is|who was|when did|when is|where is|why does|why is|how does|how do|how to|define|definition|meaning of|explain|tell me about|information about|difference between|benefits of|types of|facts about|which country|capital of)\b',
