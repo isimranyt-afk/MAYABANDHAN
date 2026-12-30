@@ -1563,8 +1563,8 @@ def _shared_qa_allowed(question, answer):
     q=str(question or '').strip(); a=str(answer or '').strip()
     if not q or not a or len(q)>1200 or len(a)>6000:
         return False
-    combined=q+'\\n'+a
-    private_patterns=(r'\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b',r'(?<!\\d)(?:\\+?91[\\s-]?)?[6-9]\\d{9}(?!\\d)',r'\\b(?:otp|one.time.password|password|passcode|upi pin|bank account|account number)\\b',r'(?:আমার নাম|আমার ফোন|আমার নম্বর|আমার ঠিকানা|আমার পাসওয়ার্ড|আমার পাসওয়ার্ড|আমার ওটিপি|আমার ইউপিআই)',r'(?:my name is|my phone number|my address is|my password is|my otp is|my account number)',r'(?:मेरा नाम|मेरा फोन नंबर|मेरा पता|मेरा पासवर्ड|मेरा ओटीपी)')
+    combined=q+'\n'+a
+    private_patterns=(r'\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b',r'(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)',r'\b(?:otp|one.time.password|password|passcode|upi pin|bank account|account number)\b',r'(?:আমার নাম|আমার ফোন|আমার নম্বর|আমার ঠিকানা|আমার পাসওয়ার্ড|আমার পাসওয়ার্ড|আমার ওটিপি|আমার ইউপিআই)',r'(?:my name is|my phone number|my address is|my password is|my otp is|my account number)',r'(?:मेरा नाम|मेरा फोन नंबर|मेरा पता|मेरा पासवर्ड|मेरा ओटीपी)')
     return not any(re.search(pattern,combined,re.I) for pattern in private_patterns)
 
 @app.get('/api/ai-setup/status')
