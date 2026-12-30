@@ -350,14 +350,18 @@ function quickSceneMarkup(key,lang,title,options){
  const propSets={
 fairnewcolor:['🟥','🟦','🟨'],fairnewhand:['🪄','🎩','✨'],fairnewfruit:['🍎','🍊','🥭'],fairnewwhiteball:['⚽','🏀','⚾'],fairnewsmallbig:['🔹','🔶','🔷'],fairnewdoor:['🚪','🗝️','🏰'],fairnewpond:['🐟','🪷','🛶'],fairnewnest:['🥚','🪺','🐦'],fairnewstop:['🟢','🟡','🔴'],fairnewsunrise:['🌅','🌞','🌄'],fairnewmoon:['🌙','⭐','🪐'],fairnewbird:['🕊️','🦋','🪶'],fairnewletter:['📮','✉️','📜'],fairnewrooster:['🐓','🌽','🐣'],fairnewboat:['⛵','🛶','🚣'],fairnewrice:['🌾','🌱','🌿'],fairnewleaf:['🍃','🍂','🌿'],fairnewrain:['☁️','🌧️','🌈'],fairnewclock:['🕰️','⏰','⌛'],fairnewkey:['🔑','🔒','🗝️'],fairnewshadow:['🌑','🌘','🌕'],fairnewrhythm:['🥁','🪘','🎶'],fairnewmoonlady:['🌟','🪄','🌠'],fairnewflower:['🌹','🌻','🌷'],fairnewdoll:['🪆','🧸','🎎'],fairnewshell:['🐚','🦪','💎'],fairnewcloud:['☁️','🌤️','🌩️'],fairnewpath:['🧭','🗺️','🚩'],fairnewpeak:['⛰️','🏔️','💎'],fairnewcarpet:['🪄','🧞','🧶']};
 const props=propSets[key]||[item,item,item];
-const cages=options.map((option,index)=>'<button type="button" class="fair-human-cage fair-game-prop fair-prop-'+key+'" data-fair-choice="'+index+'" disabled aria-label="'+option+'"><span class="fair-game-prop-icon">'+props[index]+'</span><b>'+(index+1)+'</b><small>'+option+'</small></button>').join('');
- return '<section class="fair-human-stage fair-scene-'+key+'" id="fairCharacterStage" style="'+personaStyle+'">'+
+ const boards={
+  fairnewcolor:['🎨','🟥　🟦　🟨','color-palette'],fairnewhand:['🤚','↖　↗　✋','hand-signals'],fairnewfruit:['🧺','🍎　🍌　🥭','fruit-basket'],fairnewwhiteball:['🏟️','⚽　🏀　⚾','ball-arena'],fairnewsmallbig:['📏','３　８　５','number-scale'],fairnewdoor:['🏛️','🚪　🚪　🚪','door-arches'],fairnewpond:['🌊','🐟　🪷　🐠','pond-ripples'],fairnewnest:['🌳','🥚　🐣　🪺','nest-branches'],fairnewstop:['⏱️','０２　０５　０７','timer-dials'],fairnewsunrise:['🌄','🌅　🌞　🌇','sunrise-horizon'],fairnewmoon:['🌌','🌙　🌕　🌘','moon-phases'],fairnewbird:['🌲','🪶　🕊️　🦜','bird-perches'],fairnewletter:['📮','✉️　📜　💌','mail-station'],fairnewrooster:['🐓','🌽　🐣　🌾','rooster-yard'],fairnewboat:['🌊','⛵　🛶　🚣','river-boats'],fairnewrice:['🌾','🌱　🌾　🌿','rice-field'],fairnewleaf:['🍃','🍂　🍃　🌿','leaf-garden'],fairnewrain:['🌧️','☁️　💧　🌈','rain-clouds'],fairnewclock:['🕰️','🕒　⏰　⌛','clock-workshop'],fairnewkey:['🔐','🔑　🗝️　🔒','lock-workbench'],fairnewshadow:['🌗','🌑　🌘　🌒','shadow-theatre'],fairnewrhythm:['🥁','🥁　🎵　🪘','rhythm-stage'],fairnewmoonlady:['✨','🌌　🌠　🌃','star-sky'],fairnewflower:['🌺','🌹　🌻　🌼','flower-garden'],fairnewdoll:['🪆','🎁　🧸　🎎','toy-workshop'],fairnewshell:['🐚','🐚　🦪　💎','pearl-shore'],fairnewcloud:['☁️','☁️　🌥️　🌤️','cloud-gallery'],fairnewpath:['🧭','🛤️　🌉　🌳','route-map'],fairnewpeak:['🏔️','⛰️　🏔️　🗻','mountain-ridge'],fairnewcarpet:['🪄','🧶　🪄　🧞','magic-carpet']};
+ const board=boards[key]||boards.fairnewcolor;
+ const choices=options.map((option,index)=>'<button type="button" class="fair-answer-card fair-answer-'+key+'" data-fair-choice="'+index+'" disabled><span class="fair-answer-symbol">'+props[index]+'</span><b>'+(index+1)+'</b><small>'+option+'</small></button>').join('');
+ return '<section class="fair-human-stage fair-scene-'+key+' fair-board-'+board[2]+'" id="fairCharacterStage" style="'+personaStyle+'">'+
  '<div class="fair-human-scenery"><span class="fair-human-sun"></span><span class="fair-human-scenery-icon">'+scene.back+'</span><span class="fair-human-role">'+role+'</span></div>'+
  '<div class="fair-human-person" aria-label="'+role+'"><span class="fair-human-costume-prop">'+p[4]+'</span>'+
  ''+hostArt+'<span class="fair-human-held-item">'+item+'</span><span class="fair-human-nameplate">'+role+'</span></div>'+
- '<div class="fair-human-table-wrap"><div class="fair-human-instruction">'+title+'</div><div class="fair-human-table">'+
- '<div class="fair-human-cages">'+cages+'</div><div class="fair-human-table-front"></div></div></div>'+
- '<div class="fair-human-action-caption">'+(lang==='en'?'Watch the host perform the challenge, then choose your prediction':lang==='hi'?'किरदार का खेल देखें, फिर अपना अनुमान चुनें':'চরিত্রটির খেলা দেখো, তারপর নিজের অনুমান বেছে নাও')+'</div></section>';
+ '<div class="fair-human-table-wrap"><div class="fair-human-instruction">'+title+'</div>'+
+ '<div class="fair-game-world fair-world-'+key+'"><div class="fair-world-art"><span>'+board[0]+'</span><strong>'+board[1]+'</strong></div>'+
+ '<div class="fair-answer-grid">'+choices+'</div></div><div class="fair-human-table-front"></div></div>'+
+ '<div class="fair-human-action-caption">'+(lang==='en'?'Watch the host demonstrate this game, then make your choice':lang==='hi'?'किरदार का प्रदर्शन देखें और फिर अपना चुनाव करें':'চরিত্রটির খেলা দেখো, তারপর নিজের উত্তর বেছে নাও')+'</div></section>';
 }
 
 function potBreakSceneMarkup(lang,title){
