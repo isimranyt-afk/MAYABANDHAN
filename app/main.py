@@ -1565,6 +1565,7 @@ async def _validate_gemini_key(api_key):
     models=('gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite')
     payload={'contents':[{'parts':[{'text':'Reply with OK.'}]}],'generationConfig':{'maxOutputTokens':8}}
     invalid_key_seen=False
+    quota_seen=False
     try:
         async with httpx.AsyncClient(timeout=18) as client:
             for model in models:
@@ -1575,8 +1576,13 @@ async def _validate_gemini_key(api_key):
                 if response.status_code==200:
                     return True,None
                 invalid_key_seen=invalid_key_seen or _gemini_key_is_invalid(response)
+                quota_seen=quota_seen or response.status_code==429
         if invalid_key_seen:
             return False,'এই Key কাজ করছে না। Key ঠিক আছে কি না দেখে আবার চেষ্টা করুন।'
+        if quota_seen:
+            # A quota response means Google recognized the key. Accept setup so
+            # shared Q&A and offline fallbacks remain usable until quota resets.
+            return True,None
         return False,'এই Key দিয়ে এখন কোনো Gemini মডেল ব্যবহার করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।'
     except Exception:
         return False,'ইন্টারনেট সংযোগ পাওয়া যায়নি। আবার চেষ্টা করুন।'
