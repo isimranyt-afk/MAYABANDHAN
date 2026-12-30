@@ -804,33 +804,8 @@ async function pollLiveMessages(){
 function updateLiveUnreadBadge(){const badge=$('#liveUnreadBadge');if(!badge)return;const show=liveUnreadTotal>liveBadgeDismissed&&$('#liveUsersModal').classList.contains('hidden');badge.classList.toggle('hidden',!show);badge.textContent=liveUnreadTotal>9?'9+':String(liveUnreadTotal)}
 async function refreshLiveUnread(){if(!uid)return;try{const data=await api('/api/live/unread');liveUnreadTotal=Number(data.unread_count||0);if(liveUnreadTotal<liveBadgeDismissed)liveBadgeDismissed=liveUnreadTotal;updateLiveUnreadBadge()}catch(e){}}
 function stopLiveUnreadPolling(){if(liveUnreadTimer){clearInterval(liveUnreadTimer);liveUnreadTimer=null}}
-function startLiveUnreadPolling(){
- stopLiveUnreadPolling();
- if(!uid)return;
- const poll=()=>{if(document.visibilityState==='visible')refreshLiveUnread()};
- if(document.visibilityState==='visible'){poll();liveUnreadTimer=setInterval(poll,12000)}
- if(!window.__mayaLiveUnreadVisibilityBound){
-  window.__mayaLiveUnreadVisibilityBound=true;
-  document.addEventListener('visibilitychange',()=>{
-   stopLiveUnreadPolling();
-   if(document.visibilityState==='visible'&&uid){
-    refreshLiveUnread();
-    liveUnreadTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshLiveUnread()},12000);
-    if(!$('#liveUsersModal')?.classList.contains('hidden')){
-     if(liveOtherUser)pollLiveMessages();else refreshLiveUsers();
-    }
-   }
-  });
- }
-}
-function startLivePolling(){
- clearInterval(livePollTimer);refreshLiveUsers();let directoryTick=0;
- livePollTimer=setInterval(()=>{
-  if(document.visibilityState!=='visible')return;
-  if(liveOtherUser)pollLiveMessages();
-  else if(++directoryTick>=4){directoryTick=0;refreshLiveUsers();}
- },1000);
-}
+function startLiveUnreadPolling(){stopLiveUnreadPolling();/* Live Users has been retired; no unread polling. */}
+function startLivePolling(){clearInterval(livePollTimer);livePollTimer=null;/* Live Users has been retired; no directory or chat polling. */}
 function enableLiveButtonDrag(){
  const button=$('#liveUsersButton');if(!button||button.dataset.dragReady)return;button.dataset.dragReady='1';
  let startX=0,startY=0,originX=0,originY=0,moved=false,pointerId=null;
@@ -845,7 +820,7 @@ function enableLiveButtonDrag(){
  button.addEventListener('pointerup',finish);button.addEventListener('pointercancel',finish);
  button.addEventListener('click',e=>{if(button.dataset.dragged==='1'){e.preventDefault();e.stopImmediatePropagation();button.dataset.dragged='0'}},true);
 }
-const liveLauncher=$('#liveUsersButton'),liveDialog=$('#liveUsersModal');const portalLiveLayers=()=>{if(liveLauncher&&liveLauncher.parentElement!==document.documentElement)document.documentElement.appendChild(liveLauncher);if(liveDialog&&liveDialog.parentElement!==document.documentElement)document.documentElement.appendChild(liveDialog)};portalLiveLayers();new MutationObserver(()=>{if(liveLauncher?.parentElement!==document.documentElement||liveDialog?.parentElement!==document.documentElement)portalLiveLayers()}).observe(document.body,{childList:true,subtree:true});enableLiveButtonDrag();window.addEventListener('resize',()=>{const b=$('#liveUsersButton');if(!b)return;const r=b.getBoundingClientRect();const x=Math.max(0,Math.min(innerWidth-b.offsetWidth,r.left)),y=Math.max(0,Math.min(innerHeight-b.offsetHeight,r.top));b.style.setProperty('left',x+'px','important');b.style.setProperty('top',y+'px','important');b.style.setProperty('right','auto','important');b.style.setProperty('bottom','auto','important')});
+/* Live launcher retired: no DOM portal, drag handler, or resize observer. */
 window.liveFriendsOnly=false;
 window.liveDirectoryTab='all';document.querySelectorAll('[data-live-tab]').forEach(button=>button.addEventListener('click',()=>{window.liveDirectoryTab=button.dataset.liveTab;document.querySelectorAll('[data-live-tab]').forEach(b=>b.classList.toggle('active',b===button));renderLiveUsers(window.liveCachedUsers||[])}));
 $('#liveDirectorySearch')?.addEventListener('input',()=>renderLiveUsers(window.liveCachedUsers||[]));
