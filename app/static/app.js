@@ -39,7 +39,6 @@ Object.assign(names,{
 });
 const bios={bn:['কলকাতা • বই ও গান ভালোবাসে','দিল্লি • নাচ ও আড্ডা পছন্দ','বন্ধুত্বপূর্ণ ও প্রাণবন্ত','শান্ত স্বভাবের, গল্প করতে ভালোবাসে','হাসিখুশি, গানপ্রেমী','বই ও গান পছন্দ','বন্ধুত্বপূর্ণ','গল্প করতে ভালোবাসে','হাসিখুশি','প্রাণবন্ত','পশ্চিমবঙ্গ • বন্ধুত্বপূর্ণ','পশ্চিমবঙ্গ • গানপ্রেমী','পশ্চিমবঙ্গ • গল্পপ্রিয়','পশ্চিমবঙ্গ • শান্ত স্বভাব','পশ্চিমবঙ্গ • হাসিখুশি','পশ্চিমবঙ্গ • আড্ডাপ্রিয়','পশ্চিমবঙ্গ • বইপ্রেমী','পশ্চিমবঙ্গ • প্রাণবন্ত','পশ্চিমবঙ্গ • বন্ধুত্বপূর্ণ','পশ্চিমবঙ্গ • গল্পপ্রিয়'],hi:['कोलकाता • किताबें और संगीत','दिल्ली • नृत्य और दोस्ती','मिलनसार और खुशमिज़ाज','शांत स्वभाव, बातें पसंद','हँसमुख और संगीत प्रेमी','किताबें और संगीत पसंद','मिलनसार','बातें करना पसंद','हँसमुख','खुशमिज़ाज','पश्चिम बंगाल • दोस्ताना','पश्चिम बंगाल • संगीत प्रेमी','पश्चिम बंगाल • बातचीत पसंद','पश्चिम बंगाल • शांत','पश्चिम बंगाल • खुशमिज़ाज','पश्चिम बंगाल • दोस्ताना','पश्चिम बंगाल • किताबें पसंद','पश्चिम बंगाल • मिलनसार','पश्चिम बंगाल • दोस्ताना','पश्चिम बंगाल • बातचीत पसंद'],en:['Kolkata • Loves books & music','Delhi • Loves dance & friends','Friendly and lively','Calm, loves conversations','Cheerful and loves music','Loves books and music','Friendly','Loves conversations','Cheerful','Lively','West Bengal • Friendly','West Bengal • Music lover','West Bengal • Loves chatting','West Bengal • Calm','West Bengal • Cheerful','West Bengal • Sociable','West Bengal • Book lover','West Bengal • Lively','West Bengal • Friendly','West Bengal • Loves chatting']}
 function tr(k){const w=words[language]||words.en;return w[k]??words.en[k]??k}
-function typingText(){if(language==='bn')return 'লিখছে…';if(language==='hi')return active&&active.id>=10?'लिख रहा है…':'लिख रही है…';return 'Typing…'}
 function friendFallback(){return language==='bn'?'বন্ধু':language==='hi'?'दोस्त':'friend'}
 const wrongPasswordMessages={bn:'ভুল পাসওয়ার্ড। আবার চেষ্টা করুন।',hi:'गलत पासवर्ड। फिर से कोशिश करें।',en:'Wrong password. Please try again.',ta:'தவறான கடவுச்சொல். மீண்டும் முயற்சிக்கவும்.',te:'తప్పు పాస్‌వర్డ్. మళ్లీ ప్రయత్నించండి.',mr:'चुकीचा पासवर्ड. पुन्हा प्रयत्न करा.',gu:'ખોટો પાસવર્ડ. ફરી પ્રયાસ કરો.',kn:'ತಪ್ಪಾದ ಪಾಸ್‌ವರ್ಡ್. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',ml:'തെറ്റായ പാസ്‌വേഡ്. വീണ്ടും ശ്രമിക്കുക.',pa:'ਗਲਤ ਪਾਸਵਰਡ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',ur:'غلط پاس ورڈ۔ دوبارہ کوشش کریں۔',or:'ଭୁଲ ପାସୱାର୍ଡ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',as:'ভুল পাছৱৰ্ড। পুনৰ চেষ্টা কৰক।'};
 function localizedRequestError(detail,locale=language){
@@ -1531,18 +1530,10 @@ async function sendChatText(text){
  try{
   while(chatSendQueue.length){
    const current=chatSendQueue.shift();
-   const typing=document.createElement('div');typing.className='bubble bot typing';typing.setAttribute('role','status');typing.setAttribute('aria-live','polite');
-   const avatar=document.createElement('img');avatar.className='typing-avatar';avatar.alt=charName(current.character);avatar.src=current.character>=10?boyAvatarSvg(current.character):girlAvatarSvg(current.character);
-   const label=document.createElement('span');label.className='typing-label';label.textContent=typingText();
-   const dots=document.createElement('span');dots.className='typing-dots';dots.textContent='…';
-   typing.append(avatar,label,dots);
-   if(current.epoch===characterChatEpoch&&active?.id===current.character)$('#messages').append(typing);
    try{
     const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:current.character,language:current.language,session_id:current.session,text:current.text})});
-    typing.remove();
     if(current.epoch===characterChatEpoch&&active?.id===current.character&&chatSessionId===current.session){bubble('assistant',r.reply);markChatMessagesRead();if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
    }catch(err){
-    typing.remove();
     if(current.epoch===characterChatEpoch&&active?.id===current.character){bubble('assistant',tr('failed'));toast(err.message)}
    }
   }
