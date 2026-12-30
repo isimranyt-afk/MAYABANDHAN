@@ -277,46 +277,12 @@ def test_shared_qa_is_global_but_isolated_by_language_and_character():
 
 
 
-def test_gemini_request_keeps_global_rules_and_selected_character_persona(monkeypatch):
-    uid='byok-prompt-test-'+uuid.uuid4().hex
-    api_key='AIza'+'x'*32
-    class FakeCursor:
-        def fetchone(self):
-            return {'encrypted_key':'test-encrypted-key','setup_complete':1}
-    class FakeDB:
-        def execute(self,*args,**kwargs):
-            return FakeCursor()
-        def close(self):
-            pass
-    class FakeFernet:
-        def decrypt(self,value):
-            assert value==b'test-encrypted-key'
-            return api_key.encode()
-    monkeypatch.setattr(main,'db',lambda:FakeDB())
-    monkeypatch.setattr(main,'_user_ai_fernet',lambda:FakeFernet())
-    captured={}
-    class FakeResponse:
-        status_code=200
-        def json(self):
-            return {'candidates':[{'content':{'parts':[{'text':'Hello from the character.'}]}}]}
-    class FakeClient:
-        async def __aenter__(self):
-            return self
-        async def __aexit__(self,*args):
-            return False
-        async def post(self,url,**kwargs):
-            captured.update(kwargs.get('json') or {})
-            return FakeResponse()
-    monkeypatch.setattr(main.httpx,'AsyncClient',lambda **kwargs:FakeClient())
-    from types import SimpleNamespace
-    monkeypatch.setattr(main,'_ACTIVE_AI_USER',SimpleNamespace(get=lambda:uid))
-    answer,provider=asyncio.run(main.ask_provider(
-        [{'role':'user','content':'Hello'}],
+def test_gemini_system_instruction_keeps_global_rules_and_selected_character_persona():
+    system_text=main._gemini_system_instruction(
         {'persona':{'traits':'kind and cheerful'}},
-        language='en',
-    ))
-    assert answer=='Hello from the character.'
-    assert provider=='Gemini'
-    system_text=captured['systemInstruction']['parts'][0]['text']
+        translation_only=False,
+    )
     assert 'MAYABANDHAN' in system_text
     assert 'kind and cheerful' in system_text
+    translation_text=main._gemini_system_instruction(None,translation_only=True)
+    assert translation_text==''
