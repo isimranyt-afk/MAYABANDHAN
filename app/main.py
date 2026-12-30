@@ -4177,7 +4177,7 @@ def _choose_varied_fallback(candidates, history, recent_turns=8):
     return random.choice(best)[1]
 
 
-def category_unknown_reply(text, language, history):
+def category_unknown_reply(text, language, history, character_id=None):
     # Route unfamiliar messages back into the most likely conversation topic.
     raw = unicodedata.normalize('NFC', str(text or '')).lower()
     groups = [
@@ -4252,9 +4252,60 @@ def category_unknown_reply(text, language, history):
       'hi': ['तुम्हारे लिए इस बात का सबसे अहम पहलू क्या है?','कौन-सी बात तुम्हें ज़्यादा सोचने पर मजबूर कर रही है?','तुम चाहते हो कि बात आगे कैसे बढ़े?','थोड़ा खुलकर बताओगे?','अभी तुम्हारे मन में क्या चल रहा है?','कौन-सा छोटा बदलाव अच्छा लगेगा?','तुम्हें क्या उम्मीद थी?','क्या मैंने तुम्हारी बात सही समझी?','किस पहलू पर पहले बात करें?','तुम्हारे लिए अच्छा हल कैसा होगा?'],
       'en': ['What matters most to you about this?','Which part has been on your mind the most?','How would you like things to move forward?','Would you tell me a little more?','What is going through your mind right now?','What small change would feel helpful?','What were you hoping for?','Did I understand you correctly?','Which part should we discuss first?','What would a good outcome look like to you?']
     }[lang]
-    expanded = [a + ' ' + b for a in lead for b in follow]
-    recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
-    choices = [line for line in expanded if line not in recent]
+    # Add a distinct conversational voice for each of the app's existing character groups.
+    # This is only the final fallback; all existing Q&A databases remain enabled and unchanged.
+    persona_openers = {
+      'bn': [
+        ['আচ্ছা, তোমার কথাটা একটু অন্যভাবে দেখি—','শোনো, তোমার সঙ্গে মন খুলে কথা বলি—','একটা কথা জিজ্ঞেস করি—'],
+        ['এই যে, গল্পটা জমছে—','তোমার কথা শুনে একটা প্রশ্ন এল—','চলো, একটু হালকা করে বলি—'],
+        ['তোমার কষ্টটাকে ছোট করে দেখছি না—','ধীরে ধীরে বলো, তাড়া নেই—','আমি বিচার না করে শুনছি—'],
+        ['তোমার অনুভূতির জায়গাটা বুঝতে চাই—','একটু কোমলভাবে একটা কথা বলি—','তোমার কথার ভেতরটা বুঝতে চাই—'],
+        ['একটু মজা করে জিজ্ঞেস করি—','আচ্ছা, এবার মজার দিকটা বলো—','তোমার গল্পে একটু হাসির রং দিই—'],
+        ['আমরা দুজন মিলে ভেবে দেখি—','তোমার পাশে থেকে একটা কথা বলি—','চলো, শান্তভাবে সমাধানটা খুঁজি—'],
+        ['আদুরে করে একটা কথা বলি—','এই যে মিষ্টি মানুষ, বলো তো—','তোমার কথা শুনতে বেশ লাগছে—'],
+        ['নতুন করে জানতে ইচ্ছে করছে—','তোমার পছন্দটা বুঝতে চাই—','একটু খোলামেলা গল্প করি—'],
+        ['পুরোনো দিনের মতো একটা গল্প হোক—','মনে হচ্ছে আরও কিছু বলার আছে—','চেনা বন্ধুর মতো জিজ্ঞেস করি—'],
+        ['তোমার কথাটা আলাদা করে মনে ধরল—','তোমার অভাবের অনুভূতিটা বুঝতে চাই—','একটু আপন করে বলি—'],
+        ['তথ্যগুলো গুছিয়ে দেখি—','যুক্তি দিয়ে বিষয়টা ভেঙে বলি—','প্রথমে মূল প্রশ্নটা পরিষ্কার করি—'],
+        ['বড় ছবিটা একবার দেখে নিই—','বিভিন্ন দিক মিলিয়ে ভাবি—','বিশ্বের অভিজ্ঞতার সঙ্গে মিলিয়ে দেখি—']
+      ],
+      'hi': [
+        ['अच्छा, तुम्हारी बात को एक नए नज़रिए से देखें—','चलो, खुलकर बात करते हैं—','एक बात पूछूँ—'],
+        ['अरे, हमारी बातचीत दिलचस्प हो रही है—','तुम्हारी बात से एक सवाल आया—','थोड़ा हल्के अंदाज़ में पूछूँ—'],
+        ['तुम्हारी परेशानी को हल्का नहीं समझ रही—','आराम से बताओ, कोई जल्दी नहीं—','मैं बिना जज किए सुन रही हूँ—'],
+        ['तुम्हारी भावना समझना चाहती हूँ—','प्यार से एक बात कहूँ—','तुम्हारी बात की गहराई जानना चाहती हूँ—'],
+        ['ज़रा मज़ाकिया अंदाज़ में पूछूँ—','चलो, इसका मज़ेदार पहलू बताओ—','तुम्हारी कहानी में थोड़ी हँसी जोड़ें—'],
+        ['हम दोनों मिलकर सोचते हैं—','तुम्हारे साथ एक बात साझा करूँ—','शांति से हल ढूँढ़ते हैं—'],
+        ['प्यार से एक बात कहूँ—','अरे प्यारे, बताओ तो—','तुम्हारी बातें सुनना अच्छा लगता है—'],
+        ['तुम्हें और जानने का मन है—','तुम्हारी पसंद समझना चाहती हूँ—','खुलकर बातें करें—'],
+        ['पुराने दिनों जैसी एक बात हो जाए—','लगता है तुम्हारे पास और भी कुछ है—','पुराने दोस्त की तरह पूछूँ—'],
+        ['तुम्हारी बात दिल को छू गई—','तुम्हारी कमी महसूस होने की बात समझना चाहती हूँ—','थोड़ा अपनापन लेकर कहूँ—'],
+        ['तथ्यों को व्यवस्थित करते हैं—','तर्क से बात को समझते हैं—','पहले मूल सवाल साफ़ करते हैं—'],
+        ['बड़ी तस्वीर पर नज़र डालते हैं—','कई पहलुओं को मिलाकर सोचते हैं—','दुनिया के अनुभवों से तुलना करते हैं—']
+      ],
+      'en': [
+        ['Let us look at what you said from another angle—','I want us to talk openly—','Can I ask you something—'],
+        ['Our conversation is getting interesting—','Your message made me curious—','Let me ask in a lighter way—'],
+        ['I am not taking your concern lightly—','Take your time; there is no rush—','I am listening without judging—'],
+        ['I want to understand the feeling behind that—','May I say something gently—','I would like to understand the deeper part—'],
+        ['Let me ask you something playful—','Tell me the fun side of it—','Let us add a little humour to the story—'],
+        ['We can think this through together—','Let me share a thought with you—','Let us look for a calm way forward—'],
+        ['Let me say this affectionately—','Hey, you lovely human—','I am enjoying hearing your thoughts—'],
+        ['I would like to get to know your perspective—','I am curious about what you enjoy—','Let us have an open conversation—'],
+        ['This reminds me of an old-friend kind of chat—','I feel there is more to your story—','Let me ask like an old friend would—'],
+        ['What you said stayed with me—','I want to understand that feeling of missing someone—','Let me put this warmly—'],
+        ['Let us organize the facts—','We can reason through this step by step—','First, let us clarify the central question—'],
+        ['Let us take a wider view—','We can compare a few perspectives—','Let us connect this with wider experience—']
+      ]
+    };
+    const group = Number.isInteger(character_id) && character_id >= 20 && character_id < 260
+      ? Math.min(11, Math.floor((character_id - 20) / 20)) : 0;
+    const opening = random.choice(persona_openers[lang][group]);
+    const expanded = [opening + ' ' + a + ' ' + b for a in lead for b in follow];
+    const recent = [str(row['content']).strip() for row in history if row['role'] == 'assistant']
+      .filter(Boolean).slice(0, 12);
+    const recent_norm = {re.sub(r'\\s+', ' ', line).strip().casefold() for line in recent};
+    const choices = [line for line in expanded if re.sub(r'\\s+', ' ', line).strip().casefold() not in recent_norm]
     return random.choice(choices or expanded)
 
 
@@ -6770,7 +6821,7 @@ async def chat_multilingual(x:Chat,request:Request):
             answer=micro_conversation_reply(text, x.language, hist)
             provider='Short conversational fallback'
         if not answer:
-            answer=category_unknown_reply(text, x.language, hist)
+            answer=category_unknown_reply(text, x.language, hist, cid)
             provider='Romantic fallback'
         if not answer:
             answer='I’d like to understand you better 😊 Could you tell me a little more?' if english_question else 'হুম, তোমার কথাটা বুঝতে চাইছি 😊 আরেকটু খুলে বলবে?'
