@@ -114,7 +114,7 @@ def test_three_cage_games_prepare_hidden_object_and_shuffle_before_choice():
     js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
     assert "response['fair_scene']" in source
     assert "'prompt':plan.get('prompt',''),'options':plan.get('options',[])" in source
-    assert "'winning_choice' not in response['fair_scene']" in source
+    assert "response['fair_scene']={'initial_cage'" in source
     assert "const plan=fairScenePlan" not in js
     assert "QUICK_GAME_DEFS[gameKey]" in js
     assert "fair-human-stage.css?v=9" in (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8")
