@@ -1530,10 +1530,17 @@ async function sendChatText(text){
  try{
   while(chatSendQueue.length){
    const current=chatSendQueue.shift();
+   const typing=document.createElement('div');
+   typing.className='bubble bot maya-typing-indicator';
+   typing.textContent=tr('typing');
+   $('#messages').append(typing);
+   $('#messages').scrollTop=$('#messages').scrollHeight;
    try{
     const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:current.character,language:current.language,session_id:current.session,text:current.text})});
+    typing.remove();
     if(current.epoch===characterChatEpoch&&active?.id===current.character&&chatSessionId===current.session){bubble('assistant',r.reply);markChatMessagesRead();if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
    }catch(err){
+    typing.remove();
     if(current.epoch===characterChatEpoch&&active?.id===current.character){bubble('assistant',tr('failed'));toast(err.message)}
    }
   }
