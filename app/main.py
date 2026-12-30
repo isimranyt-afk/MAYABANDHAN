@@ -1538,7 +1538,7 @@ def _user_ai_fernet():
     return Fernet(base64.urlsafe_b64encode(material))
 
 async def _validate_gemini_key(api_key):
-    url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+    url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'
     payload={'contents':[{'parts':[{'text':'Reply with OK.'}]}],'generationConfig':{'maxOutputTokens':8}}
     try:
         async with httpx.AsyncClient(timeout=18) as client:
@@ -4351,7 +4351,7 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
     payload={'contents':contents,'generationConfig':{'temperature':0.85 if romantic else 0.65,'maxOutputTokens':max(64,min(int(max_tokens or 350),2048))}}
     if system_text:
         payload['systemInstruction']={'parts':[{'text':str(system_text)[:18000]}]}
-    url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+    url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'
     try:
         async with httpx.AsyncClient(timeout=35) as client:
             response=await client.post(url,params={'key':api_key},json=payload)
@@ -6081,7 +6081,7 @@ async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(def
     samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
     cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
     jobs=[
-      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-3.8-flash').split(',')[0].strip()),
       probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
       probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
       probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
@@ -6489,7 +6489,7 @@ async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(def
     samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
     cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
     jobs=[
-      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-3.8-flash').split(',')[0].strip()),
       probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
       probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
       probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
@@ -7186,7 +7186,7 @@ async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(def
     samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
     cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
     jobs=[
-      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-3.8-flash').split(',')[0].strip()),
       probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
       probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
       probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
@@ -7566,7 +7566,7 @@ async def test_ai_providers(request:Request,x_admin_key:Optional[str]=Header(def
     samba=(os.getenv('SAMBANOVA_API_KEY') or os.getenv('SAMBANOVA_KEY') or '').strip()
     cohere=(os.getenv('COHERE_API_KEY') or os.getenv('COHERE_KEY') or '').strip()
     jobs=[
-      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-2.5-flash').split(',')[0].strip()),
+      probe('Gemini',gem,'gemini','https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',os.getenv('GEMINI_MODELS','gemini-3.8-flash').split(',')[0].strip()),
       probe('Groq',groq,'openai','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','llama-3.3-70b-versatile')),
       probe('OpenRouter',router,'openai','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openai/gpt-4o-mini')),
       probe('SambaNova',samba,'openai','https://api.sambanova.ai/v1/chat/completions',os.getenv('SAMBANOVA_MODEL','Meta-Llama-3.3-70B-Instruct')),
