@@ -2246,7 +2246,7 @@ def _conversation_input(text):
 
 def _is_romanized_bengali_input(text):
     raw=str(text or '')
-    if re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]',raw) or not re.search(r'[A-Za-z]',raw):
+    if re.search(r'[\u0980-\u09ff\u0900-\u097f]',raw) or not re.search(r'[A-Za-z]',raw):
         return False
     tokens=set(_conversation_input(raw).split())
     hints={'ami','amar','tumi','tomar','tomake','tomader','kemon','kothay','keno','korcho','korchi','korbe','korbo','bhalo','achho','ache','achhe','kheyecho','ghum','oviman','bhalobasho','daw','dao','jaccho','ascho','khub','mone','porche','icche','sotti','bujhte','bolo','bolbe','koro','aj','kal','kothao','bari','barite','bondhu','mon','kharap','rag','khawa'}
@@ -3594,7 +3594,7 @@ def _build_custom_category_qa_index(rows):
         if not question or not answer:
             continue
         key = norm(question)
-        roman = norm(_indic_to_roman(key)) if re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', key) else key
+        roman = norm(_indic_to_roman(key)) if re.search(r'[\u0980-\u09ff\u0900-\u097f]', key) else key
         idx = len(entries)
         entries.append((category_id, question, answer))
         for variant in {key, roman}:
@@ -3634,7 +3634,7 @@ def _find_custom_category_qa_match(text, language, exclude_category=None, prefer
     query = norm(text)
     if not query:
         return None
-    has_indic = bool(re.search(r'[\\u0980-\\u09ff\\u0900-\\u097f]', query))
+    has_indic = bool(re.search(r'[\u0980-\u09ff\u0900-\u097f]', query))
     roman_query = norm(_indic_to_roman(query)) if has_indic else query
     exact_ids = set(index.get('exact', {}).get(query, ()))
     exact_ids.update(index.get('exact', {}).get(roman_query, ()))
