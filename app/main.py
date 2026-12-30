@@ -4935,7 +4935,7 @@ async def chat(x:Chat,request:Request):
         out.execute('INSERT INTO shared_qa(language,character_id,question_key,question,answer,provider,created) VALUES(?,?,?,?,?,?,?) ON CONFLICT(language,character_id,question_key) DO UPDATE SET question=excluded.question,answer=excluded.answer,provider=excluded.provider,created=excluded.created',(x.language,cid,key,text,answer,provider,time.time()))
     out.commit(); out.close()
     print(f'[CHAT_LATENCY] provider={provider} ms={(time.perf_counter()-chat_started)*1000:.1f}')
-    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index,'category_suggestion':category_suggestion}
+    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index,'category_suggestion':category_suggestion,'setup_required':not _user_ai_setup_complete(x.user_id)}
 @app.get('/api/history/{user_id}/{character_id}')
 def history(user_id:str,character_id:int,request:Request,session_id:str=''):
     require_user(request,user_id)
@@ -6940,7 +6940,7 @@ async def chat_multilingual(x:Chat,request:Request):
     if provider!='Safety' and _shared_qa_allowed(text,answer):
         out.execute('INSERT INTO shared_qa(language,character_id,question_key,question,answer,provider,created) VALUES(?,?,?,?,?,?,?) ON CONFLICT(language,character_id,question_key) DO UPDATE SET question=excluded.question,answer=excluded.answer,provider=excluded.provider,created=excluded.created',(x.language,cid,key,text,answer,provider,time.time()))
     out.commit(); out.close()
-    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index}
+    return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index,'setup_required':not _user_ai_setup_complete(x.user_id)}
 @app.get('/api/history/{user_id}/{character_id}')
 def history(user_id:str,character_id:int,request:Request,session_id:str=''):
     require_user(request,user_id)
