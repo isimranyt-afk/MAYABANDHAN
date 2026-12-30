@@ -47,7 +47,7 @@ function renderGame(){
  const renderer=renderers[gameKey];
  if(!renderer){body('<div class="maya-game-status">এই গেমটি এখন পাওয়া যাচ্ছে না।</div><button class="maya-game-action" type="button" onclick="window.mayaGames.exit()">গেমের তালিকায় ফিরুন</button>');return;}
  renderer();
- if(['ludo','solguti','chess','snakes','carrom'].includes(gameKey)){
+ if(['ludo','solguti','chess','snakes','carrom','redblack','ringtoss'].includes(gameKey)){
   const lang=['bn','hi','en'].includes(localStorage.getItem('maya_language'))?localStorage.getItem('maya_language'):'bn';
   const titles={ludo:{bn:'লুডু',hi:'लूडो',en:'Ludo'},solguti:{bn:'ষোলো গুটি',hi:'शोलो गुटी',en:'Sholo Guti'},chess:{bn:'দাবা',hi:'शतरंज',en:'Chess'},snakes:{bn:'সাপ-লুডু',hi:'साँप-सीढ़ी',en:'Snakes & Ladders'},carrom:{bn:'ক্যারম',hi:'कैरम',en:'Carrom'}};
   const holder=document.createElement('div');holder.innerHTML=fairActorStageMarkup(gameKey,lang,titles[gameKey][lang]);
@@ -57,7 +57,7 @@ function renderGame(){
   const bodyEl=$('#mayaGameBody');
   bodyEl.addEventListener('click',e=>{
    const target=e.target;
-   const selector=gameKey==='ludo'?'#ludoRoll, #ludoSvg':gameKey==='solguti'?'#solSvg':gameKey==='chess'?'#chessBoard':gameKey==='snakes'?'#snakesRoll':'';
+   const selector=gameKey==='ludo'?'#ludoRoll, #ludoSvg':gameKey==='solguti'?'#solSvg':gameKey==='chess'?'#chessBoard':gameKey==='snakes'?'#snakesRoll':gameKey==='redblack'?'.maya-lucky7-choices button':gameKey==='ringtoss'?'#ringThrow':'';
    if(selector&&target.closest(selector))trigger();
   });
   if(gameKey==='carrom')$('#carromCanvas')?.addEventListener('pointerup',trigger);
@@ -188,9 +188,8 @@ async function redblack(){
    if(round===5){
     resultBox.textContent='৫ রাউন্ড শেষ · '+correct+'/5 সঠিক · ফলাফল হিসাব হচ্ছে…';
     const final=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/redblack/finish',{match_id:matchId});
-    settled=true;active=false;
-    body('<div class="maya-game-result">'+(final.result==='win'?'🏆 YOU WIN!':'GAME OVER')+'<br><strong>'+correct+'/5 সঠিক</strong><br><strong>'+(final.awarded_points>0?'+':'')+final.awarded_points+' POINTS</strong><p class="maya-game-note">MAYA ELITE মোট: '+final.points+' পয়েন্ট</p><button class="maya-game-action" id="mayaGameDone">Back to Games</button></div>');
-    $('#mayaGameDone')?.addEventListener('click',closeOverlay);
+    settled=true;active=false;recordGameHistory(gameKey,{result:final.result==='win'?'win':'loss',points:Number(final.awarded_points)||0,total:Number(final.points)||0,correct,rounds:5});
+    body('<div class="maya-game-result">'+(final.result==='win'?'🏆 YOU WIN!':'GAME OVER')+'<br><strong>'+correct+'/5 সঠিক</strong><br><strong>'+(final.awarded_points>0?'+':'')+final.awarded_points+' POINTS</strong><p class="maya-game-note">MAYA ELITE মোট: '+final.points+' পয়েন্ট</p><button class="maya-game-action" id="mayaGameHistoryOpen">Game History</button> <button class="maya-game-action" id="mayaGameDone">Back to Games</button></div>');$('#mayaGameHistoryOpen')?.addEventListener('click',openGameHistory);$('#mayaGameDone')?.addEventListener('click',closeOverlay);
     window.dispatchEvent(new Event('maya:game-points-updated'));return;
    }
   }catch(e){resultBox.textContent=e.message;status('আবার চেষ্টা করো।');}
@@ -224,7 +223,7 @@ async function ringtoss(){
   draw();if(ring.active){raf=requestAnimationFrame(tick);return}
   ring.active=false;busy=false;resetBtn.disabled=false;throwBtn.disabled=true;recordRound()}
  async function recordRound(){try{const d=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/ringtoss/round',{match_id:matchId,round,hit_value:shotHit});if(round===5){finishGame();return}ring={x:W/2,y:520,vx:0,vy:0,active:false};hud(targets.reduce((s,t)=>s+(t.hit?t.value:0),0));status(shotHit?'রিং লেগেছে। পরের রিং ছুড়ুন।':'রিং লাগেনি। পরের রিং ছুড়ুন।');draw()}catch(e){status(e.message||'রাউন্ড সংরক্ষণ করা যায়নি।');busy=false;resetBtn.disabled=false}}
- async function finishGame(){if(finished)return;finished=true;status('ফলাফল হিসাব হচ্ছে…');try{const d=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/ringtoss/finish',{match_id:matchId});settled=true;active=false;body('<div class="maya-game-result">'+(d.result==='win'?'🏆 GREAT THROW!':'GAME OVER')+'<br><strong>'+d.hits+'/5 রিং লেগেছে</strong><br><strong>'+(d.awarded_points>0?'+':'')+d.awarded_points+' POINTS</strong><p class="maya-game-note">টার্গেট পয়েন্ট: '+d.hit_points+' · MAYA ELITE মোট: '+d.points+'</p><button class="maya-game-action" id="mayaGameDone">Back to Games</button>');$('#mayaGameDone')?.addEventListener('click',closeOverlay);window.dispatchEvent(new Event('maya:game-points-updated'))}catch(e){finished=false;status(e.message+' · আবার চেষ্টা করুন।')}}
+ async function finishGame(){if(finished)return;finished=true;status('ফলাফল হিসাব হচ্ছে…');try{const d=await api('/api/quiz/'+encodeURIComponent(uid())+'/game/ringtoss/finish',{match_id:matchId});settled=true;active=false;recordGameHistory(gameKey,{result:d.result==='win'?'win':'loss',points:Number(d.awarded_points)||0,total:Number(d.points)||0,hits:Number(d.hits)||0,hitPoints:Number(d.hit_points)||0,rounds:5});body('<div class="maya-game-result">'+(d.result==='win'?'🏆 GREAT THROW!':'GAME OVER')+'<br><strong>'+d.hits+'/5 রিং লেগেছে</strong><br><strong>'+(d.awarded_points>0?'+':'')+d.awarded_points+' POINTS</strong><p class="maya-game-note">টার্গেট পয়েন্ট: '+d.hit_points+' · MAYA ELITE মোট: '+d.points+'</p><button class="maya-game-action" id="mayaGameHistoryOpen">Game History</button> <button class="maya-game-action" id="mayaGameDone">Back to Games</button>');$('#mayaGameHistoryOpen')?.addEventListener('click',openGameHistory);$('#mayaGameDone')?.addEventListener('click',closeOverlay);window.dispatchEvent(new Event('maya:game-points-updated'))}catch(e){finished=false;status(e.message+' · আবার চেষ্টা করুন।')}}
  function reset(){if(busy||finished||round>=5)return;ring={x:W/2,y:520,vx:0,vy:0,active:false};throwBtn.disabled=true;resetBtn.disabled=true;status('রিং ধরে টেনে ছেড়ে দিন।');draw()}
  cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{drag=null;draw()});throwBtn.onclick=()=>{if(drag!==null){let dx=ring.x-aim.x,dy=ring.y-aim.y;drag=null;launch(dx,dy)}};resetBtn.onclick=reset;addEventListener('resize',resize,{passive:true});resize();hud(0);resetBtn.disabled=true;
 }
@@ -420,6 +419,8 @@ const FAIR_CHARACTER_ACTIONS={
  fairfishing:{verb:'Cast the fishing rod and reel in the line',tool:'🎣',effect:'🐟',pose:'translate(40px,5px) rotate(-12deg)',arm:'-125deg',toolPose:'translate(55px,22px) rotate(50deg)'},
  faircard:{verb:'Pick up and flip the playing card',tool:'🃏',effect:'🂡',pose:'translate(20px,-5px) rotate(9deg)',arm:'-95deg',toolPose:'translate(35px,-28px) rotateY(180deg)'},
  fairlottery:{verb:'Pull the numbered lottery ticket from the drum',tool:'🎱',effect:'🎟️',pose:'translate(30px,0) rotate(-6deg)',arm:'-100deg',toolPose:'translate(30px,-42px) rotate(35deg)'},
+ redblack:{verb:'Set the lucky wheel spinning and reveal its colour',tool:'🎡',effect:'7️⃣',pose:'translate(35px,-5px) rotate(7deg)',arm:'-100deg',toolPose:'rotate(220deg)'},
+ ringtoss:{verb:'Aim, swing and throw a ring toward the prize pegs',tool:'⭕',effect:'🎯',pose:'translate(40px,4px) rotate(-14deg)',arm:'-105deg',toolPose:'translate(65px,-15px) rotate(180deg)'},
  ludo:{verb:'Roll the dice and move a Ludo token around the board',tool:'🎲',effect:'🔴',pose:'translate(34px,0) rotate(8deg)',arm:'-92deg',toolPose:'translate(45px,-20px) rotate(160deg)'},
  solguti:{verb:'Flick a Sholo Guti piece along the board lines',tool:'🔴',effect:'⚫',pose:'translate(25px,12px) rotate(13deg)',arm:'-42deg',toolPose:'translate(42px,18px) rotate(85deg)'},
  chess:{verb:'Lift and move a chess piece to its square',tool:'♟️',effect:'♛',pose:'translate(24px,-8px) rotate(-7deg)',arm:'-105deg',toolPose:'translate(28px,-34px) rotate(18deg)'},
