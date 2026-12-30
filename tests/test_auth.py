@@ -308,17 +308,13 @@ def test_gemini_request_keeps_global_rules_and_selected_character_persona(monkey
             captured.update(kwargs.get('json') or {})
             return FakeResponse()
     monkeypatch.setattr(main.httpx,'AsyncClient',lambda **kwargs:FakeClient())
-    async def run_with_user_context():
-        token=main._ACTIVE_AI_USER.set(uid)
-        try:
-            return await main.ask_provider(
-                [{'role':'user','content':'Hello'}],
-                {'persona':{'traits':'kind and cheerful'}},
-                language='en',
-            )
-        finally:
-            main._ACTIVE_AI_USER.reset(token)
-    answer,provider=asyncio.run(run_with_user_context())
+    from types import SimpleNamespace
+    monkeypatch.setattr(main,'_ACTIVE_AI_USER',SimpleNamespace(get=lambda:uid))
+    answer,provider=asyncio.run(main.ask_provider(
+        [{'role':'user','content':'Hello'}],
+        {'persona':{'traits':'kind and cheerful'}},
+        language='en',
+    ))
     assert answer=='Hello from the character.'
     assert provider=='Gemini'
     system_text=captured['systemInstruction']['parts'][0]['text']
