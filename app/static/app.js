@@ -2034,7 +2034,7 @@ $('#authForm').addEventListener('submit',async e=>{
   localStorage.setItem('maya_pwa_install_marker_v1',window.crypto?.randomUUID?.()||('pwa-'+Date.now()+'-'+Math.random().toString(36).slice(2)));saveMayaLoginRecord(identifier,authMode);uid=result.user_id;localStorage.maya_uid=uid;if(result.remember_token)localStorage.setItem('maya_remember_token',result.remember_token);if(result.recovery_device_token)saveRecoveryTokenForIdentifier(identifier,result.recovery_device_token);displayName=result.name||friendFallback();localStorage.maya_name=displayName;
   $('#authOtpPopup').classList.add('hidden');resetAuthRegistrationOtp();
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
-  await init();
+  await ensureMayaAISetup();await init();
  }catch(err){const msg=String(err.message||'');const duplicate=authMode==='register'&&(err.status===409||/(already|exist|registered|duplicate|আগে থেকেই|ইতিমধ্যে|অ্যাকাউন্ট আছে|पहले से|ஏற்கனவே|ఇప్పటికే)/i.test(msg));if(duplicate){const notice=existingAccountMessages[authPageLanguage]||existingAccountMessages.en;setAuthMode('login');$('#authError').textContent=notice;$('#authIdentifier').value=identifier;$('#authPassword').focus()}else $('#authError').textContent=msg||localizedRequestError('')||(authLocales[authPageLanguage]||authLocales.bn).error}
  finally{submit.disabled=false;if(authMode==='register')submit.textContent=authOtpText(authRegistrationOtpReady?'continue':'send');else setAuthMode(authMode)}
 });
@@ -2112,6 +2112,26 @@ $('#logoutBtn').onclick=async()=>{
  try{await api('/api/auth/logout',{method:'POST'})}catch(e){}
  localStorage.removeItem('maya_uid');localStorage.removeItem('maya_remember_token');location.reload();
 };
+
+async function ensureMayaAISetup(){
+ const status=await api('/api/ai-setup/status');
+ if(!status.required)return true;
+ return await new Promise(resolve=>{
+  const old=document.getElementById('mayaRequiredSetup');if(old)old.remove();
+  const overlay=document.createElement('div');overlay.id='mayaRequiredSetup';
+  overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;background:linear-gradient(145deg,#100d2c,#25114b);display:flex;align-items:center;justify-content:center;padding:22px;color:#fff;font-family:inherit;overflow:auto';
+  overlay.innerHTML='<section style="width:min(100%,440px);background:#fff;color:#21163b;border-radius:24px;padding:26px;box-shadow:0 18px 70px #0008"><div style="font-size:12px;letter-spacing:3px;color:#8a55d8;font-weight:800">MAYABANDHAN</div><h1 style="font-size:27px;margin:10px 0">Complete Setup</h1><p style="line-height:1.55;color:#5d5670">অ্যাপ ব্যবহার শুরু করার আগে একবার Setup সম্পূর্ণ করুন।</p><ol style="padding-left:20px;line-height:1.7;color:#514965"><li>নিচের বাটনে Google AI Studio খুলুন।</li><li>আপনার Google Account দিয়ে প্রবেশ করুন।</li><li>Create API Key থেকে Key তৈরি করে Copy করুন।</li><li>এখানে ফিরে Key বসিয়ে Complete Setup চাপুন।</li></ol><button id="mayaOpenAIStudio" style="width:100%;padding:13px;border:0;border-radius:12px;background:#eee6ff;color:#5125a5;font-weight:800;margin:8px 0">OPEN SETUP PAGE</button><input id="mayaUserAIKey" type="password" autocomplete="off" placeholder="Paste your key here" style="box-sizing:border-box;width:100%;padding:14px;border:1px solid #d7cde8;border-radius:12px;margin:10px 0;font-size:15px"><button id="mayaCompleteAISetup" style="width:100%;padding:14px;border:0;border-radius:12px;background:#6b35c8;color:#fff;font-weight:800">COMPLETE SETUP</button><div id="mayaSetupError" role="alert" style="min-height:24px;color:#b42318;margin-top:12px;font-size:13px"></div></section>';
+  document.body.appendChild(overlay);
+  overlay.querySelector('#mayaOpenAIStudio').onclick=()=>window.open('https://aistudio.google.com/app/apikey','_blank','noopener');
+  overlay.querySelector('#mayaCompleteAISetup').onclick=async()=>{
+   const button=overlay.querySelector('#mayaCompleteAISetup'),field=overlay.querySelector('#mayaUserAIKey'),error=overlay.querySelector('#mayaSetupError');
+   button.disabled=true;button.textContent='CHECKING…';error.textContent='';
+   try{await api('/api/ai-setup/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({api_key:field.value.trim()})});overlay.remove();resolve(true);location.reload()}
+   catch(e){error.textContent=e.message||'Setup হয়নি। আবার চেষ্টা করুন।';button.disabled=false;button.textContent='TRY AGAIN'}
+  };
+ });
+}
+
 async function bootAuth(){
  // Chrome shows the multilingual install page; the installed PWA opens the 4 PM app.
  const gate=$('#installGate');
@@ -2169,7 +2189,7 @@ async function bootAuth(){
  if(session?.authenticated&&session.user_id&&!String(session.user_id).startsWith('guest_')){
   uid=session.user_id;localStorage.maya_uid=uid;if(session.remember_token)localStorage.setItem('maya_remember_token',session.remember_token);if(session.recovery_device_token)localStorage.setItem('maya_recovery_device_token',session.recovery_device_token);displayName=session.name||displayName;
   $('#authView').classList.add('hidden');$('#logoutBtn').classList.remove('hidden');
-  splash?.classList.add('hidden');await init();return;
+  splash?.classList.add('hidden');await ensureMayaAISetup();await init();return;
  }
  if(!sessionChecked&&localStorage.maya_uid){
   $('#authView').classList.add('hidden');$('#homeView').classList.add('hidden');$('#logoutBtn').classList.add('hidden');
