@@ -1560,8 +1560,8 @@ async def _validate_gemini_key(api_key):
                     continue
                 if response.status_code==200:
                     return True,None
-                if response.status_code==401:
-                    return False,'এই Key কাজ করছে না। Google AI Studio থেকে Key যাচাই করে আবার চেষ্টা করুন।'
+                if response.status_code in (401,403):
+                    return False,'এই Key কাজ করছে না। Key ঠিক আছে কি না দেখে আবার চেষ্টা করুন।'
         return False,'এই Key দিয়ে এখন কোনো Gemini মডেল ব্যবহার করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।'
     except Exception:
         return False,'ইন্টারনেট সংযোগ পাওয়া যায়নি। আবার চেষ্টা করুন।'
@@ -4503,7 +4503,7 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
                     response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
                 except Exception:
                     continue
-                if response.status_code==401:
+                if response.status_code in (401,403):
                     c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,)); c.commit(); c.close()
                     return None,None
                 if response.status_code!=200:
