@@ -1561,7 +1561,7 @@ def _gemini_key_is_invalid(response):
 
 
 async def _validate_gemini_key(api_key):
-    models=('gemini-3.8-flash','gemini-3.5-flash-lite')
+    models=('gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite')
     payload={'contents':[{'parts':[{'text':'Reply with OK.'}]}],'generationConfig':{'maxOutputTokens':8}}
     invalid_key_seen=False
     try:
@@ -4509,7 +4509,7 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
     payload={'contents':contents,'generationConfig':{'temperature':0.85 if romantic else 0.65,'maxOutputTokens':max(64,min(int(max_tokens or 350),2048))}}
     if system_text:
         payload['systemInstruction']={'parts':[{'text':str(system_text)[:18000]}]}
-    models=('gemini-3.8-flash','gemini-3.5-flash-lite')
+    models=('gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite')
     try:
         async with httpx.AsyncClient(timeout=35) as client:
             for model in models:
