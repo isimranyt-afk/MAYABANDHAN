@@ -2475,3 +2475,16 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 /* Quiz Top-200 leaderboard: Pro VIP avatar badge must match the tiny referral badge size. */
 .quiz-board-row .ref-leader-avatar-wrap > .maya-referral-avatar-badge.maya-pro-avatar-vip{display:block!important;flex:0 0 11px!important;width:11px!important;min-width:11px!important;height:11px!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;overflow:visible!important;background:transparent!important;box-shadow:none!important;line-height:0!important}
 .quiz-board-row .ref-leader-avatar-wrap > .maya-referral-avatar-badge.maya-pro-avatar-vip .maya-pro-vip-badge-image{display:block!important;width:11px!important;min-width:11px!important;height:11px!important;max-width:11px!important;object-fit:contain!important;border:0!important;border-radius:0!important}
+
+
+/* Lightweight avatar-only picker: clear boy/girl/sticker groups and compact tiles. */
+.user-profile-panel.avatar-mode #userAvatarChoices{display:flex!important;flex-direction:column!important;gap:10px!important;padding:54px 12px 14px!important;overflow-y:auto!important}
+.user-avatar-picker-heading{color:#ffe0f1;font-size:15px;font-weight:850;text-align:center;padding:2px 4px 5px}
+.user-avatar-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%}
+.user-avatar-tab{min-height:38px;border:1px solid #ffffff26;border-radius:11px;background:#ffffff0c;color:#ead9ef;font-size:13px;font-weight:800}
+.user-avatar-tab.active{border-color:#f4b6dc;background:linear-gradient(135deg,#a94485,#633a86);color:#fff;box-shadow:0 3px 12px #d85da944}
+.user-avatar-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%}
+.user-profile-panel.avatar-mode .user-avatar-grid .user-avatar-choice{min-width:0;aspect-ratio:1;border-radius:13px;font-size:clamp(25px,7.5vw,38px);background:linear-gradient(145deg,#ffffff17,#ffffff08);border:1px solid #ffffff24;display:grid;place-items:center}
+.user-profile-panel.avatar-mode .user-avatar-grid .user-avatar-choice.selected{border:2px solid #f5c4e3;background:#b54b8a33;box-shadow:0 0 0 2px #f5c4e322}
+.user-profile-panel.avatar-mode .user-avatar-grid .user-avatar-choice:disabled{opacity:.6}
+@media(max-width:360px){.user-avatar-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
