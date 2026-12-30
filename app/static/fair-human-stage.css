@@ -305,3 +305,6 @@
 .maya-game-history-empty{padding:18px;text-align:center;color:#e5d9ef}
 .maya-game-history .maya-game-action{margin-top:14px;width:100%}
 @media(max-width:420px){.maya-game-history-row{grid-template-columns:1fr auto;gap:5px}.maya-game-history-row time{grid-column:1/-1}}
+
+.maya-game-history-head{border:1px solid #ffffff50;border-radius:10px;padding:6px 10px;background:#ffffff18;color:inherit;font:inherit;font-size:11px;font-weight:800;white-space:nowrap}
+.maya-game-history-head:active{transform:scale(.96)}
