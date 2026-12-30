@@ -2467,3 +2467,7 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .maya-member-badge-inline.maya-pro-vip-badge{width:16px!important;min-width:16px!important;height:16px!important;flex:0 0 16px!important;padding:0!important;margin:0 3px!important;border-radius:0!important;overflow:visible!important}
 .ref-leader-name .maya-member-badge-inline.maya-pro-vip-badge,.quiz-board-row .maya-member-badge-inline.maya-pro-vip-badge{width:13px!important;min-width:13px!important;height:13px!important;flex-basis:13px!important;margin:0 1px!important}
 #userProfileName .maya-member-badge-inline.maya-pro-vip-badge,#liveUserProfileName .maya-member-badge-inline.maya-pro-vip-badge,#liveChatName .maya-member-badge-inline.maya-pro-vip-badge,.live-user-name-line .maya-member-badge-inline.maya-pro-vip-badge,.public-friend-name .maya-member-badge-inline.maya-pro-vip-badge,#userStoryName .maya-member-badge-inline.maya-pro-vip-badge{width:16px!important;min-width:16px!important;height:16px!important;flex-basis:16px!important}
+
+
+/* MAYABANDHAN: retire the Live Users button and directory without affecting stories or Friend features. */
+#liveUsersButton,#liveUsersModal{display:none!important;visibility:hidden!important;pointer-events:none!important}
