@@ -445,7 +445,7 @@ function fairActorStageMarkup(key,lang,title){
 }
 function fairActionTarget(key,d,pick){
  let idx=Number(d?.winning_choice??d?.pot_index??d?.ball_index??d?.winner??pick);if(key==='fairdice')idx=Number(pick)-1;
- const selectors={fairnewcolor:'.fair-human-cage',fairnewhand:'.fair-human-cage',fairnewfruit:'.fair-human-cage',fairnewwhiteball:'.fair-human-cage',fairnewsmallbig:'.fair-human-cage',fairnewdoor:'.fair-human-cage',fairnewpond:'.fair-human-cage',fairnewnest:'.fair-human-cage',fairnewstop:'.fair-human-cage',fairnewsunrise:'.fair-human-cage',fairnewmoon:'.fair-human-cage',fairnewbird:'.fair-human-cage',fairnewletter:'.fair-human-cage',fairnewrooster:'.fair-human-cage',fairnewboat:'.fair-human-cage',fairnewrice:'.fair-human-cage',fairnewleaf:'.fair-human-cage',fairnewrain:'.fair-human-cage',fairnewclock:'.fair-human-cage',fairnewkey:'.fair-human-cage',fairnewshadow:'.fair-human-cage',fairnewrhythm:'.fair-human-cage',fairnewmoonlady:'.fair-human-cage',fairnewflower:'.fair-human-cage',fairnewdoll:'.fair-human-cage',fairnewshell:'.fair-human-cage',fairnewcloud:'.fair-human-cage',fairnewpath:'.fair-human-cage',fairnewpeak:'.fair-human-cage',fairnewcarpet:'.fair-human-cage',fairpaan:'.fair-pot',faircups:'.tin-can',fairbox:'.fair-box',fairbamboo:'.fair-pick',fairchicken:'.fair-pick',fairhorse:'.fair-horse-lane',fairlottery:'.fair-pick',faircard:'.fair-pick',faircowrie:'.fair-pick',fairdice:'.fair-pick',redblack:'.maya-lucky7-wheel',ringtoss:'#ringTossCanvas'};
+ const selectors={fairnewcolor:'.fair-answer-card',fairnewhand:'.fair-answer-card',fairnewfruit:'.fair-answer-card',fairnewwhiteball:'.fair-answer-card',fairnewsmallbig:'.fair-answer-card',fairnewdoor:'.fair-answer-card',fairnewpond:'.fair-answer-card',fairnewnest:'.fair-answer-card',fairnewstop:'.fair-answer-card',fairnewsunrise:'.fair-answer-card',fairnewmoon:'.fair-answer-card',fairnewbird:'.fair-answer-card',fairnewletter:'.fair-answer-card',fairnewrooster:'.fair-answer-card',fairnewboat:'.fair-answer-card',fairnewrice:'.fair-answer-card',fairnewleaf:'.fair-answer-card',fairnewrain:'.fair-answer-card',fairnewclock:'.fair-answer-card',fairnewkey:'.fair-answer-card',fairnewshadow:'.fair-answer-card',fairnewrhythm:'.fair-answer-card',fairnewmoonlady:'.fair-answer-card',fairnewflower:'.fair-answer-card',fairnewdoll:'.fair-answer-card',fairnewshell:'.fair-answer-card',fairnewcloud:'.fair-answer-card',fairnewpath:'.fair-answer-card',fairnewpeak:'.fair-answer-card',fairnewcarpet:'.fair-answer-card',fairpaan:'.fair-pot',faircups:'.tin-can',fairbox:'.fair-box',fairbamboo:'.fair-pick',fairchicken:'.fair-pick',fairhorse:'.fair-horse-lane',fairlottery:'.fair-pick',faircard:'.fair-pick',faircowrie:'.fair-pick',fairdice:'.fair-pick',redblack:'.maya-lucky7-wheel',ringtoss:'#ringTossCanvas'};
  const selector=selectors[key];if(!selector)return $('#mayaGameBody .fair-hero-icon')||$('#mayaGameBody .fair-wheel')||$('#mayaGameBody .fairLuckyWheel');
  const nodes=$all('#mayaGameBody '+selector);return nodes[Math.max(0,Math.min(nodes.length-1,Number.isFinite(idx)?idx:0))]||nodes[0]||$('#mayaGameBody '+selector);
 }
@@ -557,9 +557,9 @@ async function animateFairGameAction(d,pick,lang){
  if(fx){fx.textContent=a.effect;fx.animate([{transform:'scale(.1) rotate(-35deg)',opacity:0},{transform:'scale(.75) rotate(10deg)',opacity:.8,offset:.3},{transform:'scale(1.4) rotate(18deg)',opacity:1,offset:.65},{transform:'scale(.9) rotate(0)',opacity:0}],{duration:1850,easing:'ease-out'});}
  await wait(2350);
  if(quick){
-  const buttons=$all('#mayaGameBody .fair-human-cage');
+  const buttons=$all('#mayaGameBody .fair-answer-card');
   buttons[Number(pick)]?.classList.add('quick-choice-picked');
-  buttons[winner]?.classList.add('quick-choice-reveal','fair-cage-open');
+  buttons[winner]?.classList.add('quick-choice-reveal','fair-answer-correct');
   buttons[winner]?.querySelector('.fair-hidden-object')?.classList.add('fair-object-reveal');
   stage.classList.remove('fair-human-action-'+gameKey);
  }
@@ -606,28 +606,19 @@ function fairMiniGame(){
  else if(gameKey==='fairlottery') markup+='<p class="maya-game-note">'+tr('lottery')+'</p>'+picks([1,2,3,4,5,6,7,8,9])+btn('fairLotteryPlay',tr('play'));
  body(markup);
  if(QUICK_GAME_DEFS[gameKey]){
-  const stage=$('#fairCharacterStage'),cages=$all('#mayaGameBody .fair-human-cage');
+  const stage=$('#fairCharacterStage'),cards=$all('#mayaGameBody .fair-answer-card');
   if(stage){
    stage.classList.add('fair-human-intro');
    (async()=>{
-    const plan=fairScenePlan,initial=Number(plan?.initial_cage??1),order=Array.isArray(plan?.final_order)?plan.final_order:[0,2,1];
-    const held=stage.querySelector('.fair-human-held-item'),source=cages[initial];
-    await wait(650);
+    await wait(550);
+    stage.classList.add('fair-demo-active');
+    const art=stage.querySelector('.fair-world-art');
+    if(art){art.animate([{transform:'translateY(8px) scale(.92)',opacity:.55},{transform:'translateY(0) scale(1.04)',opacity:1},{transform:'translateY(0) scale(1)'}],{duration:900,easing:'cubic-bezier(.2,.8,.2,1)'});}
+    await wait(950);
     stage.classList.remove('fair-human-intro');
-    if(held&&source){const token=document.createElement('span');token.className='fair-hidden-object';token.textContent=held.textContent;source.append(token);const a=held.getBoundingClientRect(),b=source.getBoundingClientRect();held.style.setProperty('--place-x',(b.left+b.width/2-a.left-a.width/2)+'px');held.style.setProperty('--place-y',(b.top+b.height/2-a.top-a.height/2)+'px');held.classList.add('fair-human-transfer');await wait(720);held.hidden=true;}
-    stage.classList.add('fair-human-place');
-    await wait(450);
-    stage.classList.remove('fair-human-intro','fair-human-place');stage.classList.add('fair-human-shuffle');
-    const rack=stage.querySelector('.fair-human-cages');
-    if(rack&&order.length===3){
-     const byOriginal=[...cages],before=new Map(byOriginal.map(node=>[node,node.getBoundingClientRect()]));
-     order.forEach((original,position)=>{const node=byOriginal[Number(original)];if(node){node.dataset.fairChoice=String(position);rack.append(node);}});
-     byOriginal.forEach(node=>{const from=before.get(node),to=node.getBoundingClientRect();if(from&&to){const dx=from.left-to.left,dy=from.top-to.top;if(dx||dy)node.animate([{transform:'translate('+dx+'px,'+dy+'px) scale(.94)'},{transform:'translate(0,0) scale(1)'}],{duration:900,easing:'cubic-bezier(.2,.8,.2,1)'});}});
-    }
-    await wait(1250);
-    stage.classList.remove('fair-human-shuffle');stage.classList.add('fair-human-ready');
-    $all('#mayaGameBody .fair-human-cage').forEach(b=>b.disabled=false);
-    statusBox.textContent=lang==='en'?'The host has shuffled the cages. Choose where the object is hidden.':lang==='hi'?'पिंजरे मिलाए जा चुके हैं। वस्तु कहाँ छिपी है, चुनें।':'খাঁচাগুলো মিশিয়ে দেওয়া হয়েছে। বস্তুটি কোথায় আছে বেছে নাও।';
+    stage.classList.add('fair-human-ready');
+    cards.forEach(card=>card.disabled=false);
+    statusBox.textContent=lang==='en'?'The host has demonstrated the challenge. Make your choice!':lang==='hi'?'किरदार ने खेल दिखा दिया। अब अपना चुनाव करें!':'চরিত্রটি খেলার নমুনা দেখিয়েছে। এবার নিজের উত্তর বেছে নাও!';
    })();
   }
  }
