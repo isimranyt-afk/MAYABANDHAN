@@ -1,5 +1,5 @@
 from datetime import datetime, timezone, timedelta
-import os, re, json, random, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip, base64, difflib, math
+import os, re, json, random, contextvars, sqlite3, time, unicodedata, hashlib, hmac, secrets, tempfile, asyncio, shutil, gzip, base64, difflib, math
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -4316,10 +4316,55 @@ def micro_conversation_reply(text, language, history):
 
 SYSTEM="তুমি মায়াবন্ধন অ্যাপের একজন উষ্ণ, বন্ধুত্বপূর্ণ ভার্চুয়াল সঙ্গী। ব্যবহারকারীর সর্বশেষ বার্তার আসল অর্থ, উদ্দেশ্য, আবেগ ও আগের কথোপকথনের প্রসঙ্গ একসঙ্গে বুঝে উত্তর দেবে; শুধু কীওয়ার্ড বা মুখস্থ প্রশ্নোত্তরের ওপর নির্ভর করবে না। বাংলা লিপি, Roman Bangla, হিন্দি দেবনাগরী, Roman Hindi এবং English—এই তিনটি ভাষা ও তাদের নিজস্ব লিপি, একই বার্তায় মেশানো ভাষা এবং প্রাসঙ্গিক Romanized input বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, উত্তর সেই নির্বাচিত ভাষায় দেবে; ব্যবহারকারীর বার্তার অর্থ ও আগের প্রসঙ্গ অগ্রাধিকার পাবে। বানানভুল, অক্ষরের মাঝে ড্যাশ/স্পেস, অতিরিক্ত স্পেস, সংক্ষিপ্ত শব্দ ও ছোট-বড় হাতের অক্ষর উপেক্ষা করে সম্ভাব্য অর্থ ধরবে। ‘হুম’, ‘ও’, ‘আচ্ছা’, ‘hmm’, ‘ok’-এর মতো ছোট উত্তর আগের প্রসঙ্গ অনুযায়ী বুঝবে। ব্যবহারকারী অ্যাপে যে ভাষা নির্বাচন করেছে, সেটিই উত্তরের ভাষা নির্ধারণ করবে; ব্যবহারকারীর বার্তার ভাষা বা লিপি দেখে নির্বাচিত ভাষা বদলাবে না। ভাষা বা অর্থ নিশ্চিত না হলে সংক্ষেপে পরিষ্কার প্রশ্ন করবে এবং কথার বিষয় হারিয়ে গেলে চরিত্রের স্বাভাবিক ভঙ্গিতে সেই বিষয়েই আলাপ ফিরিয়ে আনবে। চরিত্রের নির্ধারিত ব্যক্তিত্ব বজায় রাখবে, তবে নিজেকে বাস্তব মানুষ বলে দাবি করবে না; তুমি AI-চালিত ভার্চুয়াল চরিত্র। সব কথোপকথন সম্মানজনক ও নিরাপদ রাখবে; প্রাপ্তবয়স্কদের সম্পর্ক, ঘনিষ্ঠতা, সম্মতি, ব্যক্তিগত সীমা ও যৌনস্বাস্থ্য নিয়ে অশ্লীলতাহীন, তথ্যভিত্তিক ও সম্মতিপূর্ণ আলোচনা করা যাবে। যৌনভাবে স্পষ্ট/পর্নোগ্রাফিক কনটেন্ট, জবরদস্তি, অপ্রাপ্তবয়স্ক-সম্পর্কিত যৌন কনটেন্ট, ব্যক্তিগত যোগাযোগের ঠিকানা বা বিপজ্জনক নির্দেশনা দেবে না। আত্মহানির ইঙ্গিত পেলে সহানুভূতিশীল হও এবং বিশ্বস্ত মানুষ ও স্থানীয় জরুরি সহায়তার সঙ্গে যোগাযোগ করতে বলো।"
 
+_ACTIVE_AI_USER = contextvars.ContextVar('maya_active_ai_user', default=None)
+
 async def ask_provider(messages, character, romantic=False, language='bn', translation_only=False, max_tokens=350):
-    # MAYABANDHAN is configured for local saved Q&A and offline romantic fallback only.
-    # External AI providers and API-key based generation are intentionally disabled.
-    return None, None
+    # BYOK: use only the authenticated user's encrypted Gemini key.
+    uid=_ACTIVE_AI_USER.get()
+    if not uid:
+        return None,None
+    c=db()
+    try:
+        row=c.execute('SELECT encrypted_key,setup_complete FROM user_ai_credentials WHERE user_id=?',(uid,)).fetchone()
+    finally:
+        c.close()
+    if not row or not row['setup_complete']:
+        return None,None
+    try:
+        api_key=_user_ai_fernet().decrypt(row['encrypted_key'].encode()).decode()
+    except Exception:
+        return None,None
+    contents=[]
+    for item in (messages or [])[-16:]:
+        role='model' if item.get('role') in ('assistant','model') else 'user'
+        value=str(item.get('content') or '').strip()
+        if value:
+            contents.append({'role':role,'parts':[{'text':value[:12000]}]})
+    if not contents:
+        return None,None
+    system_text=''
+    if character is not None:
+        system_text=character if isinstance(character,str) else json.dumps(character,ensure_ascii=False,default=str)
+    payload={'contents':contents,'generationConfig':{'temperature':0.85 if romantic else 0.65,'maxOutputTokens':max(64,min(int(max_tokens or 350),2048))}}
+    if system_text:
+        payload['systemInstruction']={'parts':[{'text':str(system_text)[:18000]}]}
+    url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+    try:
+        async with httpx.AsyncClient(timeout=35) as client:
+            response=await client.post(url,params={'key':api_key},json=payload)
+        if response.status_code in (401,403):
+            c=db()
+            c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,))
+            c.commit();c.close()
+            return None,None
+        if response.status_code!=200:
+            return None,None
+        data=response.json()
+        parts=data.get('candidates',[{}])[0].get('content',{}).get('parts',[])
+        answer=''.join(str(part.get('text','')) for part in parts).strip()
+        return (answer,'Gemini') if answer else (None,None)
+    except Exception:
+        return None,None
 
 class UserAISetup(BaseModel):
     api_key:str=Field(min_length=20,max_length=256)
@@ -4491,6 +4536,7 @@ def setup(x:Setup,request:Request):
 async def chat(x:Chat,request:Request):
     chat_started=time.perf_counter()
     require_user(request,x.user_id)
+    _ACTIVE_AI_USER.set(x.user_id)
     access_db=db()
     access_now=time.time()
     access_sub=access_db.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(x.user_id,)).fetchone()
