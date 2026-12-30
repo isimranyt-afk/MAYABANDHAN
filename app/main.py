@@ -1540,13 +1540,13 @@ def _user_ai_fernet():
     return Fernet(base64.urlsafe_b64encode(material))
 
 async def _validate_gemini_key(api_key):
-    models=('gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.1-pro')
+    models=('gemini-3.8-flash','gemini-3.5-flash-lite')
     payload={'contents':[{'parts':[{'text':'Reply with OK.'}]}],'generationConfig':{'maxOutputTokens':8}}
     try:
         async with httpx.AsyncClient(timeout=18) as client:
             for model in models:
                 try:
-                    response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',params={'key':api_key},json=payload)
+                    response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
                 except Exception:
                     continue
                 if response.status_code==200:
@@ -1559,13 +1559,39 @@ async def _validate_gemini_key(api_key):
 
 
 def _shared_qa_allowed(question, answer):
-    """Only share reusable, non-identifying Q&A; never publish private disclosures."""
-    q=str(question or '').strip(); a=str(answer or '').strip()
+    """Share only reusable general-knowledge Q&A, never personal conversation."""
+    q=str(question or '').strip()
+    a=str(answer or '').strip()
     if not q or not a or len(q)>1200 or len(a)>6000:
         return False
+    pii_patterns=(
+        r'\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b',
+        r'(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)',
+        r'\b(?:otp|one.time.password|password|passcode|upi pin|bank account|account number|aadhaar|passport number)\b',
+        r'(?:আমার নাম|আমার ফোন|আমার নম্বর|আমার ঠিকানা|আমার পাসওয়ার্ড|আমার পাসওয়ার্ড|আমার ওটিপি|আমার ইউপিআই)',
+        r'(?:my name is|my phone number|my address is|my password is|my otp is|my account number)',
+        r'(?:मेरा नाम|मेरा फोन नंबर|मेरा पता|मेरा पासवर्ड|मेरा ओटीपी)',
+    )
     combined=q+'\n'+a
-    private_patterns=(r'\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b',r'(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)',r'\b(?:otp|one.time.password|password|passcode|upi pin|bank account|account number)\b',r'(?:আমার নাম|আমার ফোন|আমার নম্বর|আমার ঠিকানা|আমার পাসওয়ার্ড|আমার পাসওয়ার্ড|আমার ওটিপি|আমার ইউপিআই)',r'(?:my name is|my phone number|my address is|my password is|my otp is|my account number)',r'(?:मेरा नाम|मेरा फोन नंबर|मेरा पता|मेरा पासवर्ड|मेरा ओटीपी)',r'\b(?:i|me|my|mine|we|our|us)\b',r'(?:আমি|আমার|আমাকে|আমাদের)',r'(?:मैं|मुझे|मेरा|मेरी|मेरे|हमारा|हमारी)')
-    return not any(re.search(pattern,combined,re.I) for pattern in private_patterns)
+    if any(re.search(pattern,combined,re.I) for pattern in pii_patterns):
+        return False
+    personal_patterns=(
+        r'\b(?:i|me|my|mine|myself|we|our|us|you|your|yours)\b',
+        r'(?:আমি|আমার|আমাকে|আমাদের|তুমি|তোমার|তোমাকে|তোর|তোরে)',
+        r'(?:मैं|मुझे|मेरा|मेरी|मेरे|हमारा|हमारी|तुम|तुम्हारा|आप|आपका)',
+        r'\b(?:ami|amar|amake|amader|tumi|tomar|tomake|tui|tor|mujhe|mera|meri|main|hum|tum|tumhara|aap|apka)\b',
+    )
+    if any(re.search(pattern,q,re.I) for pattern in personal_patterns):
+        return False
+    info_patterns=(
+        r'\b(?:what is|what are|who is|who was|when did|when is|where is|why does|why is|how does|how do|how to|define|definition|meaning of|explain|tell me about|information about|difference between|benefits of|types of|facts about|which country|capital of)\b',
+        r'(?:কী|কি|কেন|কীভাবে|কিভাবে|কখন|কোথায়|কোথায়|কে|কারা|অর্থ কী|মানে কী|ব্যাখ্যা|বিস্তারিত|উপকারিতা|পার্থক্য|তথ্য দাও|কত সালে|রাজধানী)',
+        r'(?:क्या|क्यों|कैसे|कब|कहाँ|कहां|कौन|अर्थ क्या|मतलब|समझाओ|व्याख्या|जानकारी|फायदे|अंतर|कितने|राजधानी)',
+        r'\b(?:que es|que son|por que|como funciona|what does|how many|how much)\b',
+        r'[?？]',
+    )
+    return any(re.search(pattern,q,re.I) for pattern in info_patterns)
+
 
 class UserAISetup(BaseModel):
     api_key:str=Field(min_length=20,max_length=256)
@@ -4452,12 +4478,12 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
     payload={'contents':contents,'generationConfig':{'temperature':0.85 if romantic else 0.65,'maxOutputTokens':max(64,min(int(max_tokens or 350),2048))}}
     if system_text:
         payload['systemInstruction']={'parts':[{'text':str(system_text)[:18000]}]}
-    models=('gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.1-pro')
+    models=('gemini-3.8-flash','gemini-3.5-flash-lite')
     try:
         async with httpx.AsyncClient(timeout=35) as client:
             for model in models:
                 try:
-                    response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',params={'key':api_key},json=payload)
+                    response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
                 except Exception:
                     continue
                 if response.status_code==401:
@@ -6831,6 +6857,15 @@ async def chat_multilingual(x:Chat,request:Request):
                 answer=ai_reply
                 provider=ai_provider or 'Gemini'
         if not answer:
+            shared_conn=db()
+            try:
+                shared_hit=shared_conn.execute('SELECT answer FROM shared_qa WHERE language=? AND character_id=? AND question_key=?',(x.language,cid,key)).fetchone()
+            finally:
+                shared_conn.close()
+            if shared_hit:
+                answer=shared_hit['answer']
+                provider='Shared Q&A Database'
+        if not answer:
             legacy_answer=_legacy_cached_answer('legacy_ai_cache',x.language,text)
             if legacy_answer:
                 answer=legacy_answer; provider='Legacy AI cache'
@@ -6875,6 +6910,8 @@ async def chat_multilingual(x:Chat,request:Request):
     if provider in ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere'):
         out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
     if provider in ('Offline fallback','Romantic fallback'): out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
+    if provider!='Safety' and _shared_qa_allowed(text,answer):
+        out.execute('INSERT INTO shared_qa(language,character_id,question_key,question,answer,provider,created) VALUES(?,?,?,?,?,?,?) ON CONFLICT(language,character_id,question_key) DO UPDATE SET question=excluded.question,answer=excluded.answer,provider=excluded.provider,created=excluded.created',(x.language,cid,key,text,answer,provider,time.time()))
     out.commit(); out.close()
     return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index}
 @app.get('/api/history/{user_id}/{character_id}')
