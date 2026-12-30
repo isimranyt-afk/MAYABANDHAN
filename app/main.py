@@ -8694,6 +8694,39 @@ async def finish_maya_game(user_id:str,request:Request):
     c.commit();points=int(score['points'] or 0);c.close()
     return {'ok':True,'awarded_points':delta,'points':points,'result':result}
 
+@app.post('/api/quiz/{user_id}/game/history')
+async def get_maya_game_history(user_id:str,request:Request):
+    require_user(request,user_id)
+    try:
+        payload=await request.json()
+    except Exception:
+        payload={}
+    game=str(payload.get('game',''))[:80]
+    if not game:
+        raise HTTPException(400,'Game key required')
+    c=db()
+    c.execute("""CREATE TABLE IF NOT EXISTS maya_game_matches(
+      match_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,status TEXT NOT NULL,
+      started REAL NOT NULL,finished REAL,result TEXT,points_delta INTEGER NOT NULL DEFAULT 0)""")
+    rows=c.execute("""SELECT match_id,game,status,started,finished,result,points_delta
+        FROM maya_game_matches
+        WHERE user_id=? AND game=? AND status='finished'
+        ORDER BY COALESCE(finished,started) DESC LIMIT 100""",(user_id,game)).fetchall()
+    history=[]
+    for row in rows:
+        outcome=str(row['result'] or '')
+        try:
+            decoded=json.loads(outcome)
+            if isinstance(decoded,dict):
+                outcome=str(decoded.get('result') or decoded.get('outcome') or outcome)
+        except Exception:
+            pass
+        history.append({'match_id':str(row['match_id']),'game':str(row['game']),
+            'result':outcome,'points':int(row['points_delta'] or 0),
+            'started':float(row['started'] or 0),'finished':float(row['finished'] or row['started'] or 0)})
+    c.close()
+    return {'ok':True,'game':game,'history':history}
+
 @app.get('/api/quiz/{user_id}/leaderboard')
 def get_quiz_leaderboard(user_id:str,request:Request):
     require_user(request,user_id)
