@@ -59,5 +59,5 @@ function start(key,lang,finish){
  $('#arcadeStart').onclick=()=>{if(key==='arcadefishing'){begin();hint.textContent='Round 1/3';}else begin()};
  cleanup=()=>{stop();cleanup=null;cards.style.display='none'};
 }
-window.mayaArcade={has,start,keys:KEYS,title:(key,lang)=>{const L=TXT[lang]||TXT.bn;return L.names[KEYS.indexOf(key)]||''}};
+window.mayaArcade={has,start,stop:()=>{if(cleanup)cleanup()},keys:KEYS,title:(key,lang)=>{const L=TXT[lang]||TXT.bn;return L.names[KEYS.indexOf(key)]||''}};
 })();
