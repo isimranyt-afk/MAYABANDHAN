@@ -340,6 +340,91 @@ async function animatePotBreak(data,pick,lang){
  await wait(650);
 }
 
+
+const FAIR_CHARACTER_ACTIONS={
+ fairnewcolor:{verb:'Paint a bright colour',tool:'🖌️',effect:'🎨',pose:'translate(34px,-8px) rotate(-16deg)',arm:'-72deg',toolPose:'rotate(-58deg) translate(12px,-10px)'},
+ fairnewhand:{verb:'Show a magic hand trick',tool:'✨',effect:'🌟',pose:'translate(16px,-4px) rotate(12deg)',arm:'-110deg',toolPose:'rotate(32deg) scale(1.4)'},
+ fairnewfruit:{verb:'Pick and toss a fruit',tool:'🧺',effect:'🥭',pose:'translate(38px,-14px) rotate(9deg)',arm:'-88deg',toolPose:'translate(45px,-34px) rotate(55deg)'},
+ fairnewwhiteball:{verb:'Kick the ball',tool:'⚽',effect:'💨',pose:'translate(30px,4px) rotate(-18deg)',arm:'-25deg',toolPose:'translate(55px,-8px) rotate(220deg)'},
+ fairnewsmallbig:{verb:'Stretch out a measuring tape',tool:'📏',effect:'📐',pose:'translate(25px,-3px) scale(1.06)',arm:'-82deg',toolPose:'scaleX(1.7) rotate(-12deg)'},
+ fairnewdoor:{verb:'Open the wooden door',tool:'🗝️',effect:'🚪',pose:'translate(34px,0) rotate(7deg)',arm:'-95deg',toolPose:'rotate(75deg) translateX(16px)'},
+ fairnewpond:{verb:'Cast the fishing net into the pond',tool:'🎣',effect:'🐟',pose:'translate(42px,8px) rotate(-9deg)',arm:'-105deg',toolPose:'translate(35px,25px) rotate(35deg)'},
+ fairnewnest:{verb:'Climb up and place an egg in the nest',tool:'🥚',effect:'🪺',pose:'translate(20px,-32px) rotate(-7deg)',arm:'-125deg',toolPose:'translate(25px,-40px)'},
+ fairnewstop:{verb:'Run and stop suddenly at the mark',tool:'🛑',effect:'⏱️',pose:'translate(45px,0) rotate(0deg) scale(.96)',arm:'-35deg',toolPose:'rotate(-18deg)'},
+ fairnewsunrise:{verb:'Raise both hands to lift the sun',tool:'🌞',effect:'✨',pose:'translateY(-22px) scale(1.05)',arm:'-150deg',toolPose:'translateY(-40px) scale(1.3)'},
+ fairnewmoon:{verb:'Raise a lantern toward the moon',tool:'🏮',effect:'🌙',pose:'translate(20px,-12px) rotate(-8deg)',arm:'-135deg',toolPose:'translate(18px,-42px) rotate(-12deg)'},
+ fairnewbird:{verb:'Release a bird from the hand',tool:'🕊️',effect:'🪽',pose:'translate(28px,-10px) rotate(5deg)',arm:'-115deg',toolPose:'translate(65px,-55px) rotate(25deg)'},
+ fairnewletter:{verb:'Walk forward and deliver the letter',tool:'✉️',effect:'📬',pose:'translateX(48px)',arm:'-92deg',toolPose:'translate(35px,-8px) rotate(8deg)'},
+ fairnewrooster:{verb:'Scatter grain for the rooster',tool:'🌾',effect:'🐓',pose:'translate(25px,10px) rotate(10deg)',arm:'-60deg',toolPose:'translate(28px,30px) rotate(60deg)'},
+ fairnewboat:{verb:'Row the boat across the river',tool:'🛶',effect:'🌊',pose:'translateX(22px) rotate(-8deg)',arm:'-70deg',toolPose:'rotate(65deg) translateY(14px)'},
+ fairnewrice:{verb:'Bend down and sow the rice seeds',tool:'🌾',effect:'🌱',pose:'translate(20px,24px) rotate(17deg)',arm:'-35deg',toolPose:'translate(20px,36px) rotate(40deg)'},
+ fairnewleaf:{verb:'Blow the leaf into the air',tool:'🍃',effect:'💨',pose:'translate(20px,-5px) rotate(-10deg)',arm:'-90deg',toolPose:'translate(55px,-40px) rotate(150deg)'},
+ fairnewrain:{verb:'Tilt the cloud and pour rain',tool:'☁️',effect:'🌧️',pose:'translate(25px,-8px) rotate(12deg)',arm:'-120deg',toolPose:'rotate(45deg) translate(18px,22px)'},
+ fairnewclock:{verb:'Wind the clock with a key',tool:'🗝️',effect:'🕒',pose:'translate(25px,0) rotate(5deg)',arm:'-85deg',toolPose:'rotate(100deg)'},
+ fairnewkey:{verb:'Insert the key and unlock the lock',tool:'🔑',effect:'🔓',pose:'translate(30px,0) rotate(-5deg)',arm:'-90deg',toolPose:'translateX(22px) rotate(90deg)'},
+ fairnewshadow:{verb:'Sweep away the shadow',tool:'🧹',effect:'✨',pose:'translate(28px,12px) rotate(16deg)',arm:'-50deg',toolPose:'translateX(45px) rotate(-55deg)'},
+ fairnewrhythm:{verb:'Dance and beat the drum',tool:'🥁',effect:'🎵',pose:'translateY(-12px) rotate(13deg)',arm:'-120deg',toolPose:'rotate(38deg) translateY(10px)'},
+ fairnewmoonlady:{verb:'Wave a star wand across the sky',tool:'🪄',effect:'🌠',pose:'translate(25px,-14px) rotate(-12deg)',arm:'-140deg',toolPose:'translate(45px,-48px) rotate(60deg)'},
+ fairnewflower:{verb:'Water the flowers with a jug',tool:'🚿',effect:'🌸',pose:'translate(25px,4px) rotate(8deg)',arm:'-100deg',toolPose:'rotate(55deg) translate(22px,25px)'},
+ fairnewdoll:{verb:'Wrap and present the toy doll',tool:'🎁',effect:'🪆',pose:'translate(25px,-4px) rotate(-5deg)',arm:'-82deg',toolPose:'translate(28px,-16px) scale(1.2)'},
+ fairnewshell:{verb:'Bend down and search for a pearl',tool:'🐚',effect:'💎',pose:'translate(25px,26px) rotate(20deg)',arm:'-35deg',toolPose:'translate(18px,38px) scale(1.2)'},
+ fairnewcloud:{verb:'Fan the clouds across the sky',tool:'🌬️',effect:'☁️',pose:'translateX(26px) rotate(-7deg)',arm:'-125deg',toolPose:'translate(48px,-18px) rotate(30deg)'},
+ fairnewpath:{verb:'Point out the correct travel route',tool:'🧭',effect:'🛤️',pose:'translate(30px,-5px) rotate(-4deg)',arm:'-115deg',toolPose:'translateX(48px) rotate(-18deg)'},
+ fairnewpeak:{verb:'Climb the mountain peak',tool:'🧗',effect:'🏔️',pose:'translate(30px,-35px) rotate(-12deg)',arm:'-135deg',toolPose:'translate(30px,-45px) rotate(-20deg)'},
+ fairnewcarpet:{verb:'Cast a spell and fly on the magic carpet',tool:'🪄',effect:'🧞',pose:'translate(45px,-35px) rotate(-10deg)',arm:'-150deg',toolPose:'translate(45px,-55px) rotate(28deg)'},
+ fairwheel:{verb:'Push and spin the lucky wheel',tool:'🎡',effect:'✨',pose:'translateX(35px) rotate(8deg)',arm:'-100deg',toolPose:'rotate(180deg)'},
+ fairpaan:{verb:'Lift the clay pot lid and check inside',tool:'🍃',effect:'🏺',pose:'translate(30px,8px) rotate(12deg)',arm:'-90deg',toolPose:'translateY(-28px) rotate(30deg)'},
+ faircups:{verb:'Shuffle the cups quickly across the table',tool:'🥤',effect:'⚡',pose:'translateX(25px) rotate(-8deg)',arm:'-85deg',toolPose:'translateX(45px) rotate(28deg)'},
+ fairbox:{verb:'Open the mystery gift box',tool:'🎁',effect:'🎊',pose:'translate(25px,4px) rotate(8deg)',arm:'-110deg',toolPose:'translateY(-35px) rotate(18deg)'},
+ fairdice:{verb:'Throw the dice onto the board',tool:'🎲',effect:'🎯',pose:'translateX(28px) rotate(-12deg)',arm:'-75deg',toolPose:'translate(55px,-28px) rotate(240deg)'},
+ fairlucky7:{verb:'Spin the three-part lucky wheel',tool:'🎡',effect:'7️⃣',pose:'translate(35px,-5px) rotate(7deg)',arm:'-100deg',toolPose:'rotate(220deg)'},
+ fairring:{verb:'Swing the arm and toss a ring at the peg',tool:'⭕',effect:'🎯',pose:'translate(35px,0) rotate(-14deg)',arm:'-105deg',toolPose:'translate(65px,-15px) rotate(180deg)'},
+ fairbamboo:{verb:'Pull and bend the bamboo stalk',tool:'🎋',effect:'🌿',pose:'translate(35px,12px) rotate(15deg)',arm:'-85deg',toolPose:'rotate(65deg) translateX(30px)'},
+ fairchicken:{verb:'Walk to the cage and open its little door',tool:'🪶',effect:'🐔',pose:'translateX(40px)',arm:'-95deg',toolPose:'translate(28px,18px) rotate(70deg)'},
+ faircowrie:{verb:'Flick the cowrie shells onto the mat',tool:'🐚',effect:'🪙',pose:'translate(25px,6px) rotate(-8deg)',arm:'-80deg',toolPose:'translate(50px,-20px) rotate(160deg)'},
+ fairhand:{verb:'Reach into the bowl and draw a lucky ticket',tool:'📜',effect:'🎟️',pose:'translate(20px,10px) rotate(10deg)',arm:'-35deg',toolPose:'translate(22px,-40px) rotate(-12deg)'},
+ fairhorse:{verb:'Wave the flag and start the horse race',tool:'🏁',effect:'🐎',pose:'translateX(25px) rotate(-8deg)',arm:'-145deg',toolPose:'translate(35px,-40px) rotate(25deg)'},
+ fairfishing:{verb:'Cast the fishing rod and reel in the line',tool:'🎣',effect:'🐟',pose:'translate(40px,5px) rotate(-12deg)',arm:'-125deg',toolPose:'translate(55px,22px) rotate(50deg)'},
+ faircard:{verb:'Pick up and flip the playing card',tool:'🃏',effect:'🂡',pose:'translate(20px,-5px) rotate(9deg)',arm:'-95deg',toolPose:'translate(35px,-28px) rotateY(180deg)'},
+ fairlottery:{verb:'Pull the numbered lottery ticket from the drum',tool:'🎱',effect:'🎟️',pose:'translate(30px,0) rotate(-6deg)',arm:'-100deg',toolPose:'translate(30px,-42px) rotate(35deg)'}
+};
+function fairActorStageMarkup(key,lang,title){
+ const a=FAIR_CHARACTER_ACTIONS[key]||FAIR_CHARACTER_ACTIONS.fairwheel;
+ const words=lang==='en'?'A character will perform this game action':lang==='hi'?'किरदार इस खेल की क्रिया करेगा':'চরিত্রটি এই গেমের কাজটি করে দেখাবে';
+ return '<section class="fair-actor-stage" data-fair-actor-stage="'+key+'"><div class="fair-actor-sky"><span>☀️</span><span>🌳</span></div><div class="fair-actor-caption">'+title+'</div><div class="fair-actor-person" aria-label="Full body cartoon character"><svg viewBox="0 0 220 350" role="img" aria-label="Full body animated cartoon character"><ellipse cx="110" cy="338" rx="58" ry="9" fill="#273044" opacity=".22"/><path class="fair-actor-leg fair-actor-leg-left" d="M83 236 L75 309 L62 331 Q60 342 78 342 L106 316 L111 251Z" fill="#31517d" stroke="#17233e" stroke-width="4"/><path class="fair-actor-leg fair-actor-leg-right" d="M112 250 L126 313 L146 334 Q161 342 166 330 L145 301 L145 238Z" fill="#31517d" stroke="#17233e" stroke-width="4"/><path d="M60 327 Q81 320 102 334 L101 347 L58 347 Q50 340 60 327 M130 328 Q149 319 166 331 L170 344 L127 347Z" fill="#392644"/><path d="M69 128 Q110 108 151 128 L163 244 Q110 263 56 244Z" fill="#d95b46" stroke="#71372e" stroke-width="5"/><path d="M80 140 L110 172 L140 140 L135 220 L84 220Z" fill="#f3c76d"/><path class="fair-actor-arm fair-actor-arm-left" d="M70 143 Q44 155 38 192 L25 220 Q18 234 30 240 Q42 243 50 226 L78 190Z" fill="#c98761" stroke="#71372e" stroke-width="5"/><path class="fair-actor-arm fair-actor-arm-right" d="M150 143 Q176 151 181 182 L180 209 Q196 214 196 227 Q193 241 178 237 L159 226 Q149 218 153 200 L139 178Z" fill="#c98761" stroke="#71372e" stroke-width="5"/><circle cx="194" cy="226" r="11" fill="#c98761"/><path d="M69 73 Q69 19 112 18 Q158 18 158 78 L150 120 Q137 148 110 149 Q79 145 68 111Z" fill="#c98761" stroke="#71372e" stroke-width="4"/><path d="M65 73 Q49 22 93 9 Q140 -5 163 38 L158 73 Q143 49 117 45 Q88 43 72 82Z" fill="#2b2020"/><ellipse cx="94" cy="99" rx="4" ry="5" fill="#211a1a"/><ellipse cx="129" cy="99" rx="4" ry="5" fill="#211a1a"/><path d="M101 120 Q111 130 123 119" fill="none" stroke="#873d3a" stroke-width="4" stroke-linecap="round"/><path class="fair-actor-tool" d="M178 211 L201 165" stroke="#74421f" stroke-width="8" stroke-linecap="round"/><circle cx="203" cy="160" r="9" fill="#d49b57"/><text class="fair-actor-held" x="185" y="145" font-size="27">'+a.tool+'</text></svg><span class="fair-actor-name">MAYABANDHAN FAIR HOST</span></div><div class="fair-actor-prop" aria-hidden="true">'+a.effect+'</div><div class="fair-actor-action-text">'+words+'</div><div class="fair-actor-effect" aria-hidden="true"></div></section>';
+}
+function fairActionTarget(key,d,pick){
+ const idx=Number(d?.winning_choice??d?.pot_index??d?.ball_index??d?.winner??pick);
+ const selectors={fairnewcolor:'.fair-human-cage',fairnewhand:'.fair-human-cage',fairnewfruit:'.fair-human-cage',fairnewwhiteball:'.fair-human-cage',fairnewsmallbig:'.fair-human-cage',fairnewdoor:'.fair-human-cage',fairnewpond:'.fair-human-cage',fairnewnest:'.fair-human-cage',fairnewstop:'.fair-human-cage',fairnewsunrise:'.fair-human-cage',fairnewmoon:'.fair-human-cage',fairnewbird:'.fair-human-cage',fairnewletter:'.fair-human-cage',fairnewrooster:'.fair-human-cage',fairnewboat:'.fair-human-cage',fairnewrice:'.fair-human-cage',fairnewleaf:'.fair-human-cage',fairnewrain:'.fair-human-cage',fairnewclock:'.fair-human-cage',fairnewkey:'.fair-human-cage',fairnewshadow:'.fair-human-cage',fairnewrhythm:'.fair-human-cage',fairnewmoonlady:'.fair-human-cage',fairnewflower:'.fair-human-cage',fairnewdoll:'.fair-human-cage',fairnewshell:'.fair-human-cage',fairnewcloud:'.fair-human-cage',fairnewpath:'.fair-human-cage',fairnewpeak:'.fair-human-cage',fairnewcarpet:'.fair-human-cage',fairpaan:'.fair-pot',faircups:'.fair-cup',fairbox:'.fair-box',fairbamboo:'.fair-pick',fairchicken:'.fair-pick',fairhorse:'.fair-horse-lane',fairlottery:'.fair-pick',faircard:'.fair-pick',faircowrie:'.fair-pick',fairdice:'.fair-pick'};
+ const selector=selectors[key];if(!selector)return $('#mayaGameBody .fair-hero-icon')||$('#mayaGameBody .fair-wheel')||$('#mayaGameBody .fairLuckyWheel');
+ const nodes=$all('#mayaGameBody '+selector);return nodes[Math.max(0,Math.min(nodes.length-1,Number.isFinite(idx)?idx:0))]||nodes[0]||$('#mayaGameBody '+selector);
+}
+async function animateFairGameAction(d,pick,lang){
+ const a=FAIR_CHARACTER_ACTIONS[gameKey];if(!a)return;
+ const quick=!!QUICK_GAME_DEFS[gameKey],stage=quick?$('#fairCharacterStage'):$('[data-fair-actor-stage="'+gameKey+'"]');
+ if(!stage)return;
+ const actor=stage.querySelector(quick?'.fair-human-person':'.fair-actor-person');
+ const arm=stage.querySelector(quick?'.human-arm-right':'.fair-actor-arm-right');
+ const tool=stage.querySelector(quick?'.fair-human-held-item':'.fair-actor-tool');
+ const prop=stage.querySelector(quick?'.fair-human-scenery-icon':'.fair-actor-prop');
+ const target=fairActionTarget(gameKey,d,pick);
+ const idx=Number(d?.winning_choice??d?.pot_index??d?.ball_index??d?.winner??pick);
+ const status=quick?null:stage.querySelector('.fair-actor-action-text');
+ if(status)status.textContent=lang==='en'?a.verb:lang==='hi'?'किरदार: '+a.verb:'চরিত্র: '+a.verb;
+ stage.classList.add('fair-actor-performing');
+ const travel=quick&&target&&actor?(()=>{const x=actor.getBoundingClientRect(),y=target.getBoundingClientRect();return {x:y.left+y.width/2-x.left-x.width/2,y:y.top+y.height/2-x.top-y.height*.65}})():{x:0,y:0};
+ if(actor)await actor.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+travel.x+'px,'+(travel.y-12)+'px) scale(.9)'},{transform:'translate('+travel.x+'px,'+travel.y+'px) scale(.94)'}],{duration:1050,easing:'cubic-bezier(.2,.75,.25,1)',fill:'forwards'}).finished;
+ if(arm)arm.animate([{transform:'rotate(0deg)'},{transform:'rotate('+a.arm+')'}],{duration:500,easing:'ease-in-out',fill:'forwards'});
+ if(tool)tool.animate([{transform:'none'},{transform:a.toolPose}],{duration:780,easing:'cubic-bezier(.2,.7,.2,1)',fill:'forwards'});
+ if(prop)prop.animate([{transform:'scale(1) rotate(0deg)'},{transform:'scale(1.45) rotate(20deg)'},{transform:'scale(1.05) rotate(-12deg)'}],{duration:760,easing:'ease-out'});
+ if(target){target.classList.add('fair-action-target');target.animate([{transform:'scale(1)'},{transform:'scale(1.13) rotate(-5deg)'},{transform:'scale(.96) rotate(4deg)'},{transform:'scale(1.06)'}],{duration:950,easing:'ease-in-out'});}
+ const fx=stage.querySelector('.fair-actor-effect')||stage.querySelector('.fair-human-scenery-icon');
+ if(fx){fx.textContent=a.effect;fx.animate([{transform:'scale(.2) rotate(-20deg)',opacity:0},{transform:'scale(1.35) rotate(15deg)',opacity:1},{transform:'scale(1) rotate(0)',opacity:1}],{duration:850,easing:'ease-out'});}
+ await wait(1100);
+ if(quick){const buttons=$all('#mayaGameBody .fair-human-cage'),winner=Number(d.winning_choice);buttons[Number(pick)]?.classList.add('quick-choice-picked');buttons[winner]?.classList.add('quick-choice-reveal','fair-cage-open');buttons[winner]?.querySelector('.fair-hidden-object')?.classList.add('fair-object-reveal');}
+ stage.classList.remove('fair-actor-performing');
+}
+
 function fairMiniGame(){
  const FAIR_API_BASE='/api/quiz/';
  const lang=(()=>{const v=localStorage.getItem('maya_language')||'bn';return ['bn','hi','en'].includes(v)?v:'bn'})();
@@ -358,6 +443,7 @@ function fairMiniGame(){
  const scoreMarkup='<div class="fair-score-card"><span>'+tr('score')+'</span><strong id="fairTotal">'+currentPoints+'</strong></div>';
  const spin='<div id="fairSpinner" class="fair-spinner-wrap" hidden><span class="fair-spinner"></span><span>'+tr('loading')+'</span></div>';
  let markup=scoreMarkup+'<div class="maya-game-status" id="fairStatus">'+tr('choose')+'</div>'+spin;
+ if(!QUICK_GAME_DEFS[gameKey]&&gameKey!=='fairpot')markup+=fairActorStageMarkup(gameKey,lang,title);
  const btn=(id,label)=>'<button type="button" class="maya-game-action fair-main-btn" id="'+id+'">'+label+'</button>';
  const picks=(arr,cls='fair-pick-grid')=>'<div class="'+cls+'">'+arr.map((a,i)=>'<button type="button" class="fair-pick" data-fair-choice="'+i+'">'+a+'</button>').join('')+'</div>';
  if(QUICK_GAME_DEFS[gameKey]){const opts=QUICK_GAME_DEFS[gameKey].options[lang]||QUICK_GAME_DEFS[gameKey].options.bn;markup+=quickSceneMarkup(gameKey,lang,title,opts)}
@@ -483,20 +569,12 @@ function fairMiniGame(){
   try{
    const quick=!!QUICK_GAME_DEFS[gameKey];
    const d=await api(FAIR_API_BASE+encodeURIComponent(uid())+(quick?'/game/fair/quick-play':'/game/fair/play'),{match_id:matchId,game:gameKey,choice:pick});
-   if(quick){
-    const stage=$('#fairCharacterStage'),buttons=$all('#mayaGameBody [data-fair-choice]');
-    const picked=Number(pick),winner=Number(d.winning_choice);
-    buttons[picked]?.classList.add('quick-choice-picked');
-    if(stage){stage.classList.add('fair-human-action-'+gameKey);stage.classList.add('fair-human-reveal');}
-    buttons[winner]?.classList.add('quick-choice-reveal','fair-cage-open');
-    buttons[winner]?.querySelector('.fair-hidden-object')?.classList.add('fair-object-reveal');
-    await wait(850);
-   }
+   if(gameKey==='fairpot')await animatePotBreak(d,pick,lang);
+   else await animateFairGameAction(d,pick,lang);
    const scene=$('#mayaGameBody');scene.classList.add('fair-playing-'+gameKey);
    if(gameKey==='fairring'){const icon=$('#mayaGameBody .fair-hero-icon');if(icon){icon.classList.add('ring-throwing');icon.textContent='🪃';await wait(850);icon.textContent=d.caught?'🎯':'💨';icon.classList.add(d.caught?'scene-success':'scene-miss')}}
    if(gameKey==='fairbamboo'){const b=$all('.fair-pick')[Number(pick)];if(b){b.classList.add('bamboo-shake');await wait(850);b.classList.add('scene-reveal')}}
    if(gameKey==='fairchicken'){const b=$all('.fair-pick')[Number(pick)];if(b){b.classList.add('cage-opening');await wait(750);b.textContent=Number(pick)===Number(d.chicken_cage)?'🐔':'🪹';b.classList.add('scene-reveal')}}
-   if(gameKey==='fairpot'){await animatePotBreak(d,pick,lang)}
    if(gameKey==='faircowrie'){const b=$all('.fair-pick')[Number(pick)];if(b){b.classList.add('coin-flipping');await wait(750);b.textContent=Number(d.side)===0?'🪙 '+tr('head'):'🪙 '+tr('tail')}}
    if(gameKey==='fairhand'){const icon=$('#mayaGameBody .fair-hero-icon');if(icon){icon.classList.add('hand-drawing');await wait(850);icon.textContent='📜 '+d.ticket_points+' ✨'}}
    if(gameKey==='fairfishing'){const icon=$('#mayaGameBody .fair-hero-icon');if(icon){icon.classList.add('fishing-cast');await wait(1100);icon.textContent=d.fish?'🐟 🎣':'💦 🎣'}}
