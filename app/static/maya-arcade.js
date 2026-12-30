@@ -24,7 +24,7 @@ function start(key,lang,finish){
  const rect=(a,b,w,h,r,col)=>{x.fillStyle=col;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()};
  const circ=(a,b,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,Math.PI*2);x.fill()};
  const txt=(s,a,b,size=20,col='#fff')=>{x.fillStyle=col;x.font='800 '+size+'px system-ui';x.fillText(s,a,b)};
- const loop=draw=>{const frame=t=>{if(done||!started)return;let dt=Math.min(.04,(t-last)/1000||.016);last=t;elapsed+=dt;draw(dt);raf=requestAnimationFrame(frame)};raf=requestAnimationFrame(frame)};
+ const loop=draw=>{const frame=t=>{if(done)return;if(!started){raf=requestAnimationFrame(frame);return}let dt=Math.min(.04,(t-last)/1000||.016);last=t;elapsed+=dt;draw(dt);if(!done)raf=requestAnimationFrame(frame)};raf=requestAnimationFrame(frame)};
  const stars=()=>{for(let i=0;i<32;i++)circ((i*137)%W,(i*71)%H,1.5,'#d5e2ff99')};
  if(key==='arcaderunner'){
   let py=330,vy=0,obs=[],spawn=0,alive=0,dist=0,ground=350,dead=false;
