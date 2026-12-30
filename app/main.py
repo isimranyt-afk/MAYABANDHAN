@@ -214,6 +214,8 @@ def init_db():
     if 'about' not in user_cols: con.execute("ALTER TABLE users ADD COLUMN about TEXT NOT NULL DEFAULT ''")
     con.execute('CREATE TABLE IF NOT EXISTS auth_accounts (user_id TEXT PRIMARY KEY, email TEXT UNIQUE, phone TEXT UNIQUE, password_hash TEXT NOT NULL, created REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS user_ai_credentials (user_id TEXT PRIMARY KEY, encrypted_key TEXT NOT NULL, setup_complete INTEGER NOT NULL DEFAULT 0, updated REAL NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS shared_qa (language TEXT NOT NULL, character_id INTEGER NOT NULL, question_key TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, provider TEXT NOT NULL, created REAL NOT NULL, PRIMARY KEY(language,character_id,question_key))')
+    con.execute('CREATE INDEX IF NOT EXISTS idx_shared_qa_question ON shared_qa(language,question_key)')
     con.execute('CREATE TABLE IF NOT EXISTS referral_profiles (user_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, created REAL NOT NULL)')
     con.execute("CREATE TABLE IF NOT EXISTS referrals (referrer_id TEXT NOT NULL, referred_id TEXT PRIMARY KEY, created REAL NOT NULL, status TEXT NOT NULL DEFAULT 'registered', paid_at REAL)")
     con.execute('CREATE INDEX IF NOT EXISTS idx_referrals_referrer_status ON referrals(referrer_id,status)')
@@ -1538,20 +1540,32 @@ def _user_ai_fernet():
     return Fernet(base64.urlsafe_b64encode(material))
 
 async def _validate_gemini_key(api_key):
-    url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'
+    models=('gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.1-pro')
     payload={'contents':[{'parts':[{'text':'Reply with OK.'}]}],'generationConfig':{'maxOutputTokens':8}}
     try:
         async with httpx.AsyncClient(timeout=18) as client:
-            response=await client.post(url,params={'key':api_key},json=payload)
-        if response.status_code==200:
-            return True,None
-        if response.status_code in (400,401,403):
-            return False,'এই Key কাজ করছে না। Google AI Studio থেকে Key যাচাই করে আবার চেষ্টা করুন।'
-        if response.status_code==429:
-            return False,'এই Key-এর quota এখন পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।'
-        return False,'Google-এর সঙ্গে সংযোগ করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।'
+            for model in models:
+                try:
+                    response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',params={'key':api_key},json=payload)
+                except Exception:
+                    continue
+                if response.status_code==200:
+                    return True,None
+                if response.status_code==401:
+                    return False,'এই Key কাজ করছে না। Google AI Studio থেকে Key যাচাই করে আবার চেষ্টা করুন।'
+        return False,'এই Key দিয়ে এখন কোনো Gemini মডেল ব্যবহার করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।'
     except Exception:
         return False,'ইন্টারনেট সংযোগ পাওয়া যায়নি। আবার চেষ্টা করুন।'
+
+
+def _shared_qa_allowed(question, answer):
+    """Only share reusable, non-identifying Q&A; never publish private disclosures."""
+    q=str(question or '').strip(); a=str(answer or '').strip()
+    if not q or not a or len(q)>1200 or len(a)>6000:
+        return False
+    combined=q+'\\n'+a
+    private_patterns=(r'\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b',r'(?<!\\d)(?:\\+?91[\\s-]?)?[6-9]\\d{9}(?!\\d)',r'\\b(?:otp|one.time.password|password|passcode|upi pin|bank account|account number)\\b',r'(?:আমার নাম|আমার ফোন|আমার নম্বর|আমার ঠিকানা|আমার পাসওয়ার্ড|আমার পাসওয়ার্ড|আমার ওটিপি|আমার ইউপিআই)',r'(?:my name is|my phone number|my address is|my password is|my otp is|my account number)',r'(?:मेरा नाम|मेरा फोन नंबर|मेरा पता|मेरा पासवर्ड|मेरा ओटीपी)')
+    return not any(re.search(pattern,combined,re.I) for pattern in private_patterns)
 
 @app.get('/api/ai-setup/status')
 def ai_setup_status(request:Request):
@@ -4432,21 +4446,25 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
     payload={'contents':contents,'generationConfig':{'temperature':0.85 if romantic else 0.65,'maxOutputTokens':max(64,min(int(max_tokens or 350),2048))}}
     if system_text:
         payload['systemInstruction']={'parts':[{'text':str(system_text)[:18000]}]}
-    url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'
+    models=('gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.1-pro')
     try:
         async with httpx.AsyncClient(timeout=35) as client:
-            response=await client.post(url,params={'key':api_key},json=payload)
-        if response.status_code in (401,403):
-            c=db()
-            c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,))
-            c.commit();c.close()
-            return None,None
-        if response.status_code!=200:
-            return None,None
-        data=response.json()
-        parts=data.get('candidates',[{}])[0].get('content',{}).get('parts',[])
-        answer=''.join(str(part.get('text','')) for part in parts).strip()
-        return (answer,'Gemini') if answer else (None,None)
+            for model in models:
+                try:
+                    response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',params={'key':api_key},json=payload)
+                except Exception:
+                    continue
+                if response.status_code==401:
+                    c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,)); c.commit(); c.close()
+                    return None,None
+                if response.status_code!=200:
+                    continue
+                data=response.json()
+                parts=data.get('candidates',[{}])[0].get('content',{}).get('parts',[])
+                answer=''.join(str(part.get('text','')) for part in parts).strip()
+                if answer:
+                    return answer,'Gemini'
+        return None,None
     except Exception:
         return None,None
 
@@ -4694,6 +4712,11 @@ async def chat(x:Chat,request:Request):
         if ai_reply:
             answer=ai_reply
             provider=ai_provider or 'Gemini'
+        if not answer and _shared_qa_allowed(text, 'placeholder'):
+            shared_hit=answer_db.execute('SELECT answer FROM shared_qa WHERE language=? AND character_id=? AND question_key=?',(x.language,cid,key)).fetchone()
+            if shared_hit:
+                answer=shared_hit['answer']
+                provider='Shared Q&A Database'
         local=None
         category_suggestion=None
         # The full category Q&A index contains tens of thousands of generated
@@ -4846,6 +4869,8 @@ async def chat(x:Chat,request:Request):
     if provider in ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere'):
         out.execute('INSERT OR REPLACE INTO answer_cache(character_id,language,question,answer,provider,created) VALUES(?,?,?,?,?,?)',(cid,x.language,key,answer,provider,time.time()))
     if provider in ('Offline fallback','Romantic fallback'): out.execute('INSERT INTO unknown(user_id,content,created) VALUES(?,?,?)',(x.user_id,text,time.time()))
+    if provider!='Safety' and _shared_qa_allowed(text,answer):
+        out.execute('INSERT INTO shared_qa(language,character_id,question_key,question,answer,provider,created) VALUES(?,?,?,?,?,?,?) ON CONFLICT(language,character_id,question_key) DO UPDATE SET question=excluded.question,answer=excluded.answer,provider=excluded.provider,created=excluded.created',(x.language,cid,key,text,answer,provider,time.time()))
     out.commit(); out.close()
     print(f'[CHAT_LATENCY] provider={provider} ms={(time.perf_counter()-chat_started)*1000:.1f}')
     return {'reply':answer,'provider':provider,'image_character':cid if image_index is not None else None,'image_index':image_index,'category_suggestion':category_suggestion}
