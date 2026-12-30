@@ -1658,7 +1658,7 @@ async def ai_setup_complete(x:UserAISetup,request:Request):
         raise HTTPException(400,error)
     encrypted=_user_ai_fernet().encrypt(api_key.encode()).decode()
     c=db()
-    c.execute('INSERT INTO user_ai_credentials(user_id,encrypted_key,setup_complete,updated) VALUES(?,?,1,?) ON CONFLICT(user_id) DO UPDATE SET encrypted_key=excluded.encrypted_key,setup_complete=1,updated=excluded.updated',(uid,encrypted,time.time()))
+    c.execute('INSERT INTO user_ai_credentials(user_id,encrypted_key,setup_complete,updated) VALUES(?,?,TRUE,?) ON CONFLICT(user_id) DO UPDATE SET encrypted_key=excluded.encrypted_key,setup_complete=TRUE,updated=excluded.updated',(uid,encrypted,time.time()))
     c.commit();c.close()
     return {'ok':True,'complete':True}
 
