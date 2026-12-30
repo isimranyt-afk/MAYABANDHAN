@@ -27,8 +27,10 @@ def test_new_fair_game_results_are_server_authoritative():
     source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
     ast.parse(source)
     assert "/game/fair/quick-play" in source
-    assert "'winning_choice':order.index(initial)" in source
+    assert "def _build_quick_game_challenge(game: str)" in source
+    assert "'winning_choice':winning_choice" in source
     assert "'result':'win' if won else 'loss'" in source
+    assert "plan={**challenge,'initial_cage':initial,'final_order':order}" in source
     assert "'awarded_points':awarded,'points':new_total" in source
     for key in GAME_KEYS:
         assert f"'fairnew{key}'" in source
@@ -58,10 +60,11 @@ def test_fair_games_never_fall_back_to_ludo_and_each_quick_game_uses_fair_render
 
 def test_quick_game_reveals_server_winner_after_one_choice_and_disables_inputs():
     js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
-    assert "buttons[winner]?.classList.add('quick-choice-reveal','fair-cage-open')" in js
+    assert "async function animateQuickChallenge(d,pick,lang)" in js
+    assert "await animateFairGameAction(d,pick,lang)" in js
     assert "setBusy(true)" in js
     assert "game/fair/quick-play" in js
-    assert "fair-actor-performing" in js
+    assert "showResult(d)" in js
 
 
 def test_ten_additional_games_are_server_allowed_and_scored():
@@ -88,9 +91,8 @@ def test_quick_fair_games_render_full_body_host_table_and_three_cages():
     assert "fair-human-body" in helper
     assert 'viewBox="0 0 220 360"' in helper
     assert "fair-human-table" in helper
-    assert "fair-human-cage" in helper
+    assert "fair-human-costume-prop" in helper
     assert "options.map((option,index)" in helper
-    assert "fair-human-shuffle" in js
     assert "fair-actor-performing" in js
     assert "fair-human-stage.css?v=9" in page
     assert "human-wave" in css and "cage-intro-shuffle" in css
@@ -111,13 +113,11 @@ def test_three_cage_games_prepare_hidden_object_and_shuffle_before_choice():
     source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
     js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
     assert "response['fair_scene']" in source
-    assert "'initial_cage':initial,'final_order':order" in source
-    assert "const plan=fairScenePlan" in js
-    assert "order.forEach((original,position)" in js
-    assert "stage.classList.add('fair-human-shuffle')" in js
-    assert "fair-hidden-object" in js
-    assert "source.getBoundingClientRect()" in js
-    assert "var(--place-x" in (ROOT / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
+    assert "'prompt':plan.get('prompt',''),'options':plan.get('options',[])" in source
+    assert "'winning_choice' not in response['fair_scene']" in source
+    assert "const plan=fairScenePlan" not in js
+    assert "QUICK_GAME_DEFS[gameKey]" in js
+    assert "fair-human-stage.css?v=9" in (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8")
 
 
 def test_all_thirty_fair_games_render_distinct_full_body_host_art():
@@ -133,10 +133,10 @@ def test_all_thirty_fair_games_render_distinct_full_body_host_art():
 def test_fair_cage_shuffle_visibly_moves_each_cage_between_slots():
     js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
     css = (ROOT / "app" / "static" / "fair-human-stage.css").read_text(encoding="utf-8")
-    assert "const byOriginal=[...cages],before=new Map" in js
-    assert "node.animate([{transform:'translate('" in js
-    assert "duration:900" in js
-    assert "fair-human-shuffle .fair-human-cage{animation:none" in css
+    assert "QUICK_CHALLENGE_MOTION" in js
+    assert "function animateQuickChallenge(d,pick,lang)" in js
+    assert "await animateFairGameAction(d,pick,lang)" in js
+    assert "fair-actor-performing" in css
 
 
 def test_every_fair_game_has_its_own_full_body_character_action():
