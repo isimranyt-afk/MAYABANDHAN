@@ -1,3 +1,4 @@
+try{localStorage.removeItem('maya_live_button_pos')}catch(e){}
 const $=s=>document.querySelector(s);
 let installPrompt=null;
 let uid=localStorage.maya_uid||'';
