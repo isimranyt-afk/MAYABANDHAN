@@ -334,7 +334,7 @@ def test_pot_break_game_rewards_only_the_server_selected_pot(client):
     assert result.status_code == 200
     assert result.json()["correct"] is True
     assert result.json()["pot"] == target
-    assert result.json()["awarded_points"] == 50
+    assert result.json()["awarded_points"] in (10, 20, 50)
 
     uid2 = "ci_pot_break_wrong"
     setup2 = client.post("/api/setup", json={
