@@ -153,7 +153,7 @@ def test_every_fair_game_has_its_own_full_body_character_action():
         "fairnewpeak", "fairnewcarpet", "fairwheel", "fairpaan", "faircups",
         "fairbox", "fairdice", "fairlucky7", "fairring", "fairbamboo",
         "fairchicken", "faircowrie", "fairhand", "fairhorse", "fairfishing",
-        "faircard", "fairlottery",
+        "faircard", "fairlottery", "ludo", "solguti", "chess", "snakes", "carrom",
     ]
     for key in keys:
         assert f"{key}:{{verb:" in js
@@ -172,3 +172,12 @@ def test_pot_break_keeps_its_own_full_body_smash_animation():
     assert "pot-break-running" in css
     assert "pot-break-swing" in css
     assert "pot-break-smashed" in css
+
+
+def test_classic_board_games_have_character_actions_on_player_moves():
+    js = (ROOT / "app" / "static" / "maya-games.js").read_text(encoding="utf-8")
+    for key in ("ludo", "solguti", "chess", "snakes", "carrom"):
+        assert f"{key}:{{verb:" in js
+    assert "fairActorStageMarkup(gameKey,lang,titles[gameKey][lang])" in js
+    assert "animateFairGameAction({},0,lang)" in js
+    assert "if(gameKey==='carrom')$('#carromCanvas')?.addEventListener('pointerup',trigger)" in js
