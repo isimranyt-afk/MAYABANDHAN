@@ -1651,7 +1651,7 @@ async def ai_setup_complete(x:UserAISetup,request:Request):
     if not uid:
         raise HTTPException(401,'লগইন করুন')
     api_key=x.api_key.strip()
-    if not re.fullmatch(r'AIza[0-9A-Za-z_-]{30,}',api_key):
+    if not re.fullmatch(r'(?:AIza[0-9A-Za-z_-]{30,}|AQ\.[0-9A-Za-z_-]{20,})',api_key):
         raise HTTPException(400,'সঠিক Key লিখুন।')
     valid,error=await _validate_gemini_key(api_key)
     if not valid:
