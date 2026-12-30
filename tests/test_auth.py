@@ -104,3 +104,36 @@ def test_gemini_invalid_key_detection_does_not_confuse_model_errors():
     assert not main._gemini_key_is_invalid(FakeResponse(429, {
         "error": {"status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded."}
     }))
+
+
+
+def test_user_ai_encryption_key_is_stable_for_same_auth_secret(monkeypatch):
+    from cryptography.fernet import InvalidToken
+
+    monkeypatch.setenv('AUTH_SECRET','stable-ci-auth-secret-value-at-least-32-bytes')
+    encrypted = main._user_ai_fernet().encrypt(b'AIza-test-key-material')
+    # A newly-created Fernet instance (as after a process restart) must decrypt it.
+    assert main._user_ai_fernet().decrypt(encrypted) == b'AIza-test-key-material'
+
+    monkeypatch.setenv('AUTH_SECRET','different-ci-auth-secret-value-at-least-32')
+    with pytest.raises(InvalidToken):
+        main._user_ai_fernet().decrypt(encrypted)
+
+
+def test_shared_qa_filter_keeps_general_questions_and_rejects_personal_data():
+    assert main._shared_qa_allowed(
+        'What is photosynthesis?',
+        'Photosynthesis is the process by which plants convert light energy into chemical energy.'
+    )
+    assert not main._shared_qa_allowed(
+        'What is my phone number?',
+        'Your phone number is private.'
+    )
+    assert not main._shared_qa_allowed(
+        'What is the capital of India?',
+        'Contact support at person@example.com for more information.'
+    )
+    assert not main._shared_qa_allowed(
+        'How do I reset my password?',
+        'Use the password reset page.'
+    )
