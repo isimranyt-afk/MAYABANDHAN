@@ -277,8 +277,7 @@ def test_three_cage_fair_game_rejects_invalid_choice_without_consuming_match(cli
     )
     assert invalid.status_code == 400
 
-    scene = started.json()["fair_scene"]
-    correct_choice = scene["final_order"].index(scene["initial_cage"])
+    correct_choice = _stored_quick_winner(uid, match_id)
     valid = client.post(
         f"/api/quiz/{uid}/game/fair/quick-play",
         json={"match_id": match_id, "game": "fairnewflower", "choice": correct_choice},
@@ -317,8 +316,7 @@ def test_three_cage_fair_game_rejects_game_mismatch_and_other_user(client):
     )
     assert other_user.status_code == 404
 
-    scene = started.json()["fair_scene"]
-    correct_choice = scene["final_order"].index(scene["initial_cage"])
+    correct_choice = _stored_quick_winner(uid, match_id)
     owner_result = client.post(
         f"/api/quiz/{uid}/game/fair/quick-play",
         json={"match_id": match_id, "game": "fairnewflower", "choice": correct_choice},
