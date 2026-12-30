@@ -303,20 +303,24 @@ def test_gemini_request_keeps_global_rules_and_selected_character_persona(monkey
             captured.update(kwargs.get('json') or {})
             return FakeResponse()
     monkeypatch.setattr(main.httpx,'AsyncClient',lambda **kwargs:FakeClient())
-    token=main._ACTIVE_AI_USER.set(uid)
+    async def run_with_user_context():
+        token=main._ACTIVE_AI_USER.set(uid)
+        try:
+            return await main.ask_provider(
+                [{'role':'user','content':'Hello'}],
+                {'persona':{'traits':'kind and cheerful'}},
+                language='en',
+            )
+        finally:
+            main._ACTIVE_AI_USER.reset(token)
     try:
-        answer,provider=asyncio.run(main.ask_provider(
-            [{'role':'user','content':'Hello'}],
-            {'persona':{'traits':'kind and cheerful'}},
-            language='en',
-        ))
+        answer,provider=asyncio.run(run_with_user_context())
         assert answer=='Hello from the character.'
         assert provider=='Gemini'
         system_text=captured['systemInstruction']['parts'][0]['text']
         assert 'MAYABANDHAN' in system_text
         assert 'kind and cheerful' in system_text
     finally:
-        main._ACTIVE_AI_USER.reset(token)
         cleanup=main.db()
         cleanup.execute('DELETE FROM user_ai_credentials WHERE user_id=?',(uid,))
         cleanup.commit()
