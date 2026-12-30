@@ -41,7 +41,13 @@ def test_case_insensitive_sort_is_postgres_compatible():
 
 
 def test_unqualified_nocase_sort_is_postgres_compatible():
-    sql, _ = _rewrite_sql(\n        "SELECT question FROM ai_category_custom_qa ORDER BY created DESC, question COLLATE NOCASE",\n        (),\n    )\n    assert "FROM app_ai_category_custom_qa" in sql\n    assert "question COLLATE NOCASE" not in sql\n    assert "lower(question)" in sql
+    sql, _ = _rewrite_sql(
+        "SELECT question FROM ai_category_custom_qa ORDER BY created DESC, question COLLATE NOCASE",
+        (),
+    )
+    assert "FROM app_ai_category_custom_qa" in sql
+    assert "question COLLATE NOCASE" not in sql
+    assert "lower(question)" in sql
 
 
 def test_optional_legacy_catalog_checks_are_empty_on_neon():
