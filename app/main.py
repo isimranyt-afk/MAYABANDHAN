@@ -6856,7 +6856,7 @@ async def chat_multilingual(x:Chat,request:Request):
             if ai_reply:
                 answer=ai_reply
                 provider=ai_provider or 'Gemini'
-        if not answer:
+        if provider not in ('Safety','Gemini'):
             shared_conn=db()
             try:
                 shared_hit=shared_conn.execute('SELECT answer FROM shared_qa WHERE language=? AND character_id=? AND question_key=?',(x.language,cid,key)).fetchone()
@@ -6872,12 +6872,6 @@ async def chat_multilingual(x:Chat,request:Request):
         # For the ten additional app languages, use the configured AI provider as the
         # language-understanding and response layer. It receives the full recent context,
         # so existing character, safety, and conversation behavior is retained.
-        if x.language in ('ta','te','mr','gu','kn','ml','pa','ur','or','as') and provider not in ('Safety','Gemini','Shared Q&A Database'):
-            translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
-            ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
-            if ai_reply:
-                answer=ai_reply
-                provider=ai_provider or 'Multilingual AI'
         # Keep the established offline QA and contextual fallback for Bengali, Hindi,
         # English, and as a fallback whenever no configured AI provider is available.
         if not answer:
