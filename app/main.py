@@ -3544,9 +3544,10 @@ def _find_custom_category_qa_match(text, language, exclude_category=None, prefer
     # Bengali/Hindi can produce different token spellings after transliteration,
     # and word-order changes can therefore omit a valid row from the postings.
     # Verify the remaining saved rows before declaring there is no match.
+    accepted_candidate_ids = {idx for _, idx in candidates}
     fallback_ids = sorted(
         (idx for idx, row in enumerate(entries)
-         if row[0] != exclude_category and idx not in scores),
+         if row[0] != exclude_category and idx not in accepted_candidate_ids),
         key=lambda idx: (entries[idx][0] != preferred_category, idx)
     )
     for idx in fallback_ids:
