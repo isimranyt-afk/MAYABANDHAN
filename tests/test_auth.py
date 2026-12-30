@@ -274,3 +274,49 @@ def test_shared_qa_is_global_but_isolated_by_language_and_character():
         connection.execute('DELETE FROM shared_qa WHERE question_key=?',(question_key,))
         connection.commit()
         connection.close()
+
+
+
+def test_gemini_request_keeps_global_rules_and_selected_character_persona(monkeypatch):
+    uid='byok-prompt-test-'+uuid.uuid4().hex
+    api_key='AIza'+'x'*32
+    encrypted=main._user_ai_fernet().encrypt(api_key.encode()).decode()
+    connection=main.db()
+    connection.execute(
+        'INSERT INTO user_ai_credentials(user_id,encrypted_key,setup_complete,updated) VALUES(?,?,1,?)',
+        (uid,encrypted,time.time()),
+    )
+    connection.commit()
+    connection.close()
+    captured={}
+    class FakeResponse:
+        status_code=200
+        def json(self):
+            return {'candidates':[{'content':{'parts':[{'text':'Hello from the character.'}]}}]}
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self,*args):
+            return False
+        async def post(self,url,**kwargs):
+            captured.update(kwargs.get('json') or {})
+            return FakeResponse()
+    monkeypatch.setattr(main.httpx,'AsyncClient',lambda **kwargs:FakeClient())
+    token=main._ACTIVE_AI_USER.set(uid)
+    try:
+        answer,provider=asyncio.run(main.ask_provider(
+            [{'role':'user','content':'Hello'}],
+            {'persona':{'traits':'kind and cheerful'}},
+            language='en',
+        ))
+        assert answer=='Hello from the character.'
+        assert provider=='Gemini'
+        system_text=captured['systemInstruction']['parts'][0]['text']
+        assert 'MAYABANDHAN' in system_text
+        assert 'kind and cheerful' in system_text
+    finally:
+        main._ACTIVE_AI_USER.reset(token)
+        cleanup=main.db()
+        cleanup.execute('DELETE FROM user_ai_credentials WHERE user_id=?',(uid,))
+        cleanup.commit()
+        cleanup.close()
