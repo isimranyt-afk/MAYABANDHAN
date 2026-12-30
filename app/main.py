@@ -34,7 +34,6 @@ async def require_ai_setup_before_app_access(request: Request, call_next):
         path.startswith('/static/') or path in ('/','/sw.js','/api/auth/session','/api/auth/login',
         '/api/auth/register/request-otp','/api/auth/register/verify-otp','/api/auth/logout',
         '/api/ai-setup/status','/api/ai-setup/complete')
-        or path.startswith('/api/admin/')
     )
     if path.startswith('/api/') and not allowed and os.getenv('MAYA_TEST_MODE') != '1':
         try:
