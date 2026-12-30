@@ -2520,3 +2520,7 @@ async function bootAuth(){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.classList.contains('hidden'))close()});
  window.mayaRenderAppGuide=render;
 })();
+
+
+// Retire the Live Users module completely after legacy listeners have been detached.
+for (const retiredId of ['liveUsersButton','liveUsersModal','liveUserProfileModal']) document.getElementById(retiredId)?.remove();
