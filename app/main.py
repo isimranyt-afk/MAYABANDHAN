@@ -2144,14 +2144,11 @@ def ai_category_unknown_reply(category_id, text, language, history, character_id
     choices = [line for line in expanded if line not in recent]
     if not choices:
         choices = expanded
-    # Combine each category-specific answer with a varied affectionate closing.
-    # Avoid repeating the same complete fallback message in recent chat history.
+    # Pair category-specific thoughts with varied closings, then select the
+    # wording least similar to recent assistant turns to avoid repetitive chat.
     touches = romantic_touches[language]
-    for _ in range(24):
-        answer = random.choice(choices) + ' ' + random.choice(touches)
-        if answer not in recent:
-            return answer
-    return random.choice(choices) + ' ' + random.choice(touches)
+    complete_candidates=[base+' '+touch for base in choices for touch in touches]
+    return _choose_varied_fallback(complete_candidates, history)
 
 
 def ai_companion_offline_reply(cid, text, language, history):
@@ -4147,6 +4144,39 @@ def romantic_unknown_reply(language, history):
     recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
     choices = [line for line in pool if line not in recent]
     return random.choice(choices or pool)
+def _choose_varied_fallback(candidates, history, recent_turns=8):
+    """Prefer a fresh fallback that does not echo the wording of recent replies."""
+    pool=[str(value).strip() for value in candidates if str(value).strip()]
+    if not pool:
+        return None
+    recent=[]
+    for row in (history or []):
+        if isinstance(row,dict) and row.get('role')=='assistant' and row.get('content'):
+            recent.append(str(row['content']).strip())
+    recent=recent[-recent_turns:]
+    if not recent:
+        return random.choice(pool)
+    def tokens(value):
+        return set(re.findall(r'[a-z0-9\\u0980-\\u09ff\\u0900-\\u097f]+',value.lower()))
+    old=[tokens(value) for value in recent]
+    scored=[]
+    for value in pool:
+        current=tokens(value)
+        if not current:
+            continue
+        similarity=max((len(current & prev)/max(1,len(current | prev)) for prev in old),default=0)
+        if value in recent:
+            similarity=1.0
+        scored.append((similarity,value))
+    if not scored:
+        return random.choice(pool)
+    scored.sort(key=lambda item:item[0])
+    # Randomly choose among the least-similar quarter for natural variety.
+    cutoff=max(1,len(scored)//4)
+    best=scored[:cutoff]
+    return random.choice(best)[1]
+
+
 def category_unknown_reply(text, language, history):
     # Route unfamiliar messages back into the most likely conversation topic.
     raw = unicodedata.normalize('NFC', str(text or '')).lower()
