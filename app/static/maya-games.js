@@ -638,13 +638,15 @@ function fairMiniGame(){
  async function animateQuickChallenge(d,pick,lang){
   const m=QUICK_CHALLENGE_MOTION[gameKey];if(!m){await animateFairGameAction(d,pick,lang);return;}
   const stage=$('#fairCharacterStage');if(!stage)return;
-  const actor=stage.querySelector('.fair-human-person'),arm=stage.querySelector('.human-arm-right'),tool=stage.querySelector('.fair-human-held-item'),buttons=$all('#mayaGameBody .fair-human-cage');
+  const action=FAIR_CHARACTER_ACTIONS[gameKey]||{},actor=stage.querySelector('.fair-human-person'),arm=stage.querySelector('.human-arm-right'),leftArm=stage.querySelector('.human-arm-left'),tool=stage.querySelector('.fair-human-held-item'),buttons=$all('#mayaGameBody .fair-human-cage');
   const winner=Math.max(0,Math.min(buttons.length-1,Number(d?.winning_choice??d?.winner??pick)||0)),target=buttons[winner];
   stage.classList.add('fair-human-action-'+gameKey,'fair-actor-performing');
-  const fx=document.createElement('span');fx.className='fair-quick-action-fx';fx.textContent=m[0];stage.appendChild(fx);
-  actor?.animate([{transform:'translate(0,0) rotate(0) scale(1)'},{transform:'translate(8px,-7px) rotate(-5deg) scale(1.02)',offset:.22},{transform:m[1],offset:.58},{transform:'translate(8px,-3px) rotate(3deg)',offset:.78},{transform:'translate(0,0) rotate(0) scale(1)'}],{duration:1900,easing:'cubic-bezier(.2,.72,.24,1)'});
-  arm?.animate([{transform:'rotate(0)'},{transform:'rotate(-25deg)',offset:.25},{transform:'rotate(-95deg)',offset:.58},{transform:'rotate(-35deg)',offset:.78},{transform:'rotate(0)'}],{duration:1750,easing:'ease-in-out'});
-  tool?.animate([{transform:'none'},{transform:'translate(-8px,-8px) rotate(-18deg)',offset:.25},{transform:'translate(12px,-15px) rotate(28deg)',offset:.6},{transform:'none'}],{duration:1700,easing:'ease-in-out'});
+  const fx=document.createElement('span');fx.className='fair-quick-action-fx';fx.textContent=action.effect||m[0];stage.appendChild(fx);
+  actor?.animate([{transform:'translate(0,0) rotate(0) scale(1)'},{transform:'translate(8px,-7px) rotate(-5deg) scale(1.02)',offset:.22},{transform:action.pose||m[1],offset:.58},{transform:'translate(8px,-3px) rotate(3deg)',offset:.78},{transform:'translate(0,0) rotate(0) scale(1)'}],{duration:1900,easing:'cubic-bezier(.2,.72,.24,1)'});
+  const armAngle=action.arm||'-95deg',toolPose=action.toolPose||'translate(12px,-15px) rotate(28deg)';
+  arm?.animate([{transform:'rotate(0)'},{transform:'rotate(-25deg)',offset:.25},{transform:'rotate('+armAngle+')',offset:.58},{transform:'rotate(-35deg)',offset:.78},{transform:'rotate(0)'}],{duration:1750,easing:'ease-in-out'});
+  leftArm?.animate([{transform:'rotate(0)'},{transform:'rotate(18deg)',offset:.28},{transform:'rotate(-12deg)',offset:.62},{transform:'rotate(0)'}],{duration:1650,easing:'ease-in-out'});
+  tool?.animate([{transform:'none'},{transform:'translate(-8px,-8px) rotate(-18deg)',offset:.25},{transform:toolPose,offset:.6},{transform:'translate(8px,-4px) rotate(12deg)',offset:.8},{transform:'none'}],{duration:1700,easing:'ease-in-out'});
   fx.animate([{transform:'translate(-50%,-50%) scale(.2) rotate(-25deg)',opacity:0},{transform:'translate(-50%,-50%) scale(1.1) rotate(12deg)',opacity:1,offset:.42},{transform:'translate(-50%,-80%) scale(1.35) rotate(25deg)',opacity:0}],{duration:1450,easing:'ease-out'});
   target?.animate([{transform:'none'},{transform:m[2],offset:.55},{transform:'none'}],{duration:1500,easing:'cubic-bezier(.2,.7,.2,1)'});
   await wait(1950);buttons[Number(pick)]?.classList.add('quick-choice-picked');target?.classList.add('quick-choice-reveal','fair-cage-open');
