@@ -70,3 +70,159 @@
 .fair-human-stage.fair-human-ready .fair-human-cage{cursor:pointer;}
 .fair-human-stage.fair-human-ready .fair-human-cage:focus-visible{outline:4px solid #4c2f9b;outline-offset:3px;}
 @keyframes fair-cage-jostle{0%,100%{translate:0 0;rotate:0}25%{translate:0 -12px;rotate:-3deg}55%{translate:0 3px;rotate:2deg}80%{translate:0 -5px;rotate:-1deg}}
+
+/* Distinct full-body host actions for each quick fair game. */
+.fair-human-stage.fair-human-action-fairnewcolor .fair-human-person{animation:maya-fair-host-color .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-color{0%,100%{transform:none}50%{transform:rotate(-18deg) translateY(-8px)}}
+.fair-human-stage.fair-human-action-fairnewcolor .fair-human-held-item{animation:maya-fair-item-color .82s ease-in-out 1;}
+@keyframes maya-fair-item-color{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewhand .fair-human-person{animation:maya-fair-host-hand .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-hand{0%,100%{transform:none}50%{transform:translateY(-17px) rotate(18deg)}}
+.fair-human-stage.fair-human-action-fairnewhand .fair-human-held-item{animation:maya-fair-item-hand .82s ease-in-out 1;}
+@keyframes maya-fair-item-hand{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewfruit .fair-human-person{animation:maya-fair-host-fruit .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-fruit{0%,100%{transform:none}50%{transform:translate(18px,-14px) rotate(30deg)}}
+.fair-human-stage.fair-human-action-fairnewfruit .fair-human-held-item{animation:maya-fair-item-fruit .82s ease-in-out 1;}
+@keyframes maya-fair-item-fruit{0%,100%{transform:none}50%{transform:translate(22px,12px) rotate(35deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewwhiteball .fair-human-person{animation:maya-fair-host-whiteball .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-whiteball{0%,100%{transform:none}50%{transform:translateY(-24px)}}
+.fair-human-stage.fair-human-action-fairnewwhiteball .fair-human-held-item{animation:maya-fair-item-whiteball .82s ease-in-out 1;}
+@keyframes maya-fair-item-whiteball{0%,100%{transform:none}50%{transform:translate(-9px,-22px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewsmallbig .fair-human-person{animation:maya-fair-host-smallbig .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-smallbig{0%,100%{transform:none}50%{transform:scale(1.08) translateY(-5px)}}
+.fair-human-stage.fair-human-action-fairnewsmallbig .fair-human-held-item{animation:maya-fair-item-smallbig .82s ease-in-out 1;}
+@keyframes maya-fair-item-smallbig{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewdoor .fair-human-person{animation:maya-fair-host-door .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-door{0%,100%{transform:none}50%{transform:rotate(24deg) translateX(10px)}}
+.fair-human-stage.fair-human-action-fairnewdoor .fair-human-held-item{animation:maya-fair-item-door .82s ease-in-out 1;}
+@keyframes maya-fair-item-door{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewpond .fair-human-person{animation:maya-fair-host-pond .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-pond{0%,100%{transform:none}50%{transform:translate(24px,10px) rotate(12deg)}}
+.fair-human-stage.fair-human-action-fairnewpond .fair-human-held-item{animation:maya-fair-item-pond .82s ease-in-out 1;}
+@keyframes maya-fair-item-pond{0%,100%{transform:none}50%{transform:translate(22px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewnest .fair-human-person{animation:maya-fair-host-nest .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-nest{0%,100%{transform:none}50%{transform:translateY(20px) scale(.92)}}
+.fair-human-stage.fair-human-action-fairnewnest .fair-human-held-item{animation:maya-fair-item-nest .82s ease-in-out 1;}
+@keyframes maya-fair-item-nest{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewstop .fair-human-person{animation:maya-fair-host-stop .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-stop{0%,100%{transform:none}50%{transform:translateX(7px)}}
+.fair-human-stage.fair-human-action-fairnewstop .fair-human-held-item{animation:maya-fair-item-stop .82s ease-in-out 1;}
+@keyframes maya-fair-item-stop{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewsunrise .fair-human-person{animation:maya-fair-host-sunrise .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-sunrise{0%,100%{transform:none}50%{transform:translateY(-20px)}}
+.fair-human-stage.fair-human-action-fairnewsunrise .fair-human-held-item{animation:maya-fair-item-sunrise .82s ease-in-out 1;}
+@keyframes maya-fair-item-sunrise{0%,100%{transform:none}50%{transform:translate(-9px,-22px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewmoon .fair-human-person{animation:maya-fair-host-moon .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-moon{0%,100%{transform:none}50%{transform:translateY(-10px)}}
+.fair-human-stage.fair-human-action-fairnewmoon .fair-human-held-item{animation:maya-fair-item-moon .82s ease-in-out 1;}
+@keyframes maya-fair-item-moon{0%,100%{transform:none}50%{transform:translate(-9px,-22px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewbird .fair-human-person{animation:maya-fair-host-bird .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-bird{0%,100%{transform:none}50%{transform:rotate(-13deg) translateY(-7px)}}
+.fair-human-stage.fair-human-action-fairnewbird .fair-human-held-item{animation:maya-fair-item-bird .82s ease-in-out 1;}
+@keyframes maya-fair-item-bird{0%,100%{transform:none}50%{transform:translate(-9px,-22px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewletter .fair-human-person{animation:maya-fair-host-letter .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-letter{0%,100%{transform:none}50%{transform:translateX(16px)}}
+.fair-human-stage.fair-human-action-fairnewletter .fair-human-held-item{animation:maya-fair-item-letter .82s ease-in-out 1;}
+@keyframes maya-fair-item-letter{0%,100%{transform:none}50%{transform:translate(22px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewrooster .fair-human-person{animation:maya-fair-host-rooster .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-rooster{0%,100%{transform:none}50%{transform:rotate(12deg) translateY(8px)}}
+.fair-human-stage.fair-human-action-fairnewrooster .fair-human-held-item{animation:maya-fair-item-rooster .82s ease-in-out 1;}
+@keyframes maya-fair-item-rooster{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewboat .fair-human-person{animation:maya-fair-host-boat .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-boat{0%,100%{transform:none}50%{transform:translateX(12px) rotate(-4deg)}}
+.fair-human-stage.fair-human-action-fairnewboat .fair-human-held-item{animation:maya-fair-item-boat .82s ease-in-out 1;}
+@keyframes maya-fair-item-boat{0%,100%{transform:none}50%{transform:translate(22px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewrice .fair-human-person{animation:maya-fair-host-rice .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-rice{0%,100%{transform:none}50%{transform:translateY(14px) rotate(-8deg)}}
+.fair-human-stage.fair-human-action-fairnewrice .fair-human-held-item{animation:maya-fair-item-rice .82s ease-in-out 1;}
+@keyframes maya-fair-item-rice{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewleaf .fair-human-person{animation:maya-fair-host-leaf .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-leaf{0%,100%{transform:none}50%{transform:rotate(22deg)}}
+.fair-human-stage.fair-human-action-fairnewleaf .fair-human-held-item{animation:maya-fair-item-leaf .82s ease-in-out 1;}
+@keyframes maya-fair-item-leaf{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(35deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewrain .fair-human-person{animation:maya-fair-host-rain .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-rain{0%,100%{transform:none}50%{transform:rotate(-20deg) translateY(10px)}}
+.fair-human-stage.fair-human-action-fairnewrain .fair-human-held-item{animation:maya-fair-item-rain .82s ease-in-out 1;}
+@keyframes maya-fair-item-rain{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewclock .fair-human-person{animation:maya-fair-host-clock .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-clock{0%,100%{transform:none}50%{transform:rotate(15deg) translateX(8px)}}
+.fair-human-stage.fair-human-action-fairnewclock .fair-human-held-item{animation:maya-fair-item-clock .82s ease-in-out 1;}
+@keyframes maya-fair-item-clock{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewkey .fair-human-person{animation:maya-fair-host-key .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-key{0%,100%{transform:none}50%{transform:translateY(-12px) rotate(8deg)}}
+.fair-human-stage.fair-human-action-fairnewkey .fair-human-held-item{animation:maya-fair-item-key .82s ease-in-out 1;}
+@keyframes maya-fair-item-key{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewshadow .fair-human-person{animation:maya-fair-host-shadow .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-shadow{0%,100%{transform:none}50%{transform:translateX(-18px) rotate(-12deg)}}
+.fair-human-stage.fair-human-action-fairnewshadow .fair-human-held-item{animation:maya-fair-item-shadow .82s ease-in-out 1;}
+@keyframes maya-fair-item-shadow{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewrhythm .fair-human-person{animation:maya-fair-host-rhythm .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-rhythm{0%,100%{transform:none}50%{transform:rotate(9deg) translateY(-9px)}}
+.fair-human-stage.fair-human-action-fairnewrhythm .fair-human-held-item{animation:maya-fair-item-rhythm .82s ease-in-out 1;}
+@keyframes maya-fair-item-rhythm{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewmoonlady .fair-human-person{animation:maya-fair-host-moonlady .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-moonlady{0%,100%{transform:none}50%{transform:rotate(-13deg) translateY(-7px)}}
+.fair-human-stage.fair-human-action-fairnewmoonlady .fair-human-held-item{animation:maya-fair-item-moonlady .82s ease-in-out 1;}
+@keyframes maya-fair-item-moonlady{0%,100%{transform:none}50%{transform:translate(-9px,-22px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewflower .fair-human-person{animation:maya-fair-host-flower .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-flower{0%,100%{transform:none}50%{transform:rotate(25deg) translateY(-8px)}}
+.fair-human-stage.fair-human-action-fairnewflower .fair-human-held-item{animation:maya-fair-item-flower .82s ease-in-out 1;}
+@keyframes maya-fair-item-flower{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(35deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewdoll .fair-human-person{animation:maya-fair-host-doll .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-doll{0%,100%{transform:none}50%{transform:scale(1.1) translateY(-8px)}}
+.fair-human-stage.fair-human-action-fairnewdoll .fair-human-held-item{animation:maya-fair-item-doll .82s ease-in-out 1;}
+@keyframes maya-fair-item-doll{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewshell .fair-human-person{animation:maya-fair-host-shell .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-shell{0%,100%{transform:none}50%{transform:translateX(13px) rotate(8deg)}}
+.fair-human-stage.fair-human-action-fairnewshell .fair-human-held-item{animation:maya-fair-item-shell .82s ease-in-out 1;}
+@keyframes maya-fair-item-shell{0%,100%{transform:none}50%{transform:translate(-9px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewcloud .fair-human-person{animation:maya-fair-host-cloud .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-cloud{0%,100%{transform:none}50%{transform:translateY(-14px)}}
+.fair-human-stage.fair-human-action-fairnewcloud .fair-human-held-item{animation:maya-fair-item-cloud .82s ease-in-out 1;}
+@keyframes maya-fair-item-cloud{0%,100%{transform:none}50%{transform:translate(-9px,-22px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewpath .fair-human-person{animation:maya-fair-host-path .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-path{0%,100%{transform:none}50%{transform:rotate(-15deg) translateX(10px)}}
+.fair-human-stage.fair-human-action-fairnewpath .fair-human-held-item{animation:maya-fair-item-path .82s ease-in-out 1;}
+@keyframes maya-fair-item-path{0%,100%{transform:none}50%{transform:translate(22px,12px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewpeak .fair-human-person{animation:maya-fair-host-peak .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-peak{0%,100%{transform:none}50%{transform:translateY(-16px) translateX(8px)}}
+.fair-human-stage.fair-human-action-fairnewpeak .fair-human-held-item{animation:maya-fair-item-peak .82s ease-in-out 1;}
+@keyframes maya-fair-item-peak{0%,100%{transform:none}50%{transform:translate(-9px,-22px) rotate(-18deg) scale(1.12)}}
+.fair-human-stage.fair-human-action-fairnewcarpet .fair-human-person{animation:maya-fair-host-carpet .82s cubic-bezier(.2,.75,.25,1) 1;}
+@keyframes maya-fair-host-carpet{0%,100%{transform:none}50%{transform:translateY(-22px) rotate(-8deg)}}
+.fair-human-stage.fair-human-action-fairnewcarpet .fair-human-held-item{animation:maya-fair-item-carpet .82s ease-in-out 1;}
+@keyframes maya-fair-item-carpet{0%,100%{transform:none}50%{transform:translate(-9px,-22px) rotate(35deg) scale(1.12)}}
+
+/* Game-specific pottery scene with a running full-body cartoon character and clay pots. */
+.pot-break-stage{position:relative;isolation:isolate;min-height:430px;margin:12px 0 18px;padding:12px 8px 16px;overflow:hidden;border-radius:22px;background:linear-gradient(180deg,#b8e4ee 0%,#d8e9c6 55%,#9b7046 56%,#7d5235 100%);color:#38251a}
+.pot-break-defs{position:absolute;pointer-events:none}
+.pot-break-sky{position:absolute;inset:0 0 auto;height:58%;display:flex;justify-content:space-between;padding:18px 13px;font-size:34px;opacity:.8;pointer-events:none}
+.pot-break-title{position:relative;z-index:3;width:max-content;max-width:95%;margin:0 auto;padding:7px 13px;border-radius:12px;background:#fff8e8;color:#663a23;font-size:14px;font-weight:900;box-shadow:0 4px 12px #50351d30}
+.pot-break-host{position:absolute;z-index:4;left:2%;top:66px;width:124px;height:190px;transform-origin:50% 80%;filter:drop-shadow(0 7px 5px #38251a55)}
+.pot-break-host svg{width:100%;height:100%;overflow:visible}
+.pot-break-ground{position:absolute;left:0;right:0;bottom:88px;height:10px;background:#6b452e66;border-radius:50%}
+.pot-break-pots{position:absolute;z-index:5;left:5px;right:5px;bottom:22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;align-items:end}
+.pot-break-pot{position:relative;min-width:0;min-height:145px;padding:4px 2px 7px;border:2px solid #754329;border-radius:17px 17px 11px 11px;background:linear-gradient(180deg,#ffffff25,#6e3a201a);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;color:#fff8e8;box-shadow:0 8px 0 #57351f,0 13px 18px #422a1c55;touch-action:manipulation}
+.pot-break-intact{display:block;width:100%;max-width:118px;height:105px;transition:transform .2s}
+.pot-break-intact svg{width:100%;height:100%;filter:drop-shadow(0 5px 4px #4d2c1d55)}
+.pot-break-pot>b{position:absolute;top:5px;left:50%;transform:translateX(-50%);width:25px;height:25px;border-radius:50%;background:#57351f;color:#fff;font-size:13px;line-height:25px}
+.pot-break-pot small{font-size:11px;font-weight:900;text-shadow:0 1px 3px #3a2117}
+.pot-break-shards{display:none;position:absolute;top:25px;left:0;right:0;font-size:24px;line-height:1.7;color:#d18a53;text-shadow:0 2px 2px #57351f}
+.pot-break-shards-show{display:block;animation:pot-shatter .65s ease-out both}
+.pot-break-smashed .pot-break-intact{opacity:0;transform:scale(.25) rotate(18deg)}
+.pot-break-picked{outline:4px solid #f8e66b;outline-offset:3px}
+.pot-break-dust .pot-break-smashed:after{content:'💥';position:absolute;top:30%;left:50%;transform:translateX(-50%);font-size:36px;animation:pot-dust .55s ease-out}
+.pot-break-running .pot-host-leg-a{animation:pot-run-leg .22s linear infinite alternate;transform-origin:70px 160px}
+.pot-break-running .pot-host-leg-b{animation:pot-run-leg .22s linear infinite alternate-reverse;transform-origin:105px 160px}
+.pot-break-running .pot-break-host{animation:pot-run-bob .22s linear infinite alternate}
+.pot-break-swing .pot-break-stick{transform-origin:143px 136px;animation:pot-stick-swing .38s ease-in forwards}
+.pot-break-swing .pot-break-host{animation:pot-hit-bob .38s ease-out}
+.pot-break-status{position:absolute;z-index:8;left:8px;right:8px;bottom:2px;min-height:18px;text-align:center;font-size:11px;font-weight:900;color:#fff8e8;text-shadow:0 1px 3px #352014}
+@keyframes pot-run-leg{to{transform:rotate(28deg)}}
+@keyframes pot-run-bob{to{translate:0 -7px}}
+@keyframes pot-stick-swing{to{transform:rotate(78deg)}}
+@keyframes pot-hit-bob{50%{transform:translateY(-8px) rotate(-5deg)}}
+@keyframes pot-shatter{0%{opacity:0;transform:scale(.2) rotate(0)}70%{opacity:1;transform:scale(1.3) rotate(15deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes pot-dust{from{opacity:0;transform:translateX(-50%) scale(.2)}to{opacity:1;transform:translateX(-50%) scale(1.2)}}
+@media(max-width:420px){.pot-break-stage{min-height:405px}.pot-break-host{width:105px;height:165px;top:65px}.pot-break-pot{min-height:132px}.pot-break-intact{height:94px}}
+@media(prefers-reduced-motion:reduce){.pot-break-stage *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
