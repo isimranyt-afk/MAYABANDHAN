@@ -4,6 +4,17 @@ from fastapi.testclient import TestClient
 import app.main as main
 
 
+def _mark_ai_setup_complete(user_id):
+    connection = main.db()
+    encrypted = main._user_ai_fernet().encrypt(b'AIza' + b'x' * 32).decode()
+    connection.execute(
+        'INSERT INTO user_ai_credentials(user_id,encrypted_key,setup_complete,updated) VALUES(?,?,1,?)',
+        (user_id, encrypted, time.time()),
+    )
+    connection.commit()
+    connection.close()
+
+
 @pytest.mark.parametrize("identifier", [
     lambda token: f"maya-{token}@example.com",
     lambda token: f"+9198{token[:8]}",
@@ -31,6 +42,8 @@ def test_register_login_session_and_logout(identifier,monkeypatch):
         assert created.status_code==200,created.text
         user_id=created.json()["user_id"]
         assert client.get("/api/auth/session").json()["authenticated"] is True
+        # This test exercises account/session behavior, not live Gemini validation.
+        _mark_ai_setup_complete(user_id)
 
         setup=client.post("/api/setup",json={
             "user_id":user_id,"name":"Auth Test","character_id":0
