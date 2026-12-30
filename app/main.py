@@ -1562,10 +1562,12 @@ def _gemini_key_is_invalid(response):
 
 
 async def _validate_gemini_key(api_key):
-    models=('gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite')
+    models=('gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite')
     payload={'contents':[{'parts':[{'text':'Reply with OK.'}]}],'generationConfig':{'maxOutputTokens':8}}
     invalid_key_seen=False
     quota_seen=False
+    permission_seen=False
+    model_unavailable_seen=False
     try:
         async with httpx.AsyncClient(timeout=18) as client:
             for model in models:
@@ -1577,13 +1579,18 @@ async def _validate_gemini_key(api_key):
                     return True,None
                 invalid_key_seen=invalid_key_seen or _gemini_key_is_invalid(response)
                 quota_seen=quota_seen or response.status_code==429
+                permission_seen=permission_seen or response.status_code==403
+                model_unavailable_seen=model_unavailable_seen or response.status_code==404
         if invalid_key_seen:
-            return False,'এই Key কাজ করছে না। Key ঠিক আছে কি না দেখে আবার চেষ্টা করুন।'
+            return False,'এই API Key Google গ্রহণ করেনি। AI Studio থেকে সম্পূর্ণ Key কপি করে আবার দিন।'
         if quota_seen:
-            # A quota response means Google recognized the key. Accept setup so
-            # shared Q&A and offline fallbacks remain usable until quota resets.
+            # Google recognized the key; quota exhaustion must not block setup.
             return True,None
-        return False,'এই Key দিয়ে এখন কোনো Gemini মডেল ব্যবহার করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।'
+        if permission_seen:
+            return False,'Google API Key চিনেছে, কিন্তু Gemini API ব্যবহারের অনুমতি নেই। AI Studio-তে API access ও key restrictions পরীক্ষা করুন।'
+        if model_unavailable_seen:
+            return False,'এই API Key দিয়ে তালিকাভুক্ত Gemini মডেল পাওয়া যাচ্ছে না। AI Studio-তে Gemini API access পরীক্ষা করুন।'
+        return False,'Google-এর সঙ্গে সংযোগ হয়েছে, কিন্তু Gemini যাচাই সম্পূর্ণ হয়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।'
     except Exception:
         return False,'ইন্টারনেট সংযোগ পাওয়া যায়নি। আবার চেষ্টা করুন।'
 
