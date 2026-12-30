@@ -213,7 +213,7 @@ def test_gemini_validation_tries_all_models_before_failing(monkeypatch):
             attempted.append(url.rsplit('/models/',1)[1].split(':',1)[0])
             return FakeResponse()
     monkeypatch.setattr(main.httpx,'AsyncClient',lambda **kwargs:FakeClient())
-    valid,error=await main._validate_gemini_key('AIza'+'x'*32)
+    valid,error=asyncio.run(main._validate_gemini_key('AIza'+'x'*32))
     assert valid is False
     assert 'Key কাজ করছে না' not in error
     assert attempted==['gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite']
