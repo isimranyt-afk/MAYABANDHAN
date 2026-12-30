@@ -4493,8 +4493,8 @@ def _gemini_system_instruction(character, translation_only=False):
     if character is not None:
         character_text=character if isinstance(character,str) else json.dumps(character,ensure_ascii=False,default=str)
         if character_text:
-            parts.append('Selected MAYABANDHAN character profile and persona:\\n'+str(character_text))
-    return '\\n\\n'.join(parts)
+            parts.append('Selected MAYABANDHAN character profile and persona:\n'+str(character_text))
+    return '\n\n'.join(parts)
 
 
 async def ask_provider(messages, character, romantic=False, language='bn', translation_only=False, max_tokens=350):
