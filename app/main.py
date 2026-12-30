@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 import httpx
-from fastapi import FastAPI, HTTPException, Header, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Header, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse
 from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
@@ -88,10 +88,8 @@ def purge_expired_chat_messages():
     try:
         regular=c.execute('DELETE FROM messages WHERE created IS NOT NULL AND created<=?',(cutoff,)).rowcount
         live=c.execute('DELETE FROM live_messages WHERE created<=?',(cutoff,)).rowcount
-        c.execute("DELETE FROM live_messages WHERE substr(content,1,14)='MAYA_CALL_EVT:' AND created<=?",(time.time()-7200,))
         # Low-frequency housekeeping: keep writes out of the frequently polled live-users endpoint.
         c.execute("DELETE FROM friends WHERE user_id=? OR friend_id=?", (OFFICIAL_LIVE_ID,OFFICIAL_LIVE_ID))
-        c.execute("DELETE FROM live_favorites WHERE user_id=? OR other_user_id=?", (OFFICIAL_LIVE_ID,OFFICIAL_LIVE_ID))
         c.execute("UPDATE friend_requests SET status='expired',responded=? WHERE status='pending' AND created<=?", (time.time(),time.time()-1800))
         c.commit()
         return int(regular or 0)+int(live or 0)
@@ -130,7 +128,7 @@ async def configure_data_dir():
         _ensure_quiz_schema(quiz_db,seed_bank=False)
     finally:
         quiz_db.close()
-    # Only expired rows in the two chat-message tables are pruned.
+    # Only expired rows in the character-chat and system-inbox tables are pruned.
     _chat_cleanup_task=asyncio.create_task(_chat_message_cleanup_loop())
     _subscription_cleanup_task=asyncio.create_task(subscription_cleanup_loop(db))
     # Never block web-server startup on Telegram/network availability.
@@ -204,6 +202,7 @@ def init_db():
         if 'finished' not in duo_cols: con.execute('ALTER TABLE game_duo_rooms ADD COLUMN finished REAL')
 
     con.execute('CREATE TABLE IF NOT EXISTS live_presence (user_id TEXT PRIMARY KEY, last_seen REAL NOT NULL)')
+    con.execute('DROP TABLE IF EXISTS live_favorites')
     con.execute('CREATE TABLE IF NOT EXISTS live_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL, read_at REAL, delivered_at REAL)')
     live_cols=[r[1] for r in con.execute('PRAGMA table_info(live_messages)').fetchall()]
     if 'delivered_at' not in live_cols: con.execute('ALTER TABLE live_messages ADD COLUMN delivered_at REAL')
@@ -211,7 +210,6 @@ def init_db():
     con.execute('CREATE INDEX IF NOT EXISTS idx_friend_requests_receiver ON friend_requests(receiver_id,status,id)')
     con.execute('CREATE TABLE IF NOT EXISTS friends (user_id TEXT NOT NULL, friend_id TEXT NOT NULL, created REAL NOT NULL, PRIMARY KEY(user_id,friend_id))')
     con.execute('CREATE INDEX IF NOT EXISTS idx_friends_friend ON friends(friend_id,user_id)')
-    con.execute('CREATE TABLE IF NOT EXISTS live_favorites (user_id TEXT NOT NULL, other_user_id TEXT NOT NULL, created REAL NOT NULL, PRIMARY KEY(user_id,other_user_id))')
     con.execute('CREATE TABLE IF NOT EXISTS user_statuses (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, content TEXT NOT NULL, icon TEXT NOT NULL DEFAULT \'💗\', theme INTEGER NOT NULL DEFAULT 0, created REAL NOT NULL, expires REAL NOT NULL)')
     con.execute('CREATE TABLE IF NOT EXISTS story_interactions (id INTEGER PRIMARY KEY AUTOINCREMENT, status_id INTEGER NOT NULL, actor_id TEXT NOT NULL, kind TEXT NOT NULL, content TEXT NOT NULL DEFAULT "", created REAL NOT NULL)')
     con.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_story_likes_unique ON story_interactions(status_id,actor_id) WHERE kind="like"')
@@ -642,7 +640,7 @@ async def game_duo_quick_match(request:Request):
         c.execute('SELECT pg_advisory_xact_lock(?)',(lock_id,))
     else:
         c.execute('BEGIN IMMEDIATE')
-    # Pressing Quick Match is itself a live heartbeat; players need not stay on Live Chat.
+    # Quick Match refreshes matchmaking presence; no separate online directory is required.
     c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,now))
     current=c.execute('SELECT * FROM game_duo_queue WHERE user_id=?',(me,)).fetchone()
     if current and current['status']=='matched' and current['game']==game and current['room_id']:
@@ -4798,16 +4796,6 @@ def _public_profile_avatar_url(user_id):
     # MAYABANDHAN now uses lightweight selectable avatars; never serve profile-photo URLs.
     return ''
 
-class LiveMessageCreate(BaseModel):
-    receiver_id:str=Field(min_length=8,max_length=100)
-    content:str=Field(min_length=1,max_length=2000)
-
-class LiveCallEventCreate(BaseModel):
-    call_id:str=Field(min_length=16,max_length=80)
-    receiver_id:str=Field(min_length=8,max_length=100)
-    kind:str=Field(min_length=2,max_length=20)
-    payload:dict=Field(default_factory=dict)
-
 class UserStatusCreate(BaseModel):
     content:str=Field(min_length=1,max_length=500)
     icon:str=Field(default='💗',min_length=1,max_length=16)
@@ -4819,8 +4807,6 @@ class StoryCommentCreate(BaseModel):
 
 class FriendRequestCreate(BaseModel):
     receiver_uid:str=Field(min_length=6,max_length=6)
-class FavoriteUserToggle(BaseModel):
-    other_user_id:str=Field(min_length=8,max_length=100)
 def _friend_request_message(request_id,sender_name,status='pending'):
     return 'MAYA_FRIEND_REQUEST:'+json.dumps({'request_id':request_id,'sender_name':sender_name,'status':status},ensure_ascii=False,separators=(',',':'))
 @app.post('/api/friends/request')
@@ -4918,160 +4904,6 @@ def remove_friend(friend_id:str,request:Request):
     c.commit();c.close()
     return {'ok':True,'status':'removed'}
 
-@app.post('/api/live/official-friend')
-def add_official_live_friend(request:Request):
-    me=_auth_session(request)
-    if not me: raise HTTPException(401,'লগইন করুন')
-    raise HTTPException(403,'MAYABANDHAN অফিসিয়াল অ্যাকাউন্টে ফ্রেন্ড অপশন নেই')
-
-@app.post('/api/live/favorite')
-def toggle_live_favorite(x:FavoriteUserToggle,request:Request):
-    me=_auth_session(request)
-    if not me: raise HTTPException(401,'লগইন করুন')
-    raise HTTPException(410,'Live Users has been retired')
-    if x.other_user_id==me: raise HTTPException(400,'নিজেকে স্টার করা যাবে না')
-    if x.other_user_id==OFFICIAL_LIVE_ID: raise HTTPException(403,'MAYABANDHAN অফিসিয়াল অ্যাকাউন্টে ফেভারিট অপশন নেই')
-    c=db();target=c.execute('SELECT id FROM users WHERE id=? AND id IN (SELECT user_id FROM auth_accounts)',(x.other_user_id,)).fetchone()
-    if x.other_user_id!=OFFICIAL_LIVE_ID and not target: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
-    exists=c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,x.other_user_id)).fetchone()
-    if exists: c.execute('DELETE FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,x.other_user_id));active=False
-    else: c.execute('INSERT INTO live_favorites(user_id,other_user_id,created) VALUES(?,?,?)',(me,x.other_user_id,time.time()));active=True
-    c.commit();c.close();return {'ok':True,'favorite':active}
-@app.get('/api/live/profile/{user_id}')
-def get_live_profile(user_id:str,request:Request):
-    me=_auth_session(request)
-    if not me: raise HTTPException(401,'লগইন করুন')
-    raise HTTPException(410,'Live Users has been retired')
-    if user_id==me: raise HTTPException(400,'নিজের প্রোফাইল আলাদা করে খুলতে হবে')
-    c=db()
-    if user_id==OFFICIAL_LIVE_ID:
-        row={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','about':'Official MAYABANDHAN account'}
-        public_uid=None;friend=False;favorite=False
-    else:
-        row=c.execute('SELECT u.id,u.name,u.about FROM users u JOIN auth_accounts a ON a.user_id=u.id WHERE u.id=?',(user_id,)).fetchone()
-        if not row: c.close();raise HTTPException(404,'ইউজার পাওয়া যায়নি')
-        friend=bool(c.execute('SELECT 1 FROM friends WHERE user_id=? AND friend_id=?',(me,user_id)).fetchone())
-        favorite=bool(c.execute('SELECT 1 FROM live_favorites WHERE user_id=? AND other_user_id=?',(me,user_id)).fetchone())
-        public_uid=_public_uid_map(c).get(row['id'])
-    referral_badges=_referral_public_badges(c).get(str(user_id),{}) if user_id!=OFFICIAL_LIVE_ID else {'membership_tier':'Official','referral_verified':False,'quiz_verified':False,'referral_rank':None}
-    avatar_choice=(_user_avatar_map(c).get(str(user_id)) or _default_user_avatar(user_id)) if user_id!=OFFICIAL_LIVE_ID else ''
-    friend_count=int(c.execute('SELECT COUNT(*) FROM friends WHERE user_id=?',(user_id,)).fetchone()[0] or 0) if user_id!=OFFICIAL_LIVE_ID else 0
-    now=time.time();statuses=c.execute('SELECT id,content,icon,theme,created,expires FROM user_statuses WHERE user_id=? AND expires>? ORDER BY id ASC',(user_id,now)).fetchall()
-    quiz_badges=_quiz_profile_badges(c,user_id) if user_id!=OFFICIAL_LIVE_ID else []
-    quiz_rank,quiz_points=_quiz_current_rank(c,user_id) if user_id!=OFFICIAL_LIVE_ID else (None,0)
-    point_buckets=_quiz_point_buckets(c,user_id) if user_id!=OFFICIAL_LIVE_ID else {'normal_points':0,'gold_points':0}
-    pro_state=public_subscription_state(c,user_id) if user_id!=OFFICIAL_LIVE_ID else {'pro_active':False,'pro_expires_at':None,'subscription_tier':'official'}
-    c.close();return {'user':{'id':row['id'],'public_uid':public_uid,'name':row['name'] or 'বন্ধু','about':row['about'] or '', 'avatar':avatar_choice,'avatar_url':_public_profile_avatar_url(user_id),'is_friend':friend,'is_favorite':favorite,'friend_count':friend_count,'quiz_badges':quiz_badges,'quiz_rank':quiz_rank,'quiz_points':quiz_points,**point_buckets,**pro_state,**referral_badges},'statuses':[dict(s) for s in statuses]}
-
-@app.get('/api/live/users')
-def live_users(request:Request):
-    me=_auth_session(request)
-    if not me: raise HTTPException(401,'লগইন করুন')
-    raise HTTPException(410,'Live Users has been retired')
-    now=time.time()
-    c=db()
-    # The official account is excluded from friend/favorite UI; housekeeping runs on the
-    # low-frequency retention task instead of every live-directory poll.
-    me_row=c.execute('SELECT name FROM users WHERE id=?',(me,)).fetchone()
-    requested_language=request.query_params.get('language','en')
-    _ensure_official_welcome(c,me,me_row['name'] if me_row else 'বন্ধু',requested_language)
-
-    c.execute('INSERT INTO live_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen',(me,now))
-    rows=c.execute("""SELECT u.id,u.name,p.last_seen,
-      EXISTS(SELECT 1 FROM user_statuses s WHERE s.user_id=u.id AND s.expires>?) AS has_status,
-      EXISTS(SELECT 1 FROM friends f WHERE f.user_id=? AND f.friend_id=u.id) AS is_friend,
-      EXISTS(SELECT 1 FROM live_favorites f WHERE f.user_id=? AND f.other_user_id=u.id) AS is_favorite,
-      EXISTS(SELECT 1 FROM friend_requests fr WHERE fr.sender_id=? AND fr.receiver_id=u.id AND fr.status='pending' AND fr.created>?) AS is_request_pending,
-      (SELECT count(*) FROM live_messages m WHERE m.sender_id=u.id AND m.receiver_id=? AND m.read_at IS NULL AND substr(m.content,1,14)!='MAYA_CALL_EVT:') AS unread_count,
-      (SELECT max(m.created) FROM live_messages m WHERE ((m.sender_id=u.id AND m.receiver_id=?) OR (m.sender_id=? AND m.receiver_id=u.id)) AND substr(m.content,1,14)!='MAYA_CALL_EVT:') AS last_message_at
-      FROM users u JOIN auth_accounts a ON a.user_id=u.id
-      LEFT JOIN live_presence p ON p.user_id=u.id
-      WHERE u.id<>? ORDER BY last_message_at DESC NULLS LAST, is_favorite DESC, is_friend DESC, CASE WHEN p.last_seen>? THEN 0 ELSE 1 END, u.name COLLATE NOCASE""",(now,me,me,me,now-1800,me,me,me,me,now-90)).fetchall()
-    official_unread=c.execute('SELECT count(*) FROM live_messages WHERE sender_id=? AND receiver_id=? AND read_at IS NULL',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
-    official_last=c.execute('SELECT max(created) FROM live_messages WHERE sender_id=? AND receiver_id=?',(OFFICIAL_LIVE_ID,me)).fetchone()[0]
-    official_story=bool(c.execute('SELECT 1 FROM user_statuses WHERE user_id=? AND expires>? LIMIT 1',(OFFICIAL_LIVE_ID,now)).fetchone())
-    public_uids=_public_uid_map(c)
-    referral_badges=_referral_public_badges(c)
-    official_friend=False
-    official_favorite=False
-    friend_map={}
-    for fr in c.execute('SELECT user_id,friend_id FROM friends').fetchall(): friend_map.setdefault(fr['user_id'],[]).append(fr['friend_id'])
-    c.commit();c.close()
-    people=[{'id':r['id'],'public_uid':public_uids.get(r['id']),'name':r['name'] or 'বন্ধু','avatar_url':_public_profile_avatar_url(r['id']),'online':bool(r['last_seen'] and r['last_seen']>now-90),'has_status':bool(r['has_status']),'is_friend':bool(r['is_friend']),'is_favorite':bool(r['is_favorite']),'is_request_pending':bool(r['is_request_pending']),'unread_count':int(r['unread_count'] or 0),'last_message_at':r['last_message_at'],'is_official':False,'friend_ids':friend_map.get(r['id'],[]),'friend_count':len(friend_map.get(r['id'],[])),'friend_badges':{fid:referral_badges.get(str(fid),{}) for fid in friend_map.get(r['id'],[])},**referral_badges.get(str(r['id']),{})} for r in rows]
-    official={'id':OFFICIAL_LIVE_ID,'name':'MAYABANDHAN','online':True,'has_status':official_story,'is_friend':False,'is_favorite':False,'is_request_pending':False,'unread_count':int(official_unread or 0),'last_message_at':official_last,'is_official':True,'friend_ids':[],'friend_count':0}
-    people.append(official)
-    people.sort(key=lambda u:(u.get('last_message_at') is not None,u.get('last_message_at') or 0),reverse=True)
-    return {'users':people,'me':{'id':me,'name':(me_row['name'] if me_row else '') or 'বন্ধু','friend_ids':friend_map.get(me,[]),'friend_count':len(friend_map.get(me,[]))}}
-
-CALL_EVENT_PREFIX='MAYA_CALL_EVT:'
-CALL_EVENT_KINDS={'invite','accept','decline','offer','answer','ice','leave','end','participant','ice-restart-request'}
-
-# WebSocket push keeps SDP/ICE signaling immediate; HTTP polling remains a fallback.
-_LIVE_CALL_SOCKETS={}
-_LIVE_CALL_SOCKET_LOCK=asyncio.Lock()
-async def _publish_live_call_event(receiver_id,call_id,event):
-    async with _LIVE_CALL_SOCKET_LOCK:
-        sockets=list(_LIVE_CALL_SOCKETS.get((receiver_id,call_id),set()))
-    stale=[]
-    for ws in sockets:
-        try: await ws.send_json({'type':'event','event':event})
-        except Exception: stale.append(ws)
-    if stale:
-        async with _LIVE_CALL_SOCKET_LOCK:
-            current=_LIVE_CALL_SOCKETS.get((receiver_id,call_id),set())
-            for ws in stale: current.discard(ws)
-            if not current: _LIVE_CALL_SOCKETS.pop((receiver_id,call_id),None)
-
-_MAYA_TURN_CACHE={'expires':0,'servers':None}
-_MAYA_STUN_FALLBACK=[
-    {'urls':'stun:stun.l.google.com:19302'},
-    {'urls':'stun:stun.cloudflare.com:3478'},
-    {'urls':'stun:stun1.l.google.com:19302'}
-]
-
-@app.get('/api/live/calls/ice-servers')
-def get_live_call_ice_servers(request:Request):
-    me=_auth_session(request)
-    if not me: raise HTTPException(401,'লগইন করুন')
-    raise HTTPException(410,'User-to-user calls are disabled')
-@app.websocket('/ws/live/calls')
-async def live_call_signal_socket(websocket:WebSocket,call_id:str):
-    await websocket.close(code=4404)
-@app.post('/api/live/calls/events')
-async def send_live_call_event(x:LiveCallEventCreate,request:Request):
-    me=_auth_session(request)
-    if not me: raise HTTPException(401,'লগইন করুন')
-    raise HTTPException(410,'User-to-user calls are disabled')
-@app.get('/api/live/calls/incoming')
-def get_live_call_invites(request:Request):
-    me=_auth_session(request)
-    if not me: raise HTTPException(401,'লগইন করুন')
-    raise HTTPException(410,'User-to-user calls are disabled')
-@app.get('/api/live/calls/events')
-def get_live_call_events(request:Request,call_id:str,after:int=0):
-    me=_auth_session(request)
-    if not me: raise HTTPException(401,'লগইন করুন')
-    raise HTTPException(410,'User-to-user calls are disabled')
-@app.post('/api/live/calls/log')
-def save_live_call_log(request:Request,receiver_id:str,kind:str,duration:int,call_id:str,outcome:str='completed',started_at:float=0):
-    me=_auth_session(request)
-    if not me: raise HTTPException(401,'লগইন করুন')
-    raise HTTPException(410,'User-to-user calls are disabled')
-@app.get('/api/live/unread')
-def live_unread_count(request:Request):
-    me=_auth_session(request)
-    if not me: raise HTTPException(401,'লগইন করুন')
-    raise HTTPException(410,'User-to-user messaging is disabled')
-@app.get('/api/live/messages/{other_user_id}')
-def live_messages(other_user_id:str,request:Request,after:int=0):
-    me=_auth_session(request)
-    if not me: raise HTTPException(401,'লগইন করুন')
-    raise HTTPException(410,'User-to-user messaging is disabled')
-@app.post('/api/live/messages')
-def send_live_message(x:LiveMessageCreate,request:Request):
-    me=_auth_session(request)
-    if not me: raise HTTPException(401,'লগইন করুন')
-    raise HTTPException(410,'User-to-user messaging is disabled')
 @app.get('/api/live/status/{user_id}')
 def get_live_status(user_id:str,request:Request):
     me=_auth_session(request)
@@ -5968,7 +5800,6 @@ def delete_account(user_id:str,request:Request):
     c.execute('DELETE FROM live_messages WHERE sender_id=? OR receiver_id=?',(user_id,user_id))
     c.execute('DELETE FROM friend_requests WHERE sender_id=? OR receiver_id=?',(user_id,user_id))
     c.execute('DELETE FROM friends WHERE user_id=? OR friend_id=?',(user_id,user_id))
-    c.execute('DELETE FROM live_favorites WHERE user_id=? OR other_user_id=?',(user_id,user_id))
     c.execute('DELETE FROM story_interactions WHERE actor_id=? OR status_id IN (SELECT id FROM user_statuses WHERE user_id=?)',(user_id,user_id))
     c.execute('DELETE FROM live_presence WHERE user_id=?',(user_id,))
     c.execute('DELETE FROM user_statuses WHERE user_id=?',(user_id,))

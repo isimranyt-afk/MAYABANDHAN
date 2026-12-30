@@ -34,7 +34,6 @@ TABLES = {
     "live_messages": "app_live_messages",
     "friend_requests": "app_friend_requests",
     "friends": "app_friends",
-    "live_favorites": "app_live_favorites",
     "user_statuses": "app_user_statuses",
     "story_interactions": "app_story_interactions",
     "messages": "app_messages",
@@ -290,12 +289,8 @@ def init_postgres():
         conn.execute("ALTER TABLE app_live_messages ADD COLUMN IF NOT EXISTS delivered_at DOUBLE PRECISION")
         # Index the hot Live queries so unread counts, two-way message history,
         # and pending-request checks do not scan growing tables.
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_receiver_read ON app_live_messages(receiver_id, read_at)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_receiver_sender_id ON app_live_messages(receiver_id, sender_id, id)")
         # Fast path indexes for Live call invites, responses, and signaling polls.
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_receiver_created_id ON app_live_messages(receiver_id, created, id)")
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_receiver_id ON app_live_messages(receiver_id, id)")
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_sender_created ON app_live_messages(sender_id, created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_content_prefix ON app_live_messages(content text_pattern_ops)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_created ON app_live_messages(created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_messages_created ON app_messages(created)")
