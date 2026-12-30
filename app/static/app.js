@@ -2116,18 +2116,25 @@ $('#logoutBtn').onclick=async()=>{
 async function ensureMayaAISetup(){
  const status=await api('/api/ai-setup/status');
  if(!status.required)return true;
+ const copy={
+  bn:{title:'সেটআপ সম্পূর্ণ করুন',intro:'অ্যাপ ব্যবহার শুরু করার আগে একবার এই কাজটি করুন।',steps:['নিচের বোতামে Google-এর পেজ খুলুন।','আপনার Google Account দিয়ে প্রবেশ করুন।','সেখানে নতুন কোড তৈরি করে কপি করুন।','এখানে ফিরে কোডটি বসিয়ে সেটআপ সম্পূর্ণ করুন।'],open:'Google পেজ খুলুন',placeholder:'এখানে কোডটি বসান',finish:'সেটআপ সম্পূর্ণ করুন',checking:'যাচাই হচ্ছে…',retry:'আবার চেষ্টা করুন',error:'সেটআপ সম্পূর্ণ হয়নি। আবার চেষ্টা করুন।'},
+  hi:{title:'सेटअप पूरा करें',intro:'ऐप इस्तेमाल करने से पहले यह एक बार पूरा करें।',steps:['नीचे दिए बटन से Google का पेज खोलें।','अपने Google Account से प्रवेश करें।','वहाँ नया कोड बनाकर कॉपी करें।','यहाँ लौटकर कोड डालें और सेटअप पूरा करें।'],open:'Google पेज खोलें',placeholder:'यहाँ कोड डालें',finish:'सेटअप पूरा करें',checking:'जाँच हो रही है…',retry:'फिर से कोशिश करें',error:'सेटअप पूरा नहीं हुआ। फिर कोशिश करें।'},
+  en:{title:'Complete Setup',intro:'Please complete this one-time step before using the app.',steps:['Open Google’s page using the button below.','Sign in with your Google Account.','Create a new code there and copy it.','Return here, paste the code, and finish setup.'],open:'Open Google Page',placeholder:'Paste your code here',finish:'Finish Setup',checking:'Checking…',retry:'Try Again',error:'Setup could not be completed. Please try again.'}
+ };
+ const pack=copy[language]||copy.bn;
  return await new Promise(resolve=>{
   const old=document.getElementById('mayaRequiredSetup');if(old)old.remove();
   const overlay=document.createElement('div');overlay.id='mayaRequiredSetup';
   overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;background:linear-gradient(145deg,#100d2c,#25114b);display:flex;align-items:center;justify-content:center;padding:22px;color:#fff;font-family:inherit;overflow:auto';
-  overlay.innerHTML='<section style="width:min(100%,440px);background:#fff;color:#21163b;border-radius:24px;padding:26px;box-shadow:0 18px 70px #0008"><div style="font-size:12px;letter-spacing:3px;color:#8a55d8;font-weight:800">MAYABANDHAN</div><h1 style="font-size:27px;margin:10px 0">Complete Setup</h1><p style="line-height:1.55;color:#5d5670">অ্যাপ ব্যবহার শুরু করার আগে একবার Setup সম্পূর্ণ করুন।</p><ol style="padding-left:20px;line-height:1.7;color:#514965"><li>নিচের বাটনে Google-এর পেজ খুলুন।</li><li>আপনার Google Account দিয়ে প্রবেশ করুন।</li><li>সেখানে নতুন Key তৈরি করে Copy করুন।</li><li>এখানে ফিরে Key বসিয়ে Setup সম্পূর্ণ করুন।</li></ol><button id="mayaOpenAIStudio" style="width:100%;padding:13px;border:0;border-radius:12px;background:#eee6ff;color:#5125a5;font-weight:800;margin:8px 0">OPEN SETUP PAGE</button><input id="mayaUserAIKey" type="password" autocomplete="off" placeholder="Paste your key here" style="box-sizing:border-box;width:100%;padding:14px;border:1px solid #d7cde8;border-radius:12px;margin:10px 0;font-size:15px"><button id="mayaCompleteAISetup" style="width:100%;padding:14px;border:0;border-radius:12px;background:#6b35c8;color:#fff;font-weight:800">COMPLETE SETUP</button><div id="mayaSetupError" role="alert" style="min-height:24px;color:#b42318;margin-top:12px;font-size:13px"></div></section>';
+  const steps=pack.steps.map(item=>'<li>'+item+'</li>').join('');
+  overlay.innerHTML='<section style="width:min(100%,440px);background:#fff;color:#21163b;border-radius:24px;padding:26px;box-shadow:0 18px 70px #0008"><div style="font-size:12px;letter-spacing:3px;color:#8a55d8;font-weight:800">MAYABANDHAN</div><h1 style="font-size:27px;margin:10px 0">'+pack.title+'</h1><p style="line-height:1.55;color:#5d5670">'+pack.intro+'</p><ol style="padding-left:20px;line-height:1.7;color:#514965">'+steps+'</ol><button id="mayaOpenAIStudio" style="width:100%;padding:13px;border:0;border-radius:12px;background:#eee6ff;color:#5125a5;font-weight:800;margin:8px 0">'+pack.open+'</button><input id="mayaUserAIKey" type="password" autocomplete="off" placeholder="'+pack.placeholder+'" style="box-sizing:border-box;width:100%;padding:14px;border:1px solid #d7cde8;border-radius:12px;margin:10px 0;font-size:15px"><button id="mayaCompleteAISetup" style="width:100%;padding:14px;border:0;border-radius:12px;background:#6b35c8;color:#fff;font-weight:800">'+pack.finish+'</button><div id="mayaSetupError" role="alert" style="min-height:24px;color:#b42318;margin-top:12px;font-size:13px"></div></section>';
   document.body.appendChild(overlay);
   overlay.querySelector('#mayaOpenAIStudio').onclick=()=>window.open('https://aistudio.google.com/app/apikey','_blank','noopener');
   overlay.querySelector('#mayaCompleteAISetup').onclick=async()=>{
    const button=overlay.querySelector('#mayaCompleteAISetup'),field=overlay.querySelector('#mayaUserAIKey'),error=overlay.querySelector('#mayaSetupError');
-   button.disabled=true;button.textContent='CHECKING…';error.textContent='';
+   button.disabled=true;button.textContent=pack.checking;error.textContent='';
    try{await api('/api/ai-setup/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({api_key:field.value.trim()})});overlay.remove();resolve(true);location.reload()}
-   catch(e){error.textContent=e.message||'Setup হয়নি। আবার চেষ্টা করুন।';button.disabled=false;button.textContent='TRY AGAIN'}
+   catch(e){error.textContent=e.message||pack.error;button.disabled=false;button.textContent=pack.retry}
   };
  });
 }
