@@ -92,7 +92,7 @@ def test_quick_fair_games_render_full_body_host_table_and_three_cages():
     assert "options.map((option,index)" in helper
     assert "fair-human-shuffle" in js
     assert "fair-human-reveal" in js
-    assert "fair-human-stage.css?v=7" in page
+    assert "fair-human-stage.css?v=8" in page
     assert "human-wave" in css and "cage-intro-shuffle" in css
 
 
