@@ -5,6 +5,17 @@ from fastapi.testclient import TestClient
 import app.main as main
 
 
+def _mark_ai_setup_complete(user_id):
+    connection = main.db()
+    encrypted = main._user_ai_fernet().encrypt(b'AIza' + b'x' * 32).decode()
+    connection.execute(
+        'INSERT INTO user_ai_credentials(user_id,encrypted_key,setup_complete,updated) VALUES(?,?,1,?)',
+        (user_id, encrypted, time.time()),
+    )
+    connection.commit()
+    connection.close()
+
+
 def _register_test_account(client, identity):
     requested = client.post("/api/auth/register/request-otp", json={
         "identifier": identity,
@@ -17,7 +28,10 @@ def _register_test_account(client, identity):
         "otp": requested.json()["otp"],
     })
     assert verified.status_code == 200, verified.text
-    return verified.json()["user_id"]
+    user_id = verified.json()["user_id"]
+    # DUO tests validate game APIs; provide a test-only completed setup state.
+    _mark_ai_setup_complete(user_id)
+    return user_id
 
 
 def test_duo_invite_accept_room_sync_and_alternating_turns(monkeypatch):
