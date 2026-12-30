@@ -160,7 +160,13 @@ def _rewrite_sql(sql: str, params):
         "SELECT MIN(id) AS rowid, answer FROM multilingual_qa WHERE language=? AND key=? GROUP BY answer ORDER BY MIN(id)",
         sql,
     )
-    # SQLite NOCASE is not a PostgreSQL collation. Normalize any simple\n    # column reference (qualified or unqualified) to lower(column) instead.\n    sql = re.sub(\n        r"(?i)\\b([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)?)\\s+COLLATE\\s+NOCASE\\b",\n        lambda match: f"lower({match.group(1)})",\n        sql,\n    )
+    # SQLite NOCASE is not a PostgreSQL collation. Normalize simple
+    # qualified or unqualified column references to lower(column).
+    sql = re.sub(
+        r"(?i)\b([a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)?)\s+COLLATE\s+NOCASE\b",
+        lambda match: f"lower({match.group(1)})",
+        sql,
+    )
     sql = _replace_identifiers(sql)
     sql = _replace_qmarks(sql)
     # Keep the SQL alias "rowid" so the existing answer-rotation code remains compatible.
@@ -287,10 +293,9 @@ def init_postgres():
         # Additive runtime migrations for columns introduced after the initial Neon schema.
         # Existing message rows are preserved; PostgreSQL fills the new receipt field with NULL.
         conn.execute("ALTER TABLE app_live_messages ADD COLUMN IF NOT EXISTS delivered_at DOUBLE PRECISION")
-        # Index the hot Live queries so unread counts, two-way message history,
-        # and pending-request checks do not scan growing tables.
+        # Keep system-inbox indexes needed for friend-request updates and retention cleanup.
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_receiver_sender_id ON app_live_messages(receiver_id, sender_id, id)")
-        # Fast path indexes for Live call invites, responses, and signaling polls.
+        # Prefix lookup supports the legacy friend-request notification update.
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_content_prefix ON app_live_messages(content text_pattern_ops)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_live_messages_created ON app_live_messages(created)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_app_messages_created ON app_messages(created)")

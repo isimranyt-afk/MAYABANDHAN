@@ -155,7 +155,7 @@ def test_fair_mini_game_frontend_has_touch_buttons_and_loading_spinner():
     assert "fairSpinner" in js
     assert "addEventListener('click'" in js  # native button click works for tap and mouse
     assert "touch-action:manipulation" in css
-    assert "Noto+Sans+Bengali" in css
+    assert "Hind+Siliguri" in css
 
 
 
