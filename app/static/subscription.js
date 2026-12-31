@@ -533,6 +533,21 @@ window.mayaRequireActiveSubscription=async function(){
  await open();
  return false;
 };
+window.mayaRequireChatAllowance=async function(){
+ const uid=localStorage.getItem("maya_uid")||"";
+ if(!uid)return false;
+ try{
+  const response=await fetch("/api/chat/usage/"+encodeURIComponent(uid),{credentials:"same-origin",headers:authHeaders(),cache:"no-store"});
+  const data=await response.json();
+  if(response.ok&&data.allowed===true)return true;
+  await open();
+  return false;
+ }catch(e){
+  // The authoritative chat endpoint still enforces the limit; do not silently
+  // consume a message when the preflight cannot be reached.
+  return true;
+ }
+};
 window.openMayaSubscription=open;
 window.addEventListener("maya-language-changed",()=>{
  if(!$("#mayaSubscriptionModal"))return;
