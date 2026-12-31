@@ -316,6 +316,7 @@ def init_schema(db):
         id TEXT PRIMARY KEY, user_id TEXT NOT NULL, utr TEXT NOT NULL UNIQUE,
         amount INTEGER NOT NULL, recipient TEXT NOT NULL, status TEXT NOT NULL, screenshot_hash TEXT,
         screenshot_path TEXT NOT NULL DEFAULT '', created REAL NOT NULL, delete_after REAL NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS telegram_payment_rejection_prompts (upload_id TEXT PRIMARY KEY, chat_id TEXT NOT NULL, prompt_message_id TEXT NOT NULL, created REAL NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS subscription_grants (
         user_id TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT NOT NULL,
         days INTEGER NOT NULL, created REAL NOT NULL,
@@ -358,7 +359,7 @@ async def subscription_cleanup_loop(db):
             print(f"[SUBSCRIPTION_CLEANUP] {type(exc).__name__}: {exc}")
         await asyncio.sleep(3600)
 
-def _telegram_review_upload(db, upload_id, action):
+def _telegram_review_upload(db, upload_id, action, rejection_reason=""):
     """Apply Telegram admin review with the same subscription grant ledger as Admin Panel."""
     c = db()
     try:
@@ -376,7 +377,7 @@ def _telegram_review_upload(db, upload_id, action):
             expiry = _activate(c, row["user_id"], plan["id"], plan["days"], "admin_payment_review", upload_id)
             c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
                 VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
-                (row["user_id"],"subscription","Subscription Approved","",now,f"admin-subscription-approved:{upload_id}"))
+                (row["user_id"],"subscription","Subscription Approved","আপনার পেমেন্ট অনুমোদিত হয়েছে এবং নির্বাচিত Subscription চালু হয়েছে।",now,f"admin-subscription-approved:{upload_id}"))
             referral = c.execute("SELECT referrer_id FROM referrals WHERE referred_id=?", (row["user_id"],)).fetchone()
             if referral and referral["referrer_id"] and referral["referrer_id"] != row["user_id"]:
                 c.execute("UPDATE referrals SET status='paid',paid_at=? WHERE referred_id=? AND status!='paid'", (now,row["user_id"]))
@@ -385,10 +386,13 @@ def _telegram_review_upload(db, upload_id, action):
             c.execute("UPDATE subscription_uploads SET status='approved',failure_reason='' WHERE id=? AND status='pending'", (upload_id,))
             c.commit()
             return {"ok": True, "message": "Payment confirmed; subscription activated"}
-        c.execute("UPDATE subscription_uploads SET status='rejected',failure_reason='Admin rejected' WHERE id=? AND status='pending'", (upload_id,))
+        reason=str(rejection_reason or "").strip()[:700]
+        if not reason:
+            raise HTTPException(422, "Admin rejection reason is required")
+        c.execute("UPDATE subscription_uploads SET status='rejected',failure_reason=? WHERE id=? AND status='pending'", (reason,upload_id))
         c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
             VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
-            (row["user_id"],"subscription_rejected","Subscription Review Update","আপনার পেমেন্ট রিভিউ অনুমোদিত হয়নি। Help & Support-এ যোগাযোগ করুন।",now,f"admin-subscription-rejected:{upload_id}"))
+            (row["user_id"],"subscription_rejected","Subscription Review Update",reason,now,f"admin-subscription-rejected:{upload_id}"))
         c.commit()
         return {"ok": True, "message": "Payment rejected"}
     finally:
