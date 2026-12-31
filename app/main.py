@@ -6803,6 +6803,7 @@ def _record_chat_user_message(c,x):
     used=int(row["n"] or 0)
     if limit is not None and used>=limit:
         c.rollback()
+        c.close()
         messages={
           "bn":f"আজকের {limit}টি ফ্রি চ্যাট মেসেজ শেষ। আরও কথা বলতে Subscription নিন।" if tier=="free" else f"আজকের {limit}টি চ্যাট মেসেজ শেষ। আরও কথা বলতে Pro নিন।",
           "hi":f"आज के {limit} मुफ़्त चैट मैसेज पूरे हो गए। आगे बात करने के लिए Subscription लें।" if tier=="free" else f"आज के {limit} चैट मैसेज पूरे हो गए। आगे बात करने के लिए Pro लें।",
@@ -8334,12 +8335,23 @@ def _quiz_profile_badges(c,user_id):
 
 def _quiz_subscription_tier(c,user_id,now=None):
     stamp=float(time.time() if now is None else now)
+    # A queued Normal plan can temporarily replace the current subscription row
+    # while the user's Pro period is still active. The period ledger is authoritative.
+    pro=c.execute("""SELECT 1 FROM pro_subscription_periods
+        WHERE user_id=? AND starts_at<=? AND ends_at>?
+          AND (revoked_at IS NULL OR revoked_at>?) LIMIT 1""",
+        (str(user_id),stamp,stamp,stamp)).fetchone()
+    if pro:
+        return "pro"
     row=c.execute("SELECT plan_id,started_at,expires_at FROM subscriptions WHERE user_id=?",(str(user_id),)).fetchone()
     if not row or float(row["expires_at"] or 0)<=stamp:
         return "free"
-    if str(row["plan_id"] or "").startswith("pro_") and float(row["started_at"] or 0)<=stamp:
-        return "pro"
-    return "normal"
+    if float(row["started_at"] or 0)>stamp:
+        backup=c.execute("SELECT started_at,expires_at FROM subscription_pro_backups WHERE user_id=?",(str(user_id),)).fetchone()
+        if backup and float(backup["started_at"] or 0)<=stamp and float(backup["expires_at"] or 0)>stamp:
+            return "normal"
+        return "free"
+    return "pro" if str(row["plan_id"] or "").startswith("pro_") else "normal"
 
 
 def _quiz_daily_free_answer_usage(c,user_id,now=None):
