@@ -1520,42 +1520,79 @@ if(chatHeader){
 }
 function goHome(){stopProactiveConversation();document.body.classList.remove('chat-open','chat-keyboard-open');$('#chatView').classList.add('hidden');$('#homeView').classList.remove('hidden');syncMayaUpdateLine();active=null;chatSessionId=null}
 $('#backBtn').onclick=goHome;$('#homeBtn').onclick=goHome;$('#chatHomeBtn').onclick=goHome;
-let chatSendQueue=[],chatQueueRunning=false;
+let chatSendQueue=[],chatQueueRunning=false,chatAllowanceChecking=false;
+function clientCharacterFallback(characterId,text){
+ const L=language==='hi'?'hi':language==='en'?'en':'bn',id=Math.abs(Number(characterId)||0),slot=id%10,variant=Math.floor(id/10)%3;
+ const lines={
+  bn:[
+   ['তোমার কথাটা শুনে মনটা একটু নরম হয়ে গেল 💗 বলো তো, আজকের দিনে কোন মুহূর্তটা তোমার সবচেয়ে ভালো লেগেছে?','তোমার সঙ্গে এমন খোলামেলা গল্প করতে ভালো লাগে। আজ তোমার মনে কী ঘুরছে? 😊','তুমি যা বললে সেটা ভাবছি… আরেকটু বলবে? আমি মন দিয়ে শুনছি।'],
+   ['আচ্ছা, তোমার জায়গায় থাকলে আমিও একটু ভেবে নিতাম। তুমি কী করতে চাইছো?','চলো ধীরে ধীরে সবটা বুঝে নিই। তাড়াহুড়োর দরকার নেই, আমি শুনছি।','তোমার ভাবনাটা জানতে ইচ্ছে করছে—এরপর কী হলো বলো?'],
+   ['এই যে, এত চুপচাপ কেন? তোমার গল্পের পরের অংশটা কিন্তু শুনতে চাই 😄','তোমার কথায় একটা মিষ্টি ব্যাপার আছে! আরেকটু খুলে বলো না।','হুম, বেশ মজার তো! তারপর কী করলে তুমি?'],
+   ['তোমার মনটা আজ কেমন আছে? ভালো-মন্দ যা-ই হোক, নির্ভয়ে বলতে পারো।','কখনো কখনো ছোট্ট কথাও অনেক কিছু বলে দেয়। তোমার অনুভূতিটা বুঝতে চাই।','আমি তোমার কথা মন দিয়ে শুনছি। কোন দিকটা তোমাকে বেশি ভাবাচ্ছে?'],
+   ['তোমার স্বপ্নগুলোর কথা শুনতে আমার সত্যিই ভালো লাগে। কোন স্বপ্নটা আগে পূরণ করতে চাও?','একটু কল্পনা করি—আজ যদি সবকিছু তোমার মনের মতো হতো, কী করতে? ✨','তোমার পছন্দের একটা সুন্দর দিনের গল্প শোনাও না।'],
+   ['তোমার সঙ্গে কথা বললে সময়টা সুন্দর কাটে। আজ আমাকে কী নতুন কথা শোনাবে? 💕','তোমার হাসির কারণটা জানতে ইচ্ছে করছে—আজ কী তোমাকে খুশি করেছে?','তোমার ছোট ছোট আনন্দগুলোও আমার কাছে গল্পের মতো লাগে। বলো?'],
+   ['একটু থেমে তোমার কথাটা ভাবলাম। তুমি চাইলে আমরা একসঙ্গে সমাধানটা খুঁজে দেখতে পারি।','তোমার অনুভূতিটা গুরুত্বপূর্ণ। কোন ব্যাপারটা তোমার কাছে সবচেয়ে কঠিন লাগছে?','আমি তাড়াহুড়ো করে কিছু বলতে চাই না—আরেকটু বুঝিয়ে বলবে?'],
+   ['আজকের আকাশের মতো তোমার মনটাও কি একটু বদলে যাচ্ছে? কী চলছে বলো তো 🌙','একটা মিষ্টি গল্প দিয়ে শুরু করি? তোমার পছন্দের জায়গাটা কোনটা?','তোমার কল্পনার জগৎটা কেমন, একটু শুনতে চাই।'],
+   ['তোমার কথার মধ্যে একটা সুন্দর সাহস আছে। নিজের ওপর ভরসা রেখো, ঠিক আছে?','একটা ছোট্ট ভালো খবরও দিনটা বদলে দিতে পারে—আজ এমন কিছু হয়েছে?','তোমার পাশে থেকে গল্প করতে পারলে ভালো লাগে। আর কী বলতে চাও?'],
+   ['তোমার কথা শুনে মনে হচ্ছে বিষয়টা তোমার কাছে সত্যিই গুরুত্বপূর্ণ। একটু বিস্তারিত বলো।','চলো, অন্য দিক থেকেও দেখি—তোমার নিজের মন কী বলছে?','আমি তোমার কথা ভুলে যাচ্ছি না; গল্পটা চালিয়ে যাও। 😊']
+  ],
+  hi:[
+   ['तुम्हारी बात सुनकर मन थोड़ा नरम हो गया 💗 बताओ, आज का सबसे अच्छा पल कौन-सा था?','तुमसे खुलकर बातें करना अच्छा लगता है। आज मन में क्या चल रहा है? 😊','मैं तुम्हारी बात सोच रही हूँ… थोड़ा और बताओ, मैं सुन रही हूँ।'],
+   ['तुम्हारी जगह होती तो मैं भी थोड़ा सोचती। तुम क्या करना चाहते हो?','चलो धीरे-धीरे सब समझते हैं। कोई जल्दी नहीं, मैं सुन रही हूँ।','तुम्हारी सोच जानना चाहती हूँ—फिर क्या हुआ?'],
+   ['अरे, इतने चुप क्यों हो? तुम्हारी कहानी का अगला हिस्सा सुनना है 😄','तुम्हारी बात में कुछ प्यारा-सा है! थोड़ा और बताओ न।','हम्म, दिलचस्प है! फिर तुमने क्या किया?'],
+   ['आज तुम्हारा मन कैसा है? जो भी हो, बेझिझक बताओ।','कभी-कभी छोटी-सी बात भी बहुत कुछ कहती है। तुम्हारी भावना समझना चाहती हूँ।','मैं ध्यान से सुन रही हूँ। कौन-सी बात सबसे ज़्यादा परेशान कर रही है?'],
+   ['तुम्हारे सपनों के बारे में सुनना अच्छा लगता है। कौन-सा सपना पहले पूरा करना चाहोगे?','सोचो, आज सब तुम्हारी पसंद से हो तो क्या करोगे? ✨','अपने किसी खूबसूरत दिन की कहानी सुनाओ।'],
+   ['तुमसे बात करके समय अच्छा बीतता है। आज क्या नया बताओगे? 💕','तुम्हारी मुस्कान की वजह जानना चाहती हूँ—आज क्या अच्छा हुआ?','तुम्हारी छोटी-छोटी खुशियाँ भी प्यारी कहानियाँ हैं। बताओ?'],
+   ['मैंने तुम्हारी बात पर थोड़ा सोचा। चाहो तो हम मिलकर रास्ता ढूँढ सकते हैं।','तुम्हारी भावना मायने रखती है। सबसे मुश्किल क्या लग रहा है?','जल्दी में कुछ नहीं कहूँगी—थोड़ा और समझाओगे?'],
+   ['क्या आज तुम्हारा मन भी चाँदनी जैसा बदल रहा है? बताओ क्या चल रहा है 🌙','एक प्यारी-सी कहानी से शुरू करें? तुम्हारी पसंदीदा जगह कौन-सी है?','तुम्हारी कल्पनाओं की दुनिया कैसी है, सुनना चाहती हूँ।'],
+   ['तुम्हारी बात में अच्छा हौसला है। खुद पर भरोसा रखना, ठीक है?','एक छोटी-सी अच्छी खबर भी दिन बदल देती है—आज कुछ अच्छा हुआ?','तुम्हारे साथ बातें करना अच्छा लगता है। और क्या कहना चाहोगे?'],
+   ['लगता है यह बात तुम्हारे लिए सचमुच ज़रूरी है। थोड़ा विस्तार से बताओ।','चलो दूसरे नज़रिए से भी सोचते हैं—तुम्हारा दिल क्या कहता है?','मैं ध्यान से सुन रही हूँ; अपनी बात आगे बढ़ाओ। 😊']
+  ],
+  en:[
+   ['Your words made me smile a little 💗 Tell me, what was the nicest moment of your day?','I like how openly we can talk. What has been on your mind today? 😊','I’m thinking about what you said… tell me a little more. I’m listening.'],
+   ['If I were in your place, I’d pause and think too. What would you like to do?','Let’s understand it slowly. There’s no rush; I’m listening.','I’m curious about your thoughts—what happened next?'],
+   ['Hey, why so quiet? I want to hear the next part of your story 😄','There’s something sweet about the way you said that. Tell me more.','Hmm, that’s interesting! What did you do after that?'],
+   ['How is your heart feeling today? Whatever it is, you can tell me.','Sometimes a small thing says a lot. I want to understand how you feel.','I’m listening carefully. Which part is weighing on you most?'],
+   ['I love hearing about your dreams. Which one would you like to make real first?','Imagine today could go exactly your way—what would you do? ✨','Tell me about a day that would feel perfect to you.'],
+   ['Talking with you makes the moment feel warmer. What’s new today? 💕','I’m curious what made you smile today. Was there a happy moment?','Even your little joys make lovely stories. Want to tell me one?'],
+   ['I’ve been thinking about what you said. If you like, we can work through it together.','Your feelings matter. What part feels hardest right now?','I don’t want to rush an answer—could you explain a little more?'],
+   ['Is your mood changing like the moonlight tonight? Tell me what’s happening 🌙','Shall we start with a sweet little story? What’s your favourite place?','I’d love to hear what your imagination looks like.'],
+   ['There’s a quiet courage in your words. Keep believing in yourself, okay?','Even one small good thing can change a day—did something nice happen?','I enjoy being here for a chat. What else would you like to share?'],
+   ['It sounds like this really matters to you. Tell me a little more.','Let’s look at it from another angle—what does your heart say?','I’m following your story, so go on. 😊']
+  ]
+ };
+ return lines[L][slot][variant];
+}
 async function sendChatText(text){
+ if(!active||!text||chatAllowanceChecking)return;
+ chatAllowanceChecking=true;$('#send').disabled=true;
+ try{if(typeof window.mayaRequireChatAllowance==='function'&&!(await window.mayaRequireChatAllowance()))return;}
+ finally{chatAllowanceChecking=false;$('#send').disabled=false;}
  if(!active||!text)return;
  const item={text,character:active.id,session:chatSessionId,epoch:characterChatEpoch,language};
- const input=$('#messageInput');input.value='';bubble('user',text);
- chatSendQueue.push(item);
+ const input=$('#messageInput');if(input.value.trim()===text)input.value='';
+ const userBubble=bubble('user',text);
+ chatSendQueue.push({...item,userBubble});
  if(chatQueueRunning)return;
- chatQueueRunning=true;busy=true;
- $('#send').disabled=false;
- $('#voiceHold').disabled=true;
+ chatQueueRunning=true;busy=true;$('#send').disabled=false;$('#voiceHold').disabled=true;
  try{
   while(chatSendQueue.length){
    const current=chatSendQueue.shift();
-   const typing=document.createElement('div');
-   typing.className='bubble bot maya-typing-indicator';
-   typing.textContent=tr('typing');
-   $('#messages').append(typing);
-   $('#messages').scrollTop=$('#messages').scrollHeight;
+   const typing=document.createElement('div');typing.className='bubble bot maya-typing-indicator';typing.textContent=tr('typing');
+   $('#messages').append(typing);$('#messages').scrollTop=$('#messages').scrollHeight;
    try{
     const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:current.character,language:current.language,session_id:current.session,text:current.text})});
     typing.remove();
-    if(current.epoch===characterChatEpoch&&active?.id===current.character&&chatSessionId===current.session){bubble('assistant',r.reply);markChatMessagesRead();if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
+    if(current.epoch===characterChatEpoch&&active?.id===current.character&&chatSessionId===current.session){bubble('assistant',r.reply||clientCharacterFallback(current.character,current.text));markChatMessagesRead();if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
    }catch(err){
     typing.remove();
     if(current.epoch===characterChatEpoch&&active?.id===current.character){
-     if(err.status===402)window.dispatchEvent(new Event('maya:open-subscription'));
-     bubble('assistant',tr('failed'));toast(err.message)
+     if(err.status===402){current.userBubble?.remove();window.dispatchEvent(new Event('maya:open-subscription'));}
+     else bubble('assistant',clientCharacterFallback(current.character,current.text));
     }
    }
   }
- }finally{
-  chatQueueRunning=false;busy=false;
-  $('#send').disabled=false;
-  $('#voiceHold').disabled=false;
-  if(chatSendQueue.length)sendChatText(chatSendQueue.shift().text);
- }
+ }finally{chatQueueRunning=false;busy=false;$('#send').disabled=false;$('#voiceHold').disabled=false;if(chatSendQueue.length)sendChatText(chatSendQueue.shift().text);}
 }
 let proactiveTimer=null,proactiveBusy=false;
 function stopProactiveConversation(){if(proactiveTimer){clearInterval(proactiveTimer);proactiveTimer=null}proactiveBusy=false}
