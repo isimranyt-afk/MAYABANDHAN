@@ -4729,16 +4729,6 @@ async def chat(x:Chat,request:Request):
     chat_started=time.perf_counter()
     require_user(request,x.user_id)
     _ACTIVE_AI_USER.set(x.user_id)
-    access_db=db()
-    access_now=time.time()
-    access_sub=access_db.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(x.user_id,)).fetchone()
-    access_paid=bool(access_sub and float(access_sub["expires_at"] or 0)>access_now)
-    if not access_paid:
-        free_count=access_db.execute("SELECT COUNT(*) FROM messages WHERE user_id=? AND role='user' AND created>?",(x.user_id,access_now-86400)).fetchone()[0]
-        if int(free_count or 0)>=20:
-            access_db.close()
-            raise HTTPException(402,"আজকের ২০টি ফ্রি মেসেজ শেষ। Subscription নিন।")
-    access_db.close()
     supported_languages=('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as')
     if x.language not in supported_languages:
         raise HTTPException(400,'Unsupported language')
@@ -4765,7 +4755,7 @@ async def chat(x:Chat,request:Request):
         u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
     session_id=x.session_id.strip() or 'legacy'
     unknown_reply_used=False
-    user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
+    _record_chat_user_message(user_db,x)
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? AND created>? ORDER BY id DESC LIMIT 120',(x.user_id,cid,time.time()-CHAT_RETENTION_SECONDS)).fetchall()
     cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Saved answer')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
@@ -6796,6 +6786,36 @@ def setup(x:Setup,request:Request):
     c.commit(); c.close()
     return {'ok':True,'character_id':x.character_id}
 
+def _record_chat_user_message(c,x):
+    """Atomically enforce the user's IST-day character-chat allowance and record one message."""
+    now=time.time()
+    day_start=((int(now)+19800)//86400)*86400-19800
+    day_end=day_start+86400
+    if postgres_enabled():
+        lock_id=2326123100+(sum((i+1)*ord(ch) for i,ch in enumerate(str(x.user_id)))%100000000)
+        c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
+    elif not getattr(c,"in_transaction",False):
+        c.execute("BEGIN IMMEDIATE")
+    tier=_quiz_subscription_tier(c,x.user_id,now)
+    limit={"free":5,"normal":50,"pro":None}[tier]
+    row=c.execute("SELECT COUNT(*) AS n FROM messages WHERE user_id=? AND role='user' AND created>=? AND created<?",
+                  (x.user_id,day_start,day_end)).fetchone()
+    used=int(row["n"] or 0)
+    if limit is not None and used>=limit:
+        c.rollback()
+        c.close()
+        messages={
+          "bn":f"আজকের {limit}টি ফ্রি চ্যাট মেসেজ শেষ। আরও কথা বলতে Subscription নিন।" if tier=="free" else f"আজকের {limit}টি চ্যাট মেসেজ শেষ। আরও কথা বলতে Pro নিন।",
+          "hi":f"आज के {limit} मुफ़्त चैट मैसेज पूरे हो गए। आगे बात करने के लिए Subscription लें।" if tier=="free" else f"आज के {limit} चैट मैसेज पूरे हो गए। आगे बात करने के लिए Pro लें।",
+          "en":f"You have used all {limit} free chat messages for today. Subscribe to continue." if tier=="free" else f"You have used all {limit} chat messages for today. Upgrade to Pro to continue."
+        }
+        raise HTTPException(402,messages.get(x.language,messages["bn"]))
+    c.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',
+              (x.user_id,x.character_id,'user',x.text.strip(),now,x.session_id.strip() or 'legacy'))
+    c.commit()
+    return {"tier":tier,"used":used+1,"limit":limit}
+
+
 async def chat_multilingual(x:Chat,request:Request):
     require_user(request,x.user_id)
     user_db=db(); u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
@@ -6816,7 +6836,7 @@ async def chat_multilingual(x:Chat,request:Request):
         user_db.execute("UPDATE users SET adult=0,mode='friend' WHERE id=?",(x.user_id,))
         u=user_db.execute('SELECT * FROM users WHERE id=?',(x.user_id,)).fetchone()
     session_id=x.session_id.strip() or 'legacy'
-    user_db.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',(x.user_id,cid,'user',text,time.time(),session_id))
+    _record_chat_user_message(user_db,x)
     hist=user_db.execute('SELECT role,content FROM messages WHERE user_id=? AND character_id=? AND created>? ORDER BY id DESC LIMIT 20',(x.user_id,cid,time.time()-CHAT_RETENTION_SECONDS)).fetchall()
     cached=user_db.execute("SELECT answer,provider FROM answer_cache WHERE character_id=? AND language=? AND question=? AND provider IN ('Original bot knowledge','Translated bot knowledge','Saved answer','Gemini','Groq','OpenRouter','SambaNova','Cohere')",(cid,x.language,key)).fetchone()
     input_cached=user_db.execute('SELECT translation FROM input_translation_cache WHERE question=?',(key,)).fetchone()
@@ -8313,6 +8333,39 @@ def _quiz_profile_badges(c,user_id):
         badge['pro_season_gold']=bool(pro_active_during_month(c,user_id,badge['month_key']))
     return badges
 
+def _quiz_subscription_tier(c,user_id,now=None):
+    stamp=float(time.time() if now is None else now)
+    # Unit-test and legacy SQLite connections may not have initialized subscription tables.
+    if not postgres_enabled():
+        tables={str(r[0]) for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        if "subscriptions" not in tables:
+            return "free"
+        has_pro_periods="pro_subscription_periods" in tables
+        has_pro_backups="subscription_pro_backups" in tables
+    else:
+        has_pro_periods=True
+        has_pro_backups=True
+    # A queued Normal plan can temporarily replace the current subscription row
+    # while the user's Pro period is still active. The period ledger is authoritative.
+    if has_pro_periods:
+        pro=c.execute("""SELECT 1 FROM pro_subscription_periods
+            WHERE user_id=? AND starts_at<=? AND ends_at>?
+              AND (revoked_at IS NULL OR revoked_at>?) LIMIT 1""",
+            (str(user_id),stamp,stamp,stamp)).fetchone()
+        if pro:
+            return "pro"
+    row=c.execute("SELECT plan_id,started_at,expires_at FROM subscriptions WHERE user_id=?",(str(user_id),)).fetchone()
+    if not row or float(row["expires_at"] or 0)<=stamp:
+        return "free"
+    if float(row["started_at"] or 0)>stamp:
+        backup=(c.execute("SELECT started_at,expires_at FROM subscription_pro_backups WHERE user_id=?",(str(user_id),)).fetchone()
+                if has_pro_backups else None)
+        if backup and float(backup["started_at"] or 0)<=stamp and float(backup["expires_at"] or 0)>stamp:
+            return "normal"
+        return "free"
+    return "pro" if str(row["plan_id"] or "").startswith("pro_") else "normal"
+
+
 def _quiz_daily_free_answer_usage(c,user_id,now=None):
     """Count all quiz-question answers across categories in the current IST day."""
     now=float(time.time() if now is None else now)
@@ -8325,13 +8378,14 @@ def _quiz_daily_free_answer_usage(c,user_id,now=None):
         "SELECT COUNT(*) AS n FROM quiz_category_answers WHERE user_id=? AND created>=? AND created<?",
         (user_id,day_start,day_end)).fetchone()
     used=int(global_count["n"] or 0)+int(category_count["n"] or 0)
-    return {"used":used,"remaining":max(0,2-used),"day_start":day_start,"day_end":day_end}
+    tier=_quiz_subscription_tier(c,user_id,now)
+    limit={"free":2,"normal":30,"pro":None}[tier]
+    return {"used":used,"remaining":None if limit is None else max(0,limit-used),
+            "daily_limit":limit,"tier":tier,"day_start":day_start,"day_end":day_end}
 
 
 def _quiz_user_has_active_subscription(c,user_id,now=None):
-    now=float(time.time() if now is None else now)
-    row=c.execute("SELECT expires_at FROM subscriptions WHERE user_id=?",(user_id,)).fetchone()
-    return bool(row and float(row["expires_at"] or 0)>now)
+    return _quiz_subscription_tier(c,user_id,now) != "free"
 
 
 def _quiz_game_daily_usage(c,user_id,now=None):
@@ -8342,25 +8396,34 @@ def _quiz_game_daily_usage(c,user_id,now=None):
     local=datetime.fromtimestamp(stamp,timezone.utc).astimezone(ist)
     start=float(local.replace(hour=0,minute=0,second=0,microsecond=0).timestamp())
     end=start+86400
-    active=_quiz_user_has_active_subscription(c,user_id,now=stamp)
+    tier=_quiz_subscription_tier(c,user_id,stamp)
+    limit={"free":3,"normal":30,"pro":None}[tier]
     row=c.execute("SELECT COUNT(*) AS n FROM maya_game_matches WHERE user_id=? AND started>=? AND started<?",
                   (user_id,start,end)).fetchone()
     played=int(row['n'] or 0) if row else 0
-    return {'is_subscribed':active,'played_today':played,
-            'free_limit':3,'remaining':None if active else max(0,3-played),
-            'unlimited':active,'day_start':start,'day_end':end}
+    return {'is_subscribed':tier!='free','subscription_tier':tier,'played_today':played,
+            'free_limit':limit,'daily_limit':limit,
+            'remaining':None if limit is None else max(0,limit-played),
+            'unlimited':tier=='pro','day_start':start,'day_end':end}
 
 
-def _quiz_game_limit_message(usage):
-    if usage['is_subscribed']:
+def _quiz_game_limit_message(usage,language='bn'):
+    if usage['unlimited']:
         return None
-    return "আজকের ৩টি ফ্রি গেম খেলা শেষ। আনলিমিটেড গেম খেলতে Subscription নিন।"
+    messages={
+      'bn':f"আজকের {usage['daily_limit']}টি গেম খেলা শেষ। আরও খেলতে Subscription নিন।",
+      'hi':f"आज के {usage['daily_limit']} गेम पूरे हो गए। और खेलने के लिए Subscription लें।",
+      'en':f"You have used all {usage['daily_limit']} games for today. Get a subscription to play more."
+    }
+    return messages.get(language,messages['bn'])
 
 
 def _quiz_lock_user_daily_answers(c,user_id,day_start):
     if postgres_enabled():
         lock_id=2026122700+(sum((i+1)*ord(ch) for i,ch in enumerate(str(user_id)))%100000000)
         c.execute("SELECT pg_advisory_xact_lock(?)",(lock_id,))
+    elif not getattr(c,"in_transaction",False):
+        c.execute("BEGIN IMMEDIATE")
 
 
 def _record_quiz_points(c,user_id,month_key,delta,now):
@@ -8527,9 +8590,16 @@ async def submit_quiz_answer(user_id:str,request:Request):
     if not postgres_enabled(): c.execute("BEGIN IMMEDIATE")
     _quiz_lock_user_daily_answers(c,user_id,daily_free["day_start"])
     daily_free=_quiz_daily_free_answer_usage(c,user_id)
-    if not _quiz_user_has_active_subscription(c,user_id) and daily_free["used"]>=2:
+    daily_limit=daily_free["daily_limit"]
+    if daily_limit is not None and daily_free["used"]>=daily_limit:
         c.close()
-        raise HTTPException(402,"আজকের ২টি ফ্রি কুইজ উত্তর শেষ। আরও খেলতে Subscription নিন।")
+        language=lang
+        messages={
+          "bn":f"আজকের {daily_limit}টি কুইজ উত্তর শেষ। আরও খেলতে Subscription নিন।",
+          "hi":f"आज के {daily_limit} क्विज़ उत्तर पूरे हो गए। और खेलने के लिए Subscription लें।",
+          "en":f"You have used all {daily_limit} quiz answers for today. Get a subscription to continue."
+        }
+        raise HTTPException(402,messages.get(language,messages["bn"]))
     allowed=set(_quiz_round_question_ids(c,current))
     if not allowed:c.close();raise HTTPException(409,'This round has no questions available yet.')
     if qid not in allowed:c.close();raise HTTPException(403,'Question is not in the current round.')
@@ -8638,9 +8708,16 @@ async def submit_quiz_category_answer(user_id:str,category:str,request:Request):
     daily_free=_quiz_daily_free_answer_usage(c,user_id)
     _quiz_lock_user_daily_answers(c,user_id,daily_free["day_start"])
     daily_free=_quiz_daily_free_answer_usage(c,user_id)
-    if not _quiz_user_has_active_subscription(c,user_id) and daily_free["used"]>=2:
+    daily_limit=daily_free["daily_limit"]
+    if daily_limit is not None and daily_free["used"]>=daily_limit:
         c.close()
-        raise HTTPException(402,"আজকের ২টি ফ্রি কুইজ উত্তর শেষ। আরও খেলতে Subscription নিন।")
+        language=payload.get("language","bn")
+        messages={
+          "bn":f"আজকের {daily_limit}টি কুইজ উত্তর শেষ। আরও খেলতে Subscription নিন।",
+          "hi":f"आज के {daily_limit} क्विज़ उत्तर पूरे हो गए। और खेलने के लिए Subscription लें।",
+          "en":f"You have used all {daily_limit} quiz answers for today. Get a subscription to continue."
+        }
+        raise HTTPException(402,messages.get(language,messages["bn"]))
     round_row=c.execute('SELECT question_ids FROM quiz_category_rounds WHERE category=? AND cycle_id=?',(category,current)).fetchone()
     try: allowed=set(json.loads(round_row['question_ids'])) if round_row else set()
     except Exception: allowed=set()
@@ -8745,9 +8822,9 @@ async def start_maya_game(user_id:str,request:Request):
             c.rollback();c.close();raise HTTPException(409,'Game session conflict')
     else:
         usage=_quiz_game_daily_usage(c,user_id,now)
-        if not usage['is_subscribed'] and usage['played_today']>=3:
+        if usage['daily_limit'] is not None and usage['played_today']>=usage['daily_limit']:
             c.rollback();c.close()
-            raise HTTPException(402,_quiz_game_limit_message(usage))
+            raise HTTPException(402,_quiz_game_limit_message(usage,x.get('language','bn')))
         c.execute("INSERT INTO maya_game_matches(match_id,user_id,game,status,started) VALUES(?,?,?,'active',?)",
                   (match_id,user_id,game,now))
         row=c.execute("SELECT user_id,game,status FROM maya_game_matches WHERE match_id=?",(match_id,)).fetchone()
