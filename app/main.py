@@ -8569,7 +8569,7 @@ async def submit_quiz_answer(user_id:str,request:Request):
     daily_limit=daily_free["daily_limit"]
     if daily_limit is not None and daily_free["used"]>=daily_limit:
         c.close()
-        language=payload.get("language","bn")
+        language=lang
         messages={
           "bn":f"আজকের {daily_limit}টি কুইজ উত্তর শেষ। আরও খেলতে Subscription নিন।",
           "hi":f"आज के {daily_limit} क्विज़ उत्तर पूरे हो गए। और खेलने के लिए Subscription लें।",
