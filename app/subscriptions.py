@@ -664,12 +664,34 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
             update = await request.json()
         except Exception:
             return {"ok": True}
+        allowed_chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+        incoming = update.get("message") if isinstance(update, dict) else None
+        if incoming:
+            incoming_chat = incoming.get("chat") or {}
+            if str(incoming_chat.get("id", "")) != allowed_chat:
+                return {"ok": True}
+            reply = incoming.get("reply_to_message") or {}
+            prompt_id = reply.get("message_id")
+            reason = str(incoming.get("text") or "").strip()
+            if prompt_id and reason:
+                c = db()
+                try:
+                    pending = c.execute("SELECT upload_id FROM telegram_payment_rejection_prompts WHERE chat_id=? AND prompt_message_id=?",
+                                        (allowed_chat, str(prompt_id))).fetchone()
+                    if pending:
+                        result = _telegram_review_upload(db, pending["upload_id"], "reject", reason)
+                        c.execute("DELETE FROM telegram_payment_rejection_prompts WHERE upload_id=?", (pending["upload_id"],))
+                        c.commit()
+                        from .telegram_payments import send_review_notice
+                        send_review_notice("❌ Payment rejected. The exact reason was saved and sent to the user.", prompt_id)
+                finally:
+                    c.close()
+            return {"ok": True}
         callback = update.get("callback_query") if isinstance(update, dict) else None
         if not callback:
             return {"ok": True}
         message = callback.get("message") or {}
         chat = message.get("chat") or {}
-        allowed_chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
         if str(chat.get("id", "")) != allowed_chat:
             answer_callback(callback.get("id", ""), "Not authorized", True)
             return {"ok": True}
@@ -678,12 +700,30 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
             answer_callback(callback.get("id", ""), "Invalid action", True)
             return {"ok": True}
         try:
-            result = _telegram_review_upload(db, parts[2], parts[1])
+            if parts[1] == "reject":
+                from .telegram_payments import send_rejection_reason_prompt
+                prompt_id = send_rejection_reason_prompt(parts[2])
+                if not prompt_id:
+                    answer_callback(callback.get("id", ""), "Could not request a rejection reason", True)
+                    return {"ok": True}
+                c = db()
+                try:
+                    c.execute("""INSERT INTO telegram_payment_rejection_prompts(upload_id,chat_id,prompt_message_id,created)
+                        VALUES(?,?,?,?) ON CONFLICT(upload_id) DO UPDATE SET
+                        chat_id=excluded.chat_id,prompt_message_id=excluded.prompt_message_id,created=excluded.created""",
+                        (parts[2], allowed_chat, str(prompt_id), time.time()))
+                    c.commit()
+                finally:
+                    c.close()
+                answer_callback(callback.get("id", ""), "Reply with the rejection reason", False)
+                old_caption = str(message.get("caption") or "").split("\\nStatus:")[0]
+                edit_review_message(chat.get("id"), message.get("message_id"), old_caption + "\\nStatus: ⏳ WAITING FOR ADMIN REJECTION REASON", False)
+                return {"ok": True}
+            result = _telegram_review_upload(db, parts[2], "approve")
             answer_callback(callback.get("id", ""), result["message"], not result["ok"])
             if result["ok"]:
                 old_caption = str(message.get("caption") or "").split("\\nStatus:")[0]
-                status = "✅ APPROVED — subscription activated" if parts[1] == "approve" else "❌ REJECTED"
-                edit_review_message(chat.get("id"), message.get("message_id"), old_caption + "\\nStatus: " + status, parts[1] == "approve")
+                edit_review_message(chat.get("id"), message.get("message_id"), old_caption + "\\nStatus: ✅ APPROVED — subscription activated", True)
         except HTTPException as exc:
             answer_callback(callback.get("id", ""), str(exc.detail), True)
         except Exception as exc:
