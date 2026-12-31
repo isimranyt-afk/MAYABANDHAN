@@ -4950,6 +4950,25 @@ def chat_usage(user_id:str,request:Request):
 async def chat(x:Chat,request:Request):
     chat_started=time.perf_counter()
     require_user(request,x.user_id)
+    # Enforce the daily character-chat allowance on the server before storing
+    # the user's message. The client preflight is for immediate popup UX only;
+    # this server check also protects direct API calls and every language path.
+    now=time.time()
+    day_start=((int(now)+19800)//86400)*86400-19800
+    day_end=day_start+86400
+    allowance_db=db()
+    tier=_quiz_subscription_tier(allowance_db,x.user_id,now)
+    daily_limit={"free":5,"normal":50,"pro":None}[tier]
+    if daily_limit is not None:
+        used_row=allowance_db.execute(
+            "SELECT COUNT(*) AS n FROM messages WHERE user_id=? AND role='user' AND created>=? AND created<?",
+            (x.user_id,day_start,day_end)
+        ).fetchone()
+        used_today=int(used_row["n"] or 0)
+        if used_today>=daily_limit:
+            allowance_db.close()
+            raise HTTPException(402,{"code":"chat_allowance_exhausted","used":used_today,"limit":daily_limit,"tier":tier,"reset_at":day_end})
+    allowance_db.close()
     _ACTIVE_AI_USER.set(x.user_id)
     supported_languages=('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as')
     if x.language not in supported_languages:
