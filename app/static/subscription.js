@@ -543,9 +543,9 @@ window.mayaRequireChatAllowance=async function(){
   await open();
   return false;
  }catch(e){
-  // The authoritative chat endpoint still enforces the limit; do not silently
-  // consume a message when the preflight cannot be reached.
-  return true;
+  // Fail closed: without a confirmed allowance, do not render or send the message.
+  if(typeof window.toast==='function')window.toast(T("retry"));
+  return false;
  }
 };
 window.openMayaSubscription=open;
