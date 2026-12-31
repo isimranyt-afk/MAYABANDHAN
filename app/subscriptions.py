@@ -386,7 +386,7 @@ def _telegram_review_upload(db, upload_id, action, rejection_reason=""):
             c.execute("UPDATE subscription_uploads SET status='approved',failure_reason='' WHERE id=? AND status='pending'", (upload_id,))
             c.commit()
             return {"ok": True, "message": "Payment confirmed; subscription activated"}
-        reason=str(rejection_reason or "").strip()[:700]
+        reason=str(rejection_reason or "").strip()
         if not reason:
             raise HTTPException(422, "Admin rejection reason is required")
         c.execute("UPDATE subscription_uploads SET status='rejected',failure_reason=? WHERE id=? AND status='pending'", (reason,upload_id))
