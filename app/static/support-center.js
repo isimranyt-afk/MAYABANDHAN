@@ -244,14 +244,14 @@
   const heading=document.createElement('div');heading.className='maya-support-menu-heading';heading.textContent=home?({bn:'আপনার প্রয়োজনীয় বিষয় বেছে নিন',hi:'अपनी ज़रूरत का विषय चुनें',en:'Choose a help topic'}[l]):(supportMenuGroups.find(g=>g.id===groupId)?.labels[ix]||'Help');quick.append(heading);
   if(home){
    supportMenuGroups.forEach(group=>{
-    const matches=topics.filter(topic=>group.keys.test(supportTopicText(topic)));
+    const matches=topics.filter(topic=>group.id==='other'?!supportMenuGroups.filter(g=>g.id!=='other').some(g=>g.keys.test(supportTopicText(topic))):group.keys.test(supportTopicText(topic)));
     if(!matches.length)return;
     const b=document.createElement('button');b.type='button';b.className='maya-support-menu-button';b.textContent=group.labels[ix]+' · '+matches.length;
     b.addEventListener('click',()=>renderSupportMenu(group.id));quick.append(b);
    });
   }else{
    const group=supportMenuGroups.find(g=>g.id===groupId);
-   const matches=topics.filter(topic=>group&&group.keys.test(supportTopicText(topic)));
+   const matches=topics.filter(topic=>group&&(group.id==='other'?!supportMenuGroups.filter(g=>g.id!=='other').some(g=>g.keys.test(supportTopicText(topic))):group.keys.test(supportTopicText(topic))));
    matches.forEach(topic=>{
     const b=document.createElement('button');b.type='button';b.className='maya-support-menu-button maya-support-menu-leaf';b.textContent=(topic.q||[])[ix]||(topic.q||[])[0]||'Help topic';
     b.addEventListener('click',()=>{send((topic.q||[])[ix]||(topic.q||[])[0]);});quick.append(b);
