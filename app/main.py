@@ -4625,10 +4625,21 @@ async def maya_help_support_payment_proof(request:Request, screenshot:UploadFile
     c=db()
     try:
         now=time.time()
-        duplicate=c.execute("SELECT id,user_id,status FROM subscription_uploads WHERE screenshot_hash=?",(digest,)).fetchone()
+        duplicate=c.execute("SELECT id,user_id,status,requested_plan_id,telegram_notified_at,screenshot_data,content_type FROM subscription_uploads WHERE screenshot_hash=?",(digest,)).fetchone()
         if duplicate:
             if duplicate['user_id']==uid and duplicate['status']=='pending':
-                return {'ok':True,'status':'pending','upload_id':duplicate['id'],'message':'আপনার পেমেন্ট প্রমাণ ইতিমধ্যে রিভিউয়ের অপেক্ষায় আছে।'}
+                if duplicate['requested_plan_id']!=plan['id']:
+                    raise HTTPException(409,'এই স্ক্রিনশটটি অন্য একটি নির্বাচিত প্ল্যানের সঙ্গে জমা হয়েছে')
+                if duplicate['telegram_notified_at']:
+                    return {'ok':True,'status':'pending','upload_id':duplicate['id'],'message':'আপনার পেমেন্ট প্রমাণ ইতিমধ্যে রিভিউয়ের অপেক্ষায় আছে।'}
+                user=c.execute("SELECT name FROM users WHERE id=?",(uid,)).fetchone()
+                from app.telegram_payments import send_payment_alert
+                sent=await asyncio.to_thread(send_payment_alert,duplicate['id'],uid,(user['name'] if user else ''),plan['id'],plan['amount'],'Retrying Help & Support payment review delivery',duplicate['screenshot_data'],duplicate['content_type'])
+                if not sent:
+                    raise HTTPException(503,'পেমেন্ট প্রমাণ পাঠানো যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।')
+                c.execute("UPDATE subscription_uploads SET telegram_notified_at=?,failure_reason='' WHERE id=? AND status='pending'",(time.time(),duplicate['id']))
+                c.commit()
+                return {'ok':True,'status':'pending','upload_id':duplicate['id'],'message':'আপনার পেমেন্ট প্রমাণ MAYABANDHAN অ্যাডমিন টিমের কাছে পাঠানো হয়েছে। যাচাই শেষ হলে নোটিফিকেশন পাবেন।'}
             raise HTTPException(409,'এই পেমেন্টের ছবি আগে জমা হয়েছে')
         upload_id=secrets.token_hex(16)
         c.execute("""INSERT INTO subscription_uploads
