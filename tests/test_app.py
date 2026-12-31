@@ -537,3 +537,31 @@ def test_gemini_question_and_answer_are_saved_to_shared_database(monkeypatch):
     assert saved["question"] == question
     assert saved["answer"] == answer
     assert saved["provider"] == "Gemini"
+
+
+
+def test_gemini_quota_is_not_treated_as_a_broken_key():
+    from types import SimpleNamespace
+    quota_429 = SimpleNamespace(status_code=429, json=lambda: {"error": {"status": "RESOURCE_EXHAUSTED", "message": "quota exceeded"}})
+    quota_403 = SimpleNamespace(status_code=403, json=lambda: {"error": {"status": "RESOURCE_EXHAUSTED", "message": "daily limit exceeded"}})
+    invalid = SimpleNamespace(status_code=401, json=lambda: {"error": {"status": "UNAUTHENTICATED", "message": "API key not valid"}})
+    assert main._gemini_quota_exhausted(quota_429)
+    assert main._gemini_quota_exhausted(quota_403)
+    assert main._gemini_key_is_invalid(invalid)
+    assert not main._gemini_quota_exhausted(invalid)
+
+
+def test_chat_uses_personal_ai_before_local_qa(monkeypatch):
+    uid = "ci_personal_ai_first_user"
+    client.post("/api/setup", json={"user_id": uid, "name": "Test", "mode": "friend", "character_id": 0, "adult": False})
+    monkeypatch.setattr(main, "_user_ai_setup_complete", lambda user_id: True)
+    calls = []
+    async def fake_provider(messages, character, **kwargs):
+        calls.append((messages, character))
+        return "Personal AI first reply", "Gemini"
+    monkeypatch.setattr(main, "ask_provider", fake_provider)
+    response = client.post("/api/chat", json={"user_id": uid, "character_id": 0, "language": "bn", "text": "তোমার নাম কী?"})
+    assert response.status_code == 200
+    assert response.json()["reply"] == "Personal AI first reply"
+    assert response.json()["provider"] == "Gemini"
+    assert calls and calls[0][1] is not None

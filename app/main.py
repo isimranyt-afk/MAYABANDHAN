@@ -1559,39 +1559,54 @@ def _user_ai_fernet():
     material=hashlib.sha256(_auth_secret()+b':MAYABANDHAN:USER_AI_KEY:v1').digest()
     return Fernet(base64.urlsafe_b64encode(material))
 
+def _gemini_error_detail(response):
+    try:
+        error=response.json().get('error',{})
+        return ' '.join(str(error.get(key,'')) for key in ('status','message','reason','code')).lower()
+    except Exception:
+        return str(getattr(response,'text','') or '').lower()
+
+
 def _gemini_key_is_invalid(response):
     """Recognize explicit invalid-key responses without mistaking model/quota errors for bad keys."""
     if response.status_code == 401:
         return True
-    try:
-        error=response.json().get('error',{})
-        detail=' '.join(str(error.get(key,'')) for key in ('status','message','reason','code')).lower()
-    except Exception:
-        detail=str(getattr(response,'text','') or '').lower()
+    detail=_gemini_error_detail(response)
     markers=('api_key_invalid','api key not valid','invalid api key','api key is invalid','api key expired','api key was reported as leaked')
     return any(marker in detail for marker in markers)
 
 
+def _gemini_quota_exhausted(response):
+    """Treat 429 and explicit RESOURCE_EXHAUSTED quota responses as quota, not a broken key."""
+    detail=_gemini_error_detail(response)
+    markers=('resource_exhausted','quota exceeded','quota_failure','rate limit exceeded','daily limit exceeded','requests per day')
+    return response.status_code==429 or any(marker in detail for marker in markers)
+
+
+GEMINI_MODELS=('gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite')
+
+
 async def _validate_gemini_key(api_key):
-    models=('gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite')
+    models=GEMINI_MODELS
     payload={'contents':[{'parts':[{'text':'Reply with OK.'}]}],'generationConfig':{'maxOutputTokens':8}}
     invalid_key_seen=False
     quota_seen=False
     permission_seen=False
     model_unavailable_seen=False
     try:
-        async with httpx.AsyncClient(timeout=18) as client:
-            for model in models:
-                try:
-                    response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
-                except Exception:
-                    continue
-                if response.status_code==200:
-                    return True,None
-                invalid_key_seen=invalid_key_seen or _gemini_key_is_invalid(response)
-                quota_seen=quota_seen or response.status_code==429
-                permission_seen=permission_seen or response.status_code==403
-                model_unavailable_seen=model_unavailable_seen or response.status_code==404
+        async with httpx.AsyncClient(timeout=httpx.Timeout(6.0,connect=2.0)) as client:
+            async with asyncio.timeout(12):
+                for model in models:
+                    try:
+                        response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
+                    except (httpx.TimeoutException,httpx.TransportError):
+                        continue
+                    if response.status_code==200:
+                        return True,None
+                    invalid_key_seen=invalid_key_seen or _gemini_key_is_invalid(response)
+                    quota_seen=quota_seen or _gemini_quota_exhausted(response)
+                    permission_seen=permission_seen or response.status_code==403
+                    model_unavailable_seen=model_unavailable_seen or response.status_code==404
         if invalid_key_seen:
             return False,'এই API Key Google গ্রহণ করেনি। AI Studio থেকে সম্পূর্ণ Key কপি করে আবার দিন।'
         if quota_seen:
@@ -4593,7 +4608,7 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
     payload={'contents':contents,'generationConfig':{'temperature':0.85 if romantic else 0.65,'maxOutputTokens':max(64,min(int(max_tokens or 256),1024))}}
     if system_text:
         payload['systemInstruction']={'parts':[{'text':str(system_text)[:14000]}]}
-    models=('gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite')
+    models=GEMINI_MODELS
     quota_exhausted=False
     provider_connection_failed=False
     provider_configuration_failed=False
@@ -4601,8 +4616,8 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
         # Keep the chat responsive when Google's first model is slow or unavailable.
         # A short per-request timeout plus one overall deadline prevents three
         # sequential model attempts from making a single message wait nearly a minute.
-        async with httpx.AsyncClient(timeout=httpx.Timeout(7.0, connect=3.0)) as client:
-            async with asyncio.timeout(12):
+        async with httpx.AsyncClient(timeout=httpx.Timeout(4.5, connect=2.0)) as client:
+            async with asyncio.timeout(9):
                 for model in models:
                     try:
                         response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
@@ -4612,9 +4627,9 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
                     if _gemini_key_is_invalid(response):
                         c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,)); c.commit(); c.close()
                         return None,None
-                    if response.status_code==429:
-                        # Provider quota is NOT an invalid/disconnected key. Keep setup
-                        # complete so the app silently uses its own DB/offline answers.
+                    if _gemini_quota_exhausted(response):
+                        # Daily/rate quota is NOT an invalid/disconnected key. Keep setup
+                        # complete and silently continue to MAYABANDHAN's own answer banks.
                         quota_exhausted=True
                         continue
                     if response.status_code!=200:
@@ -7199,21 +7214,18 @@ async def chat_multilingual(x:Chat,request:Request):
                 # Input language/script must never override the selected reply language.
                 selected_qa_hit=(multilingual_qa_answer(text,x.language) or multilingual_qa_answer(match_text,x.language))
                 local=selected_qa_hit or (romantic_answer(match_text) if bool(u['adult']) else None) or profile_local or qa_answer(match_text)
-        if local:
-            if english_question and english_qa_hit:
-                answer=local; provider='Original bot knowledge'
-            elif english_question:
-                answer=local; provider='Original bot knowledge'
-            else:
-                answer=local; provider='Original bot knowledge'
-        # Try the signed-in user's own Gemini key before using local answer banks.
-        # If Gemini is unavailable or out of quota, retain the existing offline response path.
-        if not answer and provider!='Safety' and _user_ai_setup_complete(x.user_id):
+        # The validated personal key gets first chance for every ordinary message.
+        # The selected character profile/category is supplied to preserve persona.
+        # Any unavailable model or quota failure falls through silently to local Q&A.
+        if provider!='Safety' and _user_ai_setup_complete(x.user_id):
             translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
             ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
             if ai_reply:
                 answer=ai_reply
                 provider=ai_provider or 'Gemini'
+        if local and not answer:
+            answer=local
+            provider='Original bot knowledge'
         if provider not in ('Safety','Gemini'):
             shared_conn=db()
             try:
