@@ -4879,6 +4879,26 @@ def setup(x:Setup,request:Request):
     c.commit(); c.close()
     return {'ok':True,'character_id':x.character_id}
 
+@app.get('/api/chat/usage/{user_id}')
+def chat_usage(user_id:str,request:Request):
+    """Read the user's current IST-day character-chat allowance without consuming it."""
+    require_user(request,user_id)
+    now=time.time()
+    day_start=((int(now)+19800)//86400)*86400-19800
+    day_end=day_start+86400
+    c=db()
+    tier=_quiz_subscription_tier(c,user_id,now)
+    limit={"free":5,"normal":50,"pro":None}[tier]
+    row=c.execute("SELECT COUNT(*) AS n FROM messages WHERE user_id=? AND role='user' AND created>=? AND created<?",
+                  (user_id,day_start,day_end)).fetchone()
+    used=int(row["n"] or 0)
+    c.close()
+    allowed=limit is None or used<limit
+    return {"allowed":allowed,"used":used,"limit":limit,
+            "remaining":None if limit is None else max(0,limit-used),
+            "tier":tier,"reset_at":day_end}
+
+
 @app.post('/api/chat')
 async def chat(x:Chat,request:Request):
     chat_started=time.perf_counter()
@@ -4941,14 +4961,8 @@ async def chat(x:Chat,request:Request):
         provider='Safety'
     else:
         uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}.get(x.language,'friend')).strip(); answer=None; provider=None
-        # First response attempt is always the signed-in user's Gemini account.
-        if _user_ai_setup_complete(x.user_id):
-            translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
-            ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
-            if ai_reply:
-                answer=ai_reply
-                provider=ai_provider or 'Gemini'
-        if not answer and _shared_qa_allowed(text, 'placeholder'):
+        # Search the admin/shared answer database before calling Gemini.
+        if _shared_qa_allowed(text, 'placeholder'):
             shared_hit=answer_db.execute('SELECT answer FROM shared_qa WHERE language=? AND character_id=? AND question_key=?',(x.language,cid,key)).fetchone()
             if shared_hit:
                 answer=shared_hit['answer']
@@ -5039,6 +5053,15 @@ async def chat(x:Chat,request:Request):
                     local=saved_local or (romantic_answer(match_text,answer_db) if bool(u['adult']) else None) or profile_local or qa_answer(match_text,answer_db)
         if local and not answer:
             answer=local; provider='Original bot knowledge'
+        # Database/profile answers win. Use the user's configured Gemini key only
+        # when no stored answer matched; the character-specific dialogue pools
+        # below remain the offline fallback if Gemini is unavailable.
+        if not answer and _user_ai_setup_complete(x.user_id):
+            translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
+            ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
+            if ai_reply:
+                answer=ai_reply
+                provider=ai_provider or 'Gemini'
         # AI companion IDs 20–219 use their own category-aware offline persona.
         # This keeps every category usable even when no external model key is configured.
         if not answer and 20 <= cid < 260:
@@ -7087,7 +7110,7 @@ async def chat_multilingual(x:Chat,request:Request):
                 answer=local; provider='Original bot knowledge'
         # Try the signed-in user's own Gemini key before using local answer banks.
         # If Gemini is unavailable or out of quota, retain the existing offline response path.
-        if provider!='Safety' and _user_ai_setup_complete(x.user_id):
+        if not answer and provider!='Safety' and _user_ai_setup_complete(x.user_id):
             translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
             ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
             if ai_reply:
