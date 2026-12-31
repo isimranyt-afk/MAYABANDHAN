@@ -13,7 +13,7 @@
  const planOptions=[['monthly','Normal · 1 Month · ₹99'],['two_months','Normal · 2 Months · ₹179'],['three_months','Normal · 3 Months · ₹249'],['six_months','Normal · 6 Months · ₹399'],['yearly','Normal · 1 Year · ₹499'],['pro_monthly','MAYA PRO · 1 Month · ₹198'],['pro_two_months','MAYA PRO · 2 Months · ₹358'],['pro_three_months','MAYA PRO · 3 Months · ₹498'],['pro_six_months','MAYA PRO · 6 Months · ₹798'],['pro_yearly','MAYA PRO · 1 Year · ₹998']];
  const planDefault=document.createElement('option');planDefault.value='';planDefault.textContent='Choose your paid plan';proofPlan.append(planDefault);planOptions.forEach(([id,label])=>{const option=document.createElement('option');option.value=id;option.textContent=label;proofPlan.append(option)});
  const galleryInput=document.createElement('input');galleryInput.type='file';galleryInput.accept='image/*';galleryInput.hidden=true;
- const filesInput=document.createElement('input');filesInput.type='file';filesInput.accept='image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp';filesInput.hidden=true;
+ const filesInput=document.createElement('input');filesInput.type='file';filesInput.hidden=true; // No image/* accept: let Android open the document/file picker instead of the photo picker.
  const galleryButton=document.createElement('button');galleryButton.type='button';galleryButton.textContent='Gallery / Photos';
  const filesButton=document.createElement('button');filesButton.type='button';filesButton.textContent='Phone Files';
  const previewWrap=document.createElement('div');previewWrap.className='maya-support-proof-preview hidden';
