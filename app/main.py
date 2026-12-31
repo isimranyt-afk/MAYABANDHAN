@@ -33,8 +33,8 @@ async def require_ai_setup_before_app_access(request: Request, call_next):
     allowed=(
         path.startswith('/static/') or path in ('/','/sw.js','/api/auth/session','/api/auth/login',
         '/api/auth/register/request-otp','/api/auth/register/verify-otp','/api/auth/logout',
-        '/api/ai-setup/status','/api/ai-setup/complete')
-        or path.startswith('/api/admin/')
+        '/api/ai-setup/status','/api/ai-setup/complete','/api/chat')
+        or path.startswith('/api/chat/usage/') or path.startswith('/api/admin/')
     )
     if path.startswith('/api/') and not allowed and os.getenv('MAYA_TEST_MODE') != '1':
         try:
@@ -4969,6 +4969,10 @@ async def chat(x:Chat,request:Request):
             allowance_db.close()
             raise HTTPException(402,{"code":"chat_allowance_exhausted","used":used_today,"limit":daily_limit,"tier":tier,"reset_at":day_end})
     allowance_db.close()
+    # Check the daily allowance before requiring setup: an exhausted user must
+    # see the plan-limit flow, never be sent back to connection setup.
+    if not _user_ai_setup_complete(x.user_id):
+        return JSONResponse({'detail':'প্রথমে সংযোগ সেটআপ সম্পূর্ণ করুন।','setup_required':True},status_code=423)
     _ACTIVE_AI_USER.set(x.user_id)
     supported_languages=('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as')
     if x.language not in supported_languages:
@@ -5051,7 +5055,7 @@ async def chat(x:Chat,request:Request):
         else:
             source_category = None
             custom_qa_match = None
-        if not answer and 20 <= cid < 260 and (category_knowledge_intent or custom_qa_match):
+        if not answer and 20 <= cid < 260 and (category_knowledge_intent or custom_qa_match or (source_category is not None and _category_redirect_target(text, language=x.language, exclude_category=source_category) is not None)):
             qa_result = ai_category_qa_answer(source_category, text, x.language, character_id=cid, include_metadata=True)
             answer = qa_result.get('reply') if isinstance(qa_result, dict) else qa_result
             category_suggestion = qa_result.get('category_suggestion') if isinstance(qa_result, dict) else None
