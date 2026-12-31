@@ -4620,7 +4620,7 @@ async def maya_help_support_ask(request:Request):
         "Known subscription prices and durations: Normal monthly ₹99 for 30 days; Normal 2 months ₹179 for 60 days; "
         "Normal 3 months ₹249 for 90 days; Normal 6 months ₹399 for 180 days; Normal yearly ₹499 for 365 days. "
         "MAYA PRO: ₹198/30 days, ₹358/60 days, ₹498/90 days, ₹798/180 days, ₹998/365 days. "
-        "Daily limits: Free has no character-chat messages (subscription required), 3 games and 2 quizzes; Normal has 50 chats, 30 games and 30 quizzes; "
+        "Daily limits: Free has 5 chats, 3 games and 2 quizzes; Normal has 50 chats, 30 games and 30 quizzes; "
         "MAYA PRO is unlimited. Daily limits reset at midnight India time. "
         "If the user says or implies they paid, transferred money, scanned a QR, money was debited/deducted, a UPI/PhonePe/"
         "GPay/bank transaction happened, a payment is pending/missing/not reflected, or the paid plan did not activate, "
@@ -4888,7 +4888,7 @@ def chat_usage(user_id:str,request:Request):
     day_end=day_start+86400
     c=db()
     tier=_quiz_subscription_tier(c,user_id,now)
-    limit={"free":0,"normal":50,"pro":None}[tier]
+    limit={"free":5,"normal":50,"pro":None}[tier]
     row=c.execute("SELECT COUNT(*) AS n FROM messages WHERE user_id=? AND role='user' AND created>=? AND created<?",
                   (user_id,day_start,day_end)).fetchone()
     used=int(row["n"] or 0)
@@ -6975,7 +6975,7 @@ def _record_chat_user_message(c,x):
     elif not getattr(c,"in_transaction",False):
         c.execute("BEGIN IMMEDIATE")
     tier=_quiz_subscription_tier(c,x.user_id,now)
-    limit={"free":0,"normal":50,"pro":None}[tier]
+    limit={"free":5,"normal":50,"pro":None}[tier]
     row=c.execute("SELECT COUNT(*) AS n FROM messages WHERE user_id=? AND role='user' AND created>=? AND created<?",
                   (x.user_id,day_start,day_end)).fetchone()
     used=int(row["n"] or 0)
