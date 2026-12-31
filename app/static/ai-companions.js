@@ -783,8 +783,7 @@ async function deliverText(text,fromQueue=false){
  const targetId=activeGirl.id,replyStartedAt=Date.now(),indicator=showTyping(),clearTyping=()=>{if(indicator.isConnected)indicator.remove();},waitMinimum=async()=>{const remaining=900-(Date.now()-replyStartedAt);if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));};
  busy=true;$('#aiChatSend').disabled=true;$('#aiChatInput').disabled=true;
  try{
-  const instantAnswer=localCharacterAnswer(activeGirl,text);
-  if(instantAnswer){await waitMinimum();clearTyping();if(activeGirl&&activeGirl.id===targetId)message('bot',instantAnswer);if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}
+  // Every character message goes through the server so database answers and daily limits apply.
   const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
   await waitMinimum();clearTyping();
   const reply=String(r.reply||companionConversationFallback(activeGirl,text));
