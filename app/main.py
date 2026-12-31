@@ -4641,36 +4641,42 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
     if system_text:
         payload['systemInstruction']={'parts':[{'text':str(system_text)[:14000]}]}
     models=GEMINI_MODELS
-    quota_exhausted=False
     try:
-        # Provider availability is not proof that a saved key is invalid.
-        # Only an explicit invalid/revoked-key response may revoke setup.
-        # Timeouts, network failures, model errors, permission/configuration
-        # errors, and quota exhaustion must silently fall back to local answers.
-        async with httpx.AsyncClient(timeout=httpx.Timeout(4.5, connect=2.0)) as client:
-            async with asyncio.timeout(9):
+        # Give Gemini enough time to respond on slower/free-tier capacity.
+        # Try each configured model in order, with one retry for transient
+        # transport/5xx failures before moving to the next model.
+        # Only an explicit invalid-key response may revoke setup.
+        async with httpx.AsyncClient(timeout=httpx.Timeout(18.0, connect=5.0)) as client:
+            async with asyncio.timeout(60):
                 for model in models:
-                    try:
-                        response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
-                    except (httpx.TimeoutException, httpx.TransportError):
-                        continue
-                    if _gemini_key_is_invalid(response):
-                        c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=FALSE WHERE user_id=?',(uid,)); c.commit(); c.close()
-                        return None,None
-                    if _gemini_quota_exhausted(response):
-                        # Daily/rate quota is NOT an invalid/disconnected key. Keep setup
-                        # complete and silently continue to MAYABANDHAN's own answer banks.
-                        quota_exhausted=True
-                        continue
-                    if response.status_code!=200:
-                        # 403 can mean API restrictions/project permissions; 404 can
-                        # mean a model is unavailable. Neither proves the key is invalid.
-                        continue
-                    data=response.json()
-                    parts=data.get('candidates',[{}])[0].get('content',{}).get('parts',[])
-                    answer=''.join(str(part.get('text','')) for part in parts).strip()
-                    if answer:
-                        return answer,'Gemini'
+                    for attempt in range(2):
+                        try:
+                            response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
+                        except (httpx.TimeoutException, httpx.TransportError):
+                            if attempt==0:
+                                await asyncio.sleep(0.8)
+                                continue
+                            break
+                        if _gemini_key_is_invalid(response):
+                            c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=FALSE WHERE user_id=?',(uid,)); c.commit(); c.close()
+                            return None,None
+                        if _gemini_quota_exhausted(response):
+                            # Quota exhaustion is not a broken key: skip to the next model.
+                            break
+                        if response.status_code in (500,502,503,504):
+                            if attempt==0:
+                                await asyncio.sleep(1.2)
+                                continue
+                            break
+                        if response.status_code!=200:
+                            # 403/404 and other model/project errors do not prove the key is invalid.
+                            break
+                        data=response.json()
+                        parts=data.get('candidates',[{}])[0].get('content',{}).get('parts',[])
+                        answer=''.join(str(part.get('text','')) for part in parts).strip()
+                        if answer:
+                            return answer,'Gemini'
+                        break
         return None,None
     except (asyncio.TimeoutError, httpx.TimeoutException, httpx.TransportError):
         # Temporary provider/network outages must never force users through setup.
@@ -5099,8 +5105,16 @@ async def chat(x:Chat,request:Request):
         provider='Safety'
     else:
         uname=(u['name'] or {'bn':'বন্ধু','hi':'दोस्त','en':'friend'}.get(x.language,'friend')).strip(); answer=None; provider=None
-        # Search the admin/shared answer database before calling Gemini.
-        if _shared_qa_allowed(text, 'placeholder'):
+        # Gemini gets the first chance for every ordinary message. Only when all
+        # configured models fail do we consult the app's database and offline replies.
+        if _user_ai_setup_complete(x.user_id):
+            translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
+            ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
+            if ai_reply:
+                answer=ai_reply
+                provider=ai_provider or 'Gemini'
+        # The app's own Q&A database is the first fallback after Gemini.
+        if not answer and _shared_qa_allowed(text, 'placeholder'):
             shared_hit=answer_db.execute('SELECT answer FROM shared_qa WHERE language=? AND character_id=? AND question_key=?',(x.language,cid,key)).fetchone()
             if shared_hit:
                 answer=shared_hit['answer']
@@ -5146,7 +5160,7 @@ async def chat(x:Chat,request:Request):
             if x.language=='bn': local='ও আচ্ছা, তুমি রাস্তায় আছো! কোথায় যাচ্ছো বলো তো? 😊'
             elif x.language=='hi': local='अच्छा, तुम रास्ते में हो! कहाँ जा रहे हो? 😊'
             else: local='Oh, you are on the road! Where are you heading? 😊'
-        elif cached:
+        elif cached and not answer:
             answer=cached['answer']; provider='Saved answer'
         name_patterns=[
             r'\bmy name is\s+([A-Za-z][A-Za-z ]{0,45})',
@@ -5191,15 +5205,7 @@ async def chat(x:Chat,request:Request):
                     local=saved_local or (romantic_answer(match_text,answer_db) if bool(u['adult']) else None) or profile_local or qa_answer(match_text,answer_db)
         if local and not answer:
             answer=local; provider='Original bot knowledge'
-        # Database/profile answers win. Use the user's configured Gemini key only
-        # when no stored answer matched; the character-specific dialogue pools
-        # below remain the offline fallback if Gemini is unavailable.
-        if not answer and _user_ai_setup_complete(x.user_id):
-            translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
-            ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
-            if ai_reply:
-                answer=ai_reply
-                provider=ai_provider or 'Gemini'
+        # Gemini has already had first priority; continue to database/offline fallback only if it failed.
         # AI companion IDs 20–219 use their own category-aware offline persona.
         # This keeps every category usable even when no external model key is configured.
         if not answer and 20 <= cid < 260:
