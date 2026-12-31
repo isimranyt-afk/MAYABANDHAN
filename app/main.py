@@ -5112,6 +5112,10 @@ async def chat(x:Chat,request:Request):
         if _user_ai_setup_complete(x.user_id):
             translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
             ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
+            # If Google explicitly rejects the saved credential, ask for a new
+            # setup in this same chat request instead of silently using offline replies.
+            if _user_ai_setup_required(x.user_id):
+                return JSONResponse({'detail':'সংযোগ বিচ্ছিন্ন হয়েছে। নতুন API Key দিয়ে আবার সেটআপ করুন।','setup_required':True},status_code=423)
             if ai_reply:
                 answer=ai_reply
                 provider=ai_provider or 'Gemini'
@@ -7254,6 +7258,10 @@ async def chat_multilingual(x:Chat,request:Request):
             # setup gate blocks app access and no provider request is attempted.
             translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
             ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
+            # A credential rejected by Google must trigger setup immediately,
+            # not fall through to the offline character response.
+            if _user_ai_setup_required(x.user_id):
+                return JSONResponse({'detail':'সংযোগ বিচ্ছিন্ন হয়েছে। নতুন API Key দিয়ে আবার সেটআপ করুন।','setup_required':True},status_code=423)
             if ai_reply:
                 answer=ai_reply
                 provider=ai_provider or 'Gemini'
