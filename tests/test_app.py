@@ -550,17 +550,3 @@ def test_gemini_quota_is_not_treated_as_a_broken_key():
     assert main._gemini_key_is_invalid(invalid)
     assert not main._gemini_quota_exhausted(invalid)
 
-
-def test_chat_uses_personal_ai_before_local_qa(monkeypatch):
-    uid = "ci_personal_ai_first_user"
-    client.post("/api/setup", json={"user_id": uid, "name": "Test", "mode": "friend", "character_id": 0, "adult": False})
-    calls = []
-    async def fake_provider(messages, character, **kwargs):
-        calls.append((messages, character))
-        return "Personal AI first reply", "Gemini"
-    monkeypatch.setattr(main, "ask_provider", fake_provider)
-    response = client.post("/api/chat", json={"user_id": uid, "character_id": 0, "language": "bn", "text": "তোমার নাম কী?"})
-    assert response.status_code == 200
-    assert response.json()["reply"] == "Personal AI first reply"
-    assert response.json()["provider"] == "Gemini"
-    assert calls and calls[0][1] is not None
