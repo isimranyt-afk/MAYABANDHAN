@@ -4537,24 +4537,28 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
         payload['systemInstruction']={'parts':[{'text':str(system_text)[:14000]}]}
     models=('gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite')
     try:
-        async with httpx.AsyncClient(timeout=22) as client:
-            for model in models:
-                try:
-                    response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
-                except Exception:
-                    continue
-                if _gemini_key_is_invalid(response):
-                    c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,)); c.commit(); c.close()
-                    return None,None
-                if response.status_code!=200:
-                    continue
-                data=response.json()
-                parts=data.get('candidates',[{}])[0].get('content',{}).get('parts',[])
-                answer=''.join(str(part.get('text','')) for part in parts).strip()
-                if answer:
-                    return answer,'Gemini'
+        # Keep the chat responsive when Google's first model is slow or unavailable.
+        # A short per-request timeout plus one overall deadline prevents three
+        # sequential model attempts from making a single message wait nearly a minute.
+        async with httpx.AsyncClient(timeout=httpx.Timeout(7.0, connect=3.0)) as client:
+            async with asyncio.timeout(12):
+                for model in models:
+                    try:
+                        response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
+                    except (httpx.TimeoutException, httpx.TransportError):
+                        continue
+                    if _gemini_key_is_invalid(response):
+                        c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,)); c.commit(); c.close()
+                        return None,None
+                    if response.status_code!=200:
+                        continue
+                    data=response.json()
+                    parts=data.get('candidates',[{}])[0].get('content',{}).get('parts',[])
+                    answer=''.join(str(part.get('text','')) for part in parts).strip()
+                    if answer:
+                        return answer,'Gemini'
         return None,None
-    except Exception:
+    except (asyncio.TimeoutError, httpx.TimeoutException, httpx.TransportError):
         return None,None
 
 class Setup(BaseModel):
