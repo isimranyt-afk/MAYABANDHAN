@@ -96,6 +96,7 @@ function openActivityGame(item){
     }catch(e){
      options.querySelectorAll('button').forEach(x=>x.disabled=false);
      const err=document.createElement('p');err.className='quiz-game-error';err.textContent=e.message||copy.error;body.appendChild(err);
+     if(e.status===402)window.dispatchEvent(new Event('maya:open-subscription'));
     }finally{categoryBusy=false}
    };
    options.appendChild(b);

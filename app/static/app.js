@@ -1544,7 +1544,10 @@ async function sendChatText(text){
     if(current.epoch===characterChatEpoch&&active?.id===current.character&&chatSessionId===current.session){bubble('assistant',r.reply);markChatMessagesRead();if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
    }catch(err){
     typing.remove();
-    if(current.epoch===characterChatEpoch&&active?.id===current.character){bubble('assistant',tr('failed'));toast(err.message)}
+    if(current.epoch===characterChatEpoch&&active?.id===current.character){
+     if(err.status===402)window.dispatchEvent(new Event('maya:open-subscription'));
+     bubble('assistant',tr('failed'));toast(err.message)
+    }
    }
   }
  }finally{
