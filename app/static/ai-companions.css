@@ -279,3 +279,5 @@
 .maya-call-card>button::before{content:'☎';display:block;color:#fff;font-size:31px;transform:rotate(135deg)}
 .maya-call-card>button:active{transform:translateX(-50%) scale(.94)}
 @media(max-width:420px){.maya-call-card{width:100%;min-height:calc(100dvh - 24px);height:calc(100dvh - 24px);padding-top:17vh}.maya-call-video-stage{width:98px;height:144px;right:12px;top:14px}}
+
+.ai-girl-copy .ai-unread-label{display:inline-flex!important;align-items:center;gap:6px;width:max-content;max-width:100%;padding:3px 8px;border-radius:999px;background:#ff365e1c;color:#ff607c!important;border:1px solid #ff365e66}.ai-girl-copy .ai-unread-label::before{content:'';width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#ff365e;box-shadow:0 0 0 3px #ff365e2c}
