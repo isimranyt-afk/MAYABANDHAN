@@ -634,7 +634,7 @@ html:has(body #installGate:not(.hidden))>#liveUsersButton,html:has(body #launchS
 .friend-request-card{border:1px solid #f3b9da66;background:linear-gradient(145deg,#49304f,#30213d)}
 .friend-request-card>b{display:block;margin-bottom:7px;color:#ffe1f0}.friend-request-state{margin:7px 0 0;color:#a6f2c1;font-size:12px}
 .friend-request-actions{display:flex;gap:8px;margin-top:10px}.friend-request-actions button{min-width:76px;padding:7px 12px;border:0;border-radius:999px;background:#36b66d;color:#fff;font-weight:800}.friend-request-actions button+button{background:#ffffff20;color:#f4d9eb}
-.live-user-profile-modal{position:absolute;inset:0;z-index:12;display:grid;place-items:center;padding:18px;background:#080510d9;backdrop-filter:blur(5px)}.live-user-profile-modal.hidden{display:none!important}
+.live-user-profile-modal{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:18px;background:#080510d9;backdrop-filter:blur(5px)}.live-user-profile-modal.hidden{display:none!important}
 .live-user-profile-card{position:relative;width:min(100%,340px);padding:24px 20px 20px;border:1px solid #f3b9da66;border-radius:22px;background:linear-gradient(145deg,#342044,#21152f);color:#fff;text-align:center;box-shadow:0 18px 60px #0009}
 .live-user-profile-card h3{margin:8px 0 14px;color:#ffd0e8;font-size:20px}.live-user-profile-card .uid{padding:10px;border-radius:10px;background:#ffffff0c;color:#f5d5e8;font-size:12px;overflow-wrap:anywhere}
 .live-user-profile-card button{min-height:38px;margin:8px 4px 0;padding:8px 13px;border:1px solid #ffc0df70;border-radius:999px;background:linear-gradient(135deg,#e85d9c,#a94acb);color:#fff;font-weight:800}.live-user-profile-card button:disabled{opacity:.45}
