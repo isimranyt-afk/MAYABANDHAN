@@ -659,11 +659,12 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
 
     @router.post("/api/telegram/payment-webhook")
     async def telegram_payment_webhook(request: Request):
-        from .telegram_payments import webhook_secret, answer_callback, edit_review_message
+        from .telegram_payments import webhook_secret, answer_callback, edit_review_message, ensure_webhook
         expected = webhook_secret()
         supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
         if not expected or not hmac.compare_digest(expected, supplied):
             raise HTTPException(403, "Forbidden")
+        ensure_webhook()
         try:
             update = await request.json()
         except Exception:
