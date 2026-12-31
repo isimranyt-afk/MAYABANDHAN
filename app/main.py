@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 import httpx
-from fastapi import FastAPI, HTTPException, Header, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Header, Request, Response, WebSocket, WebSocketDisconnect, UploadFile, File, Form
 from fastapi.responses import FileResponse, RedirectResponse, JSONResponse
 from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
@@ -12,7 +12,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from app.database import connect as database_connect, init_postgres, postgres_enabled, create_backup_file
-from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router, subscription_cleanup_loop, grant_referral_rewards, public_subscription_state, pro_active_during_month
+from app.subscriptions import init_schema as init_subscription_schema, create_router as create_subscription_router, subscription_cleanup_loop, grant_referral_rewards, public_subscription_state, pro_active_during_month, PLANS
 
 BASE=Path(__file__).resolve().parent
 load_dotenv(BASE.parent/'.env')
@@ -4602,6 +4602,55 @@ async def maya_help_support_ask(request:Request):
     if not answer:
         return {'ok':False,'available':False}
     return {'ok':True,'available':True,'answer':answer[:3000],'provider':provider}
+
+
+@app.post('/api/help-support/payment-proof')
+async def maya_help_support_payment_proof(request:Request, screenshot:UploadFile=File(...), plan_id:str=Form(...)):
+    uid=_auth_session(request)
+    if not uid:
+        raise HTTPException(401,'লগইন করুন')
+    plan=next((p for p in PLANS if p['id']==str(plan_id)),None)
+    if not plan:
+        raise HTTPException(400,'Invalid subscription plan')
+    raw=await screenshot.read(8*1024*1024+1)
+    if not raw or len(raw)>8*1024*1024:
+        raise HTTPException(413,'ছবির সাইজ ৮ MB-এর মধ্যে রাখুন')
+    if raw.startswith(bytes([255,216,255])): mime='image/jpeg'
+    elif raw.startswith(bytes([137,80,78,71,13,10,26,10])): mime='image/png'
+    elif raw.startswith(b'RIFF') and raw[8:12]==b'WEBP': mime='image/webp'
+    elif raw.startswith((b'GIF87a',b'GIF89a')): mime='image/gif'
+    elif raw.startswith(b'BM'): mime='image/bmp'
+    else: raise HTTPException(400,'শুধু JPG, PNG, WEBP, GIF বা BMP পেমেন্টের ছবি দিন')
+    digest=hashlib.sha256(raw).hexdigest()
+    c=db()
+    try:
+        now=time.time()
+        duplicate=c.execute("SELECT id,user_id,status FROM subscription_uploads WHERE screenshot_hash=?",(digest,)).fetchone()
+        if duplicate:
+            if duplicate['user_id']==uid and duplicate['status']=='pending':
+                return {'ok':True,'status':'pending','message':'আপনার পেমেন্ট প্রমাণ ইতিমধ্যে রিভিউয়ের অপেক্ষায় আছে।'}
+            raise HTTPException(409,'এই পেমেন্টের ছবি আগে জমা হয়েছে')
+        upload_id=secrets.token_hex(16)
+        c.execute("""INSERT INTO subscription_uploads
+            (id,user_id,screenshot_hash,screenshot_data,content_type,created,delete_after,status,failure_reason,requested_plan_id)
+            VALUES(?,?,?,?,?,?,?,'pending','',?)""",
+            (upload_id,uid,digest,raw,mime,now,now+24*60*60,plan['id']))
+        user=c.execute("SELECT name FROM users WHERE id=?",(uid,)).fetchone()
+        c.execute("""INSERT INTO notifications(user_id,kind,title,body,created,read_at,unique_key)
+            VALUES(?,?,?,?,?,NULL,?) ON CONFLICT(user_id,unique_key) DO NOTHING""",
+            (uid,'payment_submitted','Payment proof submitted','আপনার পেমেন্ট প্রমাণ অ্যাডমিনের যাচাইয়ের জন্য পাঠানো হয়েছে।',now,'support-payment-submitted:'+upload_id))
+        c.commit()
+        from app.telegram_payments import send_payment_alert
+        sent=await asyncio.to_thread(send_payment_alert,upload_id,uid,(user['name'] if user else ''),plan['id'],plan['amount'],'Submitted from Help & Support; admin review required',raw,mime)
+        if not sent:
+            c.execute("UPDATE subscription_uploads SET failure_reason=? WHERE id=? AND status='pending'",('Telegram delivery failed; retry from Admin Panel',upload_id))
+            c.commit()
+            raise HTTPException(503,'পেমেন্ট প্রমাণ পাঠানো যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।')
+        c.execute("UPDATE subscription_uploads SET telegram_notified_at=? WHERE id=? AND status='pending'",(time.time(),upload_id))
+        c.commit()
+        return {'ok':True,'status':'pending','message':'আপনার পেমেন্ট প্রমাণ MAYABANDHAN অ্যাডমিন টিমের কাছে পাঠানো হয়েছে। যাচাই শেষ হলে নোটিফিকেশন পাবেন।'}
+    finally:
+        c.close()
 
 class Setup(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
