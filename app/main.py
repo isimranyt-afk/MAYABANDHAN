@@ -1544,12 +1544,12 @@ def _user_ai_setup_complete(user_id):
 
 
 def _user_ai_setup_required(user_id):
-    # No stored key means offline/database mode is still usable. A stored
-    # credential explicitly marked incomplete means it was rejected or lost.
+    # A personal API key is mandatory before any signed-in user can enter the app.
+    # Missing credentials and credentials marked incomplete both require setup.
     c=db()
     try:
         row=c.execute('SELECT setup_complete FROM user_ai_credentials WHERE user_id=?',(user_id,)).fetchone()
-        return bool(row is not None and not row['setup_complete'])
+        return not bool(row and row['setup_complete'])
     finally:
         c.close()
 
