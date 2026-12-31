@@ -1593,6 +1593,7 @@ async def _validate_gemini_key(api_key):
     quota_seen=False
     permission_seen=False
     model_unavailable_seen=False
+    auth_key_activation_pending=False
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(6.0,connect=2.0)) as client:
             async with asyncio.timeout(12):
@@ -1603,15 +1604,41 @@ async def _validate_gemini_key(api_key):
                         continue
                     if response.status_code==200:
                         return True,None
+                    # Google documents that a newly-created AQ authorization key can
+                    # take up to one minute to activate and may initially return 401.
+                    # Do not reject it immediately; retry once after the activation window.
+                    if api_key.startswith('AQ.') and response.status_code==401:
+                        auth_key_activation_pending=True
+                        continue
                     invalid_key_seen=invalid_key_seen or _gemini_key_is_invalid(response)
                     quota_seen=quota_seen or _gemini_quota_exhausted(response)
                     permission_seen=permission_seen or response.status_code==403
                     model_unavailable_seen=model_unavailable_seen or response.status_code==404
         if invalid_key_seen:
-            return False,'এই API Key Google গ্রহণ করেনি। AI Studio থেকে সম্পূর্ণ Key কপি করে আবার দিন।'
+            if api_key.startswith('AIza'):
+                return False,'Google এই পুরোনো Standard API Key গ্রহণ করেনি। Google AI Studio/Cloud Console-এ Key-টি শুধু Gemini API-তে সীমাবদ্ধ করুন; unrestricted Standard Key এখন Gemini API-তে গ্রহণ করা হয় না। অথবা AI Studio থেকে নতুন Key তৈরি করুন।'
+            return False,'Google এই API Key গ্রহণ করেনি। AI Studio থেকে সম্পূর্ণ Key আবার কপি করে দিন।'
         if quota_seen:
             # Google recognized the key; quota exhaustion must not block setup.
             return True,None
+        if auth_key_activation_pending:
+            await asyncio.sleep(60)
+            try:
+                async with httpx.AsyncClient(timeout=httpx.Timeout(8.0,connect=3.0)) as client:
+                    response=await client.post(
+                        f'https://generativelanguage.googleapis.com/v1beta/models/{models[0]}:generateContent',
+                        headers={'x-goog-api-key':api_key},json=payload
+                    )
+                if response.status_code==200 or _gemini_quota_exhausted(response):
+                    return True,None
+                if response.status_code==401 or _gemini_key_is_invalid(response):
+                    return False,'Google নতুন AQ Key-টি এক মিনিট অপেক্ষার পরও গ্রহণ করেনি। AI Studio-তে Key সক্রিয় আছে কি না পরীক্ষা করুন; প্রয়োজন হলে নতুন Key তৈরি করে আবার চেষ্টা করুন।'
+                if response.status_code==403:
+                    return False,'Google API Key চিনেছে, কিন্তু Gemini API ব্যবহারের অনুমতি নেই। AI Studio/Google Cloud-এ Gemini API access ও project verification পরীক্ষা করুন।'
+                if response.status_code==404:
+                    return False,'Google এই Project-এ Gemini মডেলটি চালু করেনি। AI Studio-তে Gemini API access পরীক্ষা করুন।'
+            except (httpx.TimeoutException,httpx.TransportError,asyncio.TimeoutError):
+                return False,'Google-এর সঙ্গে সংযোগ যাচাইয়ের সময় শেষ হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।'
         if permission_seen:
             return False,'Google API Key চিনেছে, কিন্তু Gemini API ব্যবহারের অনুমতি নেই। AI Studio-তে API access ও key restrictions পরীক্ষা করুন।'
         if model_unavailable_seen:
