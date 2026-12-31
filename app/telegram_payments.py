@@ -141,8 +141,11 @@ def send_payment_alert(upload_id, user_id, user_name, plan_id, amount, reason, s
         return False
     ensure_webhook()
     plan_labels = {
-        "monthly": "1 Month", "two_months": "2 Months", "three_months": "3 Months",
-        "six_months": "6 Months", "yearly": "1 Year",
+        "monthly": "Normal · 1 Month", "two_months": "Normal · 2 Months",
+        "three_months": "Normal · 3 Months", "six_months": "Normal · 6 Months",
+        "yearly": "Normal · 1 Year", "pro_monthly": "MAYA PRO · 1 Month",
+        "pro_two_months": "MAYA PRO · 2 Months", "pro_three_months": "MAYA PRO · 3 Months",
+        "pro_six_months": "MAYA PRO · 6 Months", "pro_yearly": "MAYA PRO · 1 Year",
     }
     caption = (
         "⚠️ MAYABANDHAN PAYMENT REVIEW\n"
