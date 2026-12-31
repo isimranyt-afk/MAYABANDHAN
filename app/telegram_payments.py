@@ -203,3 +203,12 @@ def send_rejection_reason_prompt(upload_id):
     if not result:
         return None
     return (result.get("result") or {}).get("message_id")
+
+
+def send_review_notice(text, reply_to_message_id=None):
+    if not _token() or not _chat_id():
+        return False
+    payload = {"chat_id": _chat_id(), "text": str(text)[:900], "disable_web_page_preview": True}
+    if reply_to_message_id:
+        payload["reply_to_message_id"] = int(reply_to_message_id)
+    return bool(_api("sendMessage", payload))
