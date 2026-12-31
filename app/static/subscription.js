@@ -186,19 +186,19 @@ async function loadPlans(){
  const columns=document.createElement("div");columns.className="maya-sub-columns";
  const benefitCopy={
  bn:{
-  free:["প্রতিদিন ৫টি Character Chat","প্রতিদিন ৩টি Game","প্রতিদিন ২টি Quiz উত্তর","প্রোফাইল, স্টোরি, স্ট্যাটাস ও কমিউনিটি দেখা যাবে","বন্ধু অনুরোধ পাঠানো যাবে","Live Chat-এ মেসেজ পাঠানো যাবে না","ভয়েস, ভিডিও ও অন্যান্য কল ব্যবহার করা যাবে না","দৈনিক সীমা ভারতীয় সময় রাত ১২টায় রিসেট হবে"],
+  free:["Character Chat-এর জন্য Subscription লাগবে","প্রতিদিন ৩টি Game","প্রতিদিন ২টি Quiz উত্তর","প্রোফাইল, স্টোরি, স্ট্যাটাস ও কমিউনিটি দেখা যাবে","বন্ধু অনুরোধ পাঠানো যাবে","Live Chat-এ মেসেজ পাঠানো যাবে না","ভয়েস, ভিডিও ও অন্যান্য কল ব্যবহার করা যাবে না","দৈনিক সীমা ভারতীয় সময় রাত ১২টায় রিসেট হবে"],
   normal:["প্রতিদিন ৫০টি Character Chat (সব চরিত্র মিলিয়ে)","প্রতিদিন ৩০টি Game (সব গেম মিলিয়ে)","প্রতিদিন ৩০টি Quiz উত্তর","Live Chat-এ মেসেজ আদান-প্রদান","ভয়েস, ভিডিও ও অন্যান্য কল","স্টোরি, স্ট্যাটাস, বন্ধু, প্রোফাইল ও কমিউনিটির সুবিধা","দৈনিক সীমা ভারতীয় সময় রাত ১২টায় রিসেট হবে"],
   pro:["সব Character Chat Unlimited","সব Game Unlimited","সব Quiz উত্তর Unlimited","Live Chat-এ মেসেজ আদান-প্রদান Unlimited","ভয়েস, ভিডিও ও অন্যান্য কল Unlimited","স্টোরি, স্ট্যাটাস, বন্ধু, প্রোফাইল ও কমিউনিটির সব সুবিধা","নামের পাশে নীল যাচাইকরণ চিহ্ন","প্রোফাইল ছবিতে VIP ব্যাজ (♛ VIP)","Pro সক্রিয় থাকা মাসে অর্জিত পয়েন্ট স্থায়ীভাবে সোনালি রঙে থাকবে"],
   freeTitle:"Free",normalTitle:"Normal",benefitsTitle:"এই প্ল্যানে যা যা পাবেন",season:"🏅 সিজন এলিট · র‍্যাঙ্ক #০৮",points:"✦ ১,২৫০ গোল্ডেন পয়েন্ট"
  },
  hi:{
-  free:["रोज़ ५ Character Chat","रोज़ ३ Game","रोज़ २ Quiz जवाब","प्रोफ़ाइल, स्टोरी, स्टेटस और कम्युनिटी देख सकते हैं","दोस्ती का अनुरोध भेज सकते हैं","Live Chat में संदेश नहीं भेज सकते","वॉइस, वीडियो और अन्य कॉल इस्तेमाल नहीं कर सकते","दैनिक सीमा भारतीय समय रात १२ बजे रीसेट होगी"],
+  free:["Character Chat के लिए Subscription ज़रूरी है","रोज़ ३ Game","रोज़ २ Quiz जवाब","प्रोफ़ाइल, स्टोरी, स्टेटस और कम्युनिटी देख सकते हैं","दोस्ती का अनुरोध भेज सकते हैं","Live Chat में संदेश नहीं भेज सकते","वॉइस, वीडियो और अन्य कॉल इस्तेमाल नहीं कर सकते","दैनिक सीमा भारतीय समय रात १२ बजे रीसेट होगी"],
   normal:["रोज़ ५० Character Chat (सभी किरदार मिलाकर)","रोज़ ३० Game (सभी गेम मिलाकर)","रोज़ ३० Quiz जवाब","Live Chat में संदेश भेजना और पाना","वॉइस, वीडियो और अन्य कॉल","स्टोरी, स्टेटस, दोस्त, प्रोफ़ाइल और कम्युनिटी सुविधाएँ","दैनिक सीमा भारतीय समय रात १२ बजे रीसेट होगी"],
   pro:["सभी Character Chat Unlimited","सभी Game Unlimited","सभी Quiz जवाब Unlimited","Live Chat में संदेश भेजना और पाना Unlimited","वॉइस, वीडियो और अन्य कॉल Unlimited","स्टोरी, स्टेटस, दोस्त, प्रोफ़ाइल और कम्युनिटी की सभी सुविधाएँ","नाम के साथ नीला सत्यापन चिह्न","प्रोफ़ाइल फोटो पर VIP बैज (♛ VIP)","Pro सक्रिय रहने वाले महीने में कमाए गए पॉइंट हमेशा सुनहरे रंग में रहेंगे"],
   freeTitle:"Free",normalTitle:"Normal",benefitsTitle:"इस प्लान में मिलने वाली सुविधाएँ",season:"🏅 सीज़न एलिट · रैंक #०८",points:"✦ १,२५० गोल्डन पॉइंट"
  },
  en:{
-  free:["5 Character Chat messages per day","3 Games per day","2 Quiz answers per day","Browse profiles, Stories, Status and Community","Send friend requests","Live Chat messaging is not available","Voice, video and other calls are not available","Daily limits reset at 12:00 AM India time"],
+  free:["Character Chat requires an active subscription","3 Games per day","2 Quiz answers per day","Browse profiles, Stories, Status and Community","Send friend requests","Live Chat messaging is not available","Voice, video and other calls are not available","Daily limits reset at 12:00 AM India time"],
   normal:["50 Character Chat messages per day (all characters combined)","30 Games per day (all games combined)","30 Quiz answers per day","Live Chat messaging","Voice, video and other calls","Stories, status, Friend, Profile and Community features","Daily limits reset at 12:00 AM India time"],
   pro:["Unlimited Character Chat","Unlimited Games","Unlimited Quiz answers","Unlimited Live Chat messaging","Unlimited voice, video and other calls","All Stories, Status, Friend, Profile and Community features","Blue verification tick beside your name","VIP badge on your profile photo (♛ VIP)","Points earned during active Pro months stay gold permanently"],
   freeTitle:"Free",normalTitle:"Normal",benefitsTitle:"What this plan includes",season:"🏅 Season Elite · Rank #08",points:"✦ 1,250 GOLDEN POINTS"
