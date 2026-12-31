@@ -478,11 +478,13 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
             _cleanup(c, None)
             # Payment verification is based only on MAYABANDHAN recipient name and exact selected-plan amount.
             used = c.execute("SELECT 1 FROM subscription_payments WHERE screenshot_hash=? LIMIT 1", (digest,)).fetchone()
-            pending = c.execute("SELECT id,status,user_id FROM subscription_uploads WHERE screenshot_hash=?", (digest,)).fetchone()
+            pending = c.execute("SELECT id,status,user_id,telegram_notified_at FROM subscription_uploads WHERE screenshot_hash=?", (digest,)).fetchone()
             if used:
                 raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
             if pending:
                 if pending["status"] == "pending" and pending["user_id"] == user_id:
+                    if pending["telegram_notified_at"]:
+                        raise HTTPException(409, "এই পেমেন্ট প্রমাণ অ্যাডমিন রিভিউয়ের অপেক্ষায় আছে। সিদ্ধান্ত না আসা পর্যন্ত অপেক্ষা করুন।")
                     upload_id = pending["id"]
                 else:
                     raise HTTPException(409, "এই Screenshot আগে ব্যবহার করা হয়েছে")
@@ -601,6 +603,8 @@ def create_router(db, require_user, require_admin, public_uid_map=None):
             upload = c.execute("SELECT * FROM subscription_uploads WHERE id=? AND user_id=?", (upload_id,user_id)).fetchone()
             if not upload: raise HTTPException(404, "আপলোড করা স্ক্রিনশট পাওয়া যায়নি")
             if upload["status"] != "pending": raise HTTPException(409, "এই স্ক্রিনশটের যাচাই ইতিমধ্যে সম্পন্ন হয়েছে")
+            if upload["telegram_notified_at"]:
+                raise HTTPException(409, "এই পেমেন্ট প্রমাণ অ্যাডমিন রিভিউয়ের অপেক্ষায় আছে। সিদ্ধান্ত না আসা পর্যন্ত অপেক্ষা করুন।")
             plan = next((p for p in PLANS if p["id"] == plan_id), None)
             if not plan: raise HTTPException(400, "নির্বাচিত Subscription Plan পাওয়া যায়নি")
             # Payment verification is based only on MAYABANDHAN recipient name and exact selected-plan amount.
