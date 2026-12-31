@@ -1568,9 +1568,11 @@ def _gemini_error_detail(response):
 
 
 def _gemini_key_is_invalid(response):
-    """Recognize explicit invalid-key responses without mistaking model/quota errors for bad keys."""
-    # A bare HTTP 401 can also be a transient/auth-routing response. Only
-    # explicit Google invalid-key diagnostics may send the user back to setup.
+    """Recognize credential authentication failures without mistaking model/quota errors for bad keys."""
+    # HTTP 401 means the saved credential was not accepted; quota and rate
+    # limits are handled separately as 429 and never trigger setup.
+    if response.status_code == 401:
+        return True
     detail=_gemini_error_detail(response)
     markers=('api_key_invalid','api key not valid','invalid api key','api key is invalid','api key expired','api key was reported as leaked')
     return any(marker in detail for marker in markers)
