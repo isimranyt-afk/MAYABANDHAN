@@ -4628,7 +4628,7 @@ async def maya_help_support_payment_proof(request:Request, screenshot:UploadFile
         duplicate=c.execute("SELECT id,user_id,status FROM subscription_uploads WHERE screenshot_hash=?",(digest,)).fetchone()
         if duplicate:
             if duplicate['user_id']==uid and duplicate['status']=='pending':
-                return {'ok':True,'status':'pending','message':'আপনার পেমেন্ট প্রমাণ ইতিমধ্যে রিভিউয়ের অপেক্ষায় আছে।'}
+                return {'ok':True,'status':'pending','upload_id':duplicate['id'],'message':'আপনার পেমেন্ট প্রমাণ ইতিমধ্যে রিভিউয়ের অপেক্ষায় আছে।'}
             raise HTTPException(409,'এই পেমেন্টের ছবি আগে জমা হয়েছে')
         upload_id=secrets.token_hex(16)
         c.execute("""INSERT INTO subscription_uploads
@@ -4648,7 +4648,21 @@ async def maya_help_support_payment_proof(request:Request, screenshot:UploadFile
             raise HTTPException(503,'পেমেন্ট প্রমাণ পাঠানো যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।')
         c.execute("UPDATE subscription_uploads SET telegram_notified_at=? WHERE id=? AND status='pending'",(time.time(),upload_id))
         c.commit()
-        return {'ok':True,'status':'pending','message':'আপনার পেমেন্ট প্রমাণ MAYABANDHAN অ্যাডমিন টিমের কাছে পাঠানো হয়েছে। যাচাই শেষ হলে নোটিফিকেশন পাবেন।'}
+        return {'ok':True,'status':'pending','upload_id':upload_id,'message':'আপনার পেমেন্ট প্রমাণ MAYABANDHAN অ্যাডমিন টিমের কাছে পাঠানো হয়েছে। যাচাই শেষ হলে নোটিফিকেশন পাবেন।'}
+    finally:
+        c.close()
+
+
+@app.get('/api/help-support/payment-status')
+def maya_help_support_payment_status(request:Request):
+    uid=_auth_session(request)
+    if not uid:
+        raise HTTPException(401,'লগইন করুন')
+    c=db()
+    try:
+        rows=c.execute("""SELECT id,status,failure_reason,requested_plan_id,created
+            FROM subscription_uploads WHERE user_id=? ORDER BY created DESC LIMIT 8""",(uid,)).fetchall()
+        return {'ok':True,'items':[dict(row) for row in rows]}
     finally:
         c.close()
 
