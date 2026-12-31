@@ -211,7 +211,7 @@ def test_chat_requires_personal_api_key_and_never_falls_back_without_one(monkeyp
     # Unlike legacy behavior tests, this regression deliberately restores the
     # production gate: a missing personal key must stop chat before any reply
     # provider or offline fallback is called.
-    monkeypatch.setattr(main, "_user_ai_setup_required", main._user_ai_setup_required.__wrapped__ if hasattr(main._user_ai_setup_required, "__wrapped__") else _production_ai_setup_required)
+    monkeypatch.setattr(main, "_user_ai_setup_required", _production_ai_setup_required)
     calls = []
     async def fake_provider(*args, **kwargs):
         calls.append("provider_called")
