@@ -65,7 +65,7 @@ def ensure_webhook():
     result = _api("setWebhook", {
         "url": base + "/api/telegram/payment-webhook",
         "secret_token": secret,
-        "allowed_updates": ["callback_query"],
+        "allowed_updates": ["callback_query", "message"],
         "drop_pending_updates": False,
     })
     return bool(result)
@@ -185,3 +185,21 @@ def edit_review_message(chat_id, message_id, caption, approved):
         "caption": caption[:1024],
         "reply_markup": json.dumps({"inline_keyboard": []}),
     })
+
+
+def send_rejection_reason_prompt(upload_id):
+    if not _token() or not _chat_id():
+        return None
+    result = _api("sendMessage", {
+        "chat_id": _chat_id(),
+        "text": (
+            "📝 MAYABANDHAN PAYMENT REJECTION REASON\\n"
+            f"Request: {upload_id}\\n"
+            "Reply directly to this message with the reason. The exact reason will be sent to the user."
+        ),
+        "reply_markup": json.dumps({"force_reply": True, "input_field_placeholder": "Write the rejection reason"}),
+        "disable_web_page_preview": True,
+    })
+    if not result:
+        return None
+    return (result.get("result") or {}).get("message_id")
