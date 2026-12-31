@@ -151,28 +151,28 @@ async function loadPlans(){
  .maya-vip-mini .maya-vip-crown{font-size:6px;line-height:5px}.maya-vip-mini small{font-size:3.2px;line-height:3px;letter-spacing:0}
  .maya-pro-example .maya-season{font-size:9px;color:#c9b7df;margin:5px 0}
  .maya-pro-example .maya-points{font-size:11px;font-weight:900;color:#f5cd62;white-space:nowrap}
- .maya-benefit-list{margin:8px 0 0;padding:0 0 0 13px;text-align:left;color:#e9dced;font-size:9px;line-height:1.5}
+ .maya-benefit-list{margin:8px 0 0;padding:0 0 0 14px;text-align:left;color:#f4eaf5;font-size:11px;line-height:1.55}
  .maya-benefit-list li{margin:2px 0}
  .maya-benefit-heading{margin:9px 0 3px;color:#ffe3a0;font-size:9px;font-weight:900;text-align:left}
- @media(max-width:380px){.maya-sub-columns{gap:7px}.maya-sub-column h3{font-size:13px}.maya-sub-plan{padding:8px 5px!important}.maya-pro-example{padding:8px 5px}.maya-pro-name{font-size:11px}.maya-benefit-list{font-size:8px;padding-left:11px}}
+ @media(max-width:380px){.maya-sub-columns{gap:7px}.maya-sub-column h3{font-size:13px}.maya-sub-plan{padding:8px 5px!important}.maya-pro-example{padding:8px 5px}.maya-pro-name{font-size:11px}.maya-benefit-list{font-size:10px;padding-left:12px}}
  `;host.appendChild(style);
  const normal=plans.filter(p=>p.tier!=="pro"),pro=plans.filter(p=>p.tier==="pro");
  const columns=document.createElement("div");columns.className="maya-sub-columns";
  const benefitCopy={
   bn:{
-   normal:["সব ধরনের চ্যাট ও চরিত্রের সঙ্গে কথোপকথন","লাইভ চ্যাটে মেসেজ আদান-প্রদান","ভয়েস, ভিডিও ও অন্যান্য কল","সব গেম, কুইজ ও ফেয়ার গেম","স্টোরি ও স্ট্যাটাস ব্যবহার","বন্ধু, প্রোফাইল ও কমিউনিটির সব সাধারণ সুবিধা"],
-   extra:["নামের পাশে নীল যাচাইকরণ চিহ্ন","প্রোফাইল ছবিতে VIP ব্যাজ (♛ VIP)","Pro সক্রিয় থাকা মাসে অর্জিত পয়েন্ট স্থায়ীভাবে সোনালি রঙে থাকবে"],
-   normalTitle:"নরমাল সাবস্ক্রিপশন",benefitsTitle:"যা যা পাবেন",extraTitle:"Pro-তে অতিরিক্ত সুবিধা",season:"🏅 সিজন এলিট · র‍্যাঙ্ক #০৮",points:"✦ ১,২৫০ গোল্ডেন পয়েন্ট"
+   normal:["প্রতিদিন ৫০টি Character Chat (সব চরিত্র মিলিয়ে)","প্রতিদিন ৩০টি Game (সব গেম মিলিয়ে)","প্রতিদিন ৩০টি Quiz উত্তর","Live Chat-এ মেসেজ আদান-প্রদান","ভয়েস, ভিডিও ও অন্যান্য কল","স্টোরি, স্ট্যাটাস, বন্ধু, প্রোফাইল ও কমিউনিটির সুবিধা","দৈনিক সীমা ভারতীয় সময় রাত ১২টায় রিসেট হবে"],
+   extra:["Character Chat, Game ও Quiz—সবকিছু Unlimited","নামের পাশে নীল যাচাইকরণ চিহ্ন","প্রোফাইল ছবিতে VIP ব্যাজ (♛ VIP)","Pro সক্রিয় থাকা মাসে অর্জিত পয়েন্ট স্থায়ীভাবে সোনালি রঙে থাকবে"],
+   normalTitle:"নরমাল সাবস্ক্রিপশন",benefitsTitle:"প্রতিদিনের সীমা ও সুবিধা",extraTitle:"Pro-তে অতিরিক্ত সুবিধা",season:"🏅 সিজন এলিট · র‍্যাঙ্ক #০৮",points:"✦ ১,২৫০ গোল্ডেন পয়েন্ট"
   },
   hi:{
-   normal:["सभी चैट और किरदारों के साथ बातचीत","लाइव चैट में संदेश भेजना और पाना","वॉइस, वीडियो और अन्य कॉल","सभी गेम, क्विज़ और फेयर गेम","स्टोरी और स्टेटस का उपयोग","दोस्त, प्रोफ़ाइल और कम्युनिटी की सभी सामान्य सुविधाएँ"],
-   extra:["नाम के साथ नीला सत्यापन चिह्न","प्रोफ़ाइल फोटो पर VIP बैज (♛ VIP)","Pro सक्रिय रहने वाले महीने में कमाए गए पॉइंट हमेशा सुनहरे रंग में रहेंगे"],
-   normalTitle:"नॉर्मल सब्सक्रिप्शन",benefitsTitle:"आपको क्या मिलेगा",extraTitle:"Pro के अतिरिक्त लाभ",season:"🏅 सीज़न एलीट · रैंक #०८",points:"✦ १,२५० गोल्डन पॉइंट"
+   normal:["रोज़ ५० Character Chat (सभी किरदार मिलाकर)","रोज़ ३० Game (सभी गेम मिलाकर)","रोज़ ३० Quiz जवाब","Live Chat में संदेश भेजना और पाना","वॉइस, वीडियो और अन्य कॉल","स्टोरी, स्टेटस, दोस्त, प्रोफ़ाइल और कम्युनिटी सुविधाएँ","दैनिक सीमा भारतीय समय रात १२ बजे रीसेट होगी"],
+   extra:["Character Chat, Game और Quiz—सब Unlimited","नाम के साथ नीला सत्यापन चिह्न","प्रोफ़ाइल फोटो पर VIP बैज (♛ VIP)","Pro सक्रिय रहने वाले महीने में कमाए गए पॉइंट हमेशा सुनहरे रंग में रहेंगे"],
+   normalTitle:"नॉर्मल सब्सक्रिप्शन",benefitsTitle:"रोज़ की सीमा और सुविधाएँ",extraTitle:"Pro के अतिरिक्त लाभ",season:"🏅 सीज़न एलिट · रैंक #०८",points:"✦ १,२५० गोल्डन पॉइंट"
   },
   en:{
-   normal:["All chats and Character Chat","Live Chat messaging","Voice, video and other calls","All games, quizzes and fair games","Stories and status","All standard Friend, Profile and Community features"],
-   extra:["Blue verification tick beside your name","VIP badge on your profile photo (♛ VIP)","Points earned during active Pro months stay gold permanently"],
-   normalTitle:"Normal Subscription",benefitsTitle:"Included benefits",extraTitle:"Extra with Pro",season:"🏅 Season Elite · Rank #08",points:"✦ 1,250 GOLDEN POINTS"
+   normal:["50 Character Chat messages per day (all characters combined)","30 Games per day (all games combined)","30 Quiz answers per day","Live Chat messaging","Voice, video and other calls","Stories, status, Friend, Profile and Community features","Daily limits reset at 12:00 AM India time"],
+   extra:["Unlimited Character Chat, Games and Quiz answers","Blue verification tick beside your name","VIP badge on your profile photo (♛ VIP)","Points earned during active Pro months stay gold permanently"],
+   normalTitle:"Normal Subscription",benefitsTitle:"Daily limits and included benefits",extraTitle:"Extra with Pro",season:"🏅 Season Elite · Rank #08",points:"✦ 1,250 GOLDEN POINTS"
   }
  }[LANG()];
  const makeBenefits=(items)=>{
