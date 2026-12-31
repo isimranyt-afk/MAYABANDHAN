@@ -8335,19 +8335,31 @@ def _quiz_profile_badges(c,user_id):
 
 def _quiz_subscription_tier(c,user_id,now=None):
     stamp=float(time.time() if now is None else now)
+    # Unit-test and legacy SQLite connections may not have initialized subscription tables.
+    if not postgres_enabled():
+        tables={str(r[0]) for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        if "subscriptions" not in tables:
+            return "free"
+        has_pro_periods="pro_subscription_periods" in tables
+        has_pro_backups="subscription_pro_backups" in tables
+    else:
+        has_pro_periods=True
+        has_pro_backups=True
     # A queued Normal plan can temporarily replace the current subscription row
     # while the user's Pro period is still active. The period ledger is authoritative.
-    pro=c.execute("""SELECT 1 FROM pro_subscription_periods
-        WHERE user_id=? AND starts_at<=? AND ends_at>?
-          AND (revoked_at IS NULL OR revoked_at>?) LIMIT 1""",
-        (str(user_id),stamp,stamp,stamp)).fetchone()
-    if pro:
-        return "pro"
+    if has_pro_periods:
+        pro=c.execute("""SELECT 1 FROM pro_subscription_periods
+            WHERE user_id=? AND starts_at<=? AND ends_at>?
+              AND (revoked_at IS NULL OR revoked_at>?) LIMIT 1""",
+            (str(user_id),stamp,stamp,stamp)).fetchone()
+        if pro:
+            return "pro"
     row=c.execute("SELECT plan_id,started_at,expires_at FROM subscriptions WHERE user_id=?",(str(user_id),)).fetchone()
     if not row or float(row["expires_at"] or 0)<=stamp:
         return "free"
     if float(row["started_at"] or 0)>stamp:
-        backup=c.execute("SELECT started_at,expires_at FROM subscription_pro_backups WHERE user_id=?",(str(user_id),)).fetchone()
+        backup=(c.execute("SELECT started_at,expires_at FROM subscription_pro_backups WHERE user_id=?",(str(user_id),)).fetchone()
+                if has_pro_backups else None)
         if backup and float(backup["started_at"] or 0)<=stamp and float(backup["expires_at"] or 0)>stamp:
             return "normal"
         return "free"

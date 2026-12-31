@@ -9,13 +9,13 @@ from app.main import app
 def client(monkeypatch):
     import app.main as main
     monkeypatch.setattr(main, "require_user", lambda request, user_id: user_id)
-    monkeypatch.setattr(main, "_quiz_user_has_active_subscription", lambda c, user_id, now=None: True)
+    monkeypatch.setattr(main, "_quiz_subscription_tier", lambda c, user_id, now=None: "pro")
     return TestClient(app)
 
 
 def test_maya_elite_free_games_share_one_three_play_daily_limit(client, monkeypatch):
     import app.main as main
-    monkeypatch.setattr(main, "_quiz_user_has_active_subscription", lambda c, user_id, now=None: False)
+    monkeypatch.setattr(main, "_quiz_subscription_tier", lambda c, user_id, now=None: "free")
     uid = "ci_game_daily_limit"
     setup = client.post("/api/setup", json={
         "user_id": uid, "name": "Daily Game Limit Test", "mode": "friend",
@@ -38,12 +38,12 @@ def test_maya_elite_free_games_share_one_three_play_daily_limit(client, monkeypa
         json={"match_id": "ci-daily-game-4", "game": "fairnewflower"},
     )
     assert fourth.status_code == 402
-    assert "৩টি ফ্রি গেম" in fourth.json()["detail"]
+    assert "3টি গেম খেলা শেষ" in fourth.json()["detail"]
 
 
-def test_maya_elite_subscribers_can_start_unlimited_games(client, monkeypatch):
+def test_maya_elite_pro_subscribers_can_start_unlimited_games(client, monkeypatch):
     import app.main as main
-    monkeypatch.setattr(main, "_quiz_user_has_active_subscription", lambda c, user_id, now=None: True)
+    monkeypatch.setattr(main, "_quiz_subscription_tier", lambda c, user_id, now=None: "pro")
     uid = "ci_game_unlimited_subscription"
     setup = client.post("/api/setup", json={
         "user_id": uid, "name": "Unlimited Game Test", "mode": "friend",
@@ -58,6 +58,33 @@ def test_maya_elite_subscribers_can_start_unlimited_games(client, monkeypatch):
         )
         assert response.status_code == 200
         assert response.json()["unlimited_games"] is True
+
+
+def test_maya_elite_normal_subscribers_have_thirty_daily_games(client, monkeypatch):
+    import app.main as main
+    monkeypatch.setattr(main, "_quiz_subscription_tier", lambda c, user_id, now=None: "normal")
+    uid = "ci_game_normal_subscription"
+    setup = client.post("/api/setup", json={
+        "user_id": uid, "name": "Normal Game Test", "mode": "friend",
+        "character_id": 0, "adult": False,
+    })
+    assert setup.status_code == 200
+
+    for index in range(1, 31):
+        response = client.post(
+            f"/api/quiz/{uid}/game/start",
+            json={"match_id": f"ci-normal-game-{index}", "game": "ludo"},
+        )
+        assert response.status_code == 200
+        assert response.json()["unlimited_games"] is False
+        assert response.json()["free_games_remaining"] == 30-index
+
+    blocked = client.post(
+        f"/api/quiz/{uid}/game/start",
+        json={"match_id": "ci-normal-game-31", "game": "chess"},
+    )
+    assert blocked.status_code == 402
+    assert "30টি গেম খেলা শেষ" in blocked.json()["detail"]
 
 
 def test_category_score_response_includes_normal_and_gold_buckets(client):
