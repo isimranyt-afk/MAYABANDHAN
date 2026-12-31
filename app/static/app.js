@@ -2238,24 +2238,54 @@ async function loadMayaSetupTutorialMedia(){
 }
 function mountMayaSetupTutorial(overlay,initialLanguage){
  const video=overlay.querySelector('#mayaSetupTutorialVideo'),audio=overlay.querySelector('#mayaSetupTutorialAudio'),notice=overlay.querySelector('#mayaSetupTutorialNotice'),buttons=[...overlay.querySelectorAll('[data-maya-tutorial-lang]')];if(!video||!audio)return;
- const tracks={};
- const setLanguage=async code=>{
-  buttons.forEach(b=>{const active=b.dataset.mayaTutorialLang===code;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
-  try{
-   const media=await loadMayaSetupTutorialMedia();if(!video.dataset.ready){video.src=media['mayabandhan-setup-tutorial-redacted.mp4'];video.load();video.dataset.ready='1'}
-   if(audio.src!==media[code+'-final.mp3']){audio.src=media[code+'-final.mp3'];audio.load()}
-   if(!tracks[code]){const t=document.createElement('track');t.kind='subtitles';t.srclang=code;t.label=code==='bn'?'বাংলা':code==='hi'?'हिन्दी':'English';t.src=media[code+'.vtt'];t.default=code==='bn';video.appendChild(t);tracks[code]=t}
-   Object.entries(tracks).forEach(([k,t])=>{try{t.track.mode=k===code?'showing':'disabled'}catch(e){}});
-   audio.currentTime=video.currentTime||0;audio.playbackRate=video.playbackRate||1;if(!video.paused)audio.play().catch(()=>{});
-   notice.textContent=code==='bn'?'ভিডিওর সঙ্গে নির্বাচিত ভাষার কণ্ঠ ও সাবটাইটেল চলবে।':code==='hi'?'वीडियो के साथ चुनी गई भाषा की आवाज़ और सबटाइटल चलेंगे।':'Selected voice narration and subtitles will play with the video.';
-  }catch(e){notice.textContent=code==='bn'?'টিউটোরিয়াল লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।':code==='hi'?'ट्यूटोरियल लोड नहीं हुआ। इंटरनेट कनेक्शन जाँचकर फिर कोशिश करें।':'Tutorial could not load. Check your internet connection and try again.'}
+ const tracks={};let switchVersion=0,activeLanguage='bn';
+ const waitForAudioReady=()=>new Promise((resolve,reject)=>{
+  if(audio.readyState>=2){resolve();return}
+  let settled=false;const finish=(err)=>{if(settled)return;settled=true;clearTimeout(timer);audio.removeEventListener('canplay',ready);audio.removeEventListener('error',failed);err?reject(err):resolve()};
+  const ready=()=>finish(),failed=()=>finish(Error('Tutorial narration could not be decoded.'));
+  const timer=setTimeout(()=>finish(Error('Tutorial narration is taking too long to load.')),10000);
+  audio.addEventListener('canplay',ready,{once:true});audio.addEventListener('error',failed,{once:true});
+  if(audio.readyState>=2)finish();
+ });
+ const syncAudio=()=>{
+  if(audio.readyState<1)return;
+  const target=Math.max(0,video.currentTime||0);
+  if(Number.isFinite(audio.duration))audio.currentTime=Math.min(target,Math.max(0,audio.duration-.05));else audio.currentTime=target;
+  audio.playbackRate=video.playbackRate||1;
  };
- video.addEventListener('play',()=>{audio.currentTime=video.currentTime||0;audio.playbackRate=video.playbackRate||1;audio.play().catch(()=>{})});video.addEventListener('pause',()=>audio.pause());
- video.addEventListener('seeking',()=>{if(Math.abs(audio.currentTime-video.currentTime)>0.35)audio.currentTime=video.currentTime});video.addEventListener('ratechange',()=>audio.playbackRate=video.playbackRate||1);
- video.addEventListener('timeupdate',()=>{if(!audio.paused&&Math.abs(audio.currentTime-video.currentTime)>0.65)audio.currentTime=video.currentTime});
- buttons.forEach(b=>b.addEventListener('click',()=>setLanguage(b.dataset.mayaTutorialLang)));setLanguage(initialLanguage||'bn');
+ const setLanguage=async code=>{
+  if(!['bn','hi','en'].includes(code))return;
+  const version=++switchVersion,wasPlaying=!video.paused&&!video.ended;
+  activeLanguage=code;audio.pause();
+  buttons.forEach(b=>{const active=b.dataset.mayaTutorialLang===code;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));b.style.background=active?'#eee6ff':'#fff';b.style.fontWeight=active?'800':'600'});
+  try{
+   const media=await loadMayaSetupTutorialMedia();if(version!==switchVersion)return;
+   if(!video.dataset.ready){video.src=media['mayabandhan-setup-tutorial-redacted.mp4'];video.load();video.dataset.ready='1'}
+   const nextAudio=media[code+'-final.mp3'];
+   if(audio.dataset.language!==code||!audio.src){audio.src=nextAudio;audio.dataset.language=code;audio.load()}
+   if(!tracks[code]){const t=document.createElement('track');t.kind='subtitles';t.srclang=code;t.label=code==='bn'?'বাংলা':code==='hi'?'हिन्दी':'English';t.src=media[code+'.vtt'];video.appendChild(t);tracks[code]=t}
+   Object.entries(tracks).forEach(([k,t])=>{try{t.track.mode=k===code?'showing':'disabled'}catch(e){}});
+   await waitForAudioReady();if(version!==switchVersion)return;
+   syncAudio();
+   if(wasPlaying&&!video.paused)audio.play().catch(()=>{});
+   notice.textContent=code==='bn'?'ভিডিওর সঙ্গে নির্বাচিত ভাষার কণ্ঠ ও সাবটাইটেল চলবে।':code==='hi'?'वीडियो के साथ चुनी गई भाषा की आवाज़ और सबटाइटल चलेंगे।':'Selected voice narration and subtitles will play with the video.';
+  }catch(e){
+   if(version!==switchVersion)return;
+   notice.textContent=code==='bn'?'টিউটোরিয়াল লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।':code==='hi'?'ट्यूटोरियल लोड नहीं हुआ। इंटरनेट कनेक्शन जाँचकर फिर कोशिश करें।':'Tutorial could not load. Check your internet connection and try again.';
+  }
+ };
+ video.addEventListener('play',async()=>{
+  const version=switchVersion;
+  try{await waitForAudioReady();if(version!==switchVersion||video.paused)return;syncAudio();await audio.play()}catch(e){}
+ });
+ video.addEventListener('pause',()=>audio.pause());
+ video.addEventListener('ended',()=>audio.pause());
+ video.addEventListener('seeking',()=>{if(audio.readyState>=1)syncAudio()});
+ video.addEventListener('ratechange',()=>{if(audio.readyState>=1)audio.playbackRate=video.playbackRate||1});
+ video.addEventListener('timeupdate',()=>{if(audio.readyState>=2&&!audio.paused&&Math.abs(audio.currentTime-video.currentTime)>0.65)syncAudio()});
+ buttons.forEach(b=>b.addEventListener('click',e=>{e.preventDefault();setLanguage(b.dataset.mayaTutorialLang)}));
+ setLanguage(initialLanguage||'bn');
 }
-
 async function ensureMayaAISetup(){
  const status=await api('/api/ai-setup/status');
  if(!status.required)return true;
