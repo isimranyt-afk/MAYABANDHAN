@@ -229,16 +229,16 @@
    const n=normalize(value);
    if(!n)return false;
    const direct=[
-    /\\b(payment|pay|paid|upi|phonepe|gpay|google pay|transaction|txn|utr|refund|recharge|money transfer|bank transfer|payment proof|receipt|invoice)\\b/,
-    /(পেমেন্ট|টাকা|পয়সা|পয়সা|লেনদেন|ট্রানজেকশন|ট্রান্সফার|ইউপিআই|ফোনপে|গুগল পে|জিপে|কিউআর|ব্যাংক|রিফান্ড|রিচার্জ|সাবস্ক্রিপশন|সদস্যতা|প্ল্যানের টাকা|টাকা জমা|টাকা পাঠ|টাকা কাটা|টাকা দিয়|টাকা দিয়|পেমেন্টের প্রমাণ|রসিদ|ইউটিআর)/,
-    /(पेमेंट|भुगतान|पैसे|पैसा|लेनदेन|ट्रांजैक्शन|ट्रांसफर|यूपीआई|फोनपे|गूगल पे|जीपे|क्यूआर|बैंक|रिफंड|रिचार्ज|सब्सक्रिप्शन|सदस्यता|प्लान का पैसा|पैसे जमा|पैसे भेज|पैसे कट|भुगतान प्रमाण|रसीद|यूटीआर)/,
+    /\\b(payment|pay|paid|upi|phonepe|gpay|google pay|transaction|txn|utr|refund|recharge|money transfer|bank transfer|payment proof|receipt|invoice|qr|scan)\\b/,
+    /(পেমেন্ট|টাকা|পয়সা|পয়সা|লেনদেন|ট্রানজেকশন|ট্রান্সফার|ইউপিআই|ফোনপে|গুগল পে|জিপে|কিউআর|ব্যাংক|রিফান্ড|রিচার্জ|সাবস্ক্রিপশন|সদস্যতা|প্ল্যানের টাকা|টাকা জমা|টাকা পাঠ|পাঠা|দিলাম|কাটা|কেট|দিয়|টাকা দিয়|পেমেন্টের প্রমাণ|রসিদ|ইউটিআর)/,
+    /(पेमेंट|भुगतान|पैसे|पैसा|लेनदेन|ट्रांजैक्शन|ट्रांसफर|यूपीआई|फोनपे|गूगल पे|जीपे|क्यूआर|बैंक|रिफंड|रिचार्ज|सब्सक्रिप्शन|सदस्यता|प्लान का पैसा|पैसे जमा|पैसे भेज|पैसे कट|भेज दिया|भुगतान प्रमाण|रसीद|यूटीआर)/,
     /\\b(taka|tk|poysha|poisa|paisa|paise|payment|pay|paid|upi|phonepe|gpay|googlepay|txn|transaction|transfer|send money|money|subscription|subcription|plan|recharge|refund|utr|receipt|screenshot|proof)\\b/
    ];
    const action=[
-    /\\b(done|success|successful|succeeded|failed|failure|pending|processing|sent|send|transferred|transfered|deducted|debited|credited|charged|received|not received|missing|stuck|completed|complete|reflected|not reflected|activated|active|not active|not activated|didnt|did not|cannot|cant|issue|problem|error|wrong|twice|again)\\b/,
-    /(হয়েছে|হয়েছে|করেছি|করেছিলাম|দিয়েছি|দিয়েছি|পাঠিয়েছি|পাঠিয়েছি|জমা দিয়েছি|জমা দিয়েছি|কেটেছে|কেটে গেছে|কাটা গেছে|ডেবিট|ক্রেডিট|আটকে|আটকেছে|পেন্ডিং|সফল|ব্যর্থ|ফেল|হচ্ছে না|আসেনি|পাইনি|দেখাচ্ছে না|চালু হয়নি|চালু হয়নি|অ্যাক্টিভ হয়নি|অ্যাক্টিভ হয়নি|ফেরত|ফেরত চাই|সমস্যা|ভুল|দুবার|দুইবার)/,
-    /(कर दिया|कर दी|किया|किए|भेजा|भेज दिए|जमा किया|कट गए|कट गया|कटे|डेबिट|क्रेडिट|अटक|पेंडिंग|सफल|फेल|विफल|नहीं आया|नहीं मिला|नहीं दिखा|चालू नहीं|एक्टिव नहीं|रिफ्लेक्ट नहीं|वापस|समस्या|गलत|दो बार)/,
-    /\\b(hoise|hoyeche|hoyechhe|korechi|korlam|diyechi|pathaisi|pathiyechi|joma|keteche|ketese|kete geche|katse|katse|debit|credit|atke|pending|success|successful|fail|failed|hoyni|hoy nai|asche na|aseni|paini|dekhacche na|active hoyni|chalu hoyni|ferot|somossa|problem|issue|vul|duibar|dui bar)\\b/
+    /\\b(done|success|successful|succeeded|failed|failure|pending|processing|sent|send|transferred|transfered|deducted|debited|credited|charged|received|not received|missing|stuck|completed|complete|reflected|not reflected|activated|active|not active|not activated|not showing|not updated|didnt get|did not get|didnt receive|did not receive|cant see|cannot see|scan|scanned|sent money|send money|i paid|i have paid|issue|problem|error|wrong|twice|again)\\b/,
+    /(হয়েছে|হয়েছে|করেছি|করেছিলাম|দিয়েছি|দিয়েছি|পাঠিয়েছি|পাঠিয়েছি|পাঠিয়ে|পাঠিয়ে|পাঠালাম|দিলাম|জমা দিয়েছি|জমা দিয়েছি|কেটেছে|কেটে গেছে|কাটা গেছে|ডেবিট|ক্রেডিট|আটকে|আটকেছে|পেন্ডিং|সফল|ব্যর্থ|ফেল|হচ্ছে না|আসেনি|পাইনি|দেখাচ্ছে না|চালু হয়নি|চালু হয়নি|অ্যাক্টিভ হয়নি|অ্যাক্টিভ হয়নি|ফেরত|ফেরত চাই|সমস্যা|ভুল|দুবার|দুইবার)/,
+    /(कर दिया|कर दी|किया|किए|भेजा|भेज दिए|जमा किया|कट गए|कट गया|कटे|डेबिट|क्रेडिट|अटक|पेंडिंग|सफल|फेल|विफल|नहीं आया|नहीं मिला|नहीं दिखा|दिख नहीं रहा|अपडेट नहीं|पैसे भेजे|चालू नहीं|एक्टिव नहीं|रिफ्लेक्ट नहीं|वापस|समस्या|गलत|दो बार)/,
+    /\\b(hoise|hoyeche|hoyechhe|ho gaya|ho gya|bhej diya|bheja|kat gaya|kat gaye|korechi|korlam|diyechi|pathaisi|pathiyechi|joma|keteche|ketese|kete geche|katse|katse|debit|credit|atke|pending|success|successful|fail|failed|hoyni|hoy nai|asche na|aseni|paini|dekhacche na|active hoyni|chalu hoyni|ferot|somossa|problem|issue|vul|duibar|dui bar)\\b/
    ];
    const paymentContext=direct.some(p=>p.test(n));
    const actionContext=action.some(p=>p.test(n));
