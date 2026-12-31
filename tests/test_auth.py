@@ -297,3 +297,34 @@ def test_ai_setup_boolean_reset_sql_is_postgres_compatible():
     )
     assert rewritten == 'UPDATE app_user_ai_credentials SET setup_complete=FALSE WHERE user_id=%s'
     assert params == ('test-user',)
+
+
+def test_new_aq_key_retries_after_google_activation_window(monkeypatch):
+    attempted=[]
+    slept=[]
+
+    class FakeResponse:
+        def __init__(self,status_code):
+            self.status_code=status_code
+        def json(self):
+            return {'error':{'status':'UNAUTHENTICATED','message':'Request had invalid authentication credentials.'}}
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self,*args):
+            return False
+        async def post(self,url,**kwargs):
+            attempted.append(url.rsplit('/models/',1)[1].split(':',1)[0])
+            return FakeResponse(401 if len(attempted)<=3 else 200)
+
+    async def fake_sleep(seconds):
+        slept.append(seconds)
+
+    monkeypatch.setattr(main.httpx,'AsyncClient',lambda **kwargs:FakeClient())
+    monkeypatch.setattr(main.asyncio,'sleep',fake_sleep)
+    valid,error=asyncio.run(main._validate_gemini_key('AQ.'+'x'*40))
+    assert valid is True
+    assert error is None
+    assert slept==[60]
+    assert attempted==['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.8-flash']
