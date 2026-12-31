@@ -6810,7 +6810,7 @@ def _record_chat_user_message(c,x):
         }
         raise HTTPException(402,messages.get(x.language,messages["bn"]))
     c.execute('INSERT INTO messages(user_id,character_id,role,content,created,session_id) VALUES(?,?,?,?,?,?)',
-              (x.user_id,x.character_id,x.text.strip(),now,x.session_id.strip() or 'legacy'))
+              (x.user_id,x.character_id,'user',x.text.strip(),now,x.session_id.strip() or 'legacy'))
     c.commit()
     return {"tier":tier,"used":used+1,"limit":limit}
 
