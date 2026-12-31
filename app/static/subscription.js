@@ -59,7 +59,7 @@ function ensureModal(){
  const box=document.createElement("div");box.id="mayaSubscriptionModal";box.className="maya-sub-modal hidden";box.innerHTML=`
  <section class="maya-sub-panel" role="dialog" aria-modal="true" aria-labelledby="mayaSubTitle">
   <button class="maya-sub-close" id="mayaSubClose" aria-label="Close">×</button>
-  <header><small>MAYABANDHAN</small><h2 id="mayaSubTitle">${T("choose")}</h2></header>
+  <header><small>MAYABANDHAN</small><h2 id="mayaSubTitle">${T("choose")}</h2><div class="maya-sub-language" id="mayaSubLanguage" role="group" aria-label="Choose language"><button type="button" data-lang="bn">বাংলা</button><button type="button" data-lang="hi">हिन्दी</button><button type="button" data-lang="en">English</button></div></header>
   <div id="mayaSubPlans" class="maya-sub-plans"><p>${T("wait")}</p></div>
   <section id="mayaSubPayment" class="maya-sub-payment hidden">
    <h3 id="mayaSubSelected"></h3>
@@ -81,6 +81,17 @@ function ensureModal(){
   </section>
  </section>`;
  document.documentElement.appendChild(box);
+ $("#mayaSubLanguage").querySelectorAll("button[data-lang]").forEach(button=>{
+  button.addEventListener("click",()=>{
+   const next=button.dataset.lang;if(!I18N[next]||next===LANG())return;
+   localStorage.setItem("maya_language",next);
+   $("#mayaSubLanguage").querySelectorAll("button[data-lang]").forEach(b=>{const active=b.dataset.lang===next;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});
+   applyPaymentLanguage();
+   if(!$("#mayaSubPlans").classList.contains("hidden"))loadPlans().catch(e=>{$("#mayaSubPlans").textContent=localError(e.message)||T("wait");});
+   else {const selected=plans.find(p=>p.id===selectedPlanId);if(selected)$("#mayaSubSelected").textContent=planName(selected);}
+  });
+ });
+ $("#mayaSubLanguage").querySelectorAll("button[data-lang]").forEach(b=>{const active=b.dataset.lang===LANG();b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});
  
  const brandedQrCache=[];
  let mayaLogoPromise=null;
@@ -137,7 +148,11 @@ async function loadPlans(){
  const d=await r.json();plans=d.plans||[];
  const host=$("#mayaSubPlans");host.replaceChildren();
  const style=document.createElement("style");style.textContent=`
- .maya-sub-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}
+ .maya-sub-columns{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+ .maya-sub-paid-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+ .maya-sub-language{display:flex;justify-content:center;gap:7px;margin:12px auto 2px}
+ .maya-sub-language button{min-width:72px;padding:8px 12px;border:1px solid #d9b4d966;border-radius:999px;background:#ffffff0c;color:#f3e8f5;font:700 12px inherit;cursor:pointer}
+ .maya-sub-language button.active{border-color:#f0c3df;background:linear-gradient(120deg,#f4c4e1,#dba9df);color:#321b37;box-shadow:0 3px 12px #e9a9d544}
  .maya-sub-column{min-width:0;padding:9px;border:1px solid #ffffff24;border-radius:16px;background:linear-gradient(160deg,#30243b,#1e1828)}
  .maya-sub-column h3{margin:4px 0 10px;text-align:center;font-size:16px}
  .maya-sub-normal{border-color:#a99bc755;background:linear-gradient(160deg,#393047,#211b2b)}
@@ -165,7 +180,7 @@ async function loadPlans(){
  .maya-vip-mini .maya-vip-crown{font-size:6px;line-height:5px}.maya-vip-mini small{font-size:3.2px;line-height:3px;letter-spacing:0}
  .maya-pro-example .maya-season{font-size:9px;color:#c9b7df;margin:5px 0}
  .maya-pro-example .maya-points{font-size:11px;font-weight:900;color:#f5cd62;white-space:nowrap}
- @media(max-width:520px){.maya-sub-columns{grid-template-columns:1fr;gap:9px}.maya-sub-column{padding:11px}.maya-sub-column h3{font-size:15px}.maya-sub-plan{padding:10px}.maya-benefit-list{font-size:11px}}
+ @media(max-width:520px){.maya-sub-columns{grid-template-columns:1fr;gap:9px}.maya-sub-paid-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.maya-sub-column{padding:7px}.maya-sub-column h3{font-size:14px}.maya-sub-plan{padding:8px 7px;gap:4px}.maya-sub-plan strong{font-size:19px}.maya-benefit-list{font-size:9px;line-height:1.45;padding-left:12px}.maya-benefit-heading{font-size:9px}.maya-sub-language{gap:5px}.maya-sub-language button{min-width:0;padding:8px 11px;font-size:11px}}
  `;host.appendChild(style);
  const normal=plans.filter(p=>p.tier!=="pro"),pro=plans.filter(p=>p.tier==="pro");
  const columns=document.createElement("div");columns.className="maya-sub-columns";
@@ -224,7 +239,7 @@ async function loadPlans(){
   const freeTitle=document.createElement("h3");freeTitle.textContent=benefitCopy.freeTitle;freeCol.appendChild(freeTitle);
   const freeCard=document.createElement("div");freeCard.className="maya-sub-free-card";
   const freeLabel=document.createElement("strong");freeLabel.textContent=benefitCopy.benefitsTitle;freeCard.append(freeLabel,makeBenefits(benefitCopy.free));freeCol.appendChild(freeCard);
-  columns.append(freeCol,makeColumn(benefitCopy.normalTitle,normal,false),makeColumn("MAYA PRO",pro,true));host.appendChild(columns);
+  const paidColumns=document.createElement("div");paidColumns.className="maya-sub-paid-columns";paidColumns.append(makeColumn(benefitCopy.normalTitle,normal,false),makeColumn("MAYA PRO",pro,true));columns.append(freeCol,paidColumns);host.appendChild(columns);
 }
 async function selectPlan(p){
  selectedPlanId=p.id;
