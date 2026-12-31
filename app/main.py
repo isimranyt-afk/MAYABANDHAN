@@ -4966,7 +4966,44 @@ async def chat(x:Chat,request:Request):
         ).fetchone()
         used_today=int(used_row["n"] or 0)
         if used_today>=daily_limit:
+            # A reached daily allowance must never trigger the personal API-key setup.
+            # Serve only an existing saved/admin Q&A answer; do not fall through to
+            # Gemini, romantic dialogue, or any generated conversational fallback.
+            exhausted_reply=None
+            exhausted_provider=None
+            if x.language in ('bn','hi','en'):
+                shared_match=_find_custom_category_qa_match(
+                    x.text, x.language,
+                    preferred_category=((x.character_id-20)//20 if 20<=x.character_id<260 else None)
+                )
+                if shared_match and _reply_matches_language(shared_match[1],x.language):
+                    exhausted_reply=shared_match[1]
+                    exhausted_provider='Admin Q&A'
+            if not exhausted_reply:
+                shared_row=allowance_db.execute(
+                    'SELECT answer FROM shared_qa WHERE language=? AND character_id=? AND question_key=?',
+                    (x.language,x.character_id,norm(x.text))
+                ).fetchone()
+                if shared_row and _reply_matches_language(shared_row['answer'],x.language):
+                    exhausted_reply=shared_row['answer']
+                    exhausted_provider='Saved Q&A'
+            if not exhausted_reply and x.language in ('bn','hi','en'):
+                exhausted_reply=multilingual_qa_answer(x.text,x.language,allowance_db)
+                if exhausted_reply and _reply_matches_language(exhausted_reply,x.language):
+                    exhausted_provider='Saved Q&A'
+                else:
+                    exhausted_reply=None
+            if not exhausted_reply:
+                exhausted_reply=qa_answer(x.text,allowance_db)
+                if exhausted_reply and _reply_matches_language(exhausted_reply,x.language):
+                    exhausted_provider='Saved Q&A'
+                else:
+                    exhausted_reply=None
             allowance_db.close()
+            if exhausted_reply:
+                return {'reply':exhausted_reply,'provider':exhausted_provider or 'Saved Q&A',
+                        'image_character':None,'image_index':None,'category_suggestion':None,
+                        'setup_required':False,'limit_reached':True}
             raise HTTPException(402,{"code":"chat_allowance_exhausted","used":used_today,"limit":daily_limit,"tier":tier,"reset_at":day_end})
     allowance_db.close()
     _ACTIVE_AI_USER.set(x.user_id)
