@@ -1543,6 +1543,17 @@ def _user_ai_setup_complete(user_id):
         c.close()
 
 
+def _user_ai_setup_required(user_id):
+    # No stored key means offline/database mode is still usable. A stored
+    # credential explicitly marked incomplete means it was rejected or lost.
+    c=db()
+    try:
+        row=c.execute('SELECT setup_complete FROM user_ai_credentials WHERE user_id=?',(user_id,)).fetchone()
+        return bool(row is not None and not row['setup_complete'])
+    finally:
+        c.close()
+
+
 def _user_ai_fernet():
     from cryptography.fernet import Fernet
     material=hashlib.sha256(_auth_secret()+b':MAYABANDHAN:USER_AI_KEY:v1').digest()
@@ -4989,8 +5000,8 @@ async def chat(x:Chat,request:Request):
     allowance_db.close()
     # Check the daily allowance before requiring setup: an exhausted user must
     # see the plan-limit flow, never be sent back to connection setup.
-    if not _user_ai_setup_complete(x.user_id):
-        return JSONResponse({'detail':'প্রথমে সংযোগ সেটআপ সম্পূর্ণ করুন।','setup_required':True},status_code=423)
+    if _user_ai_setup_required(x.user_id):
+        return JSONResponse({'detail':'সংযোগে সমস্যা হয়েছে। আবার সেটআপ সম্পূর্ণ করুন।','setup_required':True},status_code=423)
     _ACTIVE_AI_USER.set(x.user_id)
     supported_languages=('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as')
     if x.language not in supported_languages:
