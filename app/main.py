@@ -4642,19 +4642,17 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
         payload['systemInstruction']={'parts':[{'text':str(system_text)[:14000]}]}
     models=GEMINI_MODELS
     quota_exhausted=False
-    provider_connection_failed=False
-    provider_configuration_failed=False
     try:
-        # Keep the chat responsive when Google's first model is slow or unavailable.
-        # A short per-request timeout plus one overall deadline prevents three
-        # sequential model attempts from making a single message wait nearly a minute.
+        # Provider availability is not proof that a saved key is invalid.
+        # Only an explicit invalid/revoked-key response may revoke setup.
+        # Timeouts, network failures, model errors, permission/configuration
+        # errors, and quota exhaustion must silently fall back to local answers.
         async with httpx.AsyncClient(timeout=httpx.Timeout(4.5, connect=2.0)) as client:
             async with asyncio.timeout(9):
                 for model in models:
                     try:
                         response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
                     except (httpx.TimeoutException, httpx.TransportError):
-                        provider_connection_failed=True
                         continue
                     if _gemini_key_is_invalid(response):
                         c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=FALSE WHERE user_id=?',(uid,)); c.commit(); c.close()
@@ -4665,23 +4663,17 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
                         quota_exhausted=True
                         continue
                     if response.status_code!=200:
-                        if response.status_code in (401,403):
-                            provider_configuration_failed=True
+                        # 403 can mean API restrictions/project permissions; 404 can
+                        # mean a model is unavailable. Neither proves the key is invalid.
                         continue
                     data=response.json()
                     parts=data.get('candidates',[{}])[0].get('content',{}).get('parts',[])
                     answer=''.join(str(part.get('text','')) for part in parts).strip()
                     if answer:
                         return answer,'Gemini'
-        # Only actual key/permission failures or a complete transport outage revoke
-        # setup. A quota-only failure must never reopen the setup popup.
-        if provider_configuration_failed or (provider_connection_failed and not quota_exhausted):
-            c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=FALSE WHERE user_id=?',(uid,)); c.commit(); c.close()
         return None,None
     except (asyncio.TimeoutError, httpx.TimeoutException, httpx.TransportError):
-        # A request-wide connection failure is different from quota exhaustion.
-        if not quota_exhausted:
-            c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=FALSE WHERE user_id=?',(uid,)); c.commit(); c.close()
+        # Temporary provider/network outages must never force users through setup.
         return None,None
 
 
