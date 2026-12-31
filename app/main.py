@@ -4561,6 +4561,47 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
     except (asyncio.TimeoutError, httpx.TimeoutException, httpx.TransportError):
         return None,None
 
+
+@app.post('/api/help-support/ask')
+async def maya_help_support_ask(request:Request):
+    # Reuse the signed-in user's existing BYOK Gemini credential; never accept a client API key.
+    uid=_auth_session(request)
+    if not uid:
+        raise HTTPException(401,'লগইন করুন')
+    try:
+        payload=await request.json()
+    except Exception:
+        raise HTTPException(400,'Invalid request')
+    question=str(payload.get('question') or '').strip()[:1200]
+    language=str(payload.get('language') or 'bn').strip().lower()
+    if not question or language not in ('bn','hi','en'):
+        raise HTTPException(400,'Invalid question or language')
+    _ACTIVE_AI_USER.set(uid)
+    support_rules=(
+        "You are the MAYABANDHAN Help & Support Team, speaking on behalf of the official team. "
+        "Answer only questions about the MAYABANDHAN app and its actual features, account, access, chat, "
+        "friends, Live, stories, quiz, subscription and payment. Never claim to be a human individual. "
+        "Do not invent features, prices, policies, payment status, account data, or actions. If the supplied "
+        "facts do not establish an answer, clearly say that the support team needs to check it and do not guess. "
+        "Never request OTP, password, UPI PIN, card PIN or secret credentials. Do not say a payment is approved "
+        "or a subscription is activated unless the server has confirmed it. Reply in the user's selected language: "
+        + {"bn":"Bengali (বাংলা)", "hi":"Hindi (हिन्दी)", "en":"English"}[language] + ". "
+        "Known subscription prices and durations: Normal monthly ₹99 for 30 days; Normal 2 months ₹179 for 60 days; "
+        "Normal 3 months ₹249 for 90 days; Normal 6 months ₹399 for 180 days; Normal yearly ₹499 for 365 days. "
+        "MAYA PRO: ₹198/30 days, ₹358/60 days, ₹498/90 days, ₹798/180 days, ₹998/365 days. "
+        "A payment screenshot submitted for manual review is not approval; only an authorized admin approval activates it. "
+        "If asked who you are, say you are speaking on behalf of the MAYABANDHAN Help & Support Team."
+    )
+    answer,provider=await ask_provider(
+        [{'role':'user','content':question}],
+        support_rules,
+        language=language,
+        max_tokens=500
+    )
+    if not answer:
+        return {'ok':False,'available':False}
+    return {'ok':True,'available':True,'answer':answer[:3000],'provider':provider}
+
 class Setup(BaseModel):
     user_id:str=Field(min_length=1,max_length=80)
     name:str=Field(default='বন্ধু',max_length=60)
