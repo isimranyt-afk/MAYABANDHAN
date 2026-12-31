@@ -4576,6 +4576,17 @@ async def maya_help_support_ask(request:Request):
     language=str(payload.get('language') or 'bn').strip().lower()
     if not question or language not in ('bn','hi','en'):
         raise HTTPException(400,'Invalid question or language')
+    history=payload.get('messages') if isinstance(payload.get('messages'),list) else []
+    messages=[]
+    for item in history[-10:]:
+        if not isinstance(item,dict) or item.get('role') not in ('user','assistant'):
+            continue
+        value=str(item.get('content') or '').strip()[:1200]
+        if value:
+            messages.append({'role':item['role'],'content':value})
+    if not messages or messages[-1].get('role')!='user' or messages[-1].get('content')!=question:
+        messages.append({'role':'user','content':question})
+
     _ACTIVE_AI_USER.set(uid)
     support_rules=(
         "You are the MAYABANDHAN Help & Support Team, speaking on behalf of the official team. "
@@ -4595,7 +4606,7 @@ async def maya_help_support_ask(request:Request):
         "If asked who you are, say you are speaking on behalf of the MAYABANDHAN Help & Support Team."
     )
     answer,provider=await ask_provider(
-        [{'role':'user','content':question}],
+        messages,
         support_rules,
         language=language,
         translation_only=True,
