@@ -5508,7 +5508,6 @@ def toggle_live_favorite(x:FavoriteUserToggle,request:Request):
 def get_live_profile(user_id:str,request:Request):
     me=_auth_session(request)
     if not me: raise HTTPException(401,'লগইন করুন')
-    raise HTTPException(410,'Live Users has been retired')
     if user_id==me: raise HTTPException(400,'নিজের প্রোফাইল আলাদা করে খুলতে হবে')
     c=db()
     if user_id==OFFICIAL_LIVE_ID:
