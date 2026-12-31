@@ -33,7 +33,7 @@ async def require_ai_setup_before_app_access(request: Request, call_next):
     allowed=(
         path.startswith('/static/') or path in ('/','/sw.js','/api/auth/session','/api/auth/login',
         '/api/auth/register/request-otp','/api/auth/register/verify-otp','/api/auth/logout',
-        '/api/ai-setup/status','/api/ai-setup/complete')
+        '/api/ai-setup/status','/api/ai-setup/complete','/api/chat')
         or path.startswith('/api/admin/')
     )
     if path.startswith('/api/') and not allowed and os.getenv('MAYA_TEST_MODE') != '1':
@@ -5000,11 +5000,15 @@ async def chat(x:Chat,request:Request):
                 else:
                     exhausted_reply=None
             allowance_db.close()
-            if exhausted_reply:
-                return {'reply':exhausted_reply,'provider':exhausted_provider or 'Saved Q&A',
-                        'image_character':None,'image_index':None,'category_suggestion':None,
-                        'setup_required':False,'limit_reached':True}
-            raise HTTPException(402,{"code":"chat_allowance_exhausted","used":used_today,"limit":daily_limit,"tier":tier,"reset_at":day_end})
+            if not exhausted_reply:
+                # No matching saved/admin Q&A: keep the existing romantic character
+                # conversation available offline. The daily allowance remains fixed;
+                # this fallback does not call Gemini or consume another AI allowance.
+                exhausted_reply=romantic_unknown_reply(x.language, [], x.character_id)
+                exhausted_provider='Romantic fallback'
+            return {'reply':exhausted_reply,'provider':exhausted_provider or 'Saved Q&A',
+                    'image_character':None,'image_index':None,'category_suggestion':None,
+                    'setup_required':False,'limit_reached':True}
     allowance_db.close()
     _ACTIVE_AI_USER.set(x.user_id)
     supported_languages=('bn','hi','en','ta','te','mr','gu','kn','ml','pa','ur','or','as')
