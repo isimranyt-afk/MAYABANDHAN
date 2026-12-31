@@ -219,7 +219,7 @@ def test_gemini_validation_fails_over_to_next_model(monkeypatch):
     valid,error=asyncio.run(main._validate_gemini_key('AIza'+'x'*32))
     assert valid is True
     assert error is None
-    assert attempted==['gemini-3.8-flash','gemini-3.5-flash']
+    assert attempted==['gemini-3.8-flash','gemini-3.6-flash']
 
 
 def test_gemini_validation_accepts_recognized_key_when_all_models_are_quota_limited(monkeypatch):
@@ -240,7 +240,7 @@ def test_gemini_validation_accepts_recognized_key_when_all_models_are_quota_limi
     valid,error=asyncio.run(main._validate_gemini_key('AIza'+'x'*32))
     assert valid is True
     assert error is None
-    assert attempted==['gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite']
+    assert attempted==['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite']
 
 
 
