@@ -728,17 +728,66 @@ function deliverPendingShares(recipient){
  });
  try{localStorage.setItem('maya_known_profiles_'+recipient.id,JSON.stringify(known.slice(-200)));localStorage.setItem('maya_internal_shares_'+recipient.id,JSON.stringify(transcript.slice(-300)));localStorage.removeItem(queueKey);if(activeGirl&&activeGirl.id===recipient.id)queue.forEach(item=>renderSharedMessages(item.messages||[],recipient.id));}catch(e){}
 }
+function companionConversationFallback(personInfo,text){
+ const l=lang(),cat=Math.abs(Number(personInfo?.cat)||0),tone=Math.abs(Number(personInfo?.tone)||0);
+ const packs={
+  bn:[
+   ['তোমার কথাটা শুনে মনটা নরম হয়ে গেল 💗 আজকের সবচেয়ে সুন্দর মুহূর্তটা কোনটা ছিল?','তোমার সঙ্গে গল্প করতে ভালো লাগে। বলো, আজ কী নিয়ে ভাবছো?'],
+   ['চলো, বিষয়টা একটু শান্তভাবে ভাবি। তোমার মন কী বলছে?','আমি তোমার কথা মন দিয়ে শুনছি—তারপর কী হলো?'],
+   ['এই যে, তোমার গল্পের পরের অংশটা কিন্তু বাকি! 😄 আরেকটু বলো।','তুমি এমন করে বললে কৌতূহল বেড়ে যায়—তারপর?'],
+   ['তোমার স্বপ্নের কথা শুনতে চাই। কোন ইচ্ছেটা আগে পূরণ করতে চাও? ✨','আজ যদি একটা সুন্দর দিন নিজের মতো সাজাতে পারতে, কী করতে?'],
+   ['মন খারাপ থাকলে একা রেখো না, বলো কী হয়েছে।','তোমার অনুভূতিটা গুরুত্বপূর্ণ। কোন ব্যাপারটা বেশি ভাবাচ্ছে?'],
+   ['তোমার ছোট্ট আনন্দগুলোও শুনতে ইচ্ছে করে। আজ হাসলে কেন? 💕','তোমার সঙ্গে কথা বলার সময়টা আলাদা রকম সুন্দর।'],
+   ['একটু সময় নিয়ে তোমার কথাটা ভাবছি। আরেকটু বুঝিয়ে বলবে?','তোমার পাশে থেকে সমাধান খুঁজতে চাই, যদি তুমি চাও।'],
+   ['চাঁদের আলোয় গল্প করলে কেমন হয়? তোমার পছন্দের জায়গা কোনটা? 🌙','একটা মিষ্টি স্মৃতি শোনাও না, যেটা মনে পড়লে হাসি পায়।'],
+   ['তোমার কথায় সাহস আছে—নিজের ওপর বিশ্বাস রেখো।','আজ তোমার জন্য ভালো কিছু ঘটেছে? শুনতে চাই।'],
+   ['তোমার কথাটা আমার কাছে গুরুত্বপূর্ণ। একটু বিস্তারিত বলো।','তোমার ভাবনাটা বুঝতে চাই—কোন দিকটা সবচেয়ে জরুরি?']
+  ],
+  hi:[
+   ['तुम्हारी बात सुनकर मन नरम हो गया 💗 आज का सबसे प्यारा पल कौन-सा था?','तुमसे बातें करना अच्छा लगता है। आज क्या सोच रहे हो?'],
+   ['चलो, इसे आराम से समझते हैं। तुम्हारा मन क्या कहता है?','मैं ध्यान से सुन रही हूँ—फिर क्या हुआ?'],
+   ['अरे, तुम्हारी कहानी का अगला हिस्सा बाकी है! 😄 थोड़ा और बताओ।','तुमने ऐसे कहा तो जिज्ञासा बढ़ गई—फिर?'],
+   ['तुम्हारा सपना सुनना चाहती हूँ। कौन-सी इच्छा पहले पूरी करना चाहोगे? ✨','आज का दिन अपने हिसाब से सजा पाते तो क्या करते?'],
+   ['मन उदास हो तो अकेले मत रहना, बताओ क्या हुआ।','तुम्हारी भावना मायने रखती है। सबसे ज़्यादा क्या सोच रहे हो?'],
+   ['तुम्हारी छोटी खुशियाँ भी सुनना चाहती हूँ। आज क्यों मुस्कुराए? 💕','तुमसे बात करने का अपना ही मज़ा है।'],
+   ['तुम्हारी बात पर सोच रही हूँ। थोड़ा और समझाओगे?','अगर चाहो तो हम मिलकर कोई रास्ता ढूँढ सकते हैं।'],
+   ['चाँदनी में बातें करें? तुम्हारी पसंदीदा जगह कौन-सी है? 🌙','कोई प्यारी याद सुनाओ जिसे सोचकर मुस्कान आ जाए।'],
+   ['तुम्हारी बात में हिम्मत है—खुद पर भरोसा रखो।','आज तुम्हारे साथ कुछ अच्छा हुआ? सुनना चाहती हूँ।'],
+   ['तुम्हारी बात मेरे लिए अहम है। थोड़ा विस्तार से बताओ।','तुम्हारी सोच समझना चाहती हूँ—सबसे ज़रूरी क्या है?']
+  ],
+  en:[
+   ['Your words softened my mood 💗 What was the loveliest moment of your day?','I enjoy talking with you. What have you been thinking about today?'],
+   ['Let’s take this gently and understand it together. What does your heart say?','I’m listening carefully—what happened next?'],
+   ['Hey, your story still has another chapter! 😄 Tell me a little more.','Now I’m curious—what happened after that?'],
+   ['I’d love to hear about your dreams. Which wish would you fulfil first? ✨','If you could design a perfect day, what would it look like?'],
+   ['If your heart feels heavy, don’t keep it to yourself. What happened?','Your feelings matter. What has been on your mind the most?'],
+   ['I love hearing about your little joys. What made you smile today? 💕','Talking with you has its own kind of warmth.'],
+   ['I’m giving your words a little thought. Could you explain more?','If you want, we can look for a way through this together.'],
+   ['Shall we talk under the moonlight? What is your favourite place? 🌙','Tell me a sweet memory that always brings a smile.'],
+   ['There is courage in your words—keep trusting yourself.','Did something good happen to you today? I’d love to hear.'],
+   ['What you said matters to me. Tell me a little more.','I want to understand your thought—what matters most to you?']
+  ]
+ };
+ const pool=packs[l]||packs.en;return pool[(cat*3+tone)%pool.length][tone%2];
+}
+function removeLastCompanionUserMessage(targetId,text){
+ const items=readChatHistory(targetId);for(let i=items.length-1;i>=0;i--){if(items[i]?.role==='user'&&items[i].content===text){items.splice(i,1);break;}}
+ writeChatHistory(targetId,items);
+ const nodes=[...($('#aiChatMessages')?.querySelectorAll('.ai-message.user')||[])];
+ for(let i=nodes.length-1;i>=0;i--){if(nodes[i].textContent===text){nodes[i].remove();break;}}
+}
 let processingPending=false;
 async function deliverText(text,fromQueue=false){
  if(!activeGirl||!isOnline(activeGirl)){if(activeGirl){pendingTexts.push(text);savePendingTexts(activeGirl.id,pendingTexts);}return false;}
- const targetId=activeGirl.id,replyStartedAt=Date.now(),indicator=showTyping(),clearTyping=()=>{if(indicator.isConnected)indicator.remove();},waitMinimum=async()=>{const remaining=5000-(Date.now()-replyStartedAt);if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));};
+ if(fromQueue&&typeof window.mayaRequireChatAllowance==='function'&&!(await window.mayaRequireChatAllowance()))return false;
+ const targetId=activeGirl.id,replyStartedAt=Date.now(),indicator=showTyping(),clearTyping=()=>{if(indicator.isConnected)indicator.remove();},waitMinimum=async()=>{const remaining=900-(Date.now()-replyStartedAt);if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));};
  busy=true;$('#aiChatSend').disabled=true;$('#aiChatInput').disabled=true;
  try{
   const instantAnswer=localCharacterAnswer(activeGirl,text);
   if(instantAnswer){await waitMinimum();clearTyping();if(activeGirl&&activeGirl.id===targetId)message('bot',instantAnswer);if(fromQueue){markCompanionUnread(targetId);updatePresence();}return true;}
   const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:targetId,language:lang(),session_id:session,text})});
   await waitMinimum();clearTyping();
-  const reply=String(r.reply||tr('fail'));
+  const reply=String(r.reply||companionConversationFallback(activeGirl,text));
   if(activeGirl&&activeGirl.id===targetId&&isOnline(activeGirl)){
    message('bot',reply);
    if(r.category_suggestion){const saved=readChatHistory(targetId);const last=saved[saved.length-1];if(last&&last.role==='bot'&&last.content===reply){last.category_suggestion=r.category_suggestion;writeChatHistory(targetId,saved);}renderCategorySuggestionCards(r.category_suggestion);}
@@ -747,8 +796,9 @@ async function deliverText(text,fromQueue=false){
   return true;
  }catch(err){
   await waitMinimum();clearTyping();
-  if(activeGirl&&activeGirl.id===targetId)message('bot',tr('fail'));
-  console.warn('AI companion reply failed:',err);return false;
+  if(err.status===402){removeLastCompanionUserMessage(targetId,text);window.dispatchEvent(new Event('maya:open-subscription'));return false;}
+  if(activeGirl&&activeGirl.id===targetId)message('bot',companionConversationFallback(activeGirl,text));
+  console.warn('AI companion reply failed; used character fallback:',err);return true;
  }finally{clearTyping();busy=false;$('#aiChatSend').disabled=false;$('#aiChatInput').disabled=false;}
 }
 async function processPending(){
@@ -764,7 +814,11 @@ async function processPending(){
  }finally{processingPending=false;}
 }
 async function send(e){
- e.preventDefault();const input=$('#aiChatInput'),text=input.value.trim();if(!text||!activeGirl||busy)return;input.value='';message('user',text);touchChatActivity(activeGirl.id);
+ e.preventDefault();const input=$('#aiChatInput'),text=input.value.trim();if(!text||!activeGirl||busy)return;
+ $('#aiChatSend').disabled=true;
+ try{if(typeof window.mayaRequireChatAllowance==='function'&&!(await window.mayaRequireChatAllowance()))return;}
+ finally{$('#aiChatSend').disabled=false;}
+ if(!activeGirl||busy)return;input.value='';message('user',text);touchChatActivity(activeGirl.id);
  if(!isOnline(activeGirl)){pendingTexts.push(text);savePendingTexts(activeGirl.id,pendingTexts);return;}
  await deliverText(text,false);
 }
