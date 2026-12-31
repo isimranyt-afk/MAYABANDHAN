@@ -112,7 +112,7 @@ async function api(url,opts){
  catch(e){throw Error(localizedRequestError('',url.startsWith('/api/auth/')?authPageLanguage:language))}
  let j={};try{j=await r.json()}catch{}
  if(!r.ok){
-  if(r.status===423&&j.setup_required&&!url.startsWith('/api/ai-setup/')){
+  if(r.status===423&&j.setup_required&&mayaIsStandalone&&localStorage.getItem('maya_uid')&&!url.startsWith('/api/ai-setup/')){
    if(!mayaSetupGatePromise)mayaSetupGatePromise=ensureMayaAISetup().finally(()=>{mayaSetupGatePromise=null});
    await mayaSetupGatePromise;
    return api(url,opts);
@@ -132,7 +132,7 @@ async function api(url,opts){
   const err=new Error(message);
   err.status=r.status;err.detail=rawDetail;throw err;
  }
- if(j.setup_required&&!url.startsWith('/api/ai-setup/')){
+ if(j.setup_required&&mayaIsStandalone&&localStorage.getItem('maya_uid')&&!url.startsWith('/api/ai-setup/')){
   if(!mayaSetupGatePromise)mayaSetupGatePromise=ensureMayaAISetup().finally(()=>{mayaSetupGatePromise=null});
   await mayaSetupGatePromise;
  }
@@ -2200,6 +2200,8 @@ $('#logoutBtn').onclick=async()=>{
 };
 
 async function ensureMayaAISetup(){
+ // Never show the personal API-key setup on the public install/landing page or before authentication.
+ if(!mayaIsStandalone||!localStorage.getItem('maya_uid'))return true;
  const status=await api('/api/ai-setup/status');
  if(!status.required)return true;
  const copy={
