@@ -69,8 +69,8 @@ function localizedRequestError(detail,locale=language){
  if(/আগে OTP যাচাই করুন|verify the OTP first/i.test(value))return p.verify;
  if(/সঠিক Key লিখুন/i.test(value))return locale==='bn'?'সঠিক API Key সম্পূর্ণ কপি করে দিন।':locale==='hi'?'पूरा सही API Key कॉपी करके डालें।':'The API key format looks incorrect. Copy the complete key from Google AI Studio.';
  if(/এই API Key Google গ্রহণ করেনি/i.test(value))return locale==='bn'?'Google এই API Key গ্রহণ করেনি। AI Studio থেকে সম্পূর্ণ Key কপি করুন।':locale==='hi'?'Google ने यह API Key स्वीकार नहीं की। AI Studio से पूरी Key कॉपी करें।':'Google rejected this API key. Copy the complete key from Google AI Studio.';
- if(/Google API Key চিনেছে, কিন্তু Gemini API ব্যবহারের অনুমতি নেই/i.test(value))return locale==='bn'?'Key ঠিক আছে, কিন্তু Gemini API ব্যবহারের অনুমতি নেই। Google AI Studio-তে API access ও key restrictions পরীক্ষা করুন।':locale==='hi'?'Key पहचानी गई, लेकिन Gemini API की अनुमति नहीं है। AI Studio में API access और key restrictions जाँचें।':'Google recognized the key, but Gemini API access is blocked. Check API access and key restrictions in Google AI Studio.';
- if(/এই API Key দিয়ে তালিকাভুক্ত Gemini মডেল পাওয়া যাচ্ছে না/i.test(value))return locale==='bn'?'এই Key-তে Gemini মডেল পাওয়া যাচ্ছে না। AI Studio-তে Gemini API access পরীক্ষা করুন।':locale==='hi'?'इस Key पर Gemini मॉडल उपलब्ध नहीं हैं। AI Studio में Gemini API access जाँचें।':'No configured Gemini model is available for this key. Check Gemini API access in Google AI Studio.';
+ if(/Google API Key চিনেছে, কিন্তু API service ব্যবহারের অনুমতি নেই/i.test(value))return locale==='bn'?'Key ঠিক আছে, কিন্তু API service ব্যবহারের অনুমতি নেই। Google AI Studio-তে API access ও key restrictions পরীক্ষা করুন।':locale==='hi'?'Key पहचानी गई, लेकिन API service की अनुमति नहीं है। AI Studio में API access और key restrictions जाँचें।':'Google recognized the key, but API service access is blocked. Check API access and key restrictions in Google AI Studio.';
+ if(/এই API Key দিয়ে তালিকাভুক্ত Gemini মডেল পাওয়া যাচ্ছে না/i.test(value))return locale==='bn'?'এই Key-তে Gemini মডেল পাওয়া যাচ্ছে না। AI Studio-তে API service access পরীক্ষা করুন।':locale==='hi'?'इस Key पर Gemini मॉडल उपलब्ध नहीं हैं। AI Studio में API service access जाँचें।':'No configured Gemini model is available for this key. Check API service access in Google AI Studio.';
  if(/Google-এর সঙ্গে সংযোগ হয়েছে, কিন্তু Gemini যাচাই সম্পূর্ণ হয়নি/i.test(value))return locale==='bn'?'Google-এর সঙ্গে সংযোগ হয়েছে, কিন্তু Gemini যাচাই শেষ হয়নি। একটু পরে আবার চেষ্টা করুন।':locale==='hi'?'Google से कनेक्शन हुआ, लेकिन Gemini जाँच पूरी नहीं हुई। थोड़ी देर बाद फिर कोशिश करें।':'Google was reached, but Gemini validation did not finish. Please try again shortly.';
  if(/wrong\s*password|incorrect\s*password|invalid\s*password|password is incorrect|ভুল.{0,12}পাসওয়ার্ড|পাসওয়ার্ড.{0,12}ভুল|गलत.{0,12}पासवर्ड|पासवर्ड.{0,12}गलत|தவறான கடவுச்சொல்|తప్పు పాస్‌వర్డ్|चुकीचा पासवर्ड|ખોટો પાસવર્ડ|ತಪ್ಪಾದ ಪಾಸ್‌ವರ್ಡ್|തെറ്റായ പാസ്‌വേഡ്|ਗਲਤ ਪਾਸਵਰਡ|غلط پاس ورڈ|ଭୁଲ ପାସୱାର୍ଡ|ভুল পাছৱৰ্ড/i.test(value))return wrongPasswordMessages[locale]||wrongPasswordMessages.en;
  const bn=/[\u0980-\u09ff]/.test(value),hi=/[\u0900-\u097f]/.test(value),latin=/[A-Za-z]/.test(value);
@@ -125,7 +125,7 @@ async function api(url,opts){
   const errorLocale=url.startsWith('/api/auth/')?authPageLanguage:language;
   let message=localizedRequestError(rawDetail,errorLocale);
   if(url==='/api/ai-setup/complete'&&r.status===422){
-   message=errorLocale==='hi'?'पूरी Gemini API Key पेस्ट करें। Key खाली या अधूरी है।':errorLocale==='en'?'Paste the complete Gemini API key. The key is empty or incomplete.':'সম্পূর্ণ Gemini API Key পেস্ট করুন। Key খালি বা অসম্পূর্ণ রয়েছে।';
+   message=errorLocale==='hi'?'पूरी API Key पेस्ट करें। Key खाली या अधूरी है।':errorLocale==='en'?'Paste the complete API key. The key is empty or incomplete.':'সম্পূর্ণ API Key পেস্ট করুন। Key খালি বা অসম্পূর্ণ রয়েছে।';
   }else if(url==='/api/ai-setup/complete'&&r.status===400&&!rawDetail){
    message=errorLocale==='hi'?'Google ने Key की जाँच पूरी नहीं की। AI Studio से पूरी Key कॉपी करके फिर कोशिश करें।':errorLocale==='en'?'Google could not validate this key. Copy the complete key from AI Studio and try again.':'Google Key যাচাই করতে পারেনি। AI Studio থেকে সম্পূর্ণ Key কপি করে আবার চেষ্টা করুন।';
   }
@@ -1563,6 +1563,21 @@ function clientCharacterFallback(characterId,text){
  };
  return lines[L][slot][variant];
 }
+function renderCategorySuggestion(suggestion){
+ if(!suggestion||!Array.isArray(suggestion.character_ids)||!suggestion.character_ids.length)return;
+ const section=document.createElement('div');section.className='maya-category-suggestions';
+ section.style.cssText='display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;max-width:100%';
+ suggestion.character_ids.slice(0,5).forEach(id=>{
+  const character=chars.find(item=>Number(item.id)===Number(id));if(!character)return;
+  const button=document.createElement('button');button.type='button';
+  button.style.cssText='display:flex;align-items:center;gap:7px;min-width:0;padding:7px 10px;border:1px solid #d8b9e8;border-radius:12px;background:#fff;color:#352044;font:inherit;font-size:12px;font-weight:700;cursor:pointer';
+  const avatar=document.createElement('span');avatar.style.cssText='width:30px;height:30px;flex:0 0 30px;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center';
+  setCharacterAvatar(avatar,Number(id));
+  const name=document.createElement('span');name.textContent=charName(Number(id));name.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+  button.append(avatar,name);button.addEventListener('click',()=>openChat(character));section.append(button);
+ });
+ if(section.children.length){$('#messages').append(section);$('#messages').scrollTop=$('#messages').scrollHeight;}
+}
 async function sendChatText(text){
  if(!active||!text||chatAllowanceChecking)return;
  chatAllowanceChecking=true;$('#send').disabled=true;
@@ -1583,7 +1598,7 @@ async function sendChatText(text){
    try{
     const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,character_id:current.character,language:current.language,session_id:current.session,text:current.text})});
     typing.remove();
-    if(current.epoch===characterChatEpoch&&active?.id===current.character&&chatSessionId===current.session){bubble('assistant',r.reply||clientCharacterFallback(current.character,current.text));markChatMessagesRead();if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
+    if(current.epoch===characterChatEpoch&&active?.id===current.character&&chatSessionId===current.session){bubble('assistant',r.reply||clientCharacterFallback(current.character,current.text));if(r.category_suggestion)renderCategorySuggestion(r.category_suggestion);markChatMessagesRead();if(Number.isInteger(r.image_character))bubblePhoto(r.image_character,r.image_index||0)}
    }catch(err){
     typing.remove();
     if(current.epoch===characterChatEpoch&&active?.id===current.character){
@@ -2228,7 +2243,7 @@ async function ensureMayaAISetup(){
     const button=overlay.querySelector('#mayaCompleteAISetup'),field=overlay.querySelector('#mayaUserAIKey'),error=overlay.querySelector('#mayaSetupError');
     const enteredKey=field.value.trim();
     if(!enteredKey){
-     error.textContent=selected==='bn'?'আগে সম্পূর্ণ Gemini API Key পেস্ট করুন।':selected==='hi'?'पहले पूरी Gemini API Key पेस्ट करें।':'Please paste your complete Gemini API key first.';
+     error.textContent=selected==='bn'?'আগে সম্পূর্ণ API Key পেস্ট করুন।':selected==='hi'?'पहले पूरी API Key पेस्ट करें।':'Please paste your complete API key first.';
      field.focus();return;
     }
     if(enteredKey.length<20){
