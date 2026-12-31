@@ -2223,7 +2223,7 @@ async function ensureMayaAISetup(){
     document.documentElement.lang=selected;render();
     overlay.querySelector('#mayaUserAIKey').value=key;
    };
-   overlay.querySelector('#mayaOpenAIStudio').onclick=()=>window.open('https://aistudio.google.com/app/apikey','_blank','noopener');
+   overlay.querySelector('#mayaOpenAIStudio').onclick=()=>{const keyUrl='https://aistudio.google.com/apikey';if(window.AndroidExternal&&typeof window.AndroidExternal.openUrl==='function'){window.AndroidExternal.openUrl(keyUrl);return;}window.open(keyUrl,'_blank','noopener');};
    overlay.querySelector('#mayaCompleteAISetup').onclick=async()=>{
     const button=overlay.querySelector('#mayaCompleteAISetup'),field=overlay.querySelector('#mayaUserAIKey'),error=overlay.querySelector('#mayaSetupError');
     const enteredKey=field.value.trim();
