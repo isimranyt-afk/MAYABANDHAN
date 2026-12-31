@@ -136,7 +136,12 @@ function shuffledCohorts(cat){
  for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
  const map={};a.forEach((idx,pos)=>map[idx]=Math.floor(pos/5));cohortCache.set(cat,map);return map;
 }
-function isOnline(p){return !!p;}
+function isOnline(p){
+ if(!p||!Number.isInteger(Number(p.cat))||!Number.isInteger(Number(p.i)))return false;
+ const hour=Math.floor(Date.now()/3600000),phase=((hour+p.cat*3)%4+4)%4,cohort=shuffledCohorts(p.cat)[p.i];
+ if(cohort===phase)return true;
+ return hour%2===1&&cohort===((phase+1)%4)&&((p.i*7+p.cat*3)%5)<2;
+}
 
 const statusLines={
  bn:[
@@ -791,7 +796,12 @@ async function deliverText(text,fromQueue=false){
    message('bot',reply);
    if(r.category_suggestion){const saved=readChatHistory(targetId);const last=saved[saved.length-1];if(last&&last.role==='bot'&&last.content===reply){last.category_suggestion=r.category_suggestion;writeChatHistory(targetId,saved);}renderCategorySuggestionCards(r.category_suggestion);}
   }
-  if(fromQueue){markCompanionUnread(targetId);updatePresence();}
+  if(fromQueue){
+    markCompanionUnread(targetId);updatePresence();
+    if(typeof Notification!=='undefined'&&Notification.permission==='granted'){
+     try{const who=person(Math.floor((targetId-20)/20),(targetId-20)%20).name;const notice=new Notification(who+' · '+tr('newReply'),{body:reply,tag:'maya-character-reply-'+targetId,icon:'/static/maya-logo.webp'});notice.onclick=()=>{window.focus();if(activeGirl?.id!==targetId)openGirl(person(Math.floor((targetId-20)/20),(targetId-20)%20));notice.close();};}catch(e){}
+    }
+   }
   return true;
  }catch(err){
   await waitMinimum();clearTyping();
@@ -817,7 +827,9 @@ async function send(e){
  $('#aiChatSend').disabled=true;
  try{if(typeof window.mayaRequireChatAllowance==='function'&&!(await window.mayaRequireChatAllowance()))return;}
  finally{$('#aiChatSend').disabled=false;}
- if(!activeGirl||busy)return;input.value='';message('user',text);touchChatActivity(activeGirl.id);
+ if(!activeGirl||busy)return;
+  if(typeof Notification!=='undefined'&&Notification.permission==='default'&&navigator.userActivation?.isActive){try{await Notification.requestPermission();}catch(e){}}
+  input.value='';message('user',text);touchChatActivity(activeGirl.id);
  if(!isOnline(activeGirl)){pendingTexts.push(text);savePendingTexts(activeGirl.id,pendingTexts);return;}
  await deliverText(text,false);
 }
