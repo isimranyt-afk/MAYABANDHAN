@@ -137,11 +137,25 @@ async function loadPlans(){
  const d=await r.json();plans=d.plans||[];
  const host=$("#mayaSubPlans");host.replaceChildren();
  const style=document.createElement("style");style.textContent=`
- .maya-sub-columns{display:grid;grid-template-columns:minmax(0,1fr) 2px minmax(0,1fr);gap:12px;align-items:stretch}
+ .maya-sub-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}
+ .maya-sub-column{min-width:0;padding:9px;border:1px solid #ffffff24;border-radius:16px;background:linear-gradient(160deg,#30243b,#1e1828)}
  .maya-sub-column h3{margin:4px 0 10px;text-align:center;font-size:16px}
- .maya-sub-divider{background:linear-gradient(180deg,transparent,#d8b2ff,#f7d47a,transparent);border-radius:4px}
- .maya-sub-plan{width:100%;margin:0 0 9px;min-width:0}
- .maya-sub-pro .maya-sub-plan{border-color:#d9ad53;background:linear-gradient(145deg,#392b20,#211a25)}
+ .maya-sub-normal{border-color:#a99bc755;background:linear-gradient(160deg,#393047,#211b2b)}
+ .maya-sub-pro{border:1px solid #d9ad53;background:linear-gradient(155deg,#46351f,#211a25);box-shadow:0 0 18px #d8aa4b20}
+ .maya-sub-plan{display:flex;flex-direction:column;gap:5px;align-items:flex-start;width:100%;margin:0 0 9px;min-width:0;padding:12px 10px;border:1px solid #e6b3df66;border-radius:13px;background:linear-gradient(135deg,#57345f,#30203f);color:#fff;text-align:left}
+ .maya-sub-plan strong{font-size:22px;color:#ffe0a8}.maya-sub-plan small{color:#e5cce5}
+ .maya-sub-normal .maya-sub-plan{border-color:#bcb0d477;background:linear-gradient(135deg,#494054,#30283c)}
+ .maya-sub-normal .maya-sub-plan strong{color:#e8dff6}
+ .maya-sub-pro .maya-sub-plan{border-color:#d9ad53;background:linear-gradient(145deg,#5b4322,#30241b)}
+ .maya-sub-pro .maya-sub-plan strong,.maya-sub-pro .maya-sub-plan>span{color:#ffdc83}
+ .maya-sub-free-card{padding:12px 10px;border:1px solid #a99bc755;border-radius:13px;background:#ffffff09;color:#eee8f5;font-size:11px;line-height:1.55}
+ .maya-sub-free-card strong{display:block;margin-bottom:7px;color:#e6dff0;font-size:14px}
+ .maya-benefit-list{margin:7px 0 0;padding:0 0 0 14px;text-align:left;color:#eee8f5;font-size:10px;line-height:1.5}
+ .maya-benefit-list li{margin:3px 0}
+ .maya-sub-pro .maya-benefit-list{color:#ffdf91}
+ .maya-sub-normal .maya-benefit-list{color:#eee8f5}
+ .maya-benefit-heading{margin:9px 0 3px;color:#d9c9e8;font-size:10px;font-weight:900;text-align:left}
+ .maya-sub-pro .maya-benefit-heading{color:#f4ce70}
  .maya-pro-example{margin-top:10px;padding:10px 6px;border:1px solid #d6b15c66;border-radius:15px;background:linear-gradient(145deg,#2a2030,#191323);text-align:center;overflow:hidden}
  .maya-pro-photo-wrap{position:relative;width:46px;height:46px;margin:0 auto 5px}
  .maya-pro-example img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #e4c26d}
@@ -151,29 +165,29 @@ async function loadPlans(){
  .maya-vip-mini .maya-vip-crown{font-size:6px;line-height:5px}.maya-vip-mini small{font-size:3.2px;line-height:3px;letter-spacing:0}
  .maya-pro-example .maya-season{font-size:9px;color:#c9b7df;margin:5px 0}
  .maya-pro-example .maya-points{font-size:11px;font-weight:900;color:#f5cd62;white-space:nowrap}
- .maya-benefit-list{margin:8px 0 0;padding:0 0 0 14px;text-align:left;color:#f4eaf5;font-size:11px;line-height:1.55}
- .maya-benefit-list li{margin:2px 0}
- .maya-benefit-heading{margin:9px 0 3px;color:#ffe3a0;font-size:9px;font-weight:900;text-align:left}
- @media(max-width:380px){.maya-sub-columns{gap:7px}.maya-sub-column h3{font-size:13px}.maya-sub-plan{padding:8px 5px!important}.maya-pro-example{padding:8px 5px}.maya-pro-name{font-size:11px}.maya-benefit-list{font-size:10px;padding-left:12px}}
+ @media(max-width:520px){.maya-sub-columns{grid-template-columns:1fr;gap:9px}.maya-sub-column{padding:11px}.maya-sub-column h3{font-size:15px}.maya-sub-plan{padding:10px}.maya-benefit-list{font-size:11px}}
  `;host.appendChild(style);
  const normal=plans.filter(p=>p.tier!=="pro"),pro=plans.filter(p=>p.tier==="pro");
  const columns=document.createElement("div");columns.className="maya-sub-columns";
  const benefitCopy={
-  bn:{
-   normal:["প্রতিদিন ৫০টি Character Chat (সব চরিত্র মিলিয়ে)","প্রতিদিন ৩০টি Game (সব গেম মিলিয়ে)","প্রতিদিন ৩০টি Quiz উত্তর","Live Chat-এ মেসেজ আদান-প্রদান","ভয়েস, ভিডিও ও অন্যান্য কল","স্টোরি, স্ট্যাটাস, বন্ধু, প্রোফাইল ও কমিউনিটির সুবিধা","দৈনিক সীমা ভারতীয় সময় রাত ১২টায় রিসেট হবে"],
-   pro:["সব Character Chat Unlimited","সব Game Unlimited","সব Quiz উত্তর Unlimited","Live Chat-এ মেসেজ আদান-প্রদান Unlimited","ভয়েস, ভিডিও ও অন্যান্য কল Unlimited","স্টোরি, স্ট্যাটাস, বন্ধু, প্রোফাইল ও কমিউনিটির সব সুবিধা","নামের পাশে নীল যাচাইকরণ চিহ্ন","প্রোফাইল ছবিতে VIP ব্যাজ (♛ VIP)","Pro সক্রিয় থাকা মাসে অর্জিত পয়েন্ট স্থায়ীভাবে সোনালি রঙে থাকবে"],
-   normalTitle:"নরমাল সাবস্ক্রিপশন",benefitsTitle:"প্রতিদিনের সীমা ও সুবিধা",extraTitle:"Pro-তে অতিরিক্ত সুবিধা",season:"🏅 সিজন এলিট · র‍্যাঙ্ক #০৮",points:"✦ ১,২৫০ গোল্ডেন পয়েন্ট"
-  },
-  hi:{
-   normal:["रोज़ ५० Character Chat (सभी किरदार मिलाकर)","रोज़ ३० Game (सभी गेम मिलाकर)","रोज़ ३० Quiz जवाब","Live Chat में संदेश भेजना और पाना","वॉइस, वीडियो और अन्य कॉल","स्टोरी, स्टेटस, दोस्त, प्रोफ़ाइल और कम्युनिटी सुविधाएँ","दैनिक सीमा भारतीय समय रात १२ बजे रीसेट होगी"],
-   pro:["सभी Character Chat Unlimited","सभी Game Unlimited","सभी Quiz जवाब Unlimited","Live Chat में संदेश भेजना और पाना Unlimited","वॉइस, वीडियो और अन्य कॉल Unlimited","स्टोरी, स्टेटस, दोस्त, प्रोफ़ाइल और कम्युनिटी की सभी सुविधाएँ","नाम के साथ नीला सत्यापन चिह्न","प्रोफ़ाइल फोटो पर VIP बैज (♛ VIP)","Pro सक्रिय रहने वाले महीने में कमाए गए पॉइंट हमेशा सुनहरे रंग में रहेंगे"],
-   normalTitle:"नॉर्मल सब्सक्रिप्शन",benefitsTitle:"रोज़ की सीमा और सुविधाएँ",extraTitle:"Pro के अतिरिक्त लाभ",season:"🏅 सीज़न एलिट · रैंक #०८",points:"✦ १,२५० गोल्डन पॉइंट"
-  },
-  en:{
-   normal:["50 Character Chat messages per day (all characters combined)","30 Games per day (all games combined)","30 Quiz answers per day","Live Chat messaging","Voice, video and other calls","Stories, status, Friend, Profile and Community features","Daily limits reset at 12:00 AM India time"],
-   pro:["Unlimited Character Chat","Unlimited Games","Unlimited Quiz answers","Unlimited Live Chat messaging","Unlimited voice, video and other calls","All Stories, Status, Friend, Profile and Community features","Blue verification tick beside your name","VIP badge on your profile photo (♛ VIP)","Points earned during active Pro months stay gold permanently"],
-   normalTitle:"Normal Subscription",benefitsTitle:"Daily limits and included benefits",extraTitle:"Extra with Pro",season:"🏅 Season Elite · Rank #08",points:"✦ 1,250 GOLDEN POINTS"
-  }
+ bn:{
+  free:["প্রতিদিন ৫টি Character Chat","প্রতিদিন ৩টি Game","প্রতিদিন ২টি Quiz উত্তর","প্রোফাইল, স্টোরি, স্ট্যাটাস ও কমিউনিটি দেখা যাবে","বন্ধু অনুরোধ পাঠানো যাবে","Live Chat-এ মেসেজ পাঠানো যাবে না","ভয়েস, ভিডিও ও অন্যান্য কল ব্যবহার করা যাবে না","দৈনিক সীমা ভারতীয় সময় রাত ১২টায় রিসেট হবে"],
+  normal:["প্রতিদিন ৫০টি Character Chat (সব চরিত্র মিলিয়ে)","প্রতিদিন ৩০টি Game (সব গেম মিলিয়ে)","প্রতিদিন ৩০টি Quiz উত্তর","Live Chat-এ মেসেজ আদান-প্রদান","ভয়েস, ভিডিও ও অন্যান্য কল","স্টোরি, স্ট্যাটাস, বন্ধু, প্রোফাইল ও কমিউনিটির সুবিধা","দৈনিক সীমা ভারতীয় সময় রাত ১২টায় রিসেট হবে"],
+  pro:["সব Character Chat Unlimited","সব Game Unlimited","সব Quiz উত্তর Unlimited","Live Chat-এ মেসেজ আদান-প্রদান Unlimited","ভয়েস, ভিডিও ও অন্যান্য কল Unlimited","স্টোরি, স্ট্যাটাস, বন্ধু, প্রোফাইল ও কমিউনিটির সব সুবিধা","নামের পাশে নীল যাচাইকরণ চিহ্ন","প্রোফাইল ছবিতে VIP ব্যাজ (♛ VIP)","Pro সক্রিয় থাকা মাসে অর্জিত পয়েন্ট স্থায়ীভাবে সোনালি রঙে থাকবে"],
+  freeTitle:"Free",normalTitle:"Normal",benefitsTitle:"এই প্ল্যানে যা যা পাবেন",season:"🏅 সিজন এলিট · র‍্যাঙ্ক #০৮",points:"✦ ১,২৫০ গোল্ডেন পয়েন্ট"
+ },
+ hi:{
+  free:["रोज़ ५ Character Chat","रोज़ ३ Game","रोज़ २ Quiz जवाब","प्रोफ़ाइल, स्टोरी, स्टेटस और कम्युनिटी देख सकते हैं","दोस्ती का अनुरोध भेज सकते हैं","Live Chat में संदेश नहीं भेज सकते","वॉइस, वीडियो और अन्य कॉल इस्तेमाल नहीं कर सकते","दैनिक सीमा भारतीय समय रात १२ बजे रीसेट होगी"],
+  normal:["रोज़ ५० Character Chat (सभी किरदार मिलाकर)","रोज़ ३० Game (सभी गेम मिलाकर)","रोज़ ३० Quiz जवाब","Live Chat में संदेश भेजना और पाना","वॉइस, वीडियो और अन्य कॉल","स्टोरी, स्टेटस, दोस्त, प्रोफ़ाइल और कम्युनिटी सुविधाएँ","दैनिक सीमा भारतीय समय रात १२ बजे रीसेट होगी"],
+  pro:["सभी Character Chat Unlimited","सभी Game Unlimited","सभी Quiz जवाब Unlimited","Live Chat में संदेश भेजना और पाना Unlimited","वॉइस, वीडियो और अन्य कॉल Unlimited","स्टोरी, स्टेटस, दोस्त, प्रोफ़ाइल और कम्युनिटी की सभी सुविधाएँ","नाम के साथ नीला सत्यापन चिह्न","प्रोफ़ाइल फोटो पर VIP बैज (♛ VIP)","Pro सक्रिय रहने वाले महीने में कमाए गए पॉइंट हमेशा सुनहरे रंग में रहेंगे"],
+  freeTitle:"Free",normalTitle:"Normal",benefitsTitle:"इस प्लान में मिलने वाली सुविधाएँ",season:"🏅 सीज़न एलिट · रैंक #०८",points:"✦ १,२५० गोल्डन पॉइंट"
+ },
+ en:{
+  free:["5 Character Chat messages per day","3 Games per day","2 Quiz answers per day","Browse profiles, Stories, Status and Community","Send friend requests","Live Chat messaging is not available","Voice, video and other calls are not available","Daily limits reset at 12:00 AM India time"],
+  normal:["50 Character Chat messages per day (all characters combined)","30 Games per day (all games combined)","30 Quiz answers per day","Live Chat messaging","Voice, video and other calls","Stories, status, Friend, Profile and Community features","Daily limits reset at 12:00 AM India time"],
+  pro:["Unlimited Character Chat","Unlimited Games","Unlimited Quiz answers","Unlimited Live Chat messaging","Unlimited voice, video and other calls","All Stories, Status, Friend, Profile and Community features","Blue verification tick beside your name","VIP badge on your profile photo (♛ VIP)","Points earned during active Pro months stay gold permanently"],
+  freeTitle:"Free",normalTitle:"Normal",benefitsTitle:"What this plan includes",season:"🏅 Season Elite · Rank #08",points:"✦ 1,250 GOLDEN POINTS"
+ }
  }[LANG()];
  const makeBenefits=(items)=>{
   const ul=document.createElement("ul");ul.className="maya-benefit-list";
@@ -181,17 +195,17 @@ async function loadPlans(){
   return ul;
  };
  const makeColumn=(title,items,isPro)=>{
-  const col=document.createElement("section");col.className="maya-sub-column"+(isPro?" maya-sub-pro":"");
+  const col=document.createElement("section");col.className="maya-sub-column"+(isPro?" maya-sub-pro":" maya-sub-normal");
   const h=document.createElement("h3");h.textContent=title;col.appendChild(h);
   items.forEach(p=>{
    const b=document.createElement("button");b.type="button";b.className="maya-sub-plan";
    const label=document.createElement("span");label.textContent=planName(p);
    const price=document.createElement("strong");price.textContent="₹"+p.amount;
    const meta=document.createElement("small");meta.textContent=numberText(p.days)+" "+T("days");
-   b.append(label,price,meta);b.onclick=()=>selectPlan(p);col.appendChild(b);
+   const bh=document.createElement("div");bh.className="maya-benefit-heading";bh.textContent=benefitCopy.benefitsTitle;
+   b.append(label,price,meta,bh,makeBenefits(isPro?benefitCopy.pro:benefitCopy.normal));
+   b.onclick=()=>selectPlan(p);col.appendChild(b);
   });
-  const bh=document.createElement("div");bh.className="maya-benefit-heading";bh.textContent=benefitCopy.benefitsTitle;col.appendChild(bh);
-  col.appendChild(makeBenefits(isPro?benefitCopy.pro:benefitCopy.normal));
   if(isPro){
    const demo=document.createElement("div");demo.className="maya-pro-example";
    const photoWrap=document.createElement("div");photoWrap.className="maya-pro-photo-wrap";
@@ -206,9 +220,11 @@ async function loadPlans(){
   }
   return col;
  };
- columns.append(makeColumn(benefitCopy.normalTitle,normal,false));
- const divider=document.createElement("div");divider.className="maya-sub-divider";divider.setAttribute("aria-hidden","true");columns.appendChild(divider);
- columns.append(makeColumn("MAYA PRO",pro,true));host.appendChild(columns);
+ const freeCol=document.createElement("section");freeCol.className="maya-sub-column maya-sub-free";
+  const freeTitle=document.createElement("h3");freeTitle.textContent=benefitCopy.freeTitle;freeCol.appendChild(freeTitle);
+  const freeCard=document.createElement("div");freeCard.className="maya-sub-free-card";
+  const freeLabel=document.createElement("strong");freeLabel.textContent=benefitCopy.benefitsTitle;freeCard.append(freeLabel,makeBenefits(benefitCopy.free));freeCol.appendChild(freeCard);
+  columns.append(freeCol,makeColumn(benefitCopy.normalTitle,normal,false),makeColumn("MAYA PRO",pro,true));host.appendChild(columns);
 }
 async function selectPlan(p){
  selectedPlanId=p.id;
