@@ -1,13 +1,17 @@
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
+import app.main as main
+
+_production_ai_setup_required = main._user_ai_setup_required
 
 @pytest.fixture(autouse=True)
 def legacy_route_auth_for_existing_tests(monkeypatch):
-    # Existing route behavior tests predate account sessions; auth is covered
-    # separately in tests/test_auth.py.
-    import app.main as main
+    # These tests exercise legacy character/chat behavior, not the mandatory
+    # account-level API-key gate. The gate itself is tested in test_auth.py
+    # and in the explicit no-key regression below.
     monkeypatch.setattr(main, 'require_user', lambda request, user_id: user_id)
+    monkeypatch.setattr(main, '_user_ai_setup_required', lambda user_id: False)
 
 client = TestClient(app)
 
@@ -203,30 +207,27 @@ def test_core_routes_are_registered_once():
 
 
 
-def test_disabled_external_ai_does_not_generate_or_share_personalized_replies(monkeypatch):
-    import app.main as main
+def test_chat_requires_personal_api_key_and_never_falls_back_without_one(monkeypatch):
+    # Unlike legacy behavior tests, this regression deliberately restores the
+    # production gate: a missing personal key must stop chat before any reply
+    # provider or offline fallback is called.
+    monkeypatch.setattr(main, "_user_ai_setup_required", main._user_ai_setup_required.__wrapped__ if hasattr(main._user_ai_setup_required, "__wrapped__") else _production_ai_setup_required)
     calls = []
-    original_provider = main.ask_provider
     async def fake_provider(*args, **kwargs):
-        # Delegate to the real BYOK guard; without a stored key it must not
-        # make an outbound request or produce a personalized Gemini reply.
-        result = await original_provider(*args, **kwargs)
-        if result[0]:
-            calls.append(result)
-        return result
-    monkeypatch.setattr(main, "qa_answer", lambda text, *args, **kwargs: None)
-    monkeypatch.setattr(main, "profile_reply", lambda *args, **kwargs: None)
+        calls.append("provider_called")
+        return "unexpected reply", "Gemini"
     monkeypatch.setattr(main, "ask_provider", fake_provider)
-    question = "unique cross-user cache isolation phrase zqv 20261220"
-    responses = []
-    for uid, name in [("ci_cache_user_one", "Asha"), ("ci_cache_user_two", "Ravi")]:
-        client.post("/api/setup", json={"user_id": uid, "name": name, "character_id": 0})
-        response = client.post("/api/chat", json={"user_id": uid, "character_id": 0, "language": "bn", "text": question})
-        assert response.status_code == 200
-        responses.append(response.json())
-    # The app is configured for offline-only replies; an injected provider must not run.
+    monkeypatch.setattr(main, "qa_answer", lambda text, *args, **kwargs: calls.append("qa_called"))
+    monkeypatch.setattr(main, "profile_reply", lambda *args, **kwargs: calls.append("profile_called"))
+    uid = "ci_missing_personal_key_user"
+    client.post("/api/setup", json={"user_id": uid, "name": "Test", "character_id": 0})
+    response = client.post("/api/chat", json={
+        "user_id": uid, "character_id": 0, "language": "bn",
+        "text": "unique no-key mandatory setup regression"
+    })
+    assert response.status_code == 423
+    assert response.json().get("setup_required") is True
     assert calls == []
-    assert all(item.get("provider") != "Gemini" for item in responses)
 
 
 def test_qa_key_cache_refreshes_after_admin_approval(monkeypatch):
