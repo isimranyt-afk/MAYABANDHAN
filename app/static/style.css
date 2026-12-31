@@ -2488,3 +2488,7 @@ header.top .header-tools #shareApp .refer-plus-label{display:inline-block;line-h
 .user-profile-panel.avatar-mode .user-avatar-grid .user-avatar-choice.selected{border:2px solid #f5c4e3;background:#b54b8a33;box-shadow:0 0 0 2px #f5c4e322}
 .user-profile-panel.avatar-mode .user-avatar-grid .user-avatar-choice:disabled{opacity:.6}
 @media(max-width:360px){.user-avatar-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+
+/* MAYA season indicator: premium gold treatment. */
+#quizSeasonInfo.quiz-season-info{color:#ffd76a!important;font-weight:950!important;letter-spacing:.45px;text-shadow:0 1px 2px #6b4300,0 0 10px #e9ad3655;border-color:#c99a35!important;background:linear-gradient(135deg,#3c2b12,#241a0d)!important;}
