@@ -534,19 +534,10 @@ window.mayaRequireActiveSubscription=async function(){
  return false;
 };
 window.mayaRequireChatAllowance=async function(){
- const uid=localStorage.getItem("maya_uid")||"";
- if(!uid)return false;
- try{
-  const response=await fetch("/api/chat/usage/"+encodeURIComponent(uid),{credentials:"same-origin",headers:authHeaders(),cache:"no-store"});
-  const data=await response.json();
-  if(response.ok&&data.allowed===true)return true;
-  await open();
-  return false;
- }catch(e){
-  // Fail closed: without a confirmed allowance, do not render or send the message.
-  if(typeof window.toast==='function')window.toast(T("retry"));
-  return false;
- }
+ // The daily AI allowance is enforced by /api/chat. Reaching it must not
+ // block the composer or open the subscription/key setup UI: the server
+ // returns saved Q&A or the character's offline romantic dialogue instead.
+ return !!(localStorage.getItem("maya_uid")||"");
 };
 window.openMayaSubscription=open;
 window.addEventListener("maya-language-changed",()=>{
