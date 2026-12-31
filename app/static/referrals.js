@@ -115,6 +115,22 @@ async function copyText(value){if(!value)throw new Error('No referral link');if(
 async function copyLink(){const value=$('#referralLink')?.value?.trim();if(!value){toastMessage(tr().error);return;}try{await copyText(value);toastMessage(tr().copied);}catch(e){toastMessage(tr().error);}}
 async function shareLink(){const value=$('#referralLink')?.value?.trim();if(!value){toastMessage(tr().error);return;}const payload={title:'MAYABANDHAN',text:tr().shareText+' '+value,url:value};if(typeof navigator.share==='function'){try{await navigator.share(payload);return;}catch(e){if(e?.name==='AbortError')return;}}try{await copyText(value);toastMessage(tr().copied);}catch(e){toastMessage(tr().error);}}
 async function openStatusFromLeaderboard(userId,name){try{const data=await api('/api/live/status/'+encodeURIComponent(userId));if(Array.isArray(data.statuses)&&data.statuses.length){await window.openUserStories?.(userId,name,data);return;}toastMessage(window.mayaReferralLanguage==='bn'?'এই সদস্যের কোনো সক্রিয় স্ট্যাটাস নেই':window.mayaReferralLanguage==='hi'?'इस सदस्य की कोई सक्रिय स्टेटस नहीं है':'This member has no active status');}catch(e){toastMessage(e.message||tr().error)}}
+/* Capture leaderboard-name clicks before any modal/list handlers can swallow them. */
+document.addEventListener('click',e=>{
+ const link=e.target?.closest?.('.ref-leader-profile-link');
+ if(!link)return;
+ e.preventDefault();
+ e.stopPropagation();
+ const targetId=link.dataset.profileUserId||'';
+ if(!targetId)return;
+ if(targetId===(localStorage.getItem('maya_uid')||'')){
+  $('#profileMenuToggle')?.click();
+  return;
+ }
+ if(typeof window.openLiveUserProfile==='function'){
+  window.openLiveUserProfile({id:targetId,name:link.dataset.profileUserName||'Member',avatar_url:link.dataset.profileAvatarUrl||''});
+ }
+},true);
 document.addEventListener('click',e=>{const avatarButton=e.target?.closest?.('.ref-leader-avatar-button');if(avatarButton){e.preventDefault();const targetId=avatarButton.dataset.statusUserId||'';if(!targetId)return;const targetName=avatarButton.dataset.statusUserName||'Member';const hasStatus=avatarButton.classList.contains('has-user-status');if(hasStatus&&typeof window.openUserStories==='function'){window.openUserStories(targetId,targetName);return;}if(targetId===(localStorage.getItem('maya_uid')||'')){$('#profileMenuToggle')?.click();return;}if(typeof window.openLiveUserProfile==='function')window.openLiveUserProfile({id:targetId,name:targetName});return;}const profileLink=e.target?.closest?.('.ref-leader-profile-link');if(profileLink){e.preventDefault();const targetId=profileLink.dataset.profileUserId||'';if(!targetId)return;if(targetId===(localStorage.getItem('maya_uid')||'')){$('#profileMenuToggle')?.click();return}if(typeof window.openLiveUserProfile==='function')window.openLiveUserProfile({id:targetId,name:profileLink.dataset.profileUserName||'Member',avatar_url:profileLink.dataset.profileAvatarUrl||''});return;}const id=e.target?.closest?.('button')?.id;if(id==='shareApp'){e.preventDefault();showModal()}else if(id==='referralClose'){e.preventDefault();hideModal()}else if(id==='refCopy'){e.preventDefault();copyLink()}else if(id==='refShare'){e.preventDefault();shareLink()}else if(id==='refDashboardTab'){e.preventDefault();view('dashboard')}else if(id==='refLeaderboardTab'){e.preventDefault();view('leaderboard')}});
 $('#referralModal')?.addEventListener('click',e=>{if(e.target.id==='referralModal')hideModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#referralModal')?.classList.contains('hidden'))hideModal()});
