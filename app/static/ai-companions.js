@@ -799,7 +799,7 @@ async function deliverText(text,fromQueue=false){
   if(fromQueue){
     markCompanionUnread(targetId);updatePresence();
     if(typeof Notification!=='undefined'&&Notification.permission==='granted'){
-     try{const who=person(Math.floor((targetId-20)/20),(targetId-20)%20).name;const notice=new Notification(who+' · '+tr('newReply'),{body:reply,tag:'maya-character-reply-'+targetId,icon:'/static/maya-logo.webp'});notice.onclick=()=>{window.focus();if(activeGirl?.id!==targetId)openGirl(person(Math.floor((targetId-20)/20),(targetId-20)%20));notice.close();};}catch(e){}
+     try{const who=person(Math.floor((targetId-20)/20),(targetId-20)%20).name;const notice=new Notification(who+' · '+tr('newReply'),{body:reply,tag:'maya-character-reply-'+targetId,icon:'/static/maya-logo.webp'});notice.onclick=()=>{window.focus();const cat=Math.floor((targetId-20)/20),p=person(cat,(targetId-20)%20);if(activeGirl?.id!==targetId){openCategory(cat);openGirl(p);}notice.close();};}catch(e){}
     }
    }
   return true;
