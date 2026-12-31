@@ -4590,6 +4590,7 @@ async def maya_help_support_ask(request:Request):
         "Normal 3 months ₹249 for 90 days; Normal 6 months ₹399 for 180 days; Normal yearly ₹499 for 365 days. "
         "MAYA PRO: ₹198/30 days, ₹358/60 days, ₹498/90 days, ₹798/180 days, ₹998/365 days. "
         "Daily limits: Free has 5 chats, 3 games and 2 quizzes; Normal has 50 chats, 30 games and 30 quizzes; MAYA PRO is unlimited. Daily limits reset at midnight India time. "
+        "If the user says they already paid but the subscription is not active, says a transaction is missing, or explicitly asks for payment verification, append the exact marker MAYA_REQUEST_PAYMENT_PROOF at the very end so the chat can offer a secure upload. Do not append it for general questions about prices or payment methods. " 
         "A payment screenshot submitted for manual review is not approval; only an authorized admin approval activates it. "
         "If asked who you are, say you are speaking on behalf of the MAYABANDHAN Help & Support Team."
     )
