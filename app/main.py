@@ -7217,9 +7217,9 @@ async def chat_multilingual(x:Chat,request:Request):
         # The validated personal key gets first chance for every ordinary message.
         # The selected character profile/category is supplied to preserve persona.
         # Any unavailable model or quota failure falls through silently to local Q&A.
-        if provider!='Safety':
-            # The chat route's setup gate has already verified the account. ask_provider
-            # independently checks for a stored key and never calls a provider without it.
+        if provider!='Safety' and _user_ai_setup_complete(x.user_id):
+            # A complete, validated personal key gets first priority; without one the
+            # setup gate blocks app access and no provider request is attempted.
             translated_messages=[{'role':r['role'],'content':str(r['content'])} for r in reversed(hist)]
             ai_reply,ai_provider=await ask_provider(translated_messages,p,romantic=bool(u['adult']),language=x.language)
             if ai_reply:
