@@ -4596,6 +4596,7 @@ async def maya_help_support_ask(request:Request):
         [{'role':'user','content':question}],
         support_rules,
         language=language,
+        translation_only=True,
         max_tokens=500
     )
     if not answer:
