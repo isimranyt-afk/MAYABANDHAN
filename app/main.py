@@ -4504,7 +4504,7 @@ def _gemini_system_instruction(character, translation_only=False):
     return '\n\n'.join(parts)
 
 
-async def ask_provider(messages, character, romantic=False, language='bn', translation_only=False, max_tokens=256):
+async def ask_provider(messages, character, romantic=False, language='bn', translation_only=False, max_tokens=256, system_override=None):
     # BYOK: use only the authenticated user's encrypted Gemini key.
     uid=_ACTIVE_AI_USER.get()
     if not uid:
@@ -4531,7 +4531,7 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
             contents.append({'role':role,'parts':[{'text':value[:4000]}]})
     if not contents:
         return None,None
-    system_text=_gemini_system_instruction(character,translation_only)
+    system_text=str(system_override)[:14000] if system_override else _gemini_system_instruction(character,translation_only)
     payload={'contents':contents,'generationConfig':{'temperature':0.85 if romantic else 0.65,'maxOutputTokens':max(64,min(int(max_tokens or 256),1024))}}
     if system_text:
         payload['systemInstruction']={'parts':[{'text':str(system_text)[:14000]}]}
@@ -4607,10 +4607,11 @@ async def maya_help_support_ask(request:Request):
     )
     answer,provider=await ask_provider(
         messages,
-        support_rules,
+        None,
         language=language,
         translation_only=True,
-        max_tokens=500
+        max_tokens=700,
+        system_override=support_rules
     )
     if not answer or answer.strip()=='MAYA_SUPPORT_FALLBACK':
         return {'ok':False,'available':False}
