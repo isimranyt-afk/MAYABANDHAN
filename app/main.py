@@ -4583,6 +4583,9 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
     if system_text:
         payload['systemInstruction']={'parts':[{'text':str(system_text)[:14000]}]}
     models=('gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite')
+    quota_exhausted=False
+    provider_connection_failed=False
+    provider_configuration_failed=False
     try:
         # Keep the chat responsive when Google's first model is slow or unavailable.
         # A short per-request timeout plus one overall deadline prevents three
@@ -4593,19 +4596,34 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
                     try:
                         response=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api_key},json=payload)
                     except (httpx.TimeoutException, httpx.TransportError):
+                        provider_connection_failed=True
                         continue
                     if _gemini_key_is_invalid(response):
                         c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,)); c.commit(); c.close()
                         return None,None
+                    if response.status_code==429:
+                        # Provider quota is NOT an invalid/disconnected key. Keep setup
+                        # complete so the app silently uses its own DB/offline answers.
+                        quota_exhausted=True
+                        continue
                     if response.status_code!=200:
+                        if response.status_code in (401,403):
+                            provider_configuration_failed=True
                         continue
                     data=response.json()
                     parts=data.get('candidates',[{}])[0].get('content',{}).get('parts',[])
                     answer=''.join(str(part.get('text','')) for part in parts).strip()
                     if answer:
                         return answer,'Gemini'
+        # Only actual key/permission failures or a complete transport outage revoke
+        # setup. A quota-only failure must never reopen the setup popup.
+        if provider_configuration_failed or (provider_connection_failed and not quota_exhausted):
+            c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,)); c.commit(); c.close()
         return None,None
     except (asyncio.TimeoutError, httpx.TimeoutException, httpx.TransportError):
+        # A request-wide connection failure is different from quota exhaustion.
+        if not quota_exhausted:
+            c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,)); c.commit(); c.close()
         return None,None
 
 
