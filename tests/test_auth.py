@@ -286,3 +286,14 @@ def test_gemini_system_instruction_keeps_global_rules_and_selected_character_per
     assert 'kind and cheerful' in system_text
     translation_text=main._gemini_system_instruction(None,translation_only=True)
     assert translation_text==''
+
+
+def test_ai_setup_boolean_reset_sql_is_postgres_compatible():
+    from app.database import _rewrite_sql
+
+    rewritten, params = _rewrite_sql(
+        'UPDATE user_ai_credentials SET setup_complete=FALSE WHERE user_id=?',
+        ('test-user',),
+    )
+    assert rewritten == 'UPDATE app_user_ai_credentials SET setup_complete=FALSE WHERE user_id=%s'
+    assert params == ('test-user',)
