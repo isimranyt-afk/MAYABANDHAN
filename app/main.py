@@ -4593,7 +4593,7 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
         api_key=_user_ai_fernet().decrypt(row['encrypted_key'].encode()).decode()
     except Exception:
         c=db()
-        c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,))
+        c.execute('UPDATE user_ai_credentials SET setup_complete=FALSE WHERE user_id=?',(uid,))
         c.commit();c.close()
         return None,None
     contents=[]
@@ -4625,7 +4625,7 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
                         provider_connection_failed=True
                         continue
                     if _gemini_key_is_invalid(response):
-                        c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,)); c.commit(); c.close()
+                        c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=FALSE WHERE user_id=?',(uid,)); c.commit(); c.close()
                         return None,None
                     if _gemini_quota_exhausted(response):
                         # Daily/rate quota is NOT an invalid/disconnected key. Keep setup
@@ -4644,12 +4644,12 @@ async def ask_provider(messages, character, romantic=False, language='bn', trans
         # Only actual key/permission failures or a complete transport outage revoke
         # setup. A quota-only failure must never reopen the setup popup.
         if provider_configuration_failed or (provider_connection_failed and not quota_exhausted):
-            c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,)); c.commit(); c.close()
+            c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=FALSE WHERE user_id=?',(uid,)); c.commit(); c.close()
         return None,None
     except (asyncio.TimeoutError, httpx.TimeoutException, httpx.TransportError):
         # A request-wide connection failure is different from quota exhaustion.
         if not quota_exhausted:
-            c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=0 WHERE user_id=?',(uid,)); c.commit(); c.close()
+            c=db(); c.execute('UPDATE user_ai_credentials SET setup_complete=FALSE WHERE user_id=?',(uid,)); c.commit(); c.close()
         return None,None
 
 
