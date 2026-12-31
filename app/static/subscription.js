@@ -161,17 +161,17 @@ async function loadPlans(){
  const benefitCopy={
   bn:{
    normal:["প্রতিদিন ৫০টি Character Chat (সব চরিত্র মিলিয়ে)","প্রতিদিন ৩০টি Game (সব গেম মিলিয়ে)","প্রতিদিন ৩০টি Quiz উত্তর","Live Chat-এ মেসেজ আদান-প্রদান","ভয়েস, ভিডিও ও অন্যান্য কল","স্টোরি, স্ট্যাটাস, বন্ধু, প্রোফাইল ও কমিউনিটির সুবিধা","দৈনিক সীমা ভারতীয় সময় রাত ১২টায় রিসেট হবে"],
-   extra:["Character Chat, Game ও Quiz—সবকিছু Unlimited","নামের পাশে নীল যাচাইকরণ চিহ্ন","প্রোফাইল ছবিতে VIP ব্যাজ (♛ VIP)","Pro সক্রিয় থাকা মাসে অর্জিত পয়েন্ট স্থায়ীভাবে সোনালি রঙে থাকবে"],
+   pro:["সব Character Chat Unlimited","সব Game Unlimited","সব Quiz উত্তর Unlimited","Live Chat-এ মেসেজ আদান-প্রদান Unlimited","ভয়েস, ভিডিও ও অন্যান্য কল Unlimited","স্টোরি, স্ট্যাটাস, বন্ধু, প্রোফাইল ও কমিউনিটির সব সুবিধা","নামের পাশে নীল যাচাইকরণ চিহ্ন","প্রোফাইল ছবিতে VIP ব্যাজ (♛ VIP)","Pro সক্রিয় থাকা মাসে অর্জিত পয়েন্ট স্থায়ীভাবে সোনালি রঙে থাকবে"],
    normalTitle:"নরমাল সাবস্ক্রিপশন",benefitsTitle:"প্রতিদিনের সীমা ও সুবিধা",extraTitle:"Pro-তে অতিরিক্ত সুবিধা",season:"🏅 সিজন এলিট · র‍্যাঙ্ক #০৮",points:"✦ ১,২৫০ গোল্ডেন পয়েন্ট"
   },
   hi:{
    normal:["रोज़ ५० Character Chat (सभी किरदार मिलाकर)","रोज़ ३० Game (सभी गेम मिलाकर)","रोज़ ३० Quiz जवाब","Live Chat में संदेश भेजना और पाना","वॉइस, वीडियो और अन्य कॉल","स्टोरी, स्टेटस, दोस्त, प्रोफ़ाइल और कम्युनिटी सुविधाएँ","दैनिक सीमा भारतीय समय रात १२ बजे रीसेट होगी"],
-   extra:["Character Chat, Game और Quiz—सब Unlimited","नाम के साथ नीला सत्यापन चिह्न","प्रोफ़ाइल फोटो पर VIP बैज (♛ VIP)","Pro सक्रिय रहने वाले महीने में कमाए गए पॉइंट हमेशा सुनहरे रंग में रहेंगे"],
+   pro:["सभी Character Chat Unlimited","सभी Game Unlimited","सभी Quiz जवाब Unlimited","Live Chat में संदेश भेजना और पाना Unlimited","वॉइस, वीडियो और अन्य कॉल Unlimited","स्टोरी, स्टेटस, दोस्त, प्रोफ़ाइल और कम्युनिटी की सभी सुविधाएँ","नाम के साथ नीला सत्यापन चिह्न","प्रोफ़ाइल फोटो पर VIP बैज (♛ VIP)","Pro सक्रिय रहने वाले महीने में कमाए गए पॉइंट हमेशा सुनहरे रंग में रहेंगे"],
    normalTitle:"नॉर्मल सब्सक्रिप्शन",benefitsTitle:"रोज़ की सीमा और सुविधाएँ",extraTitle:"Pro के अतिरिक्त लाभ",season:"🏅 सीज़न एलिट · रैंक #०८",points:"✦ १,२५० गोल्डन पॉइंट"
   },
   en:{
    normal:["50 Character Chat messages per day (all characters combined)","30 Games per day (all games combined)","30 Quiz answers per day","Live Chat messaging","Voice, video and other calls","Stories, status, Friend, Profile and Community features","Daily limits reset at 12:00 AM India time"],
-   extra:["Unlimited Character Chat, Games and Quiz answers","Blue verification tick beside your name","VIP badge on your profile photo (♛ VIP)","Points earned during active Pro months stay gold permanently"],
+   pro:["Unlimited Character Chat","Unlimited Games","Unlimited Quiz answers","Unlimited Live Chat messaging","Unlimited voice, video and other calls","All Stories, Status, Friend, Profile and Community features","Blue verification tick beside your name","VIP badge on your profile photo (♛ VIP)","Points earned during active Pro months stay gold permanently"],
    normalTitle:"Normal Subscription",benefitsTitle:"Daily limits and included benefits",extraTitle:"Extra with Pro",season:"🏅 Season Elite · Rank #08",points:"✦ 1,250 GOLDEN POINTS"
   }
  }[LANG()];
@@ -191,10 +191,8 @@ async function loadPlans(){
    b.append(label,price,meta);b.onclick=()=>selectPlan(p);col.appendChild(b);
   });
   const bh=document.createElement("div");bh.className="maya-benefit-heading";bh.textContent=benefitCopy.benefitsTitle;col.appendChild(bh);
-  col.appendChild(makeBenefits(benefitCopy.normal));
+  col.appendChild(makeBenefits(isPro?benefitCopy.pro:benefitCopy.normal));
   if(isPro){
-   const extraHead=document.createElement("div");extraHead.className="maya-benefit-heading";extraHead.textContent=benefitCopy.extraTitle;col.appendChild(extraHead);
-   col.appendChild(makeBenefits(benefitCopy.extra));
    const demo=document.createElement("div");demo.className="maya-pro-example";
    const photoWrap=document.createElement("div");photoWrap.className="maya-pro-photo-wrap";
    const photo=document.createElement("img");photo.src="/static/maya-logo.webp";photo.alt="Profile photo example";
