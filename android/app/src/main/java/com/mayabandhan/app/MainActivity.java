@@ -43,7 +43,6 @@ public class MainActivity extends Activity {
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMixedContentMode(0);
         web.addJavascriptInterface(new VoiceBridge(), "AndroidVoice");
-        web.addJavascriptInterface(new ExternalBrowserBridge(), "AndroidExternal");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -62,30 +61,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void startListening(String language) { runOnUiThread(() -> beginNativeListening(language)); }
         @JavascriptInterface public void stopListening() {
             runOnUiThread(() -> { if (speechRecognizer != null) try { speechRecognizer.stopListening(); } catch (Exception e) { notifyVoiceError(); } });
-        }
-    }
-
-    private class ExternalBrowserBridge {
-        @JavascriptInterface public void openUrl(String value) {
-            runOnUiThread(() -> {
-                try {
-                    android.net.Uri uri = android.net.Uri.parse(value);
-                    if (!"https".equalsIgnoreCase(uri.getScheme())
-                            || !"aistudio.google.com".equalsIgnoreCase(uri.getHost())
-                            || !("/apikey".equals(uri.getPath()) || "/app/apikey".equals(uri.getPath()))) {
-                        return;
-                    }
-                    Intent chrome = new Intent(Intent.ACTION_VIEW, uri);
-                    chrome.setPackage("com.android.chrome");
-                    try {
-                        startActivity(chrome);
-                    } catch (android.content.ActivityNotFoundException e) {
-                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                    }
-                } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "Google AI Studio খুলতে পারছি না। Chrome পরীক্ষা করুন।", Toast.LENGTH_LONG).show();
-                }
-            });
         }
     }
 

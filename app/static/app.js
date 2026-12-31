@@ -2223,21 +2223,21 @@ async function ensureMayaAISetup(){
     document.documentElement.lang=selected;render();
     overlay.querySelector('#mayaUserAIKey').value=key;
    };
-   overlay.querySelector('#mayaOpenAIStudio').onclick=()=>{const keyUrl='https://aistudio.google.com/apikey';if(window.AndroidExternal&&typeof window.AndroidExternal.openUrl==='function'){window.AndroidExternal.openUrl(keyUrl);return;}window.open(keyUrl,'_blank','noopener');};
+   overlay.querySelector('#mayaOpenAIStudio').onclick=()=>window.open('https://aistudio.google.com/app/apikey','_blank','noopener');
    overlay.querySelector('#mayaCompleteAISetup').onclick=async()=>{
     const button=overlay.querySelector('#mayaCompleteAISetup'),field=overlay.querySelector('#mayaUserAIKey'),error=overlay.querySelector('#mayaSetupError');
     const enteredKey=field.value.trim();
     if(!enteredKey){
-     error.textContent=selected==='bn'?'আগে সম্পূর্ণ নিরাপত্তা যাচাই কোড পেস্ট করুন।':selected==='hi'?'पहले पूरा सुरक्षा सत्यापन कोड पेस्ट करें।':'Please paste the complete security verification code first.';
+     error.textContent=selected==='bn'?'আগে সম্পূর্ণ Gemini API Key পেস্ট করুন।':selected==='hi'?'पहले पूरी Gemini API Key पेस्ट करें।':'Please paste your complete Gemini API key first.';
      field.focus();return;
     }
     if(enteredKey.length<20){
-     error.textContent=selected==='bn'?'যাচাই কোডটি অসম্পূর্ণ মনে হচ্ছে। Google-এর সেটআপ পেজ থেকে সম্পূর্ণ কোড কপি করুন।':selected==='hi'?'सत्यापन कोड अधूरा लग रहा है। Google के सेटअप पेज से पूरा कोड कॉपी करें।':'The verification code looks incomplete. Copy the complete code from the Google setup page.';
+     error.textContent=selected==='bn'?'API Key অসম্পূর্ণ মনে হচ্ছে। AI Studio থেকে সম্পূর্ণ Key কপি করুন।':selected==='hi'?'API Key अधूरी लग रही है। AI Studio से पूरी Key कॉपी करें।':'The API key looks incomplete. Copy the entire key from Google AI Studio.';
      field.focus();return;
     }
     button.disabled=true;button.textContent=pack.checking;error.textContent='';
     try{await api('/api/ai-setup/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({api_key:enteredKey})});overlay.remove();resolve(true);location.reload()}
-    catch(e){error.textContent=pack.error;button.disabled=false;button.textContent=pack.retry}
+    catch(e){error.textContent=e.message||pack.error;button.disabled=false;button.textContent=pack.retry}
    };
   };
   render();document.body.appendChild(overlay);
