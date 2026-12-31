@@ -554,7 +554,6 @@ def test_gemini_quota_is_not_treated_as_a_broken_key():
 def test_chat_uses_personal_ai_before_local_qa(monkeypatch):
     uid = "ci_personal_ai_first_user"
     client.post("/api/setup", json={"user_id": uid, "name": "Test", "mode": "friend", "character_id": 0, "adult": False})
-    monkeypatch.setattr(main, "_user_ai_setup_complete", lambda user_id: True)
     calls = []
     async def fake_provider(messages, character, **kwargs):
         calls.append((messages, character))
