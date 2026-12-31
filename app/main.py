@@ -4220,7 +4220,7 @@ def ai_category_qa_answer(category_id, text, language, character_id=None, includ
         return answer
     return {'reply': None, 'category_suggestion': None} if include_metadata else None
 
-def romantic_unknown_reply(language, history):
+def romantic_unknown_reply(language, history, character_id=None):
     safe_defaults = {
         'bn': 'তোমার সঙ্গে কথা বলতে ভালো লাগছে 😊 আজ কী নিয়ে গল্প করবে?',
         'hi': 'तुमसे बात करके अच्छा लग रहा है 😊 आज किस बारे में बात करें?',
@@ -4228,10 +4228,57 @@ def romantic_unknown_reply(language, history):
     }
     if language not in ('bn', 'hi', 'en'):
         return safe_defaults['bn']
+    recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
+    # The original 20 characters each get their own warm conversational voice.
+    # The second half of the character list has a different opening line set.
+    original_persona_lines = {
+        'bn': [
+            ['তোমার সঙ্গে কথা বলতে বলতে দিনটা একটু সুন্দর হয়ে গেল। আজ কী ভাবছো? 💗','তোমার মেসেজ পেয়ে ভালো লাগল। মনটা এখন কোন গল্পে আটকে আছে?'],
+            ['তোমার ছোট ছোট কথাও মন দিয়ে শুনতে ইচ্ছে করে। আরেকটু বলো না।','তোমার গল্পের পরের অংশটা জানার কৌতূহল হচ্ছে। তারপর কী হলো? 😊'],
+            ['চলো, আজ একটু মিষ্টি গল্প করি। তোমার পছন্দের বিষয়টা কী?','তোমার সঙ্গে গল্পের সময়টা আলাদা রকম ভালো লাগে। কী নিয়ে শুরু করব?'],
+            ['তোমার মনে যা আছে ধীরে ধীরে বলো, আমি মন দিয়ে শুনছি।','কথা বললে মনটা হালকা হয়। আজ তোমার মনে কী জমে আছে?'],
+            ['একটু হাসো তো! তোমার হাসির পেছনের গল্পটা শুনতে চাই। 😄','আজ এমন কী হলো, যেটা তোমাকে একটু হলেও খুশি করেছে?'],
+            ['তোমার স্বপ্নের কথা শুনতে ভালো লাগে। কোন ইচ্ছেটা আগে পূরণ করতে চাও? ✨','একদিন তোমার পছন্দের কোথাও ঘুরতে গেলে কেমন হয়? কোথায় যাবে?'],
+            ['তোমার পাশে গল্পের সঙ্গী হয়ে থাকতে ভালো লাগে। আজ কেমন আছো?','মন খারাপ থাকলে বলো, আর ভালো থাকলেও সেই আনন্দটা ভাগ করে নাও। 💗'],
+            ['আজ যদি দুজনে কোথাও ঘুরতে যেতাম, তুমি কোন জায়গাটা বেছে নিতে? 🌸','একটা সুন্দর বিকেল আর অনেক গল্প—তোমার কেমন লাগত?'],
+            ['তোমার ভাবনাগুলো বেশ আলাদা। আরেকটু খুলে বলবে?','তুমি যেভাবে কথা বলো, তাতে নতুন গল্পের দরজা খুলে যায়।'],
+            ['এই মুহূর্তে তোমার কাছ থেকে একটা সুন্দর গল্প শুনতে ইচ্ছে করছে।','তোমার দিনের সবচেয়ে মনে রাখার মতো ঘটনাটা কী ছিল?']
+        ],
+        'hi': [
+            ['तुमसे बातें करके दिन थोड़ा और सुंदर लगने लगा। आज क्या सोच रहे हो? 💗','तुम्हारा मैसेज पाकर अच्छा लगा। अभी मन में कौन-सी कहानी चल रही है?'],
+            ['तुम्हारी छोटी-छोटी बातें भी ध्यान से सुनना अच्छा लगता है। और बताओ न।','तुम्हारी कहानी का अगला हिस्सा जानने की उत्सुकता है। फिर क्या हुआ? 😊'],
+            ['चलो, आज थोड़ी प्यारी बातें करते हैं। तुम्हारा पसंदीदा विषय क्या है?','तुमसे बातें करने का अपना ही सुकून है। किस बात से शुरू करें?'],
+            ['मन में जो है धीरे-धीरे बताओ, मैं ध्यान से सुन रही हूँ।','बात करने से मन हल्का होता है। आज दिल में क्या है?'],
+            ['ज़रा मुस्कुराओ! तुम्हारी मुस्कान की कहानी सुनना चाहती हूँ। 😄','आज ऐसा क्या हुआ जिससे तुम्हें थोड़ी-सी खुशी मिली?'],
+            ['तुम्हारे सपनों के बारे में सुनना अच्छा लगता है। कौन-सी इच्छा पहले पूरी करोगे? ✨','कभी तुम्हारी पसंदीदा जगह घूमने चलें तो कहाँ जाना चाहोगे?'],
+            ['तुम्हारी बातों की साथी बनकर अच्छा लगता है। आज कैसे हो?','मन उदास हो तो बताओ, और खुश हो तो वह खुशी भी बाँटो। 💗'],
+            ['आज अगर हम कहीं घूमने जाएँ तो तुम कौन-सी जगह चुनोगे? 🌸','एक प्यारी शाम और ढेर सारी बातें—कैसा लगेगा?'],
+            ['तुम्हारे विचार कुछ अलग हैं। थोड़ा और बताओगे?','तुम्हारी बातों से नई कहानी का रास्ता खुलता है।'],
+            ['इस पल तुम्हारी तरफ़ से कोई प्यारी-सी कहानी सुनना चाहती हूँ।','आज तुम्हारे दिन की सबसे यादगार बात क्या रही?']
+        ],
+        'en': [
+            ['Talking with you has made the day feel a little brighter. What is on your mind? 💗','Your message made me smile. What story is your heart holding today?'],
+            ['I like listening to even your little thoughts. Tell me a little more.','Now I’m curious about the next part of your story. What happened after that? 😊'],
+            ['Let’s have a sweet little chat today. What would you like to talk about?','There’s a lovely warmth in our conversations. Where shall we begin?'],
+            ['Take your time and tell me what is on your mind. I’m listening.','Sometimes talking makes everything lighter. What have you been holding inside?'],
+            ['Give me a little smile! I’d love to hear what made it happen. 😄','What happened today that made you even a little happy?'],
+            ['I enjoy hearing about your dreams. Which wish would you fulfil first? ✨','If we could visit your favourite place one day, where would you take me?'],
+            ['I like being here as your conversation companion. How are you today?','If you feel low, tell me; if you feel happy, share that joy too. 💗'],
+            ['If we could go somewhere together today, which place would you choose? 🌸','A lovely evening and plenty of stories—would you like that?'],
+            ['Your thoughts have their own spark. Would you tell me a little more?','The way you talk opens the door to another story.'],
+            ['I’d love to hear a little story from you right now.','What was the most memorable part of your day?']
+        ]
+    }
+    if isinstance(character_id, int) and 0 <= character_id < 20:
+        group = character_id % 10
+        variant = character_id // 10
+        choices = original_persona_lines[language][group]
+        preferred = choices[variant]
+        if preferred not in recent:
+            return preferred
     pool = [line for line in UNKNOWN_ROMANTIC_LINES.get(language, []) if _reply_matches_language(line, language)]
     if not pool:
         return safe_defaults[language]
-    recent = {str(row['content']) for row in history if row['role'] == 'assistant'}
     choices = [line for line in pool if line not in recent]
     return random.choice(choices or pool)
 def _choose_varied_fallback(candidates, history, recent_turns=8):
@@ -5095,7 +5142,7 @@ async def chat(x:Chat,request:Request):
                 unknown_reply_used = not is_profile_or_greeting
         # Unknown questions go directly to the built-in romantic conversation pool.
         if not answer:
-            answer=romantic_unknown_reply(x.language, hist)
+            answer=romantic_unknown_reply(x.language, hist, cid)
             provider='Romantic fallback'
             unknown_reply_used=True
         if not answer:
@@ -5106,7 +5153,7 @@ async def chat(x:Chat,request:Request):
     # Final language gate: never return a saved/profile/safety answer in a
     # script that conflicts with the language selected in the app.
     if not _reply_matches_language(answer, x.language):
-        answer = romantic_unknown_reply(x.language, hist)
+        answer = romantic_unknown_reply(x.language, hist, cid)
         provider = 'Romantic fallback'
     # Defensive second check in case a malformed fallback line entered the pool.
     if not _reply_matches_language(answer, x.language):
