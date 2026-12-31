@@ -2594,5 +2594,7 @@ async function bootAuth(){
 })();
 
 
-// Retire the Live Users module completely after legacy listeners have been detached.
-for (const retiredId of ['liveUsersButton','liveUsersModal','liveUserProfileModal']) document.getElementById(retiredId)?.remove();
+// Retire the Live Users directory, but preserve the shared public-profile modal for leaderboard profile links.
+const publicProfileModal=document.getElementById('liveUserProfileModal');
+if(publicProfileModal&&publicProfileModal.parentElement!==document.documentElement)document.documentElement.appendChild(publicProfileModal);
+for (const retiredId of ['liveUsersButton','liveUsersModal']) document.getElementById(retiredId)?.remove();
