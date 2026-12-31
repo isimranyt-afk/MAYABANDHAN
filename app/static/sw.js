@@ -1,5 +1,5 @@
-const C='maya-v235';
-const CORE=['/','/?source=pwa','/static/manifest.json','/static/style.css?v=137','/static/chat-lock.css?v=13','/static/ai-companions.css?v=23','/static/fair-human-stage.css?v=7','/static/app.js?v=161','/static/support-center.js?v=16','/static/ai-companions.js?v=69','/static/referrals.js?v=43','/static/quiz.js?v=39','/static/maya-games.js?v=41','/static/subscription.js?v=25','/static/maya-logo.webp?v=20261226-logo2'];
+const C='maya-v236';
+const CORE=['/','/?source=pwa','/static/manifest.json','/static/style.css?v=137','/static/chat-lock.css?v=13','/static/ai-companions.css?v=23','/static/fair-human-stage.css?v=7','/static/app.js?v=161','/static/support-center.js?v=17','/static/ai-companions.js?v=69','/static/referrals.js?v=43','/static/quiz.js?v=39','/static/maya-games.js?v=41','/static/subscription.js?v=25','/static/maya-logo.webp?v=20261226-logo2'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()).then(()=>{ if(self.registration.active) self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>cs.forEach(c=>c.postMessage({type:'MAYA_UPDATE_READY'}))); })));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('maya-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
