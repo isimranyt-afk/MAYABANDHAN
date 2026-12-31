@@ -1704,10 +1704,15 @@ async def ai_setup_complete(x:UserAISetup,request:Request):
     if not uid:
         raise HTTPException(401,'লগইন করুন')
     api_key=x.api_key.strip()
-    if not re.fullmatch(r'(?:AIza[0-9A-Za-z_-]{30,}|AQ\.[0-9A-Za-z_-]{20,})',api_key):
-        raise HTTPException(400,'সঠিক Key লিখুন।')
+    # Accept complete API keys from Google AI Studio across supported key formats.
+    # Google validates the credential; do not reject it using a guessed prefix.
+    if not re.fullmatch(r'[A-Za-z0-9._-]{20,256}',api_key):
+        print(f'[AI_SETUP_REJECT] reason=format length={len(api_key)}')
+        raise HTTPException(400,'সম্পূর্ণ Google AI Studio API Key পেস্ট করুন। Key-তে অতিরিক্ত স্পেস বা লাইন ব্রেক যেন না থাকে।')
     valid,error=await _validate_gemini_key(api_key)
     if not valid:
+        key_type='AQ' if api_key.startswith('AQ.') else ('AIza' if api_key.startswith('AIza') else 'other')
+        print(f'[AI_SETUP_REJECT] reason=google_validation key_type={key_type} length={len(api_key)} detail={str(error)[:240]}')
         raise HTTPException(400,error)
     encrypted=_user_ai_fernet().encrypt(api_key.encode()).decode()
     c=db()
