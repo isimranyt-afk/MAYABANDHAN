@@ -1607,7 +1607,7 @@ async def _validate_gemini_key(api_key):
                     # Google documents that a newly-created AQ authorization key can
                     # take up to one minute to activate and may initially return 401.
                     # Do not reject it immediately; retry once after the activation window.
-                    if api_key.startswith('AQ.') and response.status_code==401:
+                    if api_key.startswith('AQ.') and (response.status_code==401 or (response.status_code==400 and _gemini_key_is_invalid(response))):
                         auth_key_activation_pending=True
                         continue
                     invalid_key_seen=invalid_key_seen or _gemini_key_is_invalid(response)
