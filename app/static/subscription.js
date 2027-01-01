@@ -98,7 +98,7 @@ function ensureModal(){
  const loadQrImage=src=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=src;});
  const getBrandedQr=async index=>{
   if(brandedQrCache[index])return brandedQrCache[index];
-  if(!mayaLogoPromise)mayaLogoPromise=loadQrImage("/static/maya-logo.webp");
+  if(!mayaLogoPromise)mayaLogoPromise=loadQrImage("https://d2ol7oe51mr4n9.cloudfront.net/user_3OFggsSo3w4IeJQSLNP0sDoY8a5/32f91ac0-7c77-4a98-9ac6-c7d571f96b5f.png");
   const [qr,logo]=await Promise.all([loadQrImage("data:image/png;base64,"+QR_DATA[index]),mayaLogoPromise]);
   const canvas=document.createElement("canvas"),width=qr.naturalWidth,height=qr.naturalHeight;
   canvas.width=width;canvas.height=height;
@@ -224,7 +224,7 @@ async function loadPlans(){
   if(isPro){
    const demo=document.createElement("div");demo.className="maya-pro-example";
    const photoWrap=document.createElement("div");photoWrap.className="maya-pro-photo-wrap";
-   const photo=document.createElement("img");photo.src="/static/maya-logo.webp";photo.alt="Profile photo example";
+   const photo=document.createElement("img");photo.src="https://d2ol7oe51mr4n9.cloudfront.net/user_3OFggsSo3w4IeJQSLNP0sDoY8a5/32f91ac0-7c77-4a98-9ac6-c7d571f96b5f.png";photo.alt="Profile photo example";
    const vip=document.createElement("span");vip.className="maya-vip-mini";vip.innerHTML='<span class="maya-vip-crown">♛</span>VIP<small>MAYA</small>';
    photoWrap.append(photo,vip);
    const name=document.createElement("div");name.className="maya-pro-name";name.append(document.createTextNode("Imran"));
