@@ -58,7 +58,7 @@ function transliterateSurname(value,l){
 function localizedSurname(value,l){const clean=String(value||'').trim();return l==='en'?clean:(localizedSurnameMap[l]?.[clean]||transliterateSurname(clean,l));}
 const aiFullNames={};
 function setAiCharacterVerifiedName(el,name){if(!el)return;el.replaceChildren(document.createTextNode(String(name||'')));const tick=document.createElement('span');tick.className='ai-character-purple-tick';tick.textContent='✓';tick.setAttribute('aria-label','Verified character');tick.title='Verified character';el.append(tick);}
-function person(cat,i){const l=lang(),globalIndex=cat*20+i,extraName=cat>=10?extraCharacterNames[l]?.[cat-10]?.[i]:null,n=(first[l]||first.en)[globalIndex],surname=localizedSurname(surnameLists.en[globalIndex]||surnameLists.en[i],l),portrait=(globalIndex*37+13)%100;return {id:20+globalIndex,name:aiFullNames[l]?.[globalIndex]||extraName||n+' '+surname,cat,i,title:cats[cat][l]||cats[cat].en,avatar:'👩🏻',avatarUrl:'https://randomuser.me/api/portraits/women/'+portrait+'.jpg',tone:(cat*7+i*3)%12};}
+function person(cat,i){const l=lang(),globalIndex=cat*20+i,extraName=cat>=10?extraCharacterNames[l]?.[cat-10]?.[i]:null,n=(first[l]||first.en)[globalIndex],surname=localizedSurname(surnameLists.en[globalIndex]||surnameLists.en[i],l),portrait=(globalIndex*37+13)%100;return {id:20+globalIndex,name:aiFullNames[l]?.[globalIndex]||extraName||n+' '+surname,cat,i,title:cats[cat][l]||cats[cat].en,avatar:'👩🏻',avatarUrl:globalIndex<20?'/static/photos/companions/'+String(globalIndex+1).padStart(3,'0')+'.jpg':'https://randomuser.me/api/portraits/women/'+portrait+'.jpg',tone:(cat*7+i*3)%12};}
 function setPersonAvatar(el,p){if(!el||!p)return;el.replaceChildren();const img=document.createElement('img');img.className='ai-person-avatar-img';img.src=p.avatarUrl||person(p.cat,p.i).avatarUrl;img.alt=p.name||'';img.loading='eager';img.decoding='async';img.referrerPolicy='no-referrer';img.fetchPriority='high';img.onerror=()=>{img.remove();el.textContent=p.avatar||'👩🏻';};el.append(img);}
 
 const chatWallpaperMotifs=[
@@ -114,8 +114,8 @@ function render(){
    const b=document.createElement('button');b.type='button';b.className='ai-category-button';b.style.setProperty('--float-delay',(i*.22)+'s');
    const mosaic=document.createElement('span');mosaic.className='ai-cat-mosaic';mosaic.setAttribute('aria-hidden','true');
    for(let k=0;k<16;k++){
-    const portraitIndex=(i*10+k*7+3)%100;
-    const img=document.createElement('img');img.className='ai-cat-photo';img.src='https://randomuser.me/api/portraits/women/'+portraitIndex+'.jpg';img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+    const previewPerson=person(i,k%20);
+    const img=document.createElement('img');img.className='ai-cat-photo';img.src=previewPerson.avatarUrl;img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
     mosaic.append(img);
    }
    b.append(mosaic);b.setAttribute('data-category',String(i));b.setAttribute('aria-label',c[l]||c.en);b.title=c[l]||c.en;b.onclick=()=>openCategory(i);
