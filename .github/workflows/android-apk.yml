@@ -41,12 +41,24 @@ jobs:
           echo "ANDROID_VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "ANDROID_VERSION_NAME=1.0.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
+      - name: Prepare image conversion
+        run: python -m pip install --user Pillow
+
       - name: Install the owner-approved MAYABANDHAN launcher logo
         shell: bash
         run: |
           curl --fail --location --silent --show-error \
             'https://d2ol7oe51mr4n9.cloudfront.net/user_3OFggsSo3w4IeJQSLNP0sDoY8a5/32f91ac0-7c77-4a98-9ac6-c7d571f96b5f.png' \
-            --output android/app/src/main/res/drawable-nodpi/mayabandhan_logo.png
+            --output "$RUNNER_TEMP/mayabandhan-logo-source"
+          python - <<'PY'
+          from PIL import Image
+          source = "$RUNNER_TEMP/mayabandhan-logo-source"
+          output = "android/app/src/main/res/drawable-nodpi/mayabandhan_logo.png"
+          image = Image.open(source).convert("RGBA")
+          image.save(output, format="PNG", optimize=True)
+          with Image.open(output) as check:
+              check.verify()
+          PY
           test -s android/app/src/main/res/drawable-nodpi/mayabandhan_logo.png
 
       - name: Build debug APK (testing only)
