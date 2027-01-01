@@ -10,7 +10,7 @@
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:label="@string/app_name"
-        android:icon="@drawable/love_logo"
+        android:icon="@drawable/mayabandhan_logo"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".MainActivity"
