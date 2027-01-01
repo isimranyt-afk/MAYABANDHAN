@@ -2215,76 +2215,11 @@ $('#logoutBtn').onclick=async()=>{
 };
 
 
-let mayaSetupTutorialMediaPromise=null;
-async function loadMayaSetupTutorialMedia(){
- if(!mayaSetupTutorialMediaPromise)mayaSetupTutorialMediaPromise=(async()=>{
-  const response=await fetch('/static/tutorial/media-pack.zip',{cache:'force-cache'});if(!response.ok)throw Error('Tutorial media could not be loaded.');
-  const bytes=new Uint8Array(await response.arrayBuffer()),view=new DataView(bytes.buffer);let end=-1;
-  for(let p=bytes.length-22;p>=Math.max(0,bytes.length-65558);p--){if(view.getUint32(p,true)===0x06054b50){end=p;break}}
-  if(end<0)throw Error('Tutorial archive is invalid.');
-  const count=view.getUint16(end+10,true);let cursor=view.getUint32(end+16,true);const result={};
-  for(let i=0;i<count;i++){
-   if(view.getUint32(cursor,true)!==0x02014b50)throw Error('Tutorial archive entry is invalid.');
-   const method=view.getUint16(cursor+10,true),cs=view.getUint32(cursor+20,true),size=view.getUint32(cursor+24,true),nl=view.getUint16(cursor+28,true),el=view.getUint16(cursor+30,true),cl=view.getUint16(cursor+32,true),lo=view.getUint32(cursor+42,true);
-   let name='';for(let j=0;j<nl;j++)name+=String.fromCharCode(bytes[cursor+46+j]);
-   const start=lo+30+view.getUint16(lo+26,true)+view.getUint16(lo+28,true);let data=bytes.slice(start,start+cs);
-   if(method===8)data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());else if(method!==0)throw Error('Unsupported archive compression.');
-   if(data.length!==size)throw Error('Tutorial media size check failed.');
-   const type=name.endsWith('.mp4')?'video/mp4':name.endsWith('.mp3')?'audio/mpeg':name.endsWith('.vtt')?'text/vtt':'application/octet-stream';
-   result[name]=URL.createObjectURL(new Blob([data],{type}));cursor+=46+nl+el+cl;
-  }return result;
- })().catch(e=>{mayaSetupTutorialMediaPromise=null;throw e});
- return mayaSetupTutorialMediaPromise;
-}
-function mountMayaSetupTutorial(overlay,initialLanguage){
- const video=overlay.querySelector('#mayaSetupTutorialVideo'),audio=overlay.querySelector('#mayaSetupTutorialAudio'),notice=overlay.querySelector('#mayaSetupTutorialNotice'),buttons=[...overlay.querySelectorAll('[data-maya-tutorial-lang]')];if(!video||!audio)return;
- const tracks={};let switchVersion=0,activeLanguage='bn';
- const waitForAudioReady=()=>new Promise((resolve,reject)=>{
-  if(audio.readyState>=2){resolve();return}
-  let settled=false;const finish=(err)=>{if(settled)return;settled=true;clearTimeout(timer);audio.removeEventListener('canplay',ready);audio.removeEventListener('error',failed);err?reject(err):resolve()};
-  const ready=()=>finish(),failed=()=>finish(Error('Tutorial narration could not be decoded.'));
-  const timer=setTimeout(()=>finish(Error('Tutorial narration is taking too long to load.')),10000);
-  audio.addEventListener('canplay',ready,{once:true});audio.addEventListener('error',failed,{once:true});
-  if(audio.readyState>=2)finish();
- });
- const syncAudio=()=>{
-  if(audio.readyState<1)return;
-  const target=Math.max(0,video.currentTime||0);
-  if(Number.isFinite(audio.duration))audio.currentTime=Math.min(target,Math.max(0,audio.duration-.05));else audio.currentTime=target;
-  audio.playbackRate=video.playbackRate||1;
- };
- const setLanguage=async code=>{
-  if(!['bn','hi','en'].includes(code))return;
-  const version=++switchVersion,wasPlaying=!video.paused&&!video.ended;
-  activeLanguage=code;audio.pause();
-  buttons.forEach(b=>{const active=b.dataset.mayaTutorialLang===code;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));b.style.background=active?'#eee6ff':'#fff';b.style.fontWeight=active?'800':'600'});
-  try{
-   const media=await loadMayaSetupTutorialMedia();if(version!==switchVersion)return;
-   if(!video.dataset.ready){video.src=media['mayabandhan-setup-tutorial-redacted.mp4'];video.load();video.dataset.ready='1'}
-   const nextAudio=media[code+'-final.mp3'];
-   if(audio.dataset.language!==code||!audio.src){audio.src=nextAudio;audio.dataset.language=code;audio.load()}
-   if(!tracks[code]){const t=document.createElement('track');t.kind='subtitles';t.srclang=code;t.label=code==='bn'?'বাংলা':code==='hi'?'हिन्दी':'English';t.src=media[code+'.vtt'];video.appendChild(t);tracks[code]=t}
-   Object.entries(tracks).forEach(([k,t])=>{try{t.track.mode=k===code?'showing':'disabled'}catch(e){}});
-   await waitForAudioReady();if(version!==switchVersion)return;
-   syncAudio();
-   if(wasPlaying&&!video.paused)audio.play().catch(()=>{});
-   notice.textContent=code==='bn'?'ভিডিওর সঙ্গে নির্বাচিত ভাষার কণ্ঠ ও সাবটাইটেল চলবে।':code==='hi'?'वीडियो के साथ चुनी गई भाषा की आवाज़ और सबटाइटल चलेंगे।':'Selected voice narration and subtitles will play with the video.';
-  }catch(e){
-   if(version!==switchVersion)return;
-   notice.textContent=code==='bn'?'টিউটোরিয়াল লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।':code==='hi'?'ट्यूटोरियल लोड नहीं हुआ। इंटरनेट कनेक्शन जाँचकर फिर कोशिश करें।':'Tutorial could not load. Check your internet connection and try again.';
-  }
- };
- video.addEventListener('play',async()=>{
-  const version=switchVersion;
-  try{await waitForAudioReady();if(version!==switchVersion||video.paused)return;syncAudio();await audio.play()}catch(e){}
- });
- video.addEventListener('pause',()=>audio.pause());
- video.addEventListener('ended',()=>audio.pause());
- video.addEventListener('seeking',()=>{if(audio.readyState>=1)syncAudio()});
- video.addEventListener('ratechange',()=>{if(audio.readyState>=1)audio.playbackRate=video.playbackRate||1});
- video.addEventListener('timeupdate',()=>{if(audio.readyState>=2&&!audio.paused&&Math.abs(audio.currentTime-video.currentTime)>0.65)syncAudio()});
- buttons.forEach(b=>b.addEventListener('click',e=>{e.preventDefault();setLanguage(b.dataset.mayaTutorialLang)}));
- setLanguage(initialLanguage||'bn');
+function mountMayaSetupTutorial(overlay){
+ const video=overlay.querySelector('#mayaSetupTutorialVideo');
+ if(!video)return;
+ video.src='https://d2ol7oe51mr4n9.cloudfront.net/user_3OFggsSo3w4IeJQSLNP0sDoY8a5/2bfddf11-3b0b-4d3b-824f-97e15c06efdc.mp4';
+ video.load();
 }
 async function ensureMayaAISetup(){
  const status=await api('/api/ai-setup/status');
@@ -2302,7 +2237,7 @@ async function ensureMayaAISetup(){
   overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;background:linear-gradient(145deg,#100d2c,#25114b);display:flex;align-items:center;justify-content:center;padding:14px;color:#fff;font-family:inherit;overflow:auto';
   const render=()=>{
    const pack=copy[selected];
-   overlay.innerHTML='<section style="box-sizing:border-box;width:min(100%,480px);max-height:calc(100dvh - 28px);overflow:auto;background:#fff;color:#21163b;border-radius:24px;padding:22px;box-shadow:0 18px 70px #0008"><div style="font-size:12px;letter-spacing:3px;color:#8a55d8;font-weight:800">MAYABANDHAN</div><label for="mayaSetupLanguage" style="display:block;margin:14px 0 6px;font-size:13px;font-weight:800;color:#514965">'+pack.language+'</label><select id="mayaSetupLanguage" style="box-sizing:border-box;width:100%;padding:11px;border:1px solid #d7cde8;border-radius:10px;background:#fff;color:#21163b;font-size:15px"><option value="bn" '+(selected==='bn'?'selected':'')+'>বাংলা</option><option value="hi" '+(selected==='hi'?'selected':'')+'>हिन्दी</option><option value="en" '+(selected==='en'?'selected':'')+'>English</option></select><h1 style="font-size:25px;margin:16px 0 8px">'+pack.title+'</h1><p style="line-height:1.55;color:#5d5670">'+pack.intro+'</p><ol style="padding-left:24px;line-height:1.65;color:#514965">'+pack.steps.map(item=>'<li style="margin:0 0 8px">'+item+'</li>').join('')+'</ol><section style="margin:16px 0;padding:14px;border:1px solid #eadffb;border-radius:16px;background:#faf7ff"><h2 style="font-size:18px;margin:0 0 10px;color:#38205f">MAYABANDHAN SETUP VIDEO TUTORIAL</h2><div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button type="button" data-maya-tutorial-lang="bn" class="active" style="padding:8px 13px;border:1px solid #cbb7eb;border-radius:20px;background:#eee6ff">বাংলা</button><button type="button" data-maya-tutorial-lang="hi" style="padding:8px 13px;border:1px solid #cbb7eb;border-radius:20px;background:#fff">हिन्दी</button><button type="button" data-maya-tutorial-lang="en" style="padding:8px 13px;border:1px solid #cbb7eb;border-radius:20px;background:#fff">English</button></div><video id="mayaSetupTutorialVideo" controls playsinline preload="metadata" style="display:block;width:100%;max-height:420px;aspect-ratio:9/16;object-fit:contain;background:#100d1c;border-radius:12px"></video><audio id="mayaSetupTutorialAudio" preload="auto" style="display:none"></audio><p id="mayaSetupTutorialNotice" aria-live="polite" style="font-size:12px;line-height:1.5;color:#625574;margin:9px 0 0">ভিডিওর সঙ্গে নির্বাচিত ভাষার কণ্ঠ ও সাবটাইটেল চলবে।</p></section><button id="mayaOpenAIStudio" type="button" style="width:100%;padding:13px;border:0;border-radius:12px;background:#eee6ff;color:#5125a5;font-weight:800;margin:8px 0">'+pack.open+'</button><input id="mayaUserAIKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+pack.placeholder+'" style="box-sizing:border-box;width:100%;padding:14px;border:1px solid #d7cde8;border-radius:12px;margin:10px 0;font-size:15px"><button id="mayaCompleteAISetup" type="button" style="width:100%;padding:14px;border:0;border-radius:12px;background:#6b35c8;color:#fff;font-weight:800">'+pack.finish+'</button><p style="font-size:12px;line-height:1.5;color:#756d83;margin:12px 0 0">'+pack.note+'</p><div id="mayaSetupError" role="alert" aria-live="polite" style="min-height:24px;color:#b42318;margin-top:12px;font-size:13px"></div></section>';
+   overlay.innerHTML='<section style="box-sizing:border-box;width:min(100%,480px);max-height:calc(100dvh - 28px);overflow:auto;background:#fff;color:#21163b;border-radius:24px;padding:22px;box-shadow:0 18px 70px #0008"><div style="font-size:12px;letter-spacing:3px;color:#8a55d8;font-weight:800">MAYABANDHAN</div><label for="mayaSetupLanguage" style="display:block;margin:14px 0 6px;font-size:13px;font-weight:800;color:#514965">'+pack.language+'</label><select id="mayaSetupLanguage" style="box-sizing:border-box;width:100%;padding:11px;border:1px solid #d7cde8;border-radius:10px;background:#fff;color:#21163b;font-size:15px"><option value="bn" '+(selected==='bn'?'selected':'')+'>বাংলা</option><option value="hi" '+(selected==='hi'?'selected':'')+'>हिन्दी</option><option value="en" '+(selected==='en'?'selected':'')+'>English</option></select><h1 style="font-size:25px;margin:16px 0 8px">'+pack.title+'</h1><p style="line-height:1.55;color:#5d5670">'+pack.intro+'</p><ol style="padding-left:24px;line-height:1.65;color:#514965">'+pack.steps.map(item=>'<li style="margin:0 0 8px">'+item+'</li>').join('')+'</ol><section style="margin:16px 0;padding:14px;border:1px solid #eadffb;border-radius:16px;background:#faf7ff"><h2 style="font-size:18px;margin:0 0 10px;color:#38205f">MAYABANDHAN SETUP VIDEO TUTORIAL</h2><video id="mayaSetupTutorialVideo" controls playsinline preload="metadata" style="display:block;width:100%;max-height:420px;aspect-ratio:9/16;object-fit:contain;background:#100d1c;border-radius:12px"></video></section><button id="mayaOpenAIStudio" type="button" style="width:100%;padding:13px;border:0;border-radius:12px;background:#eee6ff;color:#5125a5;font-weight:800;margin:8px 0">'+pack.open+'</button><input id="mayaUserAIKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+pack.placeholder+'" style="box-sizing:border-box;width:100%;padding:14px;border:1px solid #d7cde8;border-radius:12px;margin:10px 0;font-size:15px"><button id="mayaCompleteAISetup" type="button" style="width:100%;padding:14px;border:0;border-radius:12px;background:#6b35c8;color:#fff;font-weight:800">'+pack.finish+'</button><p style="font-size:12px;line-height:1.5;color:#756d83;margin:12px 0 0">'+pack.note+'</p><div id="mayaSetupError" role="alert" aria-live="polite" style="min-height:24px;color:#b42318;margin-top:12px;font-size:13px"></div></section>';
    mountMayaSetupTutorial(overlay,selected);
    overlay.querySelector('#mayaSetupLanguage').onchange=e=>{
     const key=overlay.querySelector('#mayaUserAIKey').value;
