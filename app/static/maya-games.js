@@ -113,19 +113,55 @@ function carrom(){
  function draw(){ctx.clearRect(0,0,360,360);ctx.fillStyle='#d9b77e';ctx.fillRect(0,0,360,360);ctx.strokeStyle='#80552f';ctx.lineWidth=3;ctx.strokeRect(30,30,300,300);ctx.strokeRect(53,53,254,254);ctx.strokeStyle='#a16c3d';ctx.beginPath();ctx.arc(180,180,38,0,Math.PI*2);ctx.stroke();ctx.save();ctx.globalAlpha=.42;ctx.fillStyle='#80552f';ctx.font='900 22px Manrope, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('M',180,180);ctx.restore();ctx.strokeStyle='#a16c3d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(48,turn===0?310:50);ctx.lineTo(312,turn===0?310:50);ctx.stroke();pockets.forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,15,0,Math.PI*2);ctx.fillStyle='#35251b';ctx.fill()});
   coins.forEach(o=>{ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fillStyle=o.c==='white'?'#fffaf0':o.c==='black'?'#20232a':'#d92736';ctx.fill();ctx.strokeStyle=o.c==='red'?'#fff':o.c==='white'?'#9b815d':'#eee';ctx.lineWidth=o.c==='red'?2:1.5;ctx.stroke();if(o.c==='red'){ctx.beginPath();ctx.arc(o.x,o.y,3,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill()}});
   ctx.beginPath();ctx.arc(striker.x,striker.y,striker.r,0,Math.PI*2);ctx.fillStyle=sideColor(turn)==='white'?'#fffaf0':'#20232a';ctx.fill();ctx.strokeStyle='#e7c66e';ctx.lineWidth=3;ctx.stroke();
-  if(drag){let dx=striker.x-drag.x,dy=striker.y-drag.y,d=Math.hypot(dx,dy);if(d>2){let ux=dx/d,uy=dy/d,len=Math.min(115,d*2.3),ex=striker.x+ux*len,ey=striker.y+uy*len;ctx.save();ctx.setLineDash([7,5]);ctx.strokeStyle='#f9e6a6';ctx.lineWidth=4.5;ctx.beginPath();ctx.moveTo(striker.x,striker.y);ctx.lineTo(ex,ey);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#fff2bd';ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-ux*23-uy*12,ey-uy*23+ux*12);ctx.lineTo(ex-ux*23+uy*12,ey-uy*23-ux*12);ctx.closePath();ctx.fill();ctx.font='900 14px sans-serif';ctx.fillText('AIM',Math.max(35,Math.min(315,ex+5)),Math.max(40,Math.min(320,ey-5)));ctx.restore()}}}
+  if(drag){let dx=striker.x-drag.x,dy=striker.y-drag.y,d=Math.hypot(dx,dy);if(d>2){let ux=dx/d,uy=dy/d,len=Math.min(235,Math.max(42,d*4.1)),ex=striker.x+ux*len,ey=striker.y+uy*len;ctx.save();ctx.shadowColor='#6b4b20';ctx.shadowBlur=8;ctx.setLineDash([10,6]);ctx.strokeStyle='#fff0b5';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(striker.x,striker.y);ctx.lineTo(ex,ey);ctx.stroke();ctx.shadowBlur=0;ctx.setLineDash([]);ctx.strokeStyle='#8b5a2b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(striker.x,striker.y);ctx.lineTo(ex,ey);ctx.stroke();ctx.fillStyle='#fff2bd';ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-ux*25-uy*13,ey-uy*25+ux*13);ctx.lineTo(ex-ux*25+uy*13,ey-uy*25-ux*13);ctx.closePath();ctx.fill();ctx.font='900 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#4b321c';ctx.fillText('AIM',Math.max(38,Math.min(322,ex+ux*13)),Math.max(42,Math.min(318,ey+uy*13)));ctx.restore()}}}
  function finishTurn(){if(ended)return;scoreText();if(score[0]>=9||score[1]>=9){ended=true;let r=score[0]>=9?'win':'loss';status(r==='win'?'🏆 You pocketed all 9 coins! You win carrom!':'Computer pocketed all 9 coins and wins carrom!');sfx(r);finish(r);return}if(pocketedThisShot){pocketedThisShot=false;striker={x:180,y:turn===0?310:50,vx:0,vy:0,r:13};drag=null;draw();if(turn===0)status('You pocketed a coin! Your turn again. Aim and shoot.');else{status('Computer pocketed a coin! Computer shoots again…');setTimeout(aiShot,650)}return}turn=1-turn;pocketedThisShot=false;striker={x:180,y:turn===0?310:50,vx:0,vy:0,r:13};drag=null;draw();if(turn===1){status('Computer ('+colorName(computerColor)+') is aiming…');setTimeout(aiShot,650)}else status('Your turn ('+colorName(userColor)+'). Drag back to aim and release.')}
- function physics(){let objects=[striker,...coins],moving=false;for(let o of objects){o.x+=o.vx;o.y+=o.vy;o.vx*=.993;o.vy*=.993;if(Math.abs(o.vx)<.055)o.vx=0;if(Math.abs(o.vy)<.055)o.vy=0;if(o.vx||o.vy)moving=true;if(o.x<27+o.r||o.x>333-o.r){o.vx*=-.78;o.x=Math.max(27+o.r,Math.min(333-o.r,o.x))}if(o.y<27+o.r||o.y>333-o.r){o.vy*=-.78;o.y=Math.max(27+o.r,Math.min(333-o.r,o.y))}}
-  for(let i=0;i<objects.length;i++)for(let j=i+1;j<objects.length;j++){let a=objects[i],b=objects[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),min=a.r+b.r;if(d<min&&d>0){let nx=dx/d,ny=dy/d,over=min-d;a.x-=nx*over/2;a.y-=ny*over/2;b.x+=nx*over/2;b.y+=ny*over/2;let rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rel>0){a.vx-=rel*nx*.96;b.vx+=rel*nx*.96;a.vy-=rel*ny*.96;b.vy+=rel*ny*.96;sfx('move')}}}
-  coins=coins.filter(o=>{if(!pockets.some(([x,y])=>Math.hypot(o.x-x,o.y-y)<28))return true;if(o.c===sideColor(turn)){score[turn]++;pocketedThisShot=true;sfx('capture');return false}if(o.c==='red'){score[turn]++;pocketedThisShot=true;sfx('capture');return false}o.x=180;o.y=180;o.vx=o.vy=0;return true});
-  let strikerPocket=pockets.some(([x,y])=>Math.hypot(striker.x-x,striker.y-y)<36);if(strikerPocket){score[turn]=Math.max(0,score[turn]-1);pocketedThisShot=false;striker.x=180;striker.y=turn===0?310:50;striker.vx=striker.vy=0;sfx('lose')}
-  draw();if(!moving){cancelAnimationFrame(anim);anim=0;finishTurn()}else anim=requestAnimationFrame(physics)}
+ function physics(){
+  const objects=[striker,...coins];let moving=false;
+  // Substeps keep fast shots and collisions stable on both 60Hz and high-refresh screens.
+  const maxSpeed=Math.max(0,...objects.map(o=>Math.hypot(o.vx,o.vy)));
+  const steps=Math.max(2,Math.min(8,Math.ceil(maxSpeed/3.5)));
+  const damping=Math.pow(.993,1/steps);
+  for(let step=0;step<steps;step++){
+   for(const o of objects){
+    o.x+=o.vx/steps;o.y+=o.vy/steps;
+    o.vx*=damping;o.vy*=damping;
+    if(Math.abs(o.vx)<.025)o.vx=0;if(Math.abs(o.vy)<.025)o.vy=0;
+   }
+   coins=coins.filter(o=>{
+    if(!pockets.some(([x,y])=>Math.hypot(o.x-x,o.y-y)<28))return true;
+    if(o.c===sideColor(turn)||o.c==='red'){score[turn]++;pocketedThisShot=true;sfx('capture');return false;}
+    // An opponent coin that reaches a pocket stays pocketed; never respawn it.
+    sfx('capture');return false;
+   });
+   for(const o of objects){
+    if(o!==striker&&!coins.includes(o))continue;
+    if(o.x<27+o.r||o.x>333-o.r){o.vx*=-.78;o.x=Math.max(27+o.r,Math.min(333-o.r,o.x));}
+    if(o.y<27+o.r||o.y>333-o.r){o.vy*=-.78;o.y=Math.max(27+o.r,Math.min(333-o.r,o.y));}
+   }
+   const live=[striker,...coins];
+   for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){
+    const a=live[i],b=live[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),min=a.r+b.r;
+    if(d<min){
+     const nx=d>1e-6?dx/d:1,ny=d>1e-6?dy/d:0,over=min-d;
+     a.x-=nx*over/2;a.y-=ny*over/2;b.x+=nx*over/2;b.y+=ny*over/2;
+     const rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+     if(rel>0){a.vx-=rel*nx*.96;b.vx+=rel*nx*.96;a.vy-=rel*ny*.96;b.vy+=rel*ny*.96;sfx('move');}
+    }
+   }
+  }
+  moving=[striker,...coins].some(o=>Math.abs(o.vx)>.025||Math.abs(o.vy)>.025);
+  const strikerPocket=pockets.some(([x,y])=>Math.hypot(striker.x-x,striker.y-y)<36);
+  if(strikerPocket){score[turn]=Math.max(0,score[turn]-1);pocketedThisShot=false;striker.x=180;striker.y=turn===0?310:50;striker.vx=striker.vy=0;sfx('lose');}
+  draw();
+  if(!moving){cancelAnimationFrame(anim);anim=0;finishTurn();}
+  else anim=requestAnimationFrame(physics);
+ }
  function shoot(vx,vy){if(anim||ended)return;pocketedThisShot=false;striker.vx=vx;striker.vy=vy;sfx('move');anim=requestAnimationFrame(physics)}
  function aiShot(){if(ended||turn!==1)return;let target=null,best=-1e9;for(const coin of coins.filter(c=>c.c===computerColor))for(const [px,py] of pockets){let dx=px-coin.x,dy=py-coin.y,d=Math.hypot(dx,dy);if(d<8)continue;let ux=dx/d,uy=dy/d,hitX=coin.x-ux*24,hitY=coin.y-uy*24,approach=Math.hypot(hitX-striker.x,hitY-striker.y),angle=Math.abs((hitX-striker.x)*uy-(hitY-striker.y)*ux),v=1000-d-approach*.65-angle*2;if(v>best){best=v;target={x:hitX,y:hitY}}}if(!target){let c=coins.find(c=>c.c===computerColor);if(!c){finishTurn();return}target={x:c.x,y:c.y}}let dx=target.x-striker.x,dy=target.y-striker.y,d=Math.hypot(dx,dy)||1;shoot(dx/d*14,dy/d*14)}
  const position=$('#carromPosition'),positionValue=$('#carromPositionValue');function setStrikerX(x){striker.x=Math.max(48,Math.min(312,x));if(position)position.value=String(Math.round(striker.x));if(positionValue)positionValue.textContent=striker.x<125?'Left':striker.x>235?'Right':'Center';draw()}
  if(position)position.oninput=()=>{if(turn!==0||anim||ended)return;setStrikerX(Number(position.value))};
- cv.onpointerdown=e=>{if(turn!==0||anim||ended)return;let r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*360/r.height;if(y>275&&y<340&&x>30&&x<330){setStrikerX(x);drag={x,y:striker.y};cv.setPointerCapture(e.pointerId);draw();return}if(Math.hypot(x-striker.x,y-striker.y)<42){drag={x,y};cv.setPointerCapture(e.pointerId);draw()}};
- cv.onpointermove=e=>{if(!drag)return;let r=cv.getBoundingClientRect();drag.x=(e.clientX-r.left)*360/r.width;drag.y=(e.clientY-r.top)*360/r.height;draw()};
+ cv.onpointerdown=e=>{if(turn!==0||anim||ended)return;let r=cv.getBoundingClientRect(),x=(e.clientX-r.left-cv.clientLeft)*360/(cv.clientWidth||360),y=(e.clientY-r.top-cv.clientTop)*360/(cv.clientHeight||360);if(y>275&&y<340&&x>30&&x<330){setStrikerX(x);drag={x,y:striker.y};cv.setPointerCapture(e.pointerId);draw();return}if(Math.hypot(x-striker.x,y-striker.y)<42){drag={x,y};cv.setPointerCapture(e.pointerId);draw()}};
+ cv.onpointermove=e=>{if(!drag)return;let r=cv.getBoundingClientRect();drag.x=(e.clientX-r.left-cv.clientLeft)*360/(cv.clientWidth||360);drag.y=(e.clientY-r.top-cv.clientTop)*360/(cv.clientHeight||360);draw()};
  cv.onpointerup=e=>{if(!drag||turn!==0)return;let dx=striker.x-drag.x,dy=striker.y-drag.y;drag=null;let d=Math.hypot(dx,dy);if(d<6){draw();return}let scale=Math.min(18,d*.18)/(d||1);shoot(dx*scale,dy*scale)};
  scoreText();draw();status('You are '+colorName(userColor)+'. Computer is '+colorName(computerColor)+'. Your turn.');
 }
