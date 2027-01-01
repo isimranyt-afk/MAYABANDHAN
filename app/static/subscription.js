@@ -95,11 +95,12 @@ function ensureModal(){
  
  const brandedQrCache=[];
  let mayaLogoPromise=null;
- const loadQrImage=src=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=src;});
+ const loadQrImage=src=>new Promise((resolve,reject)=>{const image=new Image();image.crossOrigin="anonymous";image.onload=()=>resolve(image);image.onerror=reject;image.src=src;});
  const getBrandedQr=async index=>{
   if(brandedQrCache[index])return brandedQrCache[index];
+  const qr=await loadQrImage("data:image/png;base64,"+QR_DATA[index]);
   if(!mayaLogoPromise)mayaLogoPromise=loadQrImage("https://d2ol7oe51mr4n9.cloudfront.net/user_3OFggsSo3w4IeJQSLNP0sDoY8a5/32f91ac0-7c77-4a98-9ac6-c7d571f96b5f.png");
-  const [qr,logo]=await Promise.all([loadQrImage("data:image/png;base64,"+QR_DATA[index]),mayaLogoPromise]);
+  let logo=null;try{logo=await mayaLogoPromise;}catch(_){brandedQrCache[index]=qr.src;return qr.src;}
   const canvas=document.createElement("canvas"),width=qr.naturalWidth,height=qr.naturalHeight;
   canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext("2d");ctx.drawImage(qr,0,0,width,height);
@@ -116,7 +117,7 @@ function ensureModal(){
   const side=Math.min(sw,sh),sx=(sw-side)/2,sy=(sh-side)/2;
   ctx.drawImage(logo,sx,sy,side,side,cx-logoSize/2,cy-logoSize/2,logoSize,logoSize);
   ctx.restore();
-  brandedQrCache[index]=canvas.toDataURL("image/png");
+  try{brandedQrCache[index]=canvas.toDataURL("image/png");}catch(_){brandedQrCache[index]=qr.src;}
   return brandedQrCache[index];
  };
  const showQr=(index)=>{
