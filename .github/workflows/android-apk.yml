@@ -41,6 +41,14 @@ jobs:
           echo "ANDROID_VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "ANDROID_VERSION_NAME=1.0.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
+      - name: Install the owner-approved MAYABANDHAN launcher logo
+        shell: bash
+        run: |
+          curl --fail --location --silent --show-error \
+            'https://d2ol7oe51mr4n9.cloudfront.net/user_3OFggsSo3w4IeJQSLNP0sDoY8a5/32f91ac0-7c77-4a98-9ac6-c7d571f96b5f.png' \
+            --output android/app/src/main/res/drawable-nodpi/mayabandhan_logo.png
+          test -s android/app/src/main/res/drawable-nodpi/mayabandhan_logo.png
+
       - name: Build debug APK (testing only)
         run: gradle --no-daemon -p android assembleDebug
 
